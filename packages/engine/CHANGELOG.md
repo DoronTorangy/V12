@@ -1,5 +1,21 @@
 # @v12-engine/engine
 
+## 0.5.0
+
+### Minor Changes
+
+- 1e6ef7d: The packages are under the Apache License 2.0 from this version (they were MIT): free to use, change and ship, a game included, with credit. Anything that ships them carries the text of their `NOTICE` (section 4(d)), in a game's credits or a `NOTICE` file beside it. The files `npm create @v12-engine` writes into a new project are under MIT-0: the project's own code is its maker's, with no conditions. Versions published before stay under MIT. In the examples starter, a few abilities have names of their own (Hailstorm, Bulwark Aura, Tracking Wave, Gale Screen, Gloomling, …) in place of other games' names
+- 1e6ef7d: A move can keep its unit facing another the whole way (`OrderParams.faces`, `MovementState.faces`): it walks backwards or sideways, turned to that unit, and turns the way it walks again once that one is gone or hidden. The order command takes it
+
+### Patch Changes
+
+- 1e6ef7d: A buff whose end kills its carrier (`BuffDef.onEnd` with a fatal damage: a time bomb, an execution's hold) no longer throws where the carrier had other buffs: the tick read on into the buffs the death had taken off (`Cannot read properties of undefined (reading 'elapsed')`). An end that takes other buffs off (a cleanse) is gone on from where the list now ends
+- 1e6ef7d: The `buff` effect stacks and shields the one of its buff it was about: with `stacking: 'perSource'`, the caster's own, where it stacked the first of it on the target, whoever had put that on (two casters' venoms: the second's stacks went on the first's, its own stayed at none); with `independent`, the new one, where the effect's shield went on the first. `applyBuff` returns that one (the one put on, or the one there that it renewed, replaced or kept), none where it was refused; a refused buff (the `beforeBuff` hook, an unstoppable carrier) is stacked and shielded no more. An overheal's shield goes on the healer's own the same way
+- 1e6ef7d: A buff whose tick takes buffs off (`BuffDef.onTick` with a `removeBuff` or code that does: a purge of a poison, a buff that takes itself off) no longer takes off the wrong buff as it runs out in that same tick: it took off whichever buff stood where it had stood (a mark put on after it), and stayed on itself to end a second time the tick after; one that took itself off ran its end twice. The buff is found again where the tick left it, and one the tick took off is over
+- 1e6ef7d: No frame of a game on the renderer waits for what could be made before it: every pipeline a batch, a layer (the velocity, the outline, the glow) or a stream may draw with is made off the frame as its material, model or stream is made (`Renderer.prepare` makes the layers' too; a stream's is made as it is; the units' plain, see-through and blended variants, the parts' marks, the scenery's fading one, every look of the kit, the effects' streams with the effects), the sky's next clouds are made in the ground's worker as the sky starts to change, a paint first laid into the ground works out its cells alone, a model read lets the page's thread go between its long steps and hashes its pictures off it, a glTF's numbers are copied whole, and a save's bytes are written as base64 by the browser's own (`Uint8Array.toBase64`). The overdraw's debug view counts from black
+- 1e6ef7d: A hero that comes back some other way while an altar is reviving it (by itself with `respawnPack`, by code with `reviveHero`) is taken out of the altar's queue, and what was paid for the revive given back: the revive stayed in the queue, holding it for its whole time, and came to nothing, paid for
+- 1e6ef7d: An item that says it stacks (`ItemDef.stack`) and has no charges no longer vanishes as a second one is bought, picked up or handed over: it went into the stack of the first with its 0 charges added, paid for and gone. What stacks is an item's charges, as the rules' check says: one without them takes a slot of its own
+
 ## 0.4.0
 
 ### Minor Changes

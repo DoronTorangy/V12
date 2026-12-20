@@ -1,5 +1,0 @@
----
-'@v12-engine/client': minor
----
-
-The client's entries for the renderer of our own (`/lite`, `/lite-views`, `/common`, `/internal-common`) have API reports, every name in them with a release tag and a doc comment, and the published types are whole: `@v12-engine/render` is a dependency (it was not, and not packed), and the names they named that were left out of them are given (`SceneWind`, `Feel`, `PictureZones`, `ZoneLook`, `FoliageTileCells`, `FoliageFireContext`, `FoliageFireLights`, `PortraitSubject`, `framePortrait`, `PlannedMark`, `PlayState`, `fitAboutHit`, `WHOLE_SCREEN`: `@beta`). `Lifetime.listen(subscribe)` hears anything that gives a way to stop, with no type of Babylon's. Deprecated, kept until the major version that takes Babylon out, each pointing at what replaces it: the 63 declarations that name Babylon's types and have a replacement on the renderer of our own (`GameClient` for `LiteGameClient`, `RenderKit` for `LiteRenderKit`, `WorldView` for `LiteWorldView`, `FxSystem` for `FxView`…), the material plugins, Babylon GUI's names, the Inspector's, `NodePassOptions`, `environmentBrdfReady`, and `Lifetime.observe`

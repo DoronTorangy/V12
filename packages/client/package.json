@@ -1,6 +1,6 @@
 {
 	"name": "@v12-engine/client",
-	"version": "0.4.0",
+	"version": "0.5.0",
 	"license": "Apache-2.0",
 	"publishConfig": {
 		"access": "public"
@@ -126,7 +126,7 @@
 	"dependencies": {
 		"@ark-ui/solid": "^5.39.3",
 		"@solid-primitives/keyed": "^1.5.3",
-		"@v12-engine/render": "0.4.0",
+		"@v12-engine/render": "0.5.0",
 		"fuse.js": "7.5.0",
 		"lucide-solid": "1.94.0",
 		"meshoptimizer": "^1.3.0",

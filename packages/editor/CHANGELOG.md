@@ -1,5 +1,31 @@
 # @v12-engine/editor
 
+## 0.5.0
+
+### Minor Changes
+
+- 1e6ef7d: The packages are under the Apache License 2.0 from this version (they were MIT): free to use, change and ship, a game included, with credit. Anything that ships them carries the text of their `NOTICE` (section 4(d)), in a game's credits or a `NOTICE` file beside it. The files `npm create @v12-engine` writes into a new project are under MIT-0: the project's own code is its maker's, with no conditions. Versions published before stay under MIT. In the examples starter, a few abilities have names of their own (Hailstorm, Bulwark Aura, Tracking Wave, Gale Screen, Gloomling, …) in place of other games' names
+- 1e6ef7d: The map editor draws with the renderer of our own alone, and installs no Babylon.js: its stage is always the one on the renderer (`createEditorStage`, `EditorLiteStage`, fetched as the editor opens), `EditorOptions.stage` is required, and `EditorOptions.engine`, `EditorSetup.liteEditor` and `EditorLiteSource` are gone. A panel draws with lines (`panel.draw((lines, editor) => …)`: `line`, `path`, `circle`), not on a scene and a root; a lane's `editor.draw` with `at.lines`. Gone with Babylon: Babylon's tools (the menu, the links to its Sandbox and editors, importing a particle system of its Inspector or Node Particle Editor into the Effects panel), Node Materials and the plugin field of the Material panel, the "As Babylon GUI" render of the HUD panel, the WebGL and WebGPU switch (it is WebGPU), `stageProjection`, and the Babylon bodies of `EditorClient`'s drawing, picking, gizmo, viewports, `ModelStage`, the prefab ghost and the cinematic's camera paths (their names are the stage's types now). Not drawn yet on the stage, each said once: the look previews (death, construction, health, attack, cast) and a cinematic's props.
+
+  **Migrating an extension**: a panel's `draw` that made meshes on `scene` under `root` says its lines instead (`lines.circle(at, radius, colour, { width })`); an app that passed `liteEditor` or `engine` passes nothing (`EditorApp` makes the stage)
+
+- 1e6ef7d: The editor's `/lite` and `/scene` entries have API reports, every name with a release tag and a doc comment (`createEditorStage`, `EditorLiteStage`, `EditorStageOptions`, `EditorLiteSource`), and `@v12-engine/render` is a dependency: its lite entry imports it. Deprecated, kept until the major version that takes Babylon out: `EditorClient`, `EditorOptions`, `IdleHost`, `ModelStage` and `CameraPathMeshes`, for the editor on the renderer of our own (`EditorSetup.liteEditor`, `EditorLiteStage`)
+
+### Patch Changes
+
+- 1e6ef7d: A file dropped on the editor with a name in another script than the Latin one (`дерево.glb`, `木.png`, `удар.mp3`) keeps its ending and a name of its own (`file-1x2y3z.glb`; `1-4k5l6m.glb` of `дерево 1.glb`), where it became `models/glb`: a file of no kind, which the map's models could not load, a sound "not a kind the game reads", and every such file the same one. A letter with an accent is its letter (`café.glb` is `cafe.glb`). Names of plain letters are as they were
+- 1e6ef7d: Find references (the Inspector's **Used by**) finds a path in the first orders of the units that follow it, and a region in the mist, weather, cloud and picture zones over it and in the detail levels that change over it or load as the camera comes over it (a doodad's own, the map's by model): a path or a region they named was said to be used by nothing, and could be deleted with no word of what it left behind
+- 1e6ef7d: A path or a region renamed takes the map's uses of its name along, in the same step to undo, as the players whose view starts at a camera follow the camera's new name: the first orders of the units that follow the path (`MapObjectOrder.path`), where the units stood still as the game began (an order along a path the map has not is left out, with no word of it); and the mist, weather, cloud and picture zones over the region (`{ region }`) and the detail levels that change over it or load as the camera comes over it (a doodad's own and the map's), which were left over nothing
+- 1e6ef7d: A region, a point or a path moved in its list (the Outliner's drag, `moveMarker`), then changed, then both undone, is as it was: the undo of the move put back the things of the list as they were when it was made, among them the one changed after, so the change came back (a region resized, a path widened) though its step was undone. The order is now put back with the things as the map has them
+- 1e6ef7d: The stats window on the renderer tells the truth: its GPU line is the card's time of a frame (the span of its passes, from their timestamps, averaged over the last second: `FrameStats.gpuMs`), its CPU line the game's phases and the renderer's own parts (`FrameStats.cpu`, `FRAME_PARTS`: culling, the cascades, the uploads, encoding the frame…) in place of Babylon's rows, and it says why the CPU and the GPU need not add up to the frame time. The frame is timed only while the window is open or the quality's offer asks (`Renderer.timePasses`); the card's frame timer is no longer on all the time
+- Updated dependencies [1e6ef7d]
+- Updated dependencies [1e6ef7d]
+- Updated dependencies [1e6ef7d]
+- Updated dependencies [1e6ef7d]
+- Updated dependencies [1e6ef7d]
+- Updated dependencies [1e6ef7d]
+  - @v12-engine/render@0.5.0
+
 ## 0.4.0
 
 ### Minor Changes

@@ -1,5 +1,20 @@
 # @v12-engine/create
 
+## 0.5.0
+
+### Minor Changes
+
+- 1e6ef7d: The packages are under the Apache License 2.0 from this version (they were MIT): free to use, change and ship, a game included, with credit. Anything that ships them carries the text of their `NOTICE` (section 4(d)), in a game's credits or a `NOTICE` file beside it. The files `npm create @v12-engine` writes into a new project are under MIT-0: the project's own code is its maker's, with no conditions. Versions published before stay under MIT. In the examples starter, a few abilities have names of their own (Hailstorm, Bulwark Aura, Tracking Wave, Gale Screen, Gloomling, …) in place of other games' names
+- 1e6ef7d: The starters draw with the renderer of our own alone, and a project made by `npm create @v12-engine` installs no Babylon.js: `@babylonjs/core`, `gui`, `loaders` and `@babylonjs/havok` are gone from the template's dependencies, the `?lite` switch of the page (`src/lite.ts`) is gone, and `?lite`, `--lite` (the desktop shell) are accepted and change nothing. The examples starter's examples that taught Babylon's own API (its GUI, node materials, a mesh drawn by hand, GLSL passes) are gone, the rest drawn on the renderer; the campaign starter's waves lane and panel draw with lines (`at.lines.circle`, `panel.draw((lines) => …)`).
+
+  **Migrating a project made before**: remove `@babylonjs/*` from its `package.json` (but `@babylonjs/lite`, which `@v12-engine/render` brings), delete `src/lite.ts` and its import, and move what the game draws by itself onto the renderer's kit (`LiteRendererFactory`, `kit.draw`; `@v12-engine/client`'s changeset says what each Babylon name became)
+
+- 1e6ef7d: The examples starter has a new showcase, The Black Dragon (`showcase-dragon`): a boss the computer plays with a brain of its own (it keeps its distance and shoots fire that spreads behind who it hits, calls a brood and points it at its prey, burns the ground with the trees and buildings on it, carries one enemy off to its death, and wraps itself in its wings to throw back who crowds it), with a switch for each part of its play and a dial for each number it weighs on the example's card. Its three models are the starter's own (`public/models/boss`)
+
+### Patch Changes
+
+- 1e6ef7d: The desktop layer's shell takes `--unsafe-gpu` (`npm run app -- --unsafe-gpu`, or `V12_UNSAFE_GPU=1`): the browser's GPU guards off, to measure what they cost. WebGPU's validation of each call and the bounds checks in shaders are off (Dawn's `skip_validation`, `disable_robustness`), its unsafe APIs on (timestamp queries at full precision), the frame rate unlimited and vsync off. Off unless asked; never for a player
+
 ## 0.4.0
 
 ### Minor Changes
