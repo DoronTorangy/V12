@@ -1,4 +1,6 @@
-# v12
+<p align="center"><img src="docs/public/logo.svg" alt="V12" width="96" height="96"></p>
+
+<h1 align="center">V12 — game engine for real-time strategy</h1>
 
 A classic RTS engine, as a library: a game developer installs it, puts a game together and launches it. A WebGPU renderer of its own (`@v12-engine/render`, on Babylon Lite's low-level layer) draws the world, Solid (1.9) draws the HUD on a kit that stands on Ark UI, and the game itself is a plain TypeScript simulation that knows about neither.
 
