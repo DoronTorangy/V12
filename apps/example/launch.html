@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>A game launched into a page</title>
+		<style>
+			/* the page's own look: nothing of it is the game's, and the game changes nothing of it */
+			body {
+				margin: 24px;
+				font-family: Georgia, serif;
+				background: #f4f1ea;
+				color: #222;
+			}
+			#game {
+				width: 960px;
+				max-width: 100%;
+				height: 600px;
+				margin: 16px 0;
+			}
+			textarea {
+				width: 320px;
+				height: 60px;
+			}
+		</style>
+	</head>
+	<body>
+		<h1>A page of someone else's</h1>
+		<p>
+			The game below was put here with <code>launch</code>. This page's font, margins and buttons are its own, and typing in the box is not the
+			game's.
+		</p>
+		<p><button id="restart">Restart</button> <button id="end">End the game</button></p>
+		<div id="game"></div>
+		<p><textarea placeholder="Type here: arrows, Q and E, numbers are yours"></textarea></p>
+		<p style="margin-top: 900px">The page scrolls, as it did before the game came.</p>
+		<script type="module" src="/src/examples/launch.ts"></script>
+	</body>
+</html>

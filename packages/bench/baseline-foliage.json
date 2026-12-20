@@ -1,0 +1,5376 @@
+{
+	"about": "Grass and bushes measured (GRASS-PLAN GR2): `npm run frames -w bench -- grass --scene all --update` writes `frames`, `--cpu` the CPU bench into `cpu`; `--compare` judges a run against them. Only worth something on the machine, mode and load they were measured at.",
+	"frames": {
+		"measured": {
+			"date": "2026-11-11",
+			"commit": "6dec9bc24",
+			"machine": "14 x Apple M4 Max, Node v26.12.1",
+			"renderer": "webgpu",
+			"mode": "headless, uncapped",
+			"viewport": "1512x982",
+			"dpr": 2,
+			"runs": 3,
+			"seconds": 5
+		},
+		"how": "Each metric the median of whole runs (a fresh Chromium each, the fog and the AI off, the camera on a fixed path) with the lowest and highest. Compared by compareFrames (scripts/baseline.mjs): a time slower past max(slack, half its spread) with the machine no busier fails; a count (draws, triangles) past its slack fails whatever the load.",
+		"cases": {
+			"meadow still": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 2.7,
+						"min": 2.6,
+						"max": 3
+					},
+					"p95": {
+						"median": 4,
+						"min": 3.8,
+						"max": 4.1
+					},
+					"foliageCpu": {
+						"median": 0.0147,
+						"min": 0.0146,
+						"max": 0.0203
+					},
+					"gpu": {
+						"median": 2.4395,
+						"min": 2.3881,
+						"max": 2.8087
+					},
+					"foliageDraws": {
+						"median": 23,
+						"min": 23,
+						"max": 23
+					},
+					"foliageTris": {
+						"median": 0.163,
+						"min": 0.163,
+						"max": 0.163
+					},
+					"worst": {
+						"median": 54,
+						"min": 40.1,
+						"max": 56.5
+					},
+					"over20": {
+						"median": 24,
+						"min": 22,
+						"max": 26
+					},
+					"foliageCpuWorst": {
+						"median": 0.2,
+						"min": 0.2,
+						"max": 0.2
+					},
+					"cpu": {
+						"median": 2.4326,
+						"min": 2.4016,
+						"max": 2.8647
+					},
+					"draws": {
+						"median": 28,
+						"min": 28,
+						"max": 28
+					},
+					"instances": {
+						"median": 314304,
+						"min": 314304,
+						"max": 314304
+					},
+					"inView": {
+						"median": 4596,
+						"min": 4596,
+						"max": 4596
+					},
+					"far": {
+						"median": 0.9258,
+						"min": 0.9258,
+						"max": 0.9258
+					},
+					"farInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"heapGrowth": {
+						"median": 29.9254,
+						"min": 4.4529,
+						"max": 58.4185
+					},
+					"chunks": {
+						"median": 255,
+						"min": 255,
+						"max": 255
+					},
+					"chunksDrawn": {
+						"median": 23,
+						"min": 23,
+						"max": 23
+					},
+					"instancesDrawn": {
+						"median": 32593,
+						"min": 32593,
+						"max": 32593
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 3,
+						"min": 1.4,
+						"max": 3
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 5.7295,
+					"min": 4.5405,
+					"max": 7.8413
+				}
+			},
+			"meadow still-off": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 2.3,
+						"min": 2.2,
+						"max": 2.3
+					},
+					"p95": {
+						"median": 3,
+						"min": 2.5,
+						"max": 3.2
+					},
+					"foliageCpu": {
+						"median": 0.0145,
+						"min": 0.0124,
+						"max": 0.0221
+					},
+					"gpu": {
+						"median": 1.9383,
+						"min": 1.9262,
+						"max": 2.0805
+					},
+					"foliageDraws": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"foliageTris": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"worst": {
+						"median": 38,
+						"min": 37.9,
+						"max": 54.4
+					},
+					"over20": {
+						"median": 17,
+						"min": 14,
+						"max": 18
+					},
+					"foliageCpuWorst": {
+						"median": 0.2,
+						"min": 0.2,
+						"max": 0.2
+					},
+					"cpu": {
+						"median": 1.4109,
+						"min": 1.3082,
+						"max": 1.538
+					},
+					"draws": {
+						"median": 5,
+						"min": 5,
+						"max": 5
+					},
+					"instances": {
+						"median": 314304,
+						"min": 314304,
+						"max": 314304
+					},
+					"inView": {
+						"median": 4596,
+						"min": 4596,
+						"max": 4596
+					},
+					"far": {
+						"median": 0.9258,
+						"min": 0.9258,
+						"max": 0.9258
+					},
+					"farInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"heapGrowth": {
+						"median": 19.6244,
+						"min": -76.4085,
+						"max": 45.0616
+					},
+					"chunks": {
+						"median": 255,
+						"min": 255,
+						"max": 255
+					},
+					"chunksDrawn": {
+						"median": 23,
+						"min": 23,
+						"max": 23
+					},
+					"instancesDrawn": {
+						"median": 32593,
+						"min": 32593,
+						"max": 32593
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 1,
+						"min": 1,
+						"max": 1
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 5.7295,
+					"min": 4.5405,
+					"max": 7.8413
+				}
+			},
+			"meadow pan": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 2.6,
+						"min": 2.6,
+						"max": 2.6
+					},
+					"p95": {
+						"median": 3.4,
+						"min": 3.3,
+						"max": 3.6
+					},
+					"foliageCpu": {
+						"median": 0.0157,
+						"min": 0.0151,
+						"max": 0.0169
+					},
+					"gpu": {
+						"median": 2.3582,
+						"min": 2.3357,
+						"max": 2.3804
+					},
+					"foliageDraws": {
+						"median": 20.9771,
+						"min": 20.9491,
+						"max": 20.9773
+					},
+					"foliageTris": {
+						"median": 0.1389,
+						"min": 0.1388,
+						"max": 0.1391
+					},
+					"worst": {
+						"median": 39.6,
+						"min": 38.5,
+						"max": 40.4
+					},
+					"over20": {
+						"median": 24,
+						"min": 23,
+						"max": 24
+					},
+					"foliageCpuWorst": {
+						"median": 0.2,
+						"min": 0.2,
+						"max": 0.2
+					},
+					"cpu": {
+						"median": 2.4168,
+						"min": 2.4072,
+						"max": 2.4221
+					},
+					"draws": {
+						"median": 25.8,
+						"min": 25.8,
+						"max": 25.8
+					},
+					"instances": {
+						"median": 314304,
+						"min": 314304,
+						"max": 314304
+					},
+					"inView": {
+						"median": 2142,
+						"min": 2142,
+						"max": 2142
+					},
+					"far": {
+						"median": 0.9338,
+						"min": 0.9338,
+						"max": 0.9338
+					},
+					"farInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"heapGrowth": {
+						"median": 0.0922,
+						"min": -1.2339,
+						"max": 11.589
+					},
+					"chunks": {
+						"median": 255,
+						"min": 255,
+						"max": 255
+					},
+					"chunksDrawn": {
+						"median": 20,
+						"min": 20,
+						"max": 20
+					},
+					"instancesDrawn": {
+						"median": 24781,
+						"min": 24781,
+						"max": 24781
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 3,
+						"min": 3,
+						"max": 3
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 5.7295,
+					"min": 4.5405,
+					"max": 7.8413
+				}
+			},
+			"meadow out": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 3,
+						"min": 3,
+						"max": 3
+					},
+					"p95": {
+						"median": 3.6,
+						"min": 3.6,
+						"max": 3.6
+					},
+					"foliageCpu": {
+						"median": 0.0153,
+						"min": 0.0146,
+						"max": 0.0157
+					},
+					"gpu": {
+						"median": 2.6848,
+						"min": 2.6741,
+						"max": 2.7493
+					},
+					"foliageDraws": {
+						"median": 26,
+						"min": 26,
+						"max": 26
+					},
+					"foliageTris": {
+						"median": 0.1673,
+						"min": 0.1673,
+						"max": 0.1673
+					},
+					"worst": {
+						"median": 38.7,
+						"min": 38.7,
+						"max": 38.9
+					},
+					"over20": {
+						"median": 24,
+						"min": 24,
+						"max": 24
+					},
+					"foliageCpuWorst": {
+						"median": 0.2,
+						"min": 0.1,
+						"max": 0.2
+					},
+					"cpu": {
+						"median": 2.7955,
+						"min": 2.7869,
+						"max": 2.8219
+					},
+					"draws": {
+						"median": 31,
+						"min": 31,
+						"max": 31
+					},
+					"instances": {
+						"median": 314304,
+						"min": 314304,
+						"max": 314304
+					},
+					"inView": {
+						"median": 11302,
+						"min": 11302,
+						"max": 11302
+					},
+					"far": {
+						"median": 0.9743,
+						"min": 0.9743,
+						"max": 0.9743
+					},
+					"farInView": {
+						"median": 0.838,
+						"min": 0.838,
+						"max": 0.838
+					},
+					"heapGrowth": {
+						"median": 5.637,
+						"min": 0.8118,
+						"max": 22.0992
+					},
+					"chunks": {
+						"median": 255,
+						"min": 255,
+						"max": 255
+					},
+					"chunksDrawn": {
+						"median": 26,
+						"min": 26,
+						"max": 26
+					},
+					"instancesDrawn": {
+						"median": 33457,
+						"min": 33457,
+						"max": 33457
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 3,
+						"min": 3,
+						"max": 3
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 5.7295,
+					"min": 4.5405,
+					"max": 7.8413
+				}
+			},
+			"meadow out-nofar": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 3,
+						"min": 3,
+						"max": 3.1
+					},
+					"p95": {
+						"median": 3.8,
+						"min": 3.7,
+						"max": 3.8
+					},
+					"foliageCpu": {
+						"median": 0.0129,
+						"min": 0.0123,
+						"max": 0.0158
+					},
+					"gpu": {
+						"median": 2.7954,
+						"min": 2.7774,
+						"max": 2.8471
+					},
+					"foliageDraws": {
+						"median": 26,
+						"min": 26,
+						"max": 26
+					},
+					"foliageTris": {
+						"median": 0.178,
+						"min": 0.178,
+						"max": 0.178
+					},
+					"worst": {
+						"median": 55.7,
+						"min": 38.9,
+						"max": 56
+					},
+					"over20": {
+						"median": 23,
+						"min": 22,
+						"max": 23
+					},
+					"foliageCpuWorst": {
+						"median": 0.2,
+						"min": 0.1,
+						"max": 0.2
+					},
+					"cpu": {
+						"median": 2.9079,
+						"min": 2.872,
+						"max": 2.9474
+					},
+					"draws": {
+						"median": 31,
+						"min": 31,
+						"max": 31
+					},
+					"instances": {
+						"median": 314304,
+						"min": 314304,
+						"max": 314304
+					},
+					"inView": {
+						"median": 11302,
+						"min": 11302,
+						"max": 11302
+					},
+					"far": {
+						"median": 0.9743,
+						"min": 0.9743,
+						"max": 0.9743
+					},
+					"farInView": {
+						"median": 0.838,
+						"min": 0.838,
+						"max": 0.838
+					},
+					"heapGrowth": {
+						"median": 17.5161,
+						"min": -0.5017,
+						"max": 26.344
+					},
+					"chunks": {
+						"median": 255,
+						"min": 255,
+						"max": 255
+					},
+					"chunksDrawn": {
+						"median": 26,
+						"min": 26,
+						"max": 26
+					},
+					"instancesDrawn": {
+						"median": 35592,
+						"min": 35592,
+						"max": 35592
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 2,
+						"min": 2,
+						"max": 2
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 5.7295,
+					"min": 4.5405,
+					"max": 7.8413
+				}
+			},
+			"meadow out-off": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 2.2,
+						"min": 2.2,
+						"max": 2.3
+					},
+					"p95": {
+						"median": 2.5,
+						"min": 2.5,
+						"max": 2.6
+					},
+					"foliageCpu": {
+						"median": 0.0123,
+						"min": 0.0122,
+						"max": 0.0134
+					},
+					"gpu": {
+						"median": 1.969,
+						"min": 1.9654,
+						"max": 2.0118
+					},
+					"foliageDraws": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"foliageTris": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"worst": {
+						"median": 38.1,
+						"min": 38,
+						"max": 38.2
+					},
+					"over20": {
+						"median": 16,
+						"min": 15,
+						"max": 17
+					},
+					"foliageCpuWorst": {
+						"median": 0.2,
+						"min": 0.2,
+						"max": 0.2
+					},
+					"cpu": {
+						"median": 1.7987,
+						"min": 1.6691,
+						"max": 1.8463
+					},
+					"draws": {
+						"median": 5,
+						"min": 5,
+						"max": 5
+					},
+					"instances": {
+						"median": 314304,
+						"min": 314304,
+						"max": 314304
+					},
+					"inView": {
+						"median": 11302,
+						"min": 11302,
+						"max": 11302
+					},
+					"far": {
+						"median": 0.9743,
+						"min": 0.9743,
+						"max": 0.9743
+					},
+					"farInView": {
+						"median": 0.838,
+						"min": 0.838,
+						"max": 0.838
+					},
+					"heapGrowth": {
+						"median": -0.1582,
+						"min": -15.1419,
+						"max": 16.491
+					},
+					"chunks": {
+						"median": 255,
+						"min": 255,
+						"max": 255
+					},
+					"chunksDrawn": {
+						"median": 26,
+						"min": 26,
+						"max": 26
+					},
+					"instancesDrawn": {
+						"median": 33457,
+						"min": 33457,
+						"max": 33457
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 1,
+						"min": 1,
+						"max": 1
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 5.7295,
+					"min": 4.5405,
+					"max": 7.8413
+				}
+			},
+			"meadow lay bush": {
+				"runs": 3,
+				"metrics": {
+					"layWhole": {
+						"median": 254.8,
+						"min": 235.4,
+						"max": 299.5
+					},
+					"wholeDone": {
+						"median": 923.9,
+						"min": 867.8,
+						"max": 947.4
+					},
+					"wholeSlice": {
+						"median": 43,
+						"min": 42.6,
+						"max": 43.1
+					},
+					"wholeFrames": {
+						"median": 206,
+						"min": 199,
+						"max": 219
+					},
+					"wholeWorstFrame": {
+						"median": 43.5,
+						"min": 42.6,
+						"max": 43.6
+					},
+					"layChange": {
+						"median": 11.7,
+						"min": 11.1,
+						"max": 11.9
+					},
+					"changeWorstFrame": {
+						"median": 38,
+						"min": 37.7,
+						"max": 38.3
+					}
+				},
+				"load": {
+					"median": 5.7295,
+					"min": 4.5405,
+					"max": 7.8413
+				}
+			},
+			"mixed still": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 3.3,
+						"min": 3.2,
+						"max": 3.3
+					},
+					"p95": {
+						"median": 4,
+						"min": 4,
+						"max": 4.2
+					},
+					"foliageCpu": {
+						"median": 0.0205,
+						"min": 0.0199,
+						"max": 0.0213
+					},
+					"gpu": {
+						"median": 2.9529,
+						"min": 2.8804,
+						"max": 2.9731
+					},
+					"foliageDraws": {
+						"median": 33,
+						"min": 33,
+						"max": 33
+					},
+					"foliageTris": {
+						"median": 0.2555,
+						"min": 0.2555,
+						"max": 0.2555
+					},
+					"worst": {
+						"median": 56.6,
+						"min": 56.4,
+						"max": 56.9
+					},
+					"over20": {
+						"median": 19,
+						"min": 17,
+						"max": 19
+					},
+					"foliageCpuWorst": {
+						"median": 0.2,
+						"min": 0.2,
+						"max": 0.2
+					},
+					"cpu": {
+						"median": 2.9099,
+						"min": 2.8946,
+						"max": 2.9539
+					},
+					"draws": {
+						"median": 32,
+						"min": 32,
+						"max": 32
+					},
+					"instances": {
+						"median": 343248,
+						"min": 343248,
+						"max": 343248
+					},
+					"inView": {
+						"median": 4991,
+						"min": 4991,
+						"max": 4991
+					},
+					"far": {
+						"median": 0.928,
+						"min": 0.928,
+						"max": 0.928
+					},
+					"farInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"heapGrowth": {
+						"median": -2.1226,
+						"min": -5.0549,
+						"max": 27.3984
+					},
+					"chunks": {
+						"median": 319,
+						"min": 319,
+						"max": 319
+					},
+					"chunksDrawn": {
+						"median": 28,
+						"min": 28,
+						"max": 28
+					},
+					"instancesDrawn": {
+						"median": 36970,
+						"min": 36970,
+						"max": 36970
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 4.4155,
+					"min": 4.1284,
+					"max": 4.7207
+				}
+			},
+			"mixed still-off": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 2.3,
+						"min": 2.3,
+						"max": 2.4
+					},
+					"p95": {
+						"median": 3.5,
+						"min": 3.2,
+						"max": 4.2
+					},
+					"foliageCpu": {
+						"median": 0.0226,
+						"min": 0.0195,
+						"max": 0.0253
+					},
+					"gpu": {
+						"median": 2.0914,
+						"min": 2.0109,
+						"max": 2.1169
+					},
+					"foliageDraws": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"foliageTris": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"worst": {
+						"median": 38.1,
+						"min": 37.8,
+						"max": 54.5
+					},
+					"over20": {
+						"median": 21,
+						"min": 16,
+						"max": 24
+					},
+					"foliageCpuWorst": {
+						"median": 0.2,
+						"min": 0.2,
+						"max": 0.2
+					},
+					"cpu": {
+						"median": 1.3297,
+						"min": 1.3216,
+						"max": 1.3464
+					},
+					"draws": {
+						"median": 5,
+						"min": 5,
+						"max": 5
+					},
+					"instances": {
+						"median": 343248,
+						"min": 343248,
+						"max": 343248
+					},
+					"inView": {
+						"median": 4991,
+						"min": 4991,
+						"max": 4991
+					},
+					"far": {
+						"median": 0.928,
+						"min": 0.928,
+						"max": 0.928
+					},
+					"farInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"heapGrowth": {
+						"median": 32.3803,
+						"min": -91.1029,
+						"max": 63.8978
+					},
+					"chunks": {
+						"median": 319,
+						"min": 319,
+						"max": 319
+					},
+					"chunksDrawn": {
+						"median": 28,
+						"min": 28,
+						"max": 28
+					},
+					"instancesDrawn": {
+						"median": 36970,
+						"min": 36970,
+						"max": 36970
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 2,
+						"min": 2,
+						"max": 2
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 4.4155,
+					"min": 4.1284,
+					"max": 4.7207
+				}
+			},
+			"mixed pan": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 3.1,
+						"min": 3,
+						"max": 3.1
+					},
+					"p95": {
+						"median": 4.6,
+						"min": 4.5,
+						"max": 6
+					},
+					"foliageCpu": {
+						"median": 0.0766,
+						"min": 0.0712,
+						"max": 0.1224
+					},
+					"gpu": {
+						"median": 2.8126,
+						"min": 2.7507,
+						"max": 2.8657
+					},
+					"foliageDraws": {
+						"median": 32.3662,
+						"min": 32.3342,
+						"max": 32.3881
+					},
+					"foliageTris": {
+						"median": 0.2148,
+						"min": 0.2148,
+						"max": 0.2154
+					},
+					"worst": {
+						"median": 57,
+						"min": 56.3,
+						"max": 62.6
+					},
+					"over20": {
+						"median": 19,
+						"min": 10,
+						"max": 20
+					},
+					"foliageCpuWorst": {
+						"median": 6,
+						"min": 5.8,
+						"max": 51.3
+					},
+					"cpu": {
+						"median": 2.8458,
+						"min": 2.7808,
+						"max": 2.8832
+					},
+					"draws": {
+						"median": 31.4,
+						"min": 31.4,
+						"max": 31.4
+					},
+					"instances": {
+						"median": 343248,
+						"min": 343248,
+						"max": 343248
+					},
+					"inView": {
+						"median": 2395,
+						"min": 2395,
+						"max": 2395
+					},
+					"far": {
+						"median": 0.9361,
+						"min": 0.9361,
+						"max": 0.9361
+					},
+					"farInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"heapGrowth": {
+						"median": 1.3577,
+						"min": -28.147,
+						"max": 19.0225
+					},
+					"chunks": {
+						"median": 319,
+						"min": 319,
+						"max": 319
+					},
+					"chunksDrawn": {
+						"median": 28,
+						"min": 28,
+						"max": 28
+					},
+					"instancesDrawn": {
+						"median": 30019,
+						"min": 30019,
+						"max": 30019
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 2,
+						"min": 2,
+						"max": 2
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 4.4155,
+					"min": 4.1284,
+					"max": 4.7207
+				}
+			},
+			"mixed out": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 3.6,
+						"min": 3.6,
+						"max": 3.7
+					},
+					"p95": {
+						"median": 4.6,
+						"min": 4.3,
+						"max": 5.2
+					},
+					"foliageCpu": {
+						"median": 0.0215,
+						"min": 0.0202,
+						"max": 0.0301
+					},
+					"gpu": {
+						"median": 3.3026,
+						"min": 3.2727,
+						"max": 3.357
+					},
+					"foliageDraws": {
+						"median": 37,
+						"min": 37,
+						"max": 37
+					},
+					"foliageTris": {
+						"median": 0.3163,
+						"min": 0.3163,
+						"max": 0.3163
+					},
+					"worst": {
+						"median": 57,
+						"min": 56.9,
+						"max": 57.6
+					},
+					"over20": {
+						"median": 19,
+						"min": 18,
+						"max": 20
+					},
+					"foliageCpuWorst": {
+						"median": 0.2,
+						"min": 0.2,
+						"max": 0.2
+					},
+					"cpu": {
+						"median": 3.3793,
+						"min": 3.3157,
+						"max": 3.4708
+					},
+					"draws": {
+						"median": 36,
+						"min": 36,
+						"max": 36
+					},
+					"instances": {
+						"median": 343248,
+						"min": 343248,
+						"max": 343248
+					},
+					"inView": {
+						"median": 11923,
+						"min": 11923,
+						"max": 11923
+					},
+					"far": {
+						"median": 0.9748,
+						"min": 0.9748,
+						"max": 0.9748
+					},
+					"farInView": {
+						"median": 0.8262,
+						"min": 0.8262,
+						"max": 0.8262
+					},
+					"heapGrowth": {
+						"median": 2.1128,
+						"min": -9.128,
+						"max": 24.5974
+					},
+					"chunks": {
+						"median": 319,
+						"min": 319,
+						"max": 319
+					},
+					"chunksDrawn": {
+						"median": 32,
+						"min": 32,
+						"max": 32
+					},
+					"instancesDrawn": {
+						"median": 38532,
+						"min": 38532,
+						"max": 38532
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 1.8,
+						"min": 1.8,
+						"max": 1.8
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 4.4155,
+					"min": 4.1284,
+					"max": 4.7207
+				}
+			},
+			"mixed out-nofar": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 3.6,
+						"min": 3.6,
+						"max": 3.7
+					},
+					"p95": {
+						"median": 4.8,
+						"min": 4.8,
+						"max": 4.9
+					},
+					"foliageCpu": {
+						"median": 0.021,
+						"min": 0.019,
+						"max": 0.0218
+					},
+					"gpu": {
+						"median": 3.3753,
+						"min": 3.3586,
+						"max": 3.4099
+					},
+					"foliageDraws": {
+						"median": 37,
+						"min": 37,
+						"max": 37
+					},
+					"foliageTris": {
+						"median": 0.3267,
+						"min": 0.3267,
+						"max": 0.3267
+					},
+					"worst": {
+						"median": 57.1,
+						"min": 56.8,
+						"max": 73.9
+					},
+					"over20": {
+						"median": 19,
+						"min": 18,
+						"max": 19
+					},
+					"foliageCpuWorst": {
+						"median": 0.2,
+						"min": 0.1,
+						"max": 0.2
+					},
+					"cpu": {
+						"median": 3.5082,
+						"min": 3.4567,
+						"max": 3.5316
+					},
+					"draws": {
+						"median": 36,
+						"min": 36,
+						"max": 36
+					},
+					"instances": {
+						"median": 343248,
+						"min": 343248,
+						"max": 343248
+					},
+					"inView": {
+						"median": 11923,
+						"min": 11923,
+						"max": 11923
+					},
+					"far": {
+						"median": 0.9748,
+						"min": 0.9748,
+						"max": 0.9748
+					},
+					"farInView": {
+						"median": 0.8262,
+						"min": 0.8262,
+						"max": 0.8262
+					},
+					"heapGrowth": {
+						"median": 21.182,
+						"min": -13.8818,
+						"max": 24.2573
+					},
+					"chunks": {
+						"median": 319,
+						"min": 319,
+						"max": 319
+					},
+					"chunksDrawn": {
+						"median": 32,
+						"min": 32,
+						"max": 32
+					},
+					"instancesDrawn": {
+						"median": 40613,
+						"min": 40613,
+						"max": 40613
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 0.4,
+						"min": 0.4,
+						"max": 0.6
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 4.4155,
+					"min": 4.1284,
+					"max": 4.7207
+				}
+			},
+			"mixed out-off": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 2.4,
+						"min": 2.4,
+						"max": 2.4
+					},
+					"p95": {
+						"median": 2.9,
+						"min": 2.8,
+						"max": 3
+					},
+					"foliageCpu": {
+						"median": 0.0168,
+						"min": 0.0157,
+						"max": 0.0182
+					},
+					"gpu": {
+						"median": 2.1341,
+						"min": 2.0964,
+						"max": 2.1496
+					},
+					"foliageDraws": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"foliageTris": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"worst": {
+						"median": 38,
+						"min": 37.9,
+						"max": 38
+					},
+					"over20": {
+						"median": 16,
+						"min": 9,
+						"max": 16
+					},
+					"foliageCpuWorst": {
+						"median": 0.2,
+						"min": 0.2,
+						"max": 0.2
+					},
+					"cpu": {
+						"median": 1.9782,
+						"min": 1.8489,
+						"max": 1.9961
+					},
+					"draws": {
+						"median": 5,
+						"min": 5,
+						"max": 5
+					},
+					"instances": {
+						"median": 343248,
+						"min": 343248,
+						"max": 343248
+					},
+					"inView": {
+						"median": 11923,
+						"min": 11923,
+						"max": 11923
+					},
+					"far": {
+						"median": 0.9748,
+						"min": 0.9748,
+						"max": 0.9748
+					},
+					"farInView": {
+						"median": 0.8262,
+						"min": 0.8262,
+						"max": 0.8262
+					},
+					"heapGrowth": {
+						"median": 2.4671,
+						"min": -3.4682,
+						"max": 27.6947
+					},
+					"chunks": {
+						"median": 319,
+						"min": 319,
+						"max": 319
+					},
+					"chunksDrawn": {
+						"median": 32,
+						"min": 32,
+						"max": 32
+					},
+					"instancesDrawn": {
+						"median": 38532,
+						"min": 38532,
+						"max": 38532
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 4.4155,
+					"min": 4.1284,
+					"max": 4.7207
+				}
+			},
+			"mixed lay bush": {
+				"runs": 3,
+				"metrics": {
+					"layWhole": {
+						"median": 309.7,
+						"min": 247.6,
+						"max": 342.8
+					},
+					"wholeDone": {
+						"median": 1115.9,
+						"min": 819,
+						"max": 1208.2
+					},
+					"wholeSlice": {
+						"median": 48.5,
+						"min": 15.2,
+						"max": 51.6
+					},
+					"wholeFrames": {
+						"median": 201,
+						"min": 143,
+						"max": 239
+					},
+					"wholeWorstFrame": {
+						"median": 59.8,
+						"min": 56.2,
+						"max": 60.4
+					},
+					"layChange": {
+						"median": 7.1,
+						"min": 6.7,
+						"max": 9.3
+					},
+					"changeWorstFrame": {
+						"median": 37.2,
+						"min": 21.3,
+						"max": 38.9
+					}
+				},
+				"load": {
+					"median": 4.4155,
+					"min": 4.1284,
+					"max": 4.7207
+				}
+			},
+			"mixed lay blight": {
+				"runs": 3,
+				"metrics": {
+					"layWhole": {
+						"median": 1.7,
+						"min": 1.5,
+						"max": 1.8
+					},
+					"wholeDone": {
+						"median": 17.2,
+						"min": 17,
+						"max": 17.4
+					},
+					"wholeSlice": {
+						"median": 1.7,
+						"min": 1.5,
+						"max": 1.8
+					},
+					"wholeFrames": {
+						"median": 3,
+						"min": 3,
+						"max": 3
+					},
+					"wholeWorstFrame": {
+						"median": 10.4,
+						"min": 7.4,
+						"max": 10.7
+					},
+					"layChange": {
+						"median": 0.2,
+						"min": 0.2,
+						"max": 0.2
+					},
+					"changeWorstFrame": {
+						"median": 37,
+						"min": 16,
+						"max": 37.5
+					}
+				},
+				"load": {
+					"median": 4.4155,
+					"min": 4.1284,
+					"max": 4.7207
+				}
+			},
+			"walkers still": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 5.3,
+						"min": 5.3,
+						"max": 5.8
+					},
+					"p95": {
+						"median": 12.6,
+						"min": 12,
+						"max": 14.4
+					},
+					"foliageCpu": {
+						"median": 0.143,
+						"min": 0.1387,
+						"max": 0.1485
+					},
+					"gpu": {
+						"median": 5.8916,
+						"min": 5.8576,
+						"max": 6.0276
+					},
+					"foliageDraws": {
+						"median": 23,
+						"min": 23,
+						"max": 23
+					},
+					"foliageTris": {
+						"median": 0.163,
+						"min": 0.163,
+						"max": 0.163
+					},
+					"worst": {
+						"median": 97.9,
+						"min": 94.9,
+						"max": 112.2
+					},
+					"over20": {
+						"median": 20,
+						"min": 18,
+						"max": 28
+					},
+					"foliageCpuWorst": {
+						"median": 0.8,
+						"min": 0.7,
+						"max": 1.6
+					},
+					"cpu": {
+						"median": 5.6344,
+						"min": 5.6057,
+						"max": 5.9532
+					},
+					"draws": {
+						"median": 75.6,
+						"min": 72.6,
+						"max": 92.6
+					},
+					"instances": {
+						"median": 314304,
+						"min": 314304,
+						"max": 314304
+					},
+					"inView": {
+						"median": 4596,
+						"min": 4596,
+						"max": 4596
+					},
+					"far": {
+						"median": 0.9258,
+						"min": 0.9258,
+						"max": 0.9258
+					},
+					"farInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"heapGrowth": {
+						"median": 27.4193,
+						"min": 25.2609,
+						"max": 28.4831
+					},
+					"chunks": {
+						"median": 255,
+						"min": 255,
+						"max": 255
+					},
+					"chunksDrawn": {
+						"median": 23,
+						"min": 23,
+						"max": 23
+					},
+					"instancesDrawn": {
+						"median": 32593,
+						"min": 32593,
+						"max": 32593
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 1,
+						"min": 1,
+						"max": 3
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 4.7207,
+					"min": 4.4883,
+					"max": 5.2212
+				}
+			},
+			"walkers still-off": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 2.7,
+						"min": 2.5,
+						"max": 3.3
+					},
+					"p95": {
+						"median": 10.5,
+						"min": 7.8,
+						"max": 12
+					},
+					"foliageCpu": {
+						"median": 0.1243,
+						"min": 0.1227,
+						"max": 0.1323
+					},
+					"gpu": {
+						"median": 4.0605,
+						"min": 3.8163,
+						"max": 4.2743
+					},
+					"foliageDraws": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"foliageTris": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"worst": {
+						"median": 65.4,
+						"min": 56.3,
+						"max": 74.8
+					},
+					"over20": {
+						"median": 27,
+						"min": 19,
+						"max": 29
+					},
+					"foliageCpuWorst": {
+						"median": 0.3,
+						"min": 0.3,
+						"max": 6.7
+					},
+					"cpu": {
+						"median": 2.7813,
+						"min": 2.6035,
+						"max": 2.9397
+					},
+					"draws": {
+						"median": 32.8,
+						"min": 19.6,
+						"max": 34.4
+					},
+					"instances": {
+						"median": 314304,
+						"min": 314304,
+						"max": 314304
+					},
+					"inView": {
+						"median": 4596,
+						"min": 4596,
+						"max": 4596
+					},
+					"far": {
+						"median": 0.9258,
+						"min": 0.9258,
+						"max": 0.9258
+					},
+					"farInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"heapGrowth": {
+						"median": -263.4705,
+						"min": -307.4509,
+						"max": -260.7792
+					},
+					"chunks": {
+						"median": 255,
+						"min": 255,
+						"max": 255
+					},
+					"chunksDrawn": {
+						"median": 23,
+						"min": 23,
+						"max": 23
+					},
+					"instancesDrawn": {
+						"median": 32593,
+						"min": 32593,
+						"max": 32593
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 3,
+						"min": 1,
+						"max": 3
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 4.7207,
+					"min": 4.4883,
+					"max": 5.2212
+				}
+			},
+			"walkers pan": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 3.9,
+						"min": 3.7,
+						"max": 4
+					},
+					"p95": {
+						"median": 7.3,
+						"min": 7.3,
+						"max": 9.4
+					},
+					"foliageCpu": {
+						"median": 0.1137,
+						"min": 0.1099,
+						"max": 0.1236
+					},
+					"gpu": {
+						"median": 4.1307,
+						"min": 4.0833,
+						"max": 4.1991
+					},
+					"foliageDraws": {
+						"median": 20.9354,
+						"min": 20.8569,
+						"max": 20.9368
+					},
+					"foliageTris": {
+						"median": 0.1384,
+						"min": 0.1368,
+						"max": 0.1384
+					},
+					"worst": {
+						"median": 75.9,
+						"min": 74.9,
+						"max": 76.1
+					},
+					"over20": {
+						"median": 20,
+						"min": 18,
+						"max": 20
+					},
+					"foliageCpuWorst": {
+						"median": 0.3,
+						"min": 0.3,
+						"max": 2.4
+					},
+					"cpu": {
+						"median": 4.1227,
+						"min": 3.9257,
+						"max": 4.2697
+					},
+					"draws": {
+						"median": 29.8,
+						"min": 29.8,
+						"max": 40.2
+					},
+					"instances": {
+						"median": 314304,
+						"min": 314304,
+						"max": 314304
+					},
+					"inView": {
+						"median": 2142,
+						"min": 2142,
+						"max": 2142
+					},
+					"far": {
+						"median": 0.9338,
+						"min": 0.9338,
+						"max": 0.9338
+					},
+					"farInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"heapGrowth": {
+						"median": 22.0971,
+						"min": 4.1924,
+						"max": 37.7901
+					},
+					"chunks": {
+						"median": 255,
+						"min": 255,
+						"max": 255
+					},
+					"chunksDrawn": {
+						"median": 20,
+						"min": 20,
+						"max": 20
+					},
+					"instancesDrawn": {
+						"median": 24781,
+						"min": 24781,
+						"max": 24981
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 3,
+						"min": 2.2,
+						"max": 3
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 4.7207,
+					"min": 4.4883,
+					"max": 5.2212
+				}
+			},
+			"walkers out": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 3.2,
+						"min": 3.1,
+						"max": 4
+					},
+					"p95": {
+						"median": 13.7,
+						"min": 11.8,
+						"max": 15.4
+					},
+					"foliageCpu": {
+						"median": 0.1382,
+						"min": 0.1374,
+						"max": 0.1396
+					},
+					"gpu": {
+						"median": 5.4446,
+						"min": 5.3053,
+						"max": 5.6398
+					},
+					"foliageDraws": {
+						"median": 26,
+						"min": 26,
+						"max": 26
+					},
+					"foliageTris": {
+						"median": 0.1673,
+						"min": 0.1673,
+						"max": 0.1673
+					},
+					"worst": {
+						"median": 77.9,
+						"min": 76.2,
+						"max": 78.1
+					},
+					"over20": {
+						"median": 25,
+						"min": 22,
+						"max": 25
+					},
+					"foliageCpuWorst": {
+						"median": 0.3,
+						"min": 0.3,
+						"max": 0.5
+					},
+					"cpu": {
+						"median": 4.99,
+						"min": 4.3603,
+						"max": 5.0682
+					},
+					"draws": {
+						"median": 67.8,
+						"min": 52.6,
+						"max": 73.4
+					},
+					"instances": {
+						"median": 314304,
+						"min": 314304,
+						"max": 314304
+					},
+					"inView": {
+						"median": 11302,
+						"min": 11302,
+						"max": 11302
+					},
+					"far": {
+						"median": 0.9743,
+						"min": 0.9743,
+						"max": 0.9743
+					},
+					"farInView": {
+						"median": 0.838,
+						"min": 0.838,
+						"max": 0.838
+					},
+					"heapGrowth": {
+						"median": 9.5882,
+						"min": -47.0526,
+						"max": 25.8126
+					},
+					"chunks": {
+						"median": 255,
+						"min": 255,
+						"max": 255
+					},
+					"chunksDrawn": {
+						"median": 26,
+						"min": 26,
+						"max": 26
+					},
+					"instancesDrawn": {
+						"median": 33457,
+						"min": 33457,
+						"max": 33457
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 3,
+						"min": 3,
+						"max": 3
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 4.7207,
+					"min": 4.4883,
+					"max": 5.2212
+				}
+			},
+			"walkers out-nofar": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 3.8,
+						"min": 3.6,
+						"max": 3.9
+					},
+					"p95": {
+						"median": 9.3,
+						"min": 9.3,
+						"max": 9.6
+					},
+					"foliageCpu": {
+						"median": 0.1245,
+						"min": 0.1207,
+						"max": 0.13
+					},
+					"gpu": {
+						"median": 4.8073,
+						"min": 4.6832,
+						"max": 4.9011
+					},
+					"foliageDraws": {
+						"median": 26,
+						"min": 26,
+						"max": 26
+					},
+					"foliageTris": {
+						"median": 0.178,
+						"min": 0.178,
+						"max": 0.178
+					},
+					"worst": {
+						"median": 94.1,
+						"min": 93.9,
+						"max": 94.6
+					},
+					"over20": {
+						"median": 21,
+						"min": 20,
+						"max": 21
+					},
+					"foliageCpuWorst": {
+						"median": 0.3,
+						"min": 0.3,
+						"max": 0.4
+					},
+					"cpu": {
+						"median": 4.2671,
+						"min": 4.1025,
+						"max": 4.2908
+					},
+					"draws": {
+						"median": 35.4,
+						"min": 35,
+						"max": 36.8
+					},
+					"instances": {
+						"median": 314304,
+						"min": 314304,
+						"max": 314304
+					},
+					"inView": {
+						"median": 11302,
+						"min": 11302,
+						"max": 11302
+					},
+					"far": {
+						"median": 0.9743,
+						"min": 0.9743,
+						"max": 0.9743
+					},
+					"farInView": {
+						"median": 0.838,
+						"min": 0.838,
+						"max": 0.838
+					},
+					"heapGrowth": {
+						"median": 1.3785,
+						"min": -20.8614,
+						"max": 5.7209
+					},
+					"chunks": {
+						"median": 255,
+						"min": 255,
+						"max": 255
+					},
+					"chunksDrawn": {
+						"median": 26,
+						"min": 26,
+						"max": 26
+					},
+					"instancesDrawn": {
+						"median": 35592,
+						"min": 35592,
+						"max": 35592
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 2,
+						"min": 1.4,
+						"max": 2
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 4.7207,
+					"min": 4.4883,
+					"max": 5.2212
+				}
+			},
+			"walkers out-off": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 5.1,
+						"min": 5.1,
+						"max": 5.4
+					},
+					"p95": {
+						"median": 11.6,
+						"min": 11.1,
+						"max": 12.2
+					},
+					"foliageCpu": {
+						"median": 0.1424,
+						"min": 0.1366,
+						"max": 0.1887
+					},
+					"gpu": {
+						"median": 5.0626,
+						"min": 5.0246,
+						"max": 5.2358
+					},
+					"foliageDraws": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"foliageTris": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"worst": {
+						"median": 79.7,
+						"min": 78.1,
+						"max": 80.1
+					},
+					"over20": {
+						"median": 12,
+						"min": 12,
+						"max": 14
+					},
+					"foliageCpuWorst": {
+						"median": 0.3,
+						"min": 0.3,
+						"max": 0.4
+					},
+					"cpu": {
+						"median": 5.1777,
+						"min": 5.0474,
+						"max": 5.3238
+					},
+					"draws": {
+						"median": 57.8,
+						"min": 57,
+						"max": 71.8
+					},
+					"instances": {
+						"median": 314304,
+						"min": 314304,
+						"max": 314304
+					},
+					"inView": {
+						"median": 11302,
+						"min": 11302,
+						"max": 11302
+					},
+					"far": {
+						"median": 0.9743,
+						"min": 0.9743,
+						"max": 0.9743
+					},
+					"farInView": {
+						"median": 0.838,
+						"min": 0.838,
+						"max": 0.838
+					},
+					"heapGrowth": {
+						"median": 31.8249,
+						"min": 21.1572,
+						"max": 45.1924
+					},
+					"chunks": {
+						"median": 255,
+						"min": 255,
+						"max": 255
+					},
+					"chunksDrawn": {
+						"median": 26,
+						"min": 26,
+						"max": 26
+					},
+					"instancesDrawn": {
+						"median": 33457,
+						"min": 33457,
+						"max": 33457
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 1.2,
+						"min": 1,
+						"max": 1.2
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 4.7207,
+					"min": 4.4883,
+					"max": 5.2212
+				}
+			},
+			"walkers lay bush": {
+				"runs": 3,
+				"metrics": {
+					"layWhole": {
+						"median": 263.6,
+						"min": 149.3,
+						"max": 268.1
+					},
+					"wholeDone": {
+						"median": 1291.7,
+						"min": 1256.3,
+						"max": 1497.7
+					},
+					"wholeSlice": {
+						"median": 45.1,
+						"min": 44.6,
+						"max": 54.1
+					},
+					"wholeFrames": {
+						"median": 229,
+						"min": 168,
+						"max": 256
+					},
+					"wholeWorstFrame": {
+						"median": 62.9,
+						"min": 60.6,
+						"max": 63.2
+					},
+					"layChange": {
+						"median": 11.3,
+						"min": 0.8,
+						"max": 16.1
+					},
+					"changeWorstFrame": {
+						"median": 62.1,
+						"min": 58,
+						"max": 74.4
+					}
+				},
+				"load": {
+					"median": 4.7207,
+					"min": 4.4883,
+					"max": 5.2212
+				}
+			},
+			"auto still": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 2.8,
+						"min": 2.8,
+						"max": 2.9
+					},
+					"p95": {
+						"median": 4.6,
+						"min": 4.2,
+						"max": 5
+					},
+					"foliageCpu": {
+						"median": 0.016,
+						"min": 0.0156,
+						"max": 0.0196
+					},
+					"gpu": {
+						"median": 2.5305,
+						"min": 2.5234,
+						"max": 2.5948
+					},
+					"foliageDraws": {
+						"median": 24,
+						"min": 24,
+						"max": 24
+					},
+					"foliageTris": {
+						"median": 0.0251,
+						"min": 0.0251,
+						"max": 0.0251
+					},
+					"worst": {
+						"median": 56,
+						"min": 55.8,
+						"max": 57.1
+					},
+					"over20": {
+						"median": 26,
+						"min": 25,
+						"max": 27
+					},
+					"foliageCpuWorst": {
+						"median": 0.2,
+						"min": 0.1,
+						"max": 0.2
+					},
+					"cpu": {
+						"median": 2.5555,
+						"min": 2.5444,
+						"max": 2.6022
+					},
+					"draws": {
+						"median": 29,
+						"min": 29,
+						"max": 29
+					},
+					"instances": {
+						"median": 55672,
+						"min": 55672,
+						"max": 55672
+					},
+					"inView": {
+						"median": 630,
+						"min": 630,
+						"max": 630
+					},
+					"far": {
+						"median": 0.9373,
+						"min": 0.9373,
+						"max": 0.9373
+					},
+					"farInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"heapGrowth": {
+						"median": 29.0816,
+						"min": 6.8957,
+						"max": 39.3411
+					},
+					"chunks": {
+						"median": 256,
+						"min": 256,
+						"max": 256
+					},
+					"chunksDrawn": {
+						"median": 24,
+						"min": 24,
+						"max": 24
+					},
+					"instancesDrawn": {
+						"median": 5015,
+						"min": 5015,
+						"max": 5015
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 2.2,
+						"min": 1.8,
+						"max": 2.6
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 4.8022,
+					"min": 4.3799,
+					"max": 5.2212
+				}
+			},
+			"auto still-off": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 3.2,
+						"min": 3.2,
+						"max": 3.3
+					},
+					"p95": {
+						"median": 3.8,
+						"min": 3.6,
+						"max": 4.4
+					},
+					"foliageCpu": {
+						"median": 0.0145,
+						"min": 0.0141,
+						"max": 0.0224
+					},
+					"gpu": {
+						"median": 2.9148,
+						"min": 2.8857,
+						"max": 2.9975
+					},
+					"foliageDraws": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"foliageTris": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"worst": {
+						"median": 56.5,
+						"min": 56.3,
+						"max": 56.6
+					},
+					"over20": {
+						"median": 13,
+						"min": 13,
+						"max": 16
+					},
+					"foliageCpuWorst": {
+						"median": 0.2,
+						"min": 0.2,
+						"max": 0.2
+					},
+					"cpu": {
+						"median": 2.2523,
+						"min": 2.1106,
+						"max": 2.2556
+					},
+					"draws": {
+						"median": 5,
+						"min": 5,
+						"max": 5
+					},
+					"instances": {
+						"median": 55672,
+						"min": 55672,
+						"max": 55672
+					},
+					"inView": {
+						"median": 630,
+						"min": 630,
+						"max": 630
+					},
+					"far": {
+						"median": 0.9373,
+						"min": 0.9373,
+						"max": 0.9373
+					},
+					"farInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"heapGrowth": {
+						"median": -56.4926,
+						"min": -88.9349,
+						"max": -31.1678
+					},
+					"chunks": {
+						"median": 256,
+						"min": 256,
+						"max": 256
+					},
+					"chunksDrawn": {
+						"median": 24,
+						"min": 24,
+						"max": 24
+					},
+					"instancesDrawn": {
+						"median": 5015,
+						"min": 5015,
+						"max": 5015
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 1,
+						"min": 1,
+						"max": 1
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 4.8022,
+					"min": 4.3799,
+					"max": 5.2212
+				}
+			},
+			"auto pan": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 2.8,
+						"min": 2.8,
+						"max": 2.8
+					},
+					"p95": {
+						"median": 4.7,
+						"min": 4.5,
+						"max": 4.9
+					},
+					"foliageCpu": {
+						"median": 0.0167,
+						"min": 0.0155,
+						"max": 0.0198
+					},
+					"gpu": {
+						"median": 2.5605,
+						"min": 2.5263,
+						"max": 2.5841
+					},
+					"foliageDraws": {
+						"median": 22.8659,
+						"min": 22.8568,
+						"max": 22.8776
+					},
+					"foliageTris": {
+						"median": 0.0238,
+						"min": 0.0238,
+						"max": 0.0239
+					},
+					"worst": {
+						"median": 39.4,
+						"min": 38.9,
+						"max": 66.8
+					},
+					"over20": {
+						"median": 22,
+						"min": 22,
+						"max": 23
+					},
+					"foliageCpuWorst": {
+						"median": 0.2,
+						"min": 0.2,
+						"max": 0.2
+					},
+					"cpu": {
+						"median": 2.7343,
+						"min": 2.7126,
+						"max": 2.8622
+					},
+					"draws": {
+						"median": 28.2,
+						"min": 27.8,
+						"max": 28.2
+					},
+					"instances": {
+						"median": 55672,
+						"min": 55672,
+						"max": 55672
+					},
+					"inView": {
+						"median": 354,
+						"min": 354,
+						"max": 354
+					},
+					"far": {
+						"median": 0.9365,
+						"min": 0.9365,
+						"max": 0.9365
+					},
+					"farInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"heapGrowth": {
+						"median": -1.2201,
+						"min": -11.2903,
+						"max": 5.3223
+					},
+					"chunks": {
+						"median": 256,
+						"min": 256,
+						"max": 256
+					},
+					"chunksDrawn": {
+						"median": 23,
+						"min": 23,
+						"max": 23
+					},
+					"instancesDrawn": {
+						"median": 4914,
+						"min": 4908,
+						"max": 4917
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 3,
+						"min": 3,
+						"max": 3
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 4.8022,
+					"min": 4.3799,
+					"max": 5.2212
+				}
+			},
+			"auto out": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 3,
+						"min": 2.9,
+						"max": 3
+					},
+					"p95": {
+						"median": 3.7,
+						"min": 3.6,
+						"max": 3.9
+					},
+					"foliageCpu": {
+						"median": 0.0173,
+						"min": 0.0165,
+						"max": 0.0192
+					},
+					"gpu": {
+						"median": 2.6687,
+						"min": 2.6369,
+						"max": 2.703
+					},
+					"foliageDraws": {
+						"median": 26,
+						"min": 26,
+						"max": 26
+					},
+					"foliageTris": {
+						"median": 0.0249,
+						"min": 0.0249,
+						"max": 0.0249
+					},
+					"worst": {
+						"median": 38.6,
+						"min": 38.5,
+						"max": 54.9
+					},
+					"over20": {
+						"median": 24,
+						"min": 23,
+						"max": 24
+					},
+					"foliageCpuWorst": {
+						"median": 0.2,
+						"min": 0.2,
+						"max": 0.2
+					},
+					"cpu": {
+						"median": 2.733,
+						"min": 2.7294,
+						"max": 2.7912
+					},
+					"draws": {
+						"median": 31,
+						"min": 31,
+						"max": 31
+					},
+					"instances": {
+						"median": 55672,
+						"min": 55672,
+						"max": 55672
+					},
+					"inView": {
+						"median": 1477,
+						"min": 1477,
+						"max": 1477
+					},
+					"far": {
+						"median": 0.9805,
+						"min": 0.9805,
+						"max": 0.9805
+					},
+					"farInView": {
+						"median": 0.8721,
+						"min": 0.8721,
+						"max": 0.8721
+					},
+					"heapGrowth": {
+						"median": -10.3799,
+						"min": -11.0942,
+						"max": 0.9091
+					},
+					"chunks": {
+						"median": 256,
+						"min": 256,
+						"max": 256
+					},
+					"chunksDrawn": {
+						"median": 26,
+						"min": 26,
+						"max": 26
+					},
+					"instancesDrawn": {
+						"median": 4974,
+						"min": 4974,
+						"max": 4974
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 3,
+						"min": 3,
+						"max": 3
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 4.8022,
+					"min": 4.3799,
+					"max": 5.2212
+				}
+			},
+			"auto out-nofar": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 2.9,
+						"min": 2.9,
+						"max": 2.9
+					},
+					"p95": {
+						"median": 3.7,
+						"min": 3.7,
+						"max": 3.8
+					},
+					"foliageCpu": {
+						"median": 0.0144,
+						"min": 0.013,
+						"max": 0.0146
+					},
+					"gpu": {
+						"median": 2.654,
+						"min": 2.6439,
+						"max": 2.6937
+					},
+					"foliageDraws": {
+						"median": 26,
+						"min": 26,
+						"max": 26
+					},
+					"foliageTris": {
+						"median": 0.027,
+						"min": 0.027,
+						"max": 0.027
+					},
+					"worst": {
+						"median": 39.2,
+						"min": 39.1,
+						"max": 54.9
+					},
+					"over20": {
+						"median": 24,
+						"min": 24,
+						"max": 24
+					},
+					"foliageCpuWorst": {
+						"median": 0.2,
+						"min": 0.1,
+						"max": 0.2
+					},
+					"cpu": {
+						"median": 2.7198,
+						"min": 2.6941,
+						"max": 2.7397
+					},
+					"draws": {
+						"median": 31,
+						"min": 31,
+						"max": 31
+					},
+					"instances": {
+						"median": 55672,
+						"min": 55672,
+						"max": 55672
+					},
+					"inView": {
+						"median": 1477,
+						"min": 1477,
+						"max": 1477
+					},
+					"far": {
+						"median": 0.9805,
+						"min": 0.9805,
+						"max": 0.9805
+					},
+					"farInView": {
+						"median": 0.8721,
+						"min": 0.8721,
+						"max": 0.8721
+					},
+					"heapGrowth": {
+						"median": 19.0203,
+						"min": -41.5463,
+						"max": 22.5096
+					},
+					"chunks": {
+						"median": 256,
+						"min": 256,
+						"max": 256
+					},
+					"chunksDrawn": {
+						"median": 26,
+						"min": 26,
+						"max": 26
+					},
+					"instancesDrawn": {
+						"median": 5392,
+						"min": 5392,
+						"max": 5392
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 1.6,
+						"min": 1.4,
+						"max": 1.8
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 4.8022,
+					"min": 4.3799,
+					"max": 5.2212
+				}
+			},
+			"auto out-off": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 3.2,
+						"min": 3.2,
+						"max": 3.3
+					},
+					"p95": {
+						"median": 3.8,
+						"min": 3.5,
+						"max": 3.9
+					},
+					"foliageCpu": {
+						"median": 0.0139,
+						"min": 0.0125,
+						"max": 0.0216
+					},
+					"gpu": {
+						"median": 2.9176,
+						"min": 2.911,
+						"max": 2.987
+					},
+					"foliageDraws": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"foliageTris": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"worst": {
+						"median": 56,
+						"min": 56,
+						"max": 57
+					},
+					"over20": {
+						"median": 11,
+						"min": 11,
+						"max": 12
+					},
+					"foliageCpuWorst": {
+						"median": 1.9,
+						"min": 1.9,
+						"max": 2
+					},
+					"cpu": {
+						"median": 2.7003,
+						"min": 2.6431,
+						"max": 2.7817
+					},
+					"draws": {
+						"median": 5,
+						"min": 5,
+						"max": 5
+					},
+					"instances": {
+						"median": 55672,
+						"min": 55672,
+						"max": 55672
+					},
+					"inView": {
+						"median": 1477,
+						"min": 1477,
+						"max": 1477
+					},
+					"far": {
+						"median": 0.9805,
+						"min": 0.9805,
+						"max": 0.9805
+					},
+					"farInView": {
+						"median": 0.8721,
+						"min": 0.8721,
+						"max": 0.8721
+					},
+					"heapGrowth": {
+						"median": 16.0571,
+						"min": 15.9437,
+						"max": 24.659
+					},
+					"chunks": {
+						"median": 256,
+						"min": 256,
+						"max": 256
+					},
+					"chunksDrawn": {
+						"median": 26,
+						"min": 26,
+						"max": 26
+					},
+					"instancesDrawn": {
+						"median": 4974,
+						"min": 4974,
+						"max": 4974
+					},
+					"burning": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxEffects": {
+						"median": 1,
+						"min": 1,
+						"max": 1
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"stateTold": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					}
+				},
+				"load": {
+					"median": 4.8022,
+					"min": 4.3799,
+					"max": 5.2212
+				}
+			},
+			"auto lay bush": {
+				"runs": 3,
+				"metrics": {
+					"layWhole": {
+						"median": 51.3,
+						"min": 42.3,
+						"max": 75.8
+					},
+					"wholeDone": {
+						"median": 469,
+						"min": 176.2,
+						"max": 647.6
+					},
+					"wholeSlice": {
+						"median": 6.1,
+						"min": 5.4,
+						"max": 41.8
+					},
+					"wholeFrames": {
+						"median": 66,
+						"min": 36,
+						"max": 129
+					},
+					"wholeWorstFrame": {
+						"median": 41.9,
+						"min": 41.4,
+						"max": 55.5
+					},
+					"layChange": {
+						"median": 1.8,
+						"min": 0.2,
+						"max": 2.3
+					},
+					"changeWorstFrame": {
+						"median": 37.8,
+						"min": 37.7,
+						"max": 37.8
+					}
+				},
+				"load": {
+					"median": 4.8022,
+					"min": 4.3799,
+					"max": 5.2212
+				}
+			},
+			"fire still": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 2.5,
+						"min": 2.3,
+						"max": 2.5
+					},
+					"p95": {
+						"median": 11.9,
+						"min": 11.4,
+						"max": 12.4
+					},
+					"foliageCpu": {
+						"median": 0.0248,
+						"min": 0.0242,
+						"max": 0.0258
+					},
+					"gpu": {
+						"median": 4.6318,
+						"min": 4.6025,
+						"max": 4.6489
+					},
+					"foliageDraws": {
+						"median": 26,
+						"min": 26,
+						"max": 26
+					},
+					"foliageTris": {
+						"median": 0.2266,
+						"min": 0.2266,
+						"max": 0.2266
+					},
+					"worst": {
+						"median": 93.3,
+						"min": 92.9,
+						"max": 94
+					},
+					"over20": {
+						"median": 27,
+						"min": 26,
+						"max": 31
+					},
+					"foliageCpuWorst": {
+						"median": 1.4,
+						"min": 1.2,
+						"max": 1.4
+					},
+					"cpu": {
+						"median": 4.5856,
+						"min": 4.5608,
+						"max": 4.892
+					},
+					"draws": {
+						"median": 80,
+						"min": 80,
+						"max": 80
+					},
+					"instances": {
+						"median": 471736,
+						"min": 471736,
+						"max": 471736
+					},
+					"inView": {
+						"median": 13732,
+						"min": 13732,
+						"max": 13732
+					},
+					"far": {
+						"median": 0.9752,
+						"min": 0.9752,
+						"max": 0.9752
+					},
+					"farInView": {
+						"median": 0.8474,
+						"min": 0.8474,
+						"max": 0.8474
+					},
+					"heapGrowth": {
+						"median": 47.3179,
+						"min": 25.5922,
+						"max": 71.2192
+					},
+					"chunks": {
+						"median": 256,
+						"min": 256,
+						"max": 256
+					},
+					"chunksDrawn": {
+						"median": 26,
+						"min": 26,
+						"max": 26
+					},
+					"instancesDrawn": {
+						"median": 45318,
+						"min": 45318,
+						"max": 45318
+					},
+					"burning": {
+						"median": 3834.2,
+						"min": 3819.8,
+						"max": 3847.6
+					},
+					"burningInView": {
+						"median": 1589.8,
+						"min": 1587.6,
+						"max": 1593
+					},
+					"flames": {
+						"median": 32,
+						"min": 32,
+						"max": 32
+					},
+					"smoke": {
+						"median": 8,
+						"min": 8,
+						"max": 8
+					},
+					"embers": {
+						"median": 8,
+						"min": 8,
+						"max": 8
+					},
+					"fireLights": {
+						"median": 4,
+						"min": 4,
+						"max": 4
+					},
+					"crackle": {
+						"median": 0.8,
+						"min": 0.8,
+						"max": 0.8
+					},
+					"fxEffects": {
+						"median": 49,
+						"min": 49,
+						"max": 49
+					},
+					"fxParticles": {
+						"median": 1232.8,
+						"min": 1230.2,
+						"max": 1233.2
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 15.2,
+						"min": 14.8,
+						"max": 18
+					},
+					"stateTold": {
+						"median": 15.2,
+						"min": 14.8,
+						"max": 18
+					}
+				},
+				"load": {
+					"median": 4.6309,
+					"min": 4.1401,
+					"max": 4.6309
+				}
+			},
+			"fire still-off": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 3,
+						"min": 3,
+						"max": 3.2
+					},
+					"p95": {
+						"median": 5.6,
+						"min": 5.4,
+						"max": 5.9
+					},
+					"foliageCpu": {
+						"median": 0.0453,
+						"min": 0.045,
+						"max": 0.0462
+					},
+					"gpu": {
+						"median": 3.1517,
+						"min": 3.0722,
+						"max": 3.1674
+					},
+					"foliageDraws": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"foliageTris": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"worst": {
+						"median": 74.3,
+						"min": 71.5,
+						"max": 78.9
+					},
+					"over20": {
+						"median": 14,
+						"min": 13,
+						"max": 16
+					},
+					"foliageCpuWorst": {
+						"median": 2.1,
+						"min": 1.8,
+						"max": 2.6
+					},
+					"cpu": {
+						"median": 2.9723,
+						"min": 2.9202,
+						"max": 3.0524
+					},
+					"draws": {
+						"median": 54,
+						"min": 53.8,
+						"max": 54
+					},
+					"instances": {
+						"median": 471736,
+						"min": 471736,
+						"max": 471736
+					},
+					"inView": {
+						"median": 13732,
+						"min": 13732,
+						"max": 13732
+					},
+					"far": {
+						"median": 0.9752,
+						"min": 0.9752,
+						"max": 0.9752
+					},
+					"farInView": {
+						"median": 0.8474,
+						"min": 0.8474,
+						"max": 0.8474
+					},
+					"heapGrowth": {
+						"median": 19.1987,
+						"min": -3.6985,
+						"max": 29.9892
+					},
+					"chunks": {
+						"median": 256,
+						"min": 256,
+						"max": 256
+					},
+					"chunksDrawn": {
+						"median": 26,
+						"min": 26,
+						"max": 26
+					},
+					"instancesDrawn": {
+						"median": 45318,
+						"min": 45318,
+						"max": 45318
+					},
+					"burning": {
+						"median": 2035.4,
+						"min": 2016.8,
+						"max": 2161.8
+					},
+					"burningInView": {
+						"median": 87.2,
+						"min": 77.2,
+						"max": 91.2
+					},
+					"flames": {
+						"median": 32,
+						"min": 31.6,
+						"max": 32
+					},
+					"smoke": {
+						"median": 8,
+						"min": 7.8,
+						"max": 8
+					},
+					"embers": {
+						"median": 8,
+						"min": 8,
+						"max": 8
+					},
+					"fireLights": {
+						"median": 4,
+						"min": 4,
+						"max": 4
+					},
+					"crackle": {
+						"median": 0.4217,
+						"min": 0.3699,
+						"max": 0.438
+					},
+					"fxEffects": {
+						"median": 49,
+						"min": 48.8,
+						"max": 49
+					},
+					"fxParticles": {
+						"median": 624.2,
+						"min": 605.4,
+						"max": 636.2
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 49,
+						"min": 47.8,
+						"max": 50.6
+					},
+					"stateTold": {
+						"median": 49,
+						"min": 47.8,
+						"max": 50.6
+					}
+				},
+				"load": {
+					"median": 4.6309,
+					"min": 4.1401,
+					"max": 4.6309
+				}
+			},
+			"fire pan": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 2.3,
+						"min": 2.2,
+						"max": 2.9
+					},
+					"p95": {
+						"median": 7.1,
+						"min": 6.5,
+						"max": 7.4
+					},
+					"foliageCpu": {
+						"median": 0.0526,
+						"min": 0.0473,
+						"max": 0.0611
+					},
+					"gpu": {
+						"median": 3.2423,
+						"min": 3.1268,
+						"max": 3.2972
+					},
+					"foliageDraws": {
+						"median": 27.5397,
+						"min": 27.5308,
+						"max": 27.5416
+					},
+					"foliageTris": {
+						"median": 0.2375,
+						"min": 0.2375,
+						"max": 0.2375
+					},
+					"worst": {
+						"median": 59.4,
+						"min": 57.3,
+						"max": 73.3
+					},
+					"over20": {
+						"median": 27,
+						"min": 23,
+						"max": 29
+					},
+					"foliageCpuWorst": {
+						"median": 5.6,
+						"min": 2.6,
+						"max": 6.6
+					},
+					"cpu": {
+						"median": 3.7457,
+						"min": 3.6826,
+						"max": 3.7484
+					},
+					"draws": {
+						"median": 77.8,
+						"min": 76.4,
+						"max": 79
+					},
+					"instances": {
+						"median": 471736,
+						"min": 471736,
+						"max": 471736
+					},
+					"inView": {
+						"median": 12005,
+						"min": 12005,
+						"max": 12005
+					},
+					"far": {
+						"median": 0.9757,
+						"min": 0.9757,
+						"max": 0.9757
+					},
+					"farInView": {
+						"median": 0.8294,
+						"min": 0.8294,
+						"max": 0.8294
+					},
+					"heapGrowth": {
+						"median": 9.2393,
+						"min": -18.0096,
+						"max": 23.8058
+					},
+					"chunks": {
+						"median": 256,
+						"min": 256,
+						"max": 256
+					},
+					"chunksDrawn": {
+						"median": 28,
+						"min": 27,
+						"max": 28
+					},
+					"instancesDrawn": {
+						"median": 47888,
+						"min": 46858,
+						"max": 48027
+					},
+					"burning": {
+						"median": 3498.4,
+						"min": 3299.4,
+						"max": 3691.6
+					},
+					"burningInView": {
+						"median": 184.2,
+						"min": 151.4,
+						"max": 191
+					},
+					"flames": {
+						"median": 29,
+						"min": 28.8,
+						"max": 32
+					},
+					"smoke": {
+						"median": 7.2,
+						"min": 7,
+						"max": 8
+					},
+					"embers": {
+						"median": 8,
+						"min": 7.8,
+						"max": 8.4
+					},
+					"fireLights": {
+						"median": 4,
+						"min": 4,
+						"max": 4
+					},
+					"crackle": {
+						"median": 0.601,
+						"min": 0.5608,
+						"max": 0.6169
+					},
+					"fxEffects": {
+						"median": 48.6,
+						"min": 48.4,
+						"max": 52.2
+					},
+					"fxParticles": {
+						"median": 677.6,
+						"min": 655.8,
+						"max": 688.4
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 57.4,
+						"min": 56.8,
+						"max": 58.2
+					},
+					"stateTold": {
+						"median": 57.4,
+						"min": 56.8,
+						"max": 58.2
+					}
+				},
+				"load": {
+					"median": 4.6309,
+					"min": 4.1401,
+					"max": 4.6309
+				}
+			},
+			"fire out": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 2.8,
+						"min": 2.7,
+						"max": 2.8
+					},
+					"p95": {
+						"median": 5.4,
+						"min": 5.2,
+						"max": 6.8
+					},
+					"foliageCpu": {
+						"median": 0.066,
+						"min": 0.0499,
+						"max": 0.0663
+					},
+					"gpu": {
+						"median": 2.8234,
+						"min": 2.8228,
+						"max": 2.8521
+					},
+					"foliageDraws": {
+						"median": 26,
+						"min": 26,
+						"max": 26
+					},
+					"foliageTris": {
+						"median": 0.2266,
+						"min": 0.2266,
+						"max": 0.2266
+					},
+					"worst": {
+						"median": 58.3,
+						"min": 57.2,
+						"max": 58.4
+					},
+					"over20": {
+						"median": 26,
+						"min": 23,
+						"max": 26
+					},
+					"foliageCpuWorst": {
+						"median": 2.8,
+						"min": 2.1,
+						"max": 3.3
+					},
+					"cpu": {
+						"median": 3.0091,
+						"min": 2.9543,
+						"max": 3.0209
+					},
+					"draws": {
+						"median": 53.8,
+						"min": 49.8,
+						"max": 55.6
+					},
+					"instances": {
+						"median": 471736,
+						"min": 471736,
+						"max": 471736
+					},
+					"inView": {
+						"median": 13732,
+						"min": 13732,
+						"max": 13732
+					},
+					"far": {
+						"median": 0.9752,
+						"min": 0.9752,
+						"max": 0.9752
+					},
+					"farInView": {
+						"median": 0.8474,
+						"min": 0.8474,
+						"max": 0.8474
+					},
+					"heapGrowth": {
+						"median": -116.8846,
+						"min": -135.7144,
+						"max": 30.7026
+					},
+					"chunks": {
+						"median": 256,
+						"min": 256,
+						"max": 256
+					},
+					"chunksDrawn": {
+						"median": 26,
+						"min": 26,
+						"max": 26
+					},
+					"instancesDrawn": {
+						"median": 45318,
+						"min": 45318,
+						"max": 45318
+					},
+					"burning": {
+						"median": 3996.8,
+						"min": 3951.6,
+						"max": 3996.8
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0.2
+					},
+					"flames": {
+						"median": 9.4,
+						"min": 7.8,
+						"max": 11.4
+					},
+					"smoke": {
+						"median": 5,
+						"min": 3.6,
+						"max": 5.6
+					},
+					"embers": {
+						"median": 5.4,
+						"min": 4.2,
+						"max": 5.6
+					},
+					"fireLights": {
+						"median": 4,
+						"min": 3.6,
+						"max": 4
+					},
+					"crackle": {
+						"median": 0.0445,
+						"min": 0.0265,
+						"max": 0.0516
+					},
+					"fxEffects": {
+						"median": 23.2,
+						"min": 19.4,
+						"max": 25.2
+					},
+					"fxParticles": {
+						"median": 270,
+						"min": 219.8,
+						"max": 283.6
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 60.4,
+						"min": 60.4,
+						"max": 62
+					},
+					"stateTold": {
+						"median": 60.4,
+						"min": 60.4,
+						"max": 62
+					}
+				},
+				"load": {
+					"median": 4.6309,
+					"min": 4.1401,
+					"max": 4.6309
+				}
+			},
+			"fire out-nofar": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 3.2,
+						"min": 3.2,
+						"max": 3.3
+					},
+					"p95": {
+						"median": 5.8,
+						"min": 4.4,
+						"max": 6
+					},
+					"foliageCpu": {
+						"median": 0.0565,
+						"min": 0.0509,
+						"max": 0.0573
+					},
+					"gpu": {
+						"median": 2.8972,
+						"min": 2.8667,
+						"max": 2.9027
+					},
+					"foliageDraws": {
+						"median": 26,
+						"min": 26,
+						"max": 26
+					},
+					"foliageTris": {
+						"median": 0.2442,
+						"min": 0.2442,
+						"max": 0.2442
+					},
+					"worst": {
+						"median": 57.2,
+						"min": 56.7,
+						"max": 59.1
+					},
+					"over20": {
+						"median": 23,
+						"min": 22,
+						"max": 23
+					},
+					"foliageCpuWorst": {
+						"median": 2.5,
+						"min": 2.4,
+						"max": 2.7
+					},
+					"cpu": {
+						"median": 3.0639,
+						"min": 3.0477,
+						"max": 3.1244
+					},
+					"draws": {
+						"median": 37,
+						"min": 35.6,
+						"max": 46.6
+					},
+					"instances": {
+						"median": 471736,
+						"min": 471736,
+						"max": 471736
+					},
+					"inView": {
+						"median": 13732,
+						"min": 13732,
+						"max": 13732
+					},
+					"far": {
+						"median": 0.9752,
+						"min": 0.9752,
+						"max": 0.9752
+					},
+					"farInView": {
+						"median": 0.8474,
+						"min": 0.8474,
+						"max": 0.8474
+					},
+					"heapGrowth": {
+						"median": 10.6616,
+						"min": -140.3528,
+						"max": 10.7439
+					},
+					"chunks": {
+						"median": 256,
+						"min": 256,
+						"max": 256
+					},
+					"chunksDrawn": {
+						"median": 26,
+						"min": 26,
+						"max": 26
+					},
+					"instancesDrawn": {
+						"median": 48848,
+						"min": 48848,
+						"max": 48848
+					},
+					"burning": {
+						"median": 3976,
+						"min": 3971.6,
+						"max": 3989
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 1.6,
+						"min": 0.6,
+						"max": 6.4
+					},
+					"smoke": {
+						"median": 0.6,
+						"min": 0,
+						"max": 2.4
+					},
+					"embers": {
+						"median": 1,
+						"min": 0.6,
+						"max": 3.6
+					},
+					"fireLights": {
+						"median": 1,
+						"min": 0.6,
+						"max": 3.2
+					},
+					"crackle": {
+						"median": 0.0079,
+						"min": 0.0036,
+						"max": 0.0135
+					},
+					"fxEffects": {
+						"median": 6,
+						"min": 4.6,
+						"max": 15.6
+					},
+					"fxParticles": {
+						"median": 33,
+						"min": 24.8,
+						"max": 130.4
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 60.8,
+						"min": 60,
+						"max": 61.2
+					},
+					"stateTold": {
+						"median": 60.8,
+						"min": 60,
+						"max": 61.2
+					}
+				},
+				"load": {
+					"median": 4.6309,
+					"min": 4.1401,
+					"max": 4.6309
+				}
+			},
+			"fire out-off": {
+				"runs": 3,
+				"metrics": {
+					"frame": {
+						"median": 2.5,
+						"min": 2.5,
+						"max": 2.5
+					},
+					"p95": {
+						"median": 3,
+						"min": 2.9,
+						"max": 3
+					},
+					"foliageCpu": {
+						"median": 0.0456,
+						"min": 0.0454,
+						"max": 0.052
+					},
+					"gpu": {
+						"median": 2.0151,
+						"min": 2.0116,
+						"max": 2.0302
+					},
+					"foliageDraws": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"foliageTris": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"worst": {
+						"median": 38.1,
+						"min": 38,
+						"max": 39
+					},
+					"over20": {
+						"median": 16,
+						"min": 16,
+						"max": 16
+					},
+					"foliageCpuWorst": {
+						"median": 2.7,
+						"min": 2.6,
+						"max": 3
+					},
+					"cpu": {
+						"median": 0.8576,
+						"min": 0.4371,
+						"max": 1.6382
+					},
+					"draws": {
+						"median": 6,
+						"min": 6,
+						"max": 12.4
+					},
+					"instances": {
+						"median": 471736,
+						"min": 471736,
+						"max": 471736
+					},
+					"inView": {
+						"median": 13732,
+						"min": 13732,
+						"max": 13732
+					},
+					"far": {
+						"median": 0.9752,
+						"min": 0.9752,
+						"max": 0.9752
+					},
+					"farInView": {
+						"median": 0.8474,
+						"min": 0.8474,
+						"max": 0.8474
+					},
+					"heapGrowth": {
+						"median": -5.8818,
+						"min": -33.0128,
+						"max": -5.725
+					},
+					"chunks": {
+						"median": 256,
+						"min": 256,
+						"max": 256
+					},
+					"chunksDrawn": {
+						"median": 26,
+						"min": 26,
+						"max": 26
+					},
+					"instancesDrawn": {
+						"median": 45318,
+						"min": 45318,
+						"max": 45318
+					},
+					"burning": {
+						"median": 3992,
+						"min": 3989.2,
+						"max": 3997.4
+					},
+					"burningInView": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"flames": {
+						"median": 0,
+						"min": 0,
+						"max": 2.6
+					},
+					"smoke": {
+						"median": 0,
+						"min": 0,
+						"max": 1.2
+					},
+					"embers": {
+						"median": 0,
+						"min": 0,
+						"max": 1.8
+					},
+					"fireLights": {
+						"median": 0,
+						"min": 0,
+						"max": 1.8
+					},
+					"crackle": {
+						"median": 0,
+						"min": 0,
+						"max": 0.0094
+					},
+					"fxEffects": {
+						"median": 1,
+						"min": 1,
+						"max": 7.4
+					},
+					"fxParticles": {
+						"median": 0,
+						"min": 0,
+						"max": 40.8
+					},
+					"fxLights": {
+						"median": 0,
+						"min": 0,
+						"max": 0
+					},
+					"uploads": {
+						"median": 60.8,
+						"min": 60.4,
+						"max": 60.8
+					},
+					"stateTold": {
+						"median": 60.8,
+						"min": 60.4,
+						"max": 60.8
+					}
+				},
+				"load": {
+					"median": 4.6309,
+					"min": 4.1401,
+					"max": 4.6309
+				}
+			},
+			"fire first fire": {
+				"runs": 3,
+				"metrics": {
+					"worst": {
+						"median": 75.7,
+						"min": 75.4,
+						"max": 76.1
+					},
+					"over20": {
+						"median": 14,
+						"min": 13,
+						"max": 14
+					},
+					"frames": {
+						"median": 625,
+						"min": 615,
+						"max": 644
+					},
+					"lit": {
+						"median": 415,
+						"min": 415,
+						"max": 415
+					}
+				},
+				"load": {
+					"median": 4.6309,
+					"min": 4.1401,
+					"max": 4.6309
+				}
+			},
+			"fire lay bush": {
+				"runs": 3,
+				"metrics": {
+					"layWhole": {
+						"median": 348,
+						"min": 318.3,
+						"max": 493.1
+					},
+					"wholeDone": {
+						"median": 1064.4,
+						"min": 1017.9,
+						"max": 1095.3
+					},
+					"wholeSlice": {
+						"median": 53,
+						"min": 52.2,
+						"max": 53.2
+					},
+					"wholeFrames": {
+						"median": 246,
+						"min": 225,
+						"max": 250
+					},
+					"wholeWorstFrame": {
+						"median": 62,
+						"min": 59.7,
+						"max": 62.3
+					},
+					"layChange": {
+						"median": 16.6,
+						"min": 16.5,
+						"max": 17.4
+					},
+					"changeWorstFrame": {
+						"median": 56.1,
+						"min": 55.5,
+						"max": 56.1
+					}
+				},
+				"load": {
+					"median": 4.6309,
+					"min": 4.1401,
+					"max": 4.6309
+				}
+			}
+		}
+	},
+	"cpu": {
+		"measured": {
+			"date": "2026-11-11",
+			"commit": "6dec9bc24"
+		},
+		"tolerance": {
+			"ms": 0.3,
+			"KB": 0.05
+		},
+		"medians": {
+			"foliage lay, meadow whole": {
+				"value": 41.71,
+				"unit": "ms"
+			},
+			"foliage lay, mixed whole": {
+				"value": 61.8132,
+				"unit": "ms"
+			},
+			"foliage lay, mixed after 100 cells": {
+				"value": 0.2631,
+				"unit": "ms"
+			},
+			"foliage lay, meadow after 100 cells": {
+				"value": 0.3088,
+				"unit": "ms"
+			},
+			"foliage frame, meadow 200 walkers": {
+				"value": 0.0386,
+				"unit": "ms"
+			},
+			"foliage lay, meadow whole, allocated": {
+				"value": 3791.9219,
+				"unit": "KB"
+			},
+			"foliage frame, meadow 200 walkers, allocated": {
+				"value": 0.4464,
+				"unit": "KB",
+				"tolerance": 0.5
+			},
+			"foliage lay, meadow whole in pieces, longest frame": {
+				"value": 4.0682,
+				"unit": "ms"
+			},
+			"foliage lay, auto whole": {
+				"value": 13.9048,
+				"unit": "ms"
+			},
+			"foliage lay, auto after 100 tiles painted": {
+				"value": 0.0953,
+				"unit": "ms"
+			},
+			"foliage frame, auto still": {
+				"value": 0.0048,
+				"unit": "ms"
+			},
+			"foliage frame, auto still, allocated": {
+				"value": 0.2346,
+				"unit": "KB",
+				"tolerance": 0.5
+			},
+			"foliage tick, pack on, nothing burning": {
+				"value": 0.0445,
+				"unit": "ms"
+			},
+			"foliage fire tick, 2000 burning": {
+				"value": 0.0906,
+				"unit": "ms"
+			},
+			"foliage fire tick, 2000 burning, worst": {
+				"value": 0.2459,
+				"unit": "ms",
+				"tolerance": 1
+			},
+			"foliage regrow tick, 20000 waiting": {
+				"value": -0.0001,
+				"unit": "ms"
+			},
+			"foliage regrow tick, 20000 due over a minute": {
+				"value": -0.0001,
+				"unit": "ms"
+			},
+			"foliage fog memory, 20000 remembered by 8 teams": {
+				"value": 0.0471,
+				"unit": "ms"
+			},
+			"foliage screen, told of 20000 growing": {
+				"value": 1.0749,
+				"unit": "ms"
+			},
+			"foliage screen frame, 20000 growing": {
+				"value": 0.0005,
+				"unit": "ms"
+			},
+			"foliage slowing style painted, 10 x 10": {
+				"value": 0.4057,
+				"unit": "ms"
+			},
+			"foliage slowing style painted, four in a tick": {
+				"value": 0.4215,
+				"unit": "ms"
+			},
+			"foliage ground reshaped and painted in a tick": {
+				"value": 7.8623,
+				"unit": "ms"
+			}
+		}
+	}
+}

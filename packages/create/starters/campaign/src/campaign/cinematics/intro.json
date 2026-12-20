@@ -1,0 +1,148 @@
+{
+	"id": "campaign.intro",
+	"name": "Intro",
+	"length": 22,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"x": 20,
+						"z": 60,
+						"distance": 44,
+						"yaw": 0.4,
+						"pitch": 0.95
+					}
+				},
+				{
+					"at": 6,
+					"value": {
+						"x": 22,
+						"z": 58,
+						"distance": 22,
+						"yaw": 0.9,
+						"pitch": 0.7
+					},
+					"path": "smooth",
+					"ease": "inOutCubic"
+				},
+				{
+					"at": 11,
+					"value": {
+						"x": 24,
+						"z": 56,
+						"distance": 26,
+						"yaw": 1.3,
+						"pitch": 0.8
+					},
+					"ease": "inOutSine"
+				},
+				{
+					"at": 12,
+					"value": {
+						"x": 58,
+						"z": 22,
+						"distance": 30,
+						"yaw": 2.4,
+						"pitch": 0.85
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 17,
+					"value": {
+						"x": 62,
+						"z": 18,
+						"distance": 20,
+						"yaw": 2.9,
+						"pitch": 0.65
+					},
+					"path": "smooth",
+					"ease": "inOutCubic"
+				},
+				{
+					"at": 18,
+					"value": {
+						"x": 22,
+						"z": 58,
+						"distance": 32,
+						"yaw": 0,
+						"pitch": 0.95
+					},
+					"transition": "dissolve"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 22,
+					"letterbox": 2.39,
+					"vignette": 0.3,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 2,
+					"fade": 1,
+					"in": 0,
+					"out": 2
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 2,
+					"for": 4,
+					"speaker": "campaign.aldric",
+					"text": "Home. Three years on the road, and the woods have gone dark while we were away."
+				},
+				{
+					"at": 6.5,
+					"for": 4.5,
+					"speaker": "campaign.brann",
+					"text": "The hall still stands, my lord. The farms, not all of them."
+				},
+				{
+					"at": 12.5,
+					"for": 4.5,
+					"speaker": "campaign.brann",
+					"text": "The Red Hand. Dug in beyond the trees, raiding by night."
+				},
+				{
+					"at": 17.5,
+					"for": 4,
+					"speaker": "campaign.aldric",
+					"text": "Then we burn them out."
+				}
+			]
+		}
+	],
+	"markers": [
+		{
+			"at": 0,
+			"name": "home",
+			"kind": "section"
+		},
+		{
+			"at": 12,
+			"name": "camp",
+			"kind": "section"
+		},
+		{
+			"at": 18,
+			"name": "back",
+			"kind": "section"
+		}
+	]
+}

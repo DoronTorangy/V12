@@ -1,0 +1,178 @@
+{
+	"id": "b2.fences.kraal",
+	"name": "Fences — the judgment",
+	"length": 32.3,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 160,
+						"z": 142,
+						"distance": 12,
+						"yaw": 0.8,
+						"pitch": 0.45
+					}
+				},
+				{
+					"at": 11.3,
+					"value": {
+						"x": 160,
+						"z": 142,
+						"distance": 10.8,
+						"yaw": 0.8,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 11.5,
+					"value": {
+						"x": 165,
+						"z": 144,
+						"distance": 8,
+						"yaw": -0.6,
+						"pitch": 0.38
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 20.7,
+					"value": {
+						"x": 165,
+						"z": 144,
+						"distance": 7.2,
+						"yaw": -0.6,
+						"pitch": 0.38
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 20.900000000000002,
+					"value": {
+						"x": 161,
+						"z": 141,
+						"distance": 10,
+						"yaw": 2.2,
+						"pitch": 0.4
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 31.1,
+					"value": {
+						"x": 161,
+						"z": 141,
+						"distance": 9,
+						"yaw": 2.2,
+						"pitch": 0.4
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 32.3,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 31.299999999999997,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 2,
+					"speaker": "warden.tarin",
+					"text": "Your man.",
+					"key": "b2.fences.kraal.1"
+				},
+				{
+					"at": 3.3,
+					"for": 7.1,
+					"speaker": "warden.edrin",
+					"text": "Mine. He is yours to judge, by the Compact’s fourth line, and I will stand there while you do.",
+					"key": "b2.fences.kraal.2"
+				},
+				{
+					"at": 11.5,
+					"for": 8.3,
+					"speaker": "warden.tarin",
+					"text": "…Harrow does not kill a man for a boy who broke a fence at night with twenty head. Harrow fines him. Twenty head.",
+					"key": "b2.fences.kraal.3"
+				},
+				{
+					"at": 20.9,
+					"for": 4.3,
+					"speaker": "warden.edrin",
+					"text": "Twenty head. The Reach has not got twenty head.",
+					"key": "b2.fences.kraal.4"
+				},
+				{
+					"at": 25.5,
+					"for": 4.7,
+					"speaker": "warden.tomas",
+					"text": "Then I pay it in horses. He was my man on that fence.",
+					"key": "b2.fences.kraal.5"
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 5
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 1,
+					"for": 10.5,
+					"fx": "campfire",
+					"where": "kraalFire"
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

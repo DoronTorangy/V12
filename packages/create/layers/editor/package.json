@@ -1,0 +1,8 @@
+{
+	"scripts": {
+		"map": "v12 map"
+	},
+	"devDependencies": {
+		"@v12-engine/create": "^0.0.0"
+	}
+}

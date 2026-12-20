@@ -1,0 +1,3109 @@
+{
+	"id": "intro",
+	"name": "Intro",
+	"length": 44,
+	"preload": {
+		"types": ["ogre", "troll", "gnoll"]
+	},
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"x": 30,
+						"z": 30,
+						"distance": 46,
+						"yaw": 0.6,
+						"pitch": 0.95
+					}
+				},
+				{
+					"at": 4.5,
+					"value": {
+						"x": 34,
+						"z": 38,
+						"distance": 18,
+						"yaw": 0.9,
+						"pitch": 0.55,
+						"fov": 30
+					},
+					"path": "smooth",
+					"ease": "inOutCubic"
+				},
+				{
+					"at": 5,
+					"for": 4,
+					"follow": "hero",
+					"distance": 12,
+					"pitch": 0.5,
+					"lag": 0.4
+				},
+				{
+					"at": 9,
+					"value": {
+						"x": 46,
+						"z": 46,
+						"distance": 26,
+						"yaw": 1.1,
+						"pitch": 0.75
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 12,
+					"value": {
+						"x": 64,
+						"z": 64,
+						"distance": 30,
+						"yaw": 1.4,
+						"pitch": 0.72
+					},
+					"path": "bezier",
+					"handles": {
+						"in": {
+							"x": -8,
+							"z": 6
+						}
+					},
+					"ease": "outCubic"
+				},
+				{
+					"at": 19,
+					"value": {
+						"x": 64,
+						"z": 64,
+						"distance": 30,
+						"yaw": 1.4,
+						"pitch": 0.72
+					}
+				},
+				{
+					"at": 12,
+					"for": 7,
+					"handheld": 0.25,
+					"speed": 1
+				},
+				{
+					"at": 13.5,
+					"shake": 0.8
+				},
+				{
+					"at": 15.2,
+					"shake": 0.45
+				},
+				{
+					"at": 16.6,
+					"shake": 0.6
+				},
+				{
+					"at": 19,
+					"value": {
+						"x": 82,
+						"z": 84,
+						"distance": 22,
+						"yaw": 1.8,
+						"pitch": 0.6
+					},
+					"transition": "wipe"
+				},
+				{
+					"at": 23,
+					"value": {
+						"x": 38,
+						"z": 38,
+						"distance": 24,
+						"yaw": 0.8,
+						"pitch": 0.65
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 23.4,
+					"for": 5,
+					"follow": ["hero", "scout", "rifle", "oathbreaker", "catapult"],
+					"distance": 20,
+					"pitch": 0.62,
+					"lag": 0.6
+				},
+				{
+					"at": 28.4,
+					"value": {
+						"x": 98,
+						"z": 98,
+						"distance": 28,
+						"yaw": 2.2,
+						"pitch": 0.65
+					},
+					"transition": {
+						"id": "iris",
+						"at": {
+							"unit": "boss"
+						},
+						"seconds": 0.8
+					}
+				},
+				{
+					"at": 32,
+					"value": {
+						"x": 96,
+						"z": 96,
+						"distance": 40,
+						"yaw": 2.5,
+						"pitch": 0.85
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 33.5,
+					"value": {
+						"x": 64,
+						"z": 64,
+						"distance": 22,
+						"yaw": 0.4,
+						"pitch": 0.6
+					},
+					"shake": 0.6
+				},
+				{
+					"at": 35.5,
+					"value": {
+						"x": 46,
+						"z": 46,
+						"distance": 18,
+						"yaw": 1.6,
+						"pitch": 0.5
+					},
+					"shake": 0.8
+				},
+				{
+					"at": 37.5,
+					"value": {
+						"x": 84,
+						"z": 36,
+						"distance": 26,
+						"yaw": 2.8,
+						"pitch": 0.75
+					}
+				},
+				{
+					"at": 39.5,
+					"value": {
+						"x": 100,
+						"z": 44,
+						"distance": 20,
+						"yaw": 2.2,
+						"pitch": 0.55
+					},
+					"path": "smooth",
+					"ease": "inOutSine",
+					"shake": 0.5
+				},
+				{
+					"at": 41,
+					"value": {
+						"x": 20,
+						"z": 100,
+						"distance": 30,
+						"yaw": -0.6,
+						"pitch": 0.7
+					},
+					"shake": 1
+				},
+				{
+					"at": 43,
+					"value": {
+						"x": 64,
+						"z": 64,
+						"distance": 48,
+						"yaw": 0.6,
+						"pitch": 0.95
+					},
+					"path": "smooth",
+					"ease": "inOutCubic"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 44,
+					"letterbox": 2.39,
+					"vignette": 0.3,
+					"in": 0.6,
+					"out": 0.6
+				},
+				{
+					"at": 0,
+					"for": 1.5,
+					"fade": 1,
+					"in": 0,
+					"out": 1.5
+				},
+				{
+					"at": 0,
+					"for": 4.5,
+					"tint": 0.25,
+					"tintColor": "#3a5fbf",
+					"in": 0,
+					"out": 2
+				},
+				{
+					"at": 8.6,
+					"for": 0.8,
+					"blur": 6,
+					"in": 0.3,
+					"out": 0.4
+				},
+				{
+					"at": 13.5,
+					"for": 0.45,
+					"flash": "#ffffff"
+				},
+				{
+					"at": 15.2,
+					"for": 0.3,
+					"flash": "#cfe0ff"
+				},
+				{
+					"at": 16.6,
+					"for": 0.3,
+					"flash": "#ffd9a0"
+				},
+				{
+					"at": 42.8,
+					"for": 1.2,
+					"fade": 1,
+					"in": 1.2,
+					"out": 0
+				},
+				{
+					"at": 33.5,
+					"for": 0.3,
+					"flash": "#ffffff"
+				},
+				{
+					"at": 36.6,
+					"for": 0.3,
+					"flash": "#ffd9a0"
+				},
+				{
+					"at": 39.4,
+					"for": 0.3,
+					"flash": "#cfe0ff"
+				},
+				{
+					"at": 41.2,
+					"for": 0.3,
+					"flash": "#ffffff"
+				}
+			]
+		},
+		{
+			"id": "picture",
+			"kind": "picture",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"saturation": 0.6,
+						"contrast": 1.1,
+						"exposure": 0.9
+					}
+				},
+				{
+					"at": 5,
+					"value": {
+						"saturation": 1,
+						"contrast": 1,
+						"exposure": 1,
+						"focus": "hero",
+						"aperture": 2.8
+					},
+					"ease": "inOutQuad"
+				},
+				{
+					"at": 9,
+					"value": {
+						"saturation": 1.1,
+						"contrast": 1.05,
+						"focus": null,
+						"grain": 0.15
+					}
+				},
+				{
+					"at": 12,
+					"value": {
+						"saturation": 1.2,
+						"contrast": 1.15,
+						"aberration": 0.4
+					}
+				},
+				{
+					"at": 18,
+					"value": {
+						"saturation": 1,
+						"contrast": 1,
+						"aberration": 0,
+						"grain": 0
+					}
+				},
+				{
+					"at": 28.4,
+					"value": {
+						"saturation": 0.85,
+						"exposure": 0.95,
+						"contrast": 1.1
+					}
+				}
+			]
+		},
+		{
+			"id": "time",
+			"kind": "time",
+			"items": [
+				{
+					"at": 13.4,
+					"for": 1.6,
+					"rate": 0.3
+				},
+				{
+					"at": 23,
+					"for": 5.6,
+					"rate": 1,
+					"run": true
+				},
+				{
+					"at": 38,
+					"for": 1.2,
+					"rate": 0.3
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 6
+					}
+				},
+				{
+					"at": 10,
+					"value": {
+						"hour": 10
+					},
+					"ease": "inOutSine"
+				},
+				{
+					"at": 19,
+					"value": {
+						"hour": 15,
+						"wind": {
+							"around": 120,
+							"strength": 0.7
+						}
+					}
+				},
+				{
+					"at": 30,
+					"value": {
+						"hour": 18.5
+					},
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1.5,
+					"for": 3,
+					"speaker": "Narrator",
+					"text": "Dawn breaks over the valley."
+				},
+				{
+					"at": 5.5,
+					"for": 3,
+					"speaker": "Archmage",
+					"text": "The frost holds. For now.",
+					"portrait": {
+						"unit": "hero",
+						"type": "stormcaller"
+					},
+					"side": "left",
+					"pace": 40,
+					"color": "#9fd3ff"
+				},
+				{
+					"at": 19.5,
+					"for": 3,
+					"speaker": "Narrator",
+					"text": "Across the river, the enemy gathers.",
+					"side": "right"
+				},
+				{
+					"at": 23.6,
+					"for": 3,
+					"speaker": "Archmage",
+					"text": "Forward! To the river.",
+					"portrait": {
+						"unit": "hero",
+						"type": "stormcaller"
+					},
+					"side": "left",
+					"color": "#9fd3ff"
+				},
+				{
+					"at": 28.9,
+					"speaker": "Archmage",
+					"question": "What do we do?",
+					"choice": "plan",
+					"options": [
+						{
+							"id": "attack",
+							"label": "Attack at dawn"
+						},
+						{
+							"id": "hold",
+							"label": "Hold the river"
+						}
+					],
+					"seconds": 3,
+					"default": "attack"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 0,
+					"for": 32,
+					"ui": "framerate",
+					"layer": "hud"
+				},
+				{
+					"at": 1.2,
+					"for": 3.3,
+					"ui": "title",
+					"layer": "screen",
+					"props": {
+						"text": "The Valley",
+						"sub": "a demonstration of every lane"
+					}
+				},
+				{
+					"at": 5.2,
+					"for": 3.3,
+					"ui": "label",
+					"layer": "world",
+					"on": "hero",
+					"height": 2.2,
+					"props": {
+						"text": "The Archmage"
+					}
+				}
+			]
+		},
+		{
+			"id": "audio",
+			"kind": "audio",
+			"items": [
+				{
+					"at": 0,
+					"music": "intro-theme",
+					"crossfade": 2
+				},
+				{
+					"at": 8.5,
+					"sound": "intro-whoosh"
+				},
+				{
+					"at": 12,
+					"stinger": "intro-horn"
+				},
+				{
+					"at": 13.5,
+					"sound": "intro-drum",
+					"on": {
+						"x": 64,
+						"z": 64
+					}
+				},
+				{
+					"at": 15.2,
+					"sound": "intro-drum",
+					"on": {
+						"x": 67,
+						"z": 61
+					}
+				},
+				{
+					"at": 16.6,
+					"sound": "intro-drum",
+					"on": {
+						"x": 66,
+						"z": 68
+					}
+				},
+				{
+					"at": 19.4,
+					"for": 3.2,
+					"bus": "music",
+					"level": 0.4
+				},
+				{
+					"at": 23,
+					"sound": "intro-whoosh"
+				}
+			]
+		},
+		{
+			"id": "control",
+			"kind": "control",
+			"items": [
+				{
+					"at": 10,
+					"wait": "key",
+					"timeout": 1.5,
+					"hook": "waited"
+				}
+			]
+		},
+		{
+			"id": "units",
+			"kind": "units",
+			"items": [
+				{
+					"at": 5.2,
+					"for": 3.2,
+					"unit": "hero",
+					"tint": [0.6, 0.85, 1]
+				},
+				{
+					"at": 5.6,
+					"unit": "hero",
+					"clip": "cheer"
+				},
+				{
+					"at": 12.2,
+					"unit": "boss",
+					"flash": [1, 0.4, 0.2]
+				},
+				{
+					"at": 19,
+					"for": 4,
+					"unit": "farmhand",
+					"hidden": true
+				},
+				{
+					"at": 22,
+					"unit": "rider1",
+					"spawn": "footman",
+					"owner": 1,
+					"place": {
+						"x": 44,
+						"z": 46
+					},
+					"facing": 0.8
+				},
+				{
+					"at": 22,
+					"unit": "rider2",
+					"spawn": "footman",
+					"owner": 1,
+					"place": {
+						"x": 46,
+						"z": 44
+					},
+					"facing": 0.8
+				},
+				{
+					"at": 23,
+					"unit": "hero",
+					"order": "move",
+					"to": {
+						"x": 53,
+						"z": 53
+					}
+				},
+				{
+					"at": 23,
+					"unit": "scout",
+					"order": "move",
+					"to": {
+						"x": 55,
+						"z": 51
+					}
+				},
+				{
+					"at": 23,
+					"unit": "rifle",
+					"order": "move",
+					"to": {
+						"x": 51,
+						"z": 55
+					}
+				},
+				{
+					"at": 23,
+					"unit": "oathbreaker",
+					"order": "move",
+					"to": {
+						"x": 56,
+						"z": 54
+					}
+				},
+				{
+					"at": 23,
+					"unit": "catapult",
+					"order": "move",
+					"to": {
+						"x": 50,
+						"z": 50
+					}
+				},
+				{
+					"at": 23,
+					"unit": "gryphon",
+					"order": "move",
+					"to": {
+						"x": 56,
+						"z": 56
+					}
+				},
+				{
+					"at": 23,
+					"unit": "rider1",
+					"order": "move",
+					"to": {
+						"x": 54,
+						"z": 49
+					}
+				},
+				{
+					"at": 23,
+					"unit": "rider2",
+					"order": "move",
+					"to": {
+						"x": 49,
+						"z": 54
+					}
+				}
+			]
+		},
+		{
+			"id": "cheer",
+			"kind": "melee.cheer",
+			"name": "Cheer",
+			"items": [
+				{
+					"at": 17.8,
+					"who": "me"
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 4.6,
+					"fx": "dust",
+					"where": "hero"
+				},
+				{
+					"at": 13.5,
+					"fx": "explosion",
+					"where": {
+						"x": 64,
+						"z": 64
+					},
+					"scale": 2.5
+				},
+				{
+					"at": 13.5,
+					"fx": "shockwave",
+					"where": {
+						"x": 64,
+						"z": 64
+					},
+					"scale": 2
+				},
+				{
+					"at": 13.5,
+					"fx": "spark-burst",
+					"where": {
+						"x": 64,
+						"z": 64
+					},
+					"scale": 2
+				},
+				{
+					"at": 13.6,
+					"fx": "ground-crack",
+					"where": {
+						"x": 64,
+						"z": 64
+					},
+					"scale": 1.5
+				},
+				{
+					"at": 13.6,
+					"fx": "rubble-fall",
+					"where": {
+						"x": 64,
+						"z": 64
+					},
+					"scale": 1.5
+				},
+				{
+					"at": 13.6,
+					"for": 6,
+					"fx": "fire",
+					"where": {
+						"x": 64,
+						"z": 64
+					},
+					"scale": 1.6
+				},
+				{
+					"at": 13.7,
+					"for": 6,
+					"fx": "burning-ground",
+					"where": {
+						"x": 64,
+						"z": 64
+					},
+					"scale": 1.5
+				},
+				{
+					"at": 13.7,
+					"fx": "explosion",
+					"where": {
+						"x": 71.2,
+						"z": 58.3
+					},
+					"scale": 1.36
+				},
+				{
+					"at": 13.7,
+					"fx": "spark-burst",
+					"where": {
+						"x": 71.2,
+						"z": 58.3
+					},
+					"scale": 1.09
+				},
+				{
+					"at": 13.76,
+					"fx": "explosion",
+					"where": {
+						"x": 75.3,
+						"z": 71.1
+					},
+					"scale": 1.1
+				},
+				{
+					"at": 13.76,
+					"fx": "spark-burst",
+					"where": {
+						"x": 75.3,
+						"z": 71.1
+					},
+					"scale": 0.88
+				},
+				{
+					"at": 13.8,
+					"for": 7,
+					"fx": "smoke",
+					"where": {
+						"x": 64,
+						"z": 64
+					},
+					"scale": 2.5
+				},
+				{
+					"at": 13.86,
+					"fx": "explosion",
+					"where": {
+						"x": 53.1,
+						"z": 62.5
+					},
+					"scale": 1.64
+				},
+				{
+					"at": 14.01,
+					"fx": "explosion",
+					"where": {
+						"x": 69.8,
+						"z": 54.9
+					},
+					"scale": 1.56
+				},
+				{
+					"at": 14.02,
+					"fx": "explosion",
+					"where": {
+						"x": 60.1,
+						"z": 63.6
+					},
+					"scale": 1.38
+				},
+				{
+					"at": 14.02,
+					"fx": "spark-burst",
+					"where": {
+						"x": 60.1,
+						"z": 63.6
+					},
+					"scale": 1.1
+				},
+				{
+					"at": 14.12,
+					"fx": "smoke",
+					"where": {
+						"x": 60.1,
+						"z": 63.6
+					},
+					"scale": 1.38
+				},
+				{
+					"at": 14.2,
+					"fx": "explosion",
+					"where": {
+						"x": 74.5,
+						"z": 61.0
+					},
+					"scale": 1.88
+				},
+				{
+					"at": 14.2,
+					"fx": "spark-burst",
+					"where": {
+						"x": 74.5,
+						"z": 61.0
+					},
+					"scale": 1.51
+				},
+				{
+					"at": 14.3,
+					"fx": "smoke",
+					"where": {
+						"x": 74.5,
+						"z": 61.0
+					},
+					"scale": 1.88
+				},
+				{
+					"at": 14.6,
+					"fx": "explosion",
+					"where": {
+						"x": 60,
+						"z": 67
+					},
+					"scale": 1.6
+				},
+				{
+					"at": 14.6,
+					"fx": "spark-burst",
+					"where": {
+						"x": 60,
+						"z": 67
+					},
+					"scale": 1.4
+				},
+				{
+					"at": 15.08,
+					"fx": "explosion",
+					"where": {
+						"x": 53.7,
+						"z": 61.2
+					},
+					"scale": 2.49
+				},
+				{
+					"at": 15.1,
+					"fx": "lightning",
+					"where": {
+						"x": 67,
+						"z": 61
+					},
+					"scale": 1.5
+				},
+				{
+					"at": 15.18,
+					"fx": "smoke",
+					"where": {
+						"x": 53.7,
+						"z": 61.2
+					},
+					"scale": 2.49
+				},
+				{
+					"at": 15.2,
+					"fx": "explosion",
+					"where": {
+						"x": 67,
+						"z": 61
+					},
+					"scale": 1.8
+				},
+				{
+					"at": 15.2,
+					"fx": "rubble-fall",
+					"where": {
+						"x": 67,
+						"z": 61
+					}
+				},
+				{
+					"at": 15.43,
+					"fx": "explosion",
+					"where": {
+						"x": 75.9,
+						"z": 53.3
+					},
+					"scale": 0.89
+				},
+				{
+					"at": 15.43,
+					"fx": "spark-burst",
+					"where": {
+						"x": 75.9,
+						"z": 53.3
+					},
+					"scale": 0.71
+				},
+				{
+					"at": 15.53,
+					"fx": "smoke",
+					"where": {
+						"x": 75.9,
+						"z": 53.3
+					},
+					"scale": 0.89
+				},
+				{
+					"at": 15.65,
+					"fx": "explosion",
+					"where": {
+						"x": 60.8,
+						"z": 57.7
+					},
+					"scale": 1.63
+				},
+				{
+					"at": 15.68,
+					"fx": "explosion",
+					"where": {
+						"x": 65.0,
+						"z": 59.7
+					},
+					"scale": 2.48
+				},
+				{
+					"at": 15.68,
+					"fx": "spark-burst",
+					"where": {
+						"x": 65.0,
+						"z": 59.7
+					},
+					"scale": 1.98
+				},
+				{
+					"at": 15.74,
+					"fx": "explosion",
+					"where": {
+						"x": 71.5,
+						"z": 52.4
+					},
+					"scale": 1.15
+				},
+				{
+					"at": 15.77,
+					"fx": "explosion",
+					"where": {
+						"x": 75.5,
+						"z": 63.2
+					},
+					"scale": 2.34
+				},
+				{
+					"at": 15.78,
+					"fx": "explosion",
+					"where": {
+						"x": 60.6,
+						"z": 71.0
+					},
+					"scale": 2.36
+				},
+				{
+					"at": 15.78,
+					"fx": "spark-burst",
+					"where": {
+						"x": 60.6,
+						"z": 71.0
+					},
+					"scale": 1.89
+				},
+				{
+					"at": 15.84,
+					"fx": "smoke",
+					"where": {
+						"x": 71.5,
+						"z": 52.4
+					},
+					"scale": 1.15
+				},
+				{
+					"at": 15.87,
+					"fx": "explosion",
+					"where": {
+						"x": 59.0,
+						"z": 74.2
+					},
+					"scale": 1.06
+				},
+				{
+					"at": 15.88,
+					"fx": "smoke",
+					"where": {
+						"x": 60.6,
+						"z": 71.0
+					},
+					"scale": 2.36
+				},
+				{
+					"at": 15.95,
+					"fx": "explosion",
+					"where": {
+						"x": 69.6,
+						"z": 61.2
+					},
+					"scale": 2.35
+				},
+				{
+					"at": 15.97,
+					"fx": "smoke",
+					"where": {
+						"x": 59.0,
+						"z": 74.2
+					},
+					"scale": 1.06
+				},
+				{
+					"at": 16.0,
+					"fx": "explosion",
+					"where": {
+						"x": 62,
+						"z": 60
+					},
+					"scale": 1.4
+				},
+				{
+					"at": 16.0,
+					"fx": "dust",
+					"where": {
+						"x": 62,
+						"z": 60
+					},
+					"scale": 1.5
+				},
+				{
+					"at": 16.05,
+					"fx": "smoke",
+					"where": {
+						"x": 69.6,
+						"z": 61.2
+					},
+					"scale": 2.35
+				},
+				{
+					"at": 16.2,
+					"fx": "explosion",
+					"where": {
+						"x": 72.2,
+						"z": 57.9
+					},
+					"scale": 2.39
+				},
+				{
+					"at": 16.6,
+					"fx": "explosion",
+					"where": {
+						"x": 66,
+						"z": 68
+					},
+					"scale": 2
+				},
+				{
+					"at": 16.6,
+					"fx": "shockwave",
+					"where": {
+						"x": 66,
+						"z": 68
+					},
+					"scale": 1.5
+				},
+				{
+					"at": 16.6,
+					"fx": "explosion",
+					"where": {
+						"x": 61.2,
+						"z": 60.3
+					},
+					"scale": 1.02
+				},
+				{
+					"at": 16.6,
+					"fx": "spark-burst",
+					"where": {
+						"x": 61.2,
+						"z": 60.3
+					},
+					"scale": 0.82
+				},
+				{
+					"at": 16.65,
+					"fx": "explosion",
+					"where": {
+						"x": 61.8,
+						"z": 72.7
+					},
+					"scale": 1.0
+				},
+				{
+					"at": 16.88,
+					"fx": "explosion",
+					"where": {
+						"x": 70.0,
+						"z": 65.3
+					},
+					"scale": 1.52
+				},
+				{
+					"at": 16.88,
+					"fx": "spark-burst",
+					"where": {
+						"x": 70.0,
+						"z": 65.3
+					},
+					"scale": 1.22
+				},
+				{
+					"at": 16.99,
+					"fx": "explosion",
+					"where": {
+						"x": 59.2,
+						"z": 71.5
+					},
+					"scale": 1.9
+				},
+				{
+					"at": 17.0,
+					"for": 4,
+					"fx": "fire",
+					"where": {
+						"x": 60,
+						"z": 67
+					},
+					"scale": 1.2
+				},
+				{
+					"at": 17.05,
+					"fx": "explosion",
+					"where": {
+						"x": 74.4,
+						"z": 55.9
+					},
+					"scale": 1.03
+				},
+				{
+					"at": 17.05,
+					"fx": "spark-burst",
+					"where": {
+						"x": 74.4,
+						"z": 55.9
+					},
+					"scale": 0.82
+				},
+				{
+					"at": 17.09,
+					"fx": "smoke",
+					"where": {
+						"x": 59.2,
+						"z": 71.5
+					},
+					"scale": 1.9
+				},
+				{
+					"at": 17.2,
+					"for": 5,
+					"fx": "smoke",
+					"where": {
+						"x": 67,
+						"z": 61
+					},
+					"scale": 1.8
+				},
+				{
+					"at": 17.26,
+					"fx": "explosion",
+					"where": {
+						"x": 56.6,
+						"z": 71.1
+					},
+					"scale": 1.09
+				},
+				{
+					"at": 17.36,
+					"fx": "smoke",
+					"where": {
+						"x": 56.6,
+						"z": 71.1
+					},
+					"scale": 1.09
+				},
+				{
+					"at": 17.39,
+					"fx": "explosion",
+					"where": {
+						"x": 60.2,
+						"z": 62.5
+					},
+					"scale": 1.37
+				},
+				{
+					"at": 17.39,
+					"fx": "spark-burst",
+					"where": {
+						"x": 60.2,
+						"z": 62.5
+					},
+					"scale": 1.1
+				},
+				{
+					"at": 17.41,
+					"fx": "explosion",
+					"where": {
+						"x": 63.2,
+						"z": 69.8
+					},
+					"scale": 2.17
+				},
+				{
+					"at": 17.41,
+					"fx": "spark-burst",
+					"where": {
+						"x": 63.2,
+						"z": 69.8
+					},
+					"scale": 1.74
+				},
+				{
+					"at": 17.49,
+					"fx": "smoke",
+					"where": {
+						"x": 60.2,
+						"z": 62.5
+					},
+					"scale": 1.37
+				},
+				{
+					"at": 17.51,
+					"fx": "smoke",
+					"where": {
+						"x": 63.2,
+						"z": 69.8
+					},
+					"scale": 2.17
+				},
+				{
+					"at": 23.2,
+					"for": 5,
+					"fx": "dust",
+					"where": "scout"
+				},
+				{
+					"at": 32.59,
+					"fx": "explosion",
+					"where": {
+						"x": 69.7,
+						"z": 72.1
+					},
+					"scale": 0.74
+				},
+				{
+					"at": 32.59,
+					"fx": "spark-burst",
+					"where": {
+						"x": 69.7,
+						"z": 72.1
+					},
+					"scale": 0.59
+				},
+				{
+					"at": 32.62,
+					"fx": "explosion",
+					"where": {
+						"x": 86.9,
+						"z": 25.7
+					},
+					"scale": 2.04
+				},
+				{
+					"at": 32.63,
+					"fx": "lightning",
+					"where": {
+						"x": 51.9,
+						"z": 75.8
+					},
+					"scale": 1.01
+				},
+				{
+					"at": 32.64,
+					"fx": "smoke",
+					"where": {
+						"x": 54.6,
+						"z": 67.8
+					},
+					"scale": 1.31
+				},
+				{
+					"at": 32.69,
+					"fx": "smoke",
+					"where": {
+						"x": 69.7,
+						"z": 72.1
+					},
+					"scale": 0.74
+				},
+				{
+					"at": 32.69,
+					"fx": "explosion",
+					"where": {
+						"x": 52.9,
+						"z": 50.4
+					},
+					"scale": 2.25
+				},
+				{
+					"at": 32.83,
+					"fx": "explosion",
+					"where": {
+						"x": 65.1,
+						"z": 54.0
+					},
+					"scale": 0.8
+				},
+				{
+					"at": 32.84,
+					"fx": "explosion",
+					"where": {
+						"x": 79.1,
+						"z": 44.6
+					},
+					"scale": 2.53
+				},
+				{
+					"at": 32.93,
+					"fx": "smoke",
+					"where": {
+						"x": 65.1,
+						"z": 54.0
+					},
+					"scale": 0.8
+				},
+				{
+					"at": 32.93,
+					"fx": "explosion",
+					"where": {
+						"x": 58.2,
+						"z": 69.4
+					},
+					"scale": 0.93
+				},
+				{
+					"at": 32.93,
+					"fx": "spark-burst",
+					"where": {
+						"x": 58.2,
+						"z": 69.4
+					},
+					"scale": 0.74
+				},
+				{
+					"at": 33.3,
+					"fx": "explosion",
+					"where": {
+						"x": 64.4,
+						"z": 62.0
+					},
+					"scale": 0.9
+				},
+				{
+					"at": 33.3,
+					"fx": "spark-burst",
+					"where": {
+						"x": 64.4,
+						"z": 62.0
+					},
+					"scale": 0.72
+				},
+				{
+					"at": 33.39,
+					"fx": "ground-crack",
+					"where": {
+						"x": 52.2,
+						"z": 63.7
+					},
+					"scale": 1.88
+				},
+				{
+					"at": 33.46,
+					"fx": "explosion",
+					"where": {
+						"x": 58.6,
+						"z": 65.5
+					},
+					"scale": 0.94
+				},
+				{
+					"at": 33.46,
+					"fx": "spark-burst",
+					"where": {
+						"x": 58.6,
+						"z": 65.5
+					},
+					"scale": 0.75
+				},
+				{
+					"at": 33.51,
+					"fx": "explosion",
+					"where": {
+						"x": 85.6,
+						"z": 38.2
+					},
+					"scale": 1.8
+				},
+				{
+					"at": 33.66,
+					"fx": "explosion",
+					"where": {
+						"x": 68.8,
+						"z": 57.7
+					},
+					"scale": 1.52
+				},
+				{
+					"at": 33.66,
+					"fx": "spark-burst",
+					"where": {
+						"x": 68.8,
+						"z": 57.7
+					},
+					"scale": 1.22
+				},
+				{
+					"at": 33.92,
+					"fx": "explosion",
+					"where": {
+						"x": 76.5,
+						"z": 61.8
+					},
+					"scale": 1.92
+				},
+				{
+					"at": 34.07,
+					"fx": "explosion",
+					"where": {
+						"x": 69.2,
+						"z": 66.0
+					},
+					"scale": 0.73
+				},
+				{
+					"at": 34.07,
+					"fx": "spark-burst",
+					"where": {
+						"x": 69.2,
+						"z": 66.0
+					},
+					"scale": 0.58
+				},
+				{
+					"at": 34.24,
+					"fx": "explosion",
+					"where": {
+						"x": 111.6,
+						"z": 72.1
+					},
+					"scale": 1.29
+				},
+				{
+					"at": 34.36,
+					"fx": "explosion",
+					"where": {
+						"x": 71.2,
+						"z": 104.6
+					},
+					"scale": 2.17
+				},
+				{
+					"at": 34.51,
+					"fx": "explosion",
+					"where": {
+						"x": 84.4,
+						"z": 81.2
+					},
+					"scale": 1.41
+				},
+				{
+					"at": 34.9,
+					"fx": "explosion",
+					"where": {
+						"x": 59.6,
+						"z": 75.3
+					},
+					"scale": 2.26
+				},
+				{
+					"at": 35.0,
+					"fx": "smoke",
+					"where": {
+						"x": 59.6,
+						"z": 75.3
+					},
+					"scale": 2.26
+				},
+				{
+					"at": 35.08,
+					"fx": "explosion",
+					"where": {
+						"x": 67.6,
+						"z": 59.4
+					},
+					"scale": 1.49
+				},
+				{
+					"at": 35.08,
+					"fx": "spark-burst",
+					"where": {
+						"x": 67.6,
+						"z": 59.4
+					},
+					"scale": 1.19
+				},
+				{
+					"at": 35.09,
+					"fx": "explosion",
+					"where": {
+						"x": 54.6,
+						"z": 18.8
+					},
+					"scale": 1.06
+				},
+				{
+					"at": 35.12,
+					"fx": "explosion",
+					"where": {
+						"x": 105.0,
+						"z": 45.3
+					},
+					"scale": 1.01
+				},
+				{
+					"at": 35.18,
+					"fx": "smoke",
+					"where": {
+						"x": 67.6,
+						"z": 59.4
+					},
+					"scale": 1.49
+				},
+				{
+					"at": 35.25,
+					"fx": "explosion",
+					"where": {
+						"x": 62.2,
+						"z": 66.7
+					},
+					"scale": 1.41
+				},
+				{
+					"at": 35.29,
+					"fx": "explosion",
+					"where": {
+						"x": 62.6,
+						"z": 59.9
+					},
+					"scale": 0.76
+				},
+				{
+					"at": 35.3,
+					"fx": "explosion",
+					"where": {
+						"x": 30.7,
+						"z": 95.8
+					},
+					"scale": 1.29
+				},
+				{
+					"at": 35.3,
+					"fx": "explosion",
+					"where": {
+						"x": 29.6,
+						"z": 32.0
+					},
+					"scale": 1.92
+				},
+				{
+					"at": 35.42,
+					"fx": "explosion",
+					"where": {
+						"x": 72.9,
+						"z": 68.3
+					},
+					"scale": 2.75
+				},
+				{
+					"at": 35.42,
+					"fx": "spark-burst",
+					"where": {
+						"x": 72.9,
+						"z": 68.3
+					},
+					"scale": 2.2
+				},
+				{
+					"at": 35.46,
+					"fx": "explosion",
+					"where": {
+						"x": 11.4,
+						"z": 27.2
+					},
+					"scale": 2.65
+				},
+				{
+					"at": 35.54,
+					"fx": "explosion",
+					"where": {
+						"x": 41.5,
+						"z": 44.3
+					},
+					"scale": 0.96
+				},
+				{
+					"at": 35.54,
+					"fx": "spark-burst",
+					"where": {
+						"x": 41.5,
+						"z": 44.3
+					},
+					"scale": 0.77
+				},
+				{
+					"at": 35.56,
+					"fx": "dust",
+					"where": {
+						"x": 40.3,
+						"z": 43.6
+					},
+					"scale": 1.56
+				},
+				{
+					"at": 35.57,
+					"fx": "explosion",
+					"where": {
+						"x": 52.6,
+						"z": 33.9
+					},
+					"scale": 2.08
+				},
+				{
+					"at": 35.64,
+					"fx": "smoke",
+					"where": {
+						"x": 41.5,
+						"z": 44.3
+					},
+					"scale": 0.96
+				},
+				{
+					"at": 35.75,
+					"fx": "explosion",
+					"where": {
+						"x": 53.1,
+						"z": 56.0
+					},
+					"scale": 2.69
+				},
+				{
+					"at": 35.85,
+					"fx": "smoke",
+					"where": {
+						"x": 53.1,
+						"z": 56.0
+					},
+					"scale": 2.69
+				},
+				{
+					"at": 35.88,
+					"fx": "explosion",
+					"where": {
+						"x": 53.3,
+						"z": 52.1
+					},
+					"scale": 1.06
+				},
+				{
+					"at": 35.96,
+					"fx": "explosion",
+					"where": {
+						"x": 58.6,
+						"z": 52.7
+					},
+					"scale": 1.04
+				},
+				{
+					"at": 35.98,
+					"fx": "smoke",
+					"where": {
+						"x": 53.3,
+						"z": 52.1
+					},
+					"scale": 1.06
+				},
+				{
+					"at": 36.03,
+					"fx": "explosion",
+					"where": {
+						"x": 37.4,
+						"z": 35.2
+					},
+					"scale": 2.89
+				},
+				{
+					"at": 36.06,
+					"fx": "smoke",
+					"where": {
+						"x": 58.6,
+						"z": 52.7
+					},
+					"scale": 1.04
+				},
+				{
+					"at": 36.27,
+					"fx": "explosion",
+					"where": {
+						"x": 51.1,
+						"z": 45.0
+					},
+					"scale": 1.19
+				},
+				{
+					"at": 36.28,
+					"fx": "explosion",
+					"where": {
+						"x": 46.5,
+						"z": 47.3
+					},
+					"scale": 1.48
+				},
+				{
+					"at": 36.38,
+					"fx": "smoke",
+					"where": {
+						"x": 46.5,
+						"z": 47.3
+					},
+					"scale": 1.48
+				},
+				{
+					"at": 36.4,
+					"fx": "explosion",
+					"where": {
+						"x": 45.7,
+						"z": 44.1
+					},
+					"scale": 2.65
+				},
+				{
+					"at": 36.4,
+					"fx": "spark-burst",
+					"where": {
+						"x": 45.7,
+						"z": 44.1
+					},
+					"scale": 2.12
+				},
+				{
+					"at": 36.46,
+					"fx": "rubble-fall",
+					"where": {
+						"x": 39.7,
+						"z": 55.1
+					},
+					"scale": 2.28
+				},
+				{
+					"at": 36.56,
+					"fx": "explosion",
+					"where": {
+						"x": 48.7,
+						"z": 43.0
+					},
+					"scale": 2.14
+				},
+				{
+					"at": 36.87,
+					"fx": "explosion",
+					"where": {
+						"x": 34.3,
+						"z": 39.2
+					},
+					"scale": 1.37
+				},
+				{
+					"at": 36.92,
+					"fx": "dust",
+					"where": {
+						"x": 41.9,
+						"z": 49.5
+					},
+					"scale": 1.39
+				},
+				{
+					"at": 36.97,
+					"fx": "smoke",
+					"where": {
+						"x": 34.3,
+						"z": 39.2
+					},
+					"scale": 1.37
+				},
+				{
+					"at": 37.11,
+					"fx": "explosion",
+					"where": {
+						"x": 110.6,
+						"z": 110.4
+					},
+					"scale": 1.42
+				},
+				{
+					"at": 37.14,
+					"fx": "explosion",
+					"where": {
+						"x": 46.1,
+						"z": 45.5
+					},
+					"scale": 0.79
+				},
+				{
+					"at": 37.14,
+					"fx": "spark-burst",
+					"where": {
+						"x": 46.1,
+						"z": 45.5
+					},
+					"scale": 0.63
+				},
+				{
+					"at": 37.16,
+					"fx": "explosion",
+					"where": {
+						"x": 108.2,
+						"z": 32.0
+					},
+					"scale": 2.38
+				},
+				{
+					"at": 37.21,
+					"fx": "explosion",
+					"where": {
+						"x": 53.6,
+						"z": 42.1
+					},
+					"scale": 1.44
+				},
+				{
+					"at": 37.24,
+					"fx": "smoke",
+					"where": {
+						"x": 46.1,
+						"z": 45.5
+					},
+					"scale": 0.79
+				},
+				{
+					"at": 37.47,
+					"fx": "explosion",
+					"where": {
+						"x": 18.8,
+						"z": 41.6
+					},
+					"scale": 1.73
+				},
+				{
+					"at": 37.62,
+					"fx": "fire",
+					"where": {
+						"x": 82.9,
+						"z": 36.3
+					},
+					"scale": 0.81
+				},
+				{
+					"at": 37.63,
+					"fx": "explosion",
+					"where": {
+						"x": 88.1,
+						"z": 26.8
+					},
+					"scale": 2.45
+				},
+				{
+					"at": 37.66,
+					"fx": "explosion",
+					"where": {
+						"x": 73.0,
+						"z": 34.8
+					},
+					"scale": 2.8
+				},
+				{
+					"at": 37.67,
+					"fx": "explosion",
+					"where": {
+						"x": 63.3,
+						"z": 85.0
+					},
+					"scale": 1.49
+				},
+				{
+					"at": 37.71,
+					"fx": "explosion",
+					"where": {
+						"x": 75.4,
+						"z": 30.1
+					},
+					"scale": 2.11
+				},
+				{
+					"at": 37.71,
+					"fx": "spark-burst",
+					"where": {
+						"x": 75.4,
+						"z": 30.1
+					},
+					"scale": 1.69
+				},
+				{
+					"at": 37.73,
+					"fx": "smoke",
+					"where": {
+						"x": 88.1,
+						"z": 26.8
+					},
+					"scale": 2.45
+				},
+				{
+					"at": 37.89,
+					"fx": "explosion",
+					"where": {
+						"x": 75.1,
+						"z": 37.0
+					},
+					"scale": 0.94
+				},
+				{
+					"at": 38.01,
+					"fx": "explosion",
+					"where": {
+						"x": 79.6,
+						"z": 30.0
+					},
+					"scale": 0.93
+				},
+				{
+					"at": 38.01,
+					"fx": "spark-burst",
+					"where": {
+						"x": 79.6,
+						"z": 30.0
+					},
+					"scale": 0.74
+				},
+				{
+					"at": 38.08,
+					"fx": "explosion",
+					"where": {
+						"x": 102.1,
+						"z": 105.2
+					},
+					"scale": 1.17
+				},
+				{
+					"at": 38.11,
+					"fx": "smoke",
+					"where": {
+						"x": 79.6,
+						"z": 30.0
+					},
+					"scale": 0.93
+				},
+				{
+					"at": 38.18,
+					"fx": "explosion",
+					"where": {
+						"x": 72.4,
+						"z": 26.1
+					},
+					"scale": 2.72
+				},
+				{
+					"at": 38.18,
+					"fx": "spark-burst",
+					"where": {
+						"x": 72.4,
+						"z": 26.1
+					},
+					"scale": 2.18
+				},
+				{
+					"at": 38.23,
+					"fx": "rubble-fall",
+					"where": {
+						"x": 83.1,
+						"z": 39.7
+					},
+					"scale": 1.11
+				},
+				{
+					"at": 38.23,
+					"fx": "explosion",
+					"where": {
+						"x": 71.9,
+						"z": 102.4
+					},
+					"scale": 2.56
+				},
+				{
+					"at": 38.34,
+					"fx": "explosion",
+					"where": {
+						"x": 94.3,
+						"z": 34.1
+					},
+					"scale": 0.82
+				},
+				{
+					"at": 38.34,
+					"fx": "spark-burst",
+					"where": {
+						"x": 94.3,
+						"z": 34.1
+					},
+					"scale": 0.66
+				},
+				{
+					"at": 38.36,
+					"fx": "explosion",
+					"where": {
+						"x": 82.2,
+						"z": 37.9
+					},
+					"scale": 0.9
+				},
+				{
+					"at": 38.48,
+					"fx": "explosion",
+					"where": {
+						"x": 11.4,
+						"z": 44.5
+					},
+					"scale": 1.21
+				},
+				{
+					"at": 38.53,
+					"fx": "rubble-fall",
+					"where": {
+						"x": 79.7,
+						"z": 24.9
+					},
+					"scale": 1.11
+				},
+				{
+					"at": 38.57,
+					"fx": "explosion",
+					"where": {
+						"x": 84.3,
+						"z": 31.3
+					},
+					"scale": 2.69
+				},
+				{
+					"at": 38.69,
+					"fx": "explosion",
+					"where": {
+						"x": 66.3,
+						"z": 66.2
+					},
+					"scale": 2.97
+				},
+				{
+					"at": 38.9,
+					"fx": "fire",
+					"where": {
+						"x": 86.6,
+						"z": 42.8
+					},
+					"scale": 1.86
+				},
+				{
+					"at": 38.97,
+					"fx": "explosion",
+					"where": {
+						"x": 71.8,
+						"z": 25.3
+					},
+					"scale": 0.76
+				},
+				{
+					"at": 39.16,
+					"fx": "explosion",
+					"where": {
+						"x": 92.7,
+						"z": 44.5
+					},
+					"scale": 0.99
+				},
+				{
+					"at": 39.2,
+					"fx": "explosion",
+					"where": {
+						"x": 85.2,
+						"z": 39.3
+					},
+					"scale": 0.84
+				},
+				{
+					"at": 39.26,
+					"fx": "smoke",
+					"where": {
+						"x": 92.7,
+						"z": 44.5
+					},
+					"scale": 0.99
+				},
+				{
+					"at": 39.3,
+					"fx": "smoke",
+					"where": {
+						"x": 85.2,
+						"z": 39.3
+					},
+					"scale": 0.84
+				},
+				{
+					"at": 39.46,
+					"fx": "explosion",
+					"where": {
+						"x": 12.9,
+						"z": 90.6
+					},
+					"scale": 1.35
+				},
+				{
+					"at": 39.68,
+					"fx": "burning-ground",
+					"where": {
+						"x": 90.2,
+						"z": 34.4
+					},
+					"scale": 2.1
+				},
+				{
+					"at": 39.76,
+					"fx": "explosion",
+					"where": {
+						"x": 92.4,
+						"z": 49.8
+					},
+					"scale": 1.78
+				},
+				{
+					"at": 39.76,
+					"fx": "spark-burst",
+					"where": {
+						"x": 92.4,
+						"z": 49.8
+					},
+					"scale": 1.42
+				},
+				{
+					"at": 39.8,
+					"fx": "explosion",
+					"where": {
+						"x": 106.7,
+						"z": 32.3
+					},
+					"scale": 0.83
+				},
+				{
+					"at": 39.99,
+					"fx": "explosion",
+					"where": {
+						"x": 109.1,
+						"z": 54.4
+					},
+					"scale": 1.75
+				},
+				{
+					"at": 40.03,
+					"fx": "explosion",
+					"where": {
+						"x": 98.8,
+						"z": 52.8
+					},
+					"scale": 1.11
+				},
+				{
+					"at": 40.09,
+					"fx": "smoke",
+					"where": {
+						"x": 109.1,
+						"z": 54.4
+					},
+					"scale": 1.75
+				},
+				{
+					"at": 40.12,
+					"fx": "explosion",
+					"where": {
+						"x": 90.9,
+						"z": 54.3
+					},
+					"scale": 1.63
+				},
+				{
+					"at": 40.12,
+					"fx": "spark-burst",
+					"where": {
+						"x": 90.9,
+						"z": 54.3
+					},
+					"scale": 1.31
+				},
+				{
+					"at": 40.19,
+					"fx": "explosion",
+					"where": {
+						"x": 93.4,
+						"z": 37.8
+					},
+					"scale": 1.89
+				},
+				{
+					"at": 40.27,
+					"fx": "explosion",
+					"where": {
+						"x": 94.1,
+						"z": 31.4
+					},
+					"scale": 1.27
+				},
+				{
+					"at": 40.32,
+					"fx": "explosion",
+					"where": {
+						"x": 91.5,
+						"z": 39.6
+					},
+					"scale": 2.88
+				},
+				{
+					"at": 40.32,
+					"fx": "spark-burst",
+					"where": {
+						"x": 91.5,
+						"z": 39.6
+					},
+					"scale": 2.3
+				},
+				{
+					"at": 40.4,
+					"fx": "explosion",
+					"where": {
+						"x": 22.2,
+						"z": 80.4
+					},
+					"scale": 1.31
+				},
+				{
+					"at": 40.45,
+					"fx": "explosion",
+					"where": {
+						"x": 104.5,
+						"z": 41.4
+					},
+					"scale": 0.86
+				},
+				{
+					"at": 40.45,
+					"fx": "fire",
+					"where": {
+						"x": 101.2,
+						"z": 46.1
+					},
+					"scale": 1.1
+				},
+				{
+					"at": 40.52,
+					"fx": "explosion",
+					"where": {
+						"x": 92.6,
+						"z": 46.2
+					},
+					"scale": 0.88
+				},
+				{
+					"at": 40.52,
+					"fx": "spark-burst",
+					"where": {
+						"x": 92.6,
+						"z": 46.2
+					},
+					"scale": 0.7
+				},
+				{
+					"at": 40.52,
+					"fx": "explosion",
+					"where": {
+						"x": 109.5,
+						"z": 53.2
+					},
+					"scale": 2.7
+				},
+				{
+					"at": 40.64,
+					"fx": "explosion",
+					"where": {
+						"x": 76.4,
+						"z": 19.7
+					},
+					"scale": 1.64
+				},
+				{
+					"at": 40.78,
+					"fx": "explosion",
+					"where": {
+						"x": 105.5,
+						"z": 35.5
+					},
+					"scale": 1.52
+				},
+				{
+					"at": 40.78,
+					"fx": "spark-burst",
+					"where": {
+						"x": 105.5,
+						"z": 35.5
+					},
+					"scale": 1.22
+				},
+				{
+					"at": 40.94,
+					"fx": "explosion",
+					"where": {
+						"x": 105.9,
+						"z": 49.8
+					},
+					"scale": 1.2
+				},
+				{
+					"at": 40.98,
+					"fx": "explosion",
+					"where": {
+						"x": 110.5,
+						"z": 39.7
+					},
+					"scale": 2.55
+				},
+				{
+					"at": 40.98,
+					"fx": "spark-burst",
+					"where": {
+						"x": 110.5,
+						"z": 39.7
+					},
+					"scale": 2.04
+				},
+				{
+					"at": 41.0,
+					"fx": "explosion",
+					"where": {
+						"x": 89.1,
+						"z": 48.8
+					},
+					"scale": 2.2
+				},
+				{
+					"at": 41.0,
+					"fx": "explosion",
+					"where": {
+						"x": 18.1,
+						"z": 90.7
+					},
+					"scale": 2.76
+				},
+				{
+					"at": 41.0,
+					"fx": "spark-burst",
+					"where": {
+						"x": 18.1,
+						"z": 90.7
+					},
+					"scale": 2.21
+				},
+				{
+					"at": 41.08,
+					"fx": "smoke",
+					"where": {
+						"x": 110.5,
+						"z": 39.7
+					},
+					"scale": 2.55
+				},
+				{
+					"at": 41.1,
+					"fx": "smoke",
+					"where": {
+						"x": 18.1,
+						"z": 90.7
+					},
+					"scale": 2.76
+				},
+				{
+					"at": 41.13,
+					"fx": "explosion",
+					"where": {
+						"x": 113.5,
+						"z": 103.3
+					},
+					"scale": 1.89
+				},
+				{
+					"at": 41.17,
+					"fx": "explosion",
+					"where": {
+						"x": 31.8,
+						"z": 106.4
+					},
+					"scale": 2.24
+				},
+				{
+					"at": 41.37,
+					"fx": "explosion",
+					"where": {
+						"x": 10.4,
+						"z": 107.2
+					},
+					"scale": 0.86
+				},
+				{
+					"at": 41.39,
+					"fx": "explosion",
+					"where": {
+						"x": 17.7,
+						"z": 105.0
+					},
+					"scale": 2.62
+				},
+				{
+					"at": 41.39,
+					"fx": "spark-burst",
+					"where": {
+						"x": 17.7,
+						"z": 105.0
+					},
+					"scale": 2.1
+				},
+				{
+					"at": 41.51,
+					"fx": "ground-crack",
+					"where": {
+						"x": 9.4,
+						"z": 91.1
+					},
+					"scale": 0.96
+				},
+				{
+					"at": 41.53,
+					"fx": "explosion",
+					"where": {
+						"x": 18.1,
+						"z": 103.7
+					},
+					"scale": 1.93
+				},
+				{
+					"at": 41.62,
+					"fx": "explosion",
+					"where": {
+						"x": 15.9,
+						"z": 108.7
+					},
+					"scale": 1.74
+				},
+				{
+					"at": 41.63,
+					"fx": "smoke",
+					"where": {
+						"x": 18.1,
+						"z": 103.7
+					},
+					"scale": 1.93
+				},
+				{
+					"at": 41.82,
+					"fx": "lightning",
+					"where": {
+						"x": 10.1,
+						"z": 92.7
+					},
+					"scale": 0.94
+				},
+				{
+					"at": 41.88,
+					"fx": "explosion",
+					"where": {
+						"x": 27.6,
+						"z": 108.0
+					},
+					"scale": 2.17
+				},
+				{
+					"at": 41.99,
+					"fx": "explosion",
+					"where": {
+						"x": 12.8,
+						"z": 89.6
+					},
+					"scale": 1.08
+				},
+				{
+					"at": 41.99,
+					"fx": "spark-burst",
+					"where": {
+						"x": 12.8,
+						"z": 89.6
+					},
+					"scale": 0.86
+				},
+				{
+					"at": 42.1,
+					"fx": "explosion",
+					"where": {
+						"x": 13.6,
+						"z": 102.9
+					},
+					"scale": 2.29
+				},
+				{
+					"at": 42.11,
+					"fx": "explosion",
+					"where": {
+						"x": 24.5,
+						"z": 90.6
+					},
+					"scale": 0.91
+				},
+				{
+					"at": 42.12,
+					"fx": "explosion",
+					"where": {
+						"x": 21.9,
+						"z": 97.3
+					},
+					"scale": 1.74
+				},
+				{
+					"at": 42.12,
+					"fx": "spark-burst",
+					"where": {
+						"x": 21.9,
+						"z": 97.3
+					},
+					"scale": 1.39
+				},
+				{
+					"at": 42.2,
+					"fx": "smoke",
+					"where": {
+						"x": 13.6,
+						"z": 102.9
+					},
+					"scale": 2.29
+				},
+				{
+					"at": 42.3,
+					"fx": "lightning",
+					"where": {
+						"x": 7.3,
+						"z": 106.5
+					},
+					"scale": 1.72
+				},
+				{
+					"at": 42.37,
+					"fx": "explosion",
+					"where": {
+						"x": 72.4,
+						"z": 54.0
+					},
+					"scale": 1.56
+				},
+				{
+					"at": 42.42,
+					"fx": "explosion",
+					"where": {
+						"x": 16.7,
+						"z": 102.0
+					},
+					"scale": 2.82
+				},
+				{
+					"at": 42.42,
+					"fx": "spark-burst",
+					"where": {
+						"x": 16.7,
+						"z": 102.0
+					},
+					"scale": 2.25
+				},
+				{
+					"at": 42.61,
+					"fx": "explosion",
+					"where": {
+						"x": 22.8,
+						"z": 26.8
+					},
+					"scale": 1.28
+				},
+				{
+					"at": 42.81,
+					"fx": "explosion",
+					"where": {
+						"x": 19.1,
+						"z": 110.7
+					},
+					"scale": 1.11
+				},
+				{
+					"at": 42.84,
+					"fx": "explosion",
+					"where": {
+						"x": 56.9,
+						"z": 102.1
+					},
+					"scale": 2.17
+				},
+				{
+					"at": 43.01,
+					"fx": "explosion",
+					"where": {
+						"x": 76.7,
+						"z": 62.4
+					},
+					"scale": 1.16
+				},
+				{
+					"at": 43.01,
+					"fx": "spark-burst",
+					"where": {
+						"x": 76.7,
+						"z": 62.4
+					},
+					"scale": 0.93
+				},
+				{
+					"at": 43.11,
+					"fx": "smoke",
+					"where": {
+						"x": 76.7,
+						"z": 62.4
+					},
+					"scale": 1.16
+				},
+				{
+					"at": 43.12,
+					"fx": "explosion",
+					"where": {
+						"x": 60.9,
+						"z": 10.1
+					},
+					"scale": 2.23
+				},
+				{
+					"at": 43.25,
+					"fx": "explosion",
+					"where": {
+						"x": 81.7,
+						"z": 29.2
+					},
+					"scale": 2.09
+				},
+				{
+					"at": 43.28,
+					"fx": "explosion",
+					"where": {
+						"x": 73.8,
+						"z": 64.0
+					},
+					"scale": 2.5
+				},
+				{
+					"at": 43.3,
+					"fx": "explosion",
+					"where": {
+						"x": 55.5,
+						"z": 63.3
+					},
+					"scale": 2.74
+				},
+				{
+					"at": 43.3,
+					"fx": "spark-burst",
+					"where": {
+						"x": 55.5,
+						"z": 63.3
+					},
+					"scale": 2.2
+				},
+				{
+					"at": 43.3,
+					"fx": "explosion",
+					"where": {
+						"x": 53.1,
+						"z": 52.7
+					},
+					"scale": 1.65
+				},
+				{
+					"at": 43.34,
+					"fx": "dust",
+					"where": {
+						"x": 61.0,
+						"z": 55.7
+					},
+					"scale": 1.8
+				},
+				{
+					"at": 43.35,
+					"fx": "spark-burst",
+					"where": {
+						"x": 59.9,
+						"z": 61.0
+					},
+					"scale": 1.3
+				},
+				{
+					"at": 43.4,
+					"fx": "smoke",
+					"where": {
+						"x": 55.5,
+						"z": 63.3
+					},
+					"scale": 2.74
+				},
+				{
+					"at": 43.47,
+					"fx": "explosion",
+					"where": {
+						"x": 76.4,
+						"z": 52.6
+					},
+					"scale": 1.96
+				},
+				{
+					"at": 43.51,
+					"fx": "explosion",
+					"where": {
+						"x": 75.3,
+						"z": 76.3
+					},
+					"scale": 1.4
+				},
+				{
+					"at": 43.51,
+					"fx": "explosion",
+					"where": {
+						"x": 67.8,
+						"z": 56.8
+					},
+					"scale": 2.13
+				},
+				{
+					"at": 43.51,
+					"fx": "spark-burst",
+					"where": {
+						"x": 67.8,
+						"z": 56.8
+					},
+					"scale": 1.7
+				},
+				{
+					"at": 43.61,
+					"fx": "smoke",
+					"where": {
+						"x": 75.3,
+						"z": 76.3
+					},
+					"scale": 1.4
+				},
+				{
+					"at": 43.61,
+					"fx": "smoke",
+					"where": {
+						"x": 67.8,
+						"z": 56.8
+					},
+					"scale": 2.13
+				},
+				{
+					"at": 43.64,
+					"fx": "explosion",
+					"where": {
+						"x": 73.1,
+						"z": 74.1
+					},
+					"scale": 1.15
+				},
+				{
+					"at": 43.74,
+					"fx": "smoke",
+					"where": {
+						"x": 73.1,
+						"z": 74.1
+					},
+					"scale": 1.15
+				},
+				{
+					"at": 43.75,
+					"fx": "explosion",
+					"where": {
+						"x": 69.8,
+						"z": 54.6
+					},
+					"scale": 0.76
+				},
+				{
+					"at": 43.75,
+					"fx": "explosion",
+					"where": {
+						"x": 57.9,
+						"z": 70.3
+					},
+					"scale": 1.74
+				},
+				{
+					"at": 43.75,
+					"fx": "spark-burst",
+					"where": {
+						"x": 57.9,
+						"z": 70.3
+					},
+					"scale": 1.39
+				},
+				{
+					"at": 43.78,
+					"fx": "spark-burst",
+					"where": {
+						"x": 52.0,
+						"z": 60.7
+					},
+					"scale": 1.23
+				},
+				{
+					"at": 43.79,
+					"fx": "explosion",
+					"where": {
+						"x": 70.2,
+						"z": 59.7
+					},
+					"scale": 2.74
+				},
+				{
+					"at": 43.79,
+					"fx": "spark-burst",
+					"where": {
+						"x": 70.2,
+						"z": 59.7
+					},
+					"scale": 2.19
+				},
+				{
+					"at": 43.85,
+					"fx": "smoke",
+					"where": {
+						"x": 69.8,
+						"z": 54.6
+					},
+					"scale": 0.76
+				},
+				{
+					"at": 43.89,
+					"fx": "explosion",
+					"where": {
+						"x": 65.4,
+						"z": 74.6
+					},
+					"scale": 2.55
+				},
+				{
+					"at": 43.89,
+					"fx": "smoke",
+					"where": {
+						"x": 70.2,
+						"z": 59.7
+					},
+					"scale": 2.74
+				},
+				{
+					"at": 43.94,
+					"fx": "ground-crack",
+					"where": {
+						"x": 73.2,
+						"z": 69.0
+					},
+					"scale": 1.28
+				}
+			]
+		},
+		{
+			"id": "hooks",
+			"kind": "hooks",
+			"items": [
+				{
+					"at": 12.1,
+					"hook": "rally",
+					"params": {
+						"color": "#ffcc33"
+					}
+				},
+				{
+					"at": 28.6,
+					"hook": "rally",
+					"params": {
+						"color": "#ff5533"
+					}
+				}
+			]
+		}
+	],
+	"markers": [
+		{
+			"at": 0,
+			"name": "dawn",
+			"kind": "section"
+		},
+		{
+			"at": 5,
+			"name": "hero",
+			"kind": "section"
+		},
+		{
+			"at": 9,
+			"name": "battle",
+			"kind": "section"
+		},
+		{
+			"at": 19,
+			"name": "river",
+			"kind": "section"
+		},
+		{
+			"at": 23,
+			"name": "march",
+			"kind": "section"
+		},
+		{
+			"at": 28.4,
+			"name": "enemy",
+			"kind": "section"
+		},
+		{
+			"at": 32,
+			"name": "storm",
+			"kind": "section"
+		}
+	],
+	"refs": {
+		"hero": {
+			"query": {
+				"type": "stormcaller",
+				"owner": "me"
+			}
+		},
+		"boss": {
+			"query": {
+				"type": "townhall",
+				"owner": "enemy"
+			}
+		},
+		"scout": {
+			"query": {
+				"type": "footman",
+				"owner": "me"
+			}
+		},
+		"rifle": {
+			"query": {
+				"type": "rifleman",
+				"owner": "me"
+			}
+		},
+		"oathbreaker": {
+			"query": {
+				"type": "oathbreaker",
+				"owner": "me"
+			}
+		},
+		"catapult": {
+			"query": {
+				"type": "catapult",
+				"owner": "me"
+			}
+		},
+		"gryphon": {
+			"query": {
+				"type": "gryphon",
+				"owner": "me"
+			}
+		},
+		"farmhand": {
+			"query": {
+				"type": "peasant",
+				"owner": "me"
+			}
+		}
+	},
+	"play": {
+		"letterbox": false
+	}
+}

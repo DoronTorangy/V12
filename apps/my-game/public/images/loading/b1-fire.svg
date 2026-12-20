@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07080c"/><stop offset="1" stop-color="#2a1a14"/></linearGradient>
+<radialGradient id="light" cx="0.62" cy="0.6" r="0.35"><stop offset="0" stop-color="#ff8a3a" stop-opacity=".95"/><stop offset=".4" stop-color="#ff8a3a" stop-opacity=".35"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>
+<linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#e8eef0" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<radialGradient id="vignette" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".65"/></radialGradient></defs>
+<rect width="1600" height="900" fill="url(#sky)"/><rect width="1600" height="900" fill="url(#light)"/>
+<path d="M0,900 L0,544 L40,544 L80,544 L120,543 L160,542 L200,546 L240,551 L280,556 L320,558 L360,559 L400,563 L440,566 L480,566 L520,562 L560,559 L600,557 L640,557 L680,554 L720,550 L760,549 L800,552 L840,556 L880,558 L920,560 L960,563 L1000,569 L1040,573 L1080,574 L1120,572 L1160,571 L1200,572 L1240,570 L1280,565 L1320,559 L1360,556 L1400,556 L1440,555 L1480,553 L1520,552 L1560,555 L1600,560 L1600,900 Z" fill="#171412"/>
+<path d="M0,900 L0,674 L40,676 L80,678 L120,681 L160,681 L200,681 L240,681 L280,682 L320,681 L360,679 L400,676 L440,674 L480,674 L520,672 L560,670 L600,669 L640,670 L680,671 L720,672 L760,673 L800,674 L840,676 L880,678 L920,677 L960,676 L1000,675 L1040,674 L1080,674 L1120,671 L1160,668 L1200,667 L1240,668 L1280,668 L1320,668 L1360,669 L1400,671 L1440,674 L1480,676 L1520,677 L1560,677 L1600,679 L1600,900 Z" fill="#0e0c0b"/>
+<circle cx="992" cy="558" r="90" fill="#ff9a3a" opacity=".55"/><circle cx="992" cy="558" r="40.5" fill="#ffd27a"/>
+<rect width="1600" height="900" fill="url(#vignette)"/>
+</svg>

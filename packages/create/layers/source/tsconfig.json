@@ -1,0 +1,5 @@
+{
+	"extends": "{{root}}/tsconfig.base.json",
+	"compilerOptions": { "types": ["vite/client", "node"], "resolveJsonModule": true },
+	"include": ["src", "tests", "server.ts", "vite.config.ts"]
+}

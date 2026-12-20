@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a7088"/><stop offset="1" stop-color="#ead2a8"/></linearGradient>
+<radialGradient id="light" cx="0.72" cy="0.52" r="0.225"><stop offset="0" stop-color="#ffdca0" stop-opacity=".95"/><stop offset=".4" stop-color="#ffdca0" stop-opacity=".35"/><stop offset="1" stop-color="#ffdca0" stop-opacity="0"/></radialGradient>
+<linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#e8eef0" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<radialGradient id="vignette" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".65"/></radialGradient></defs>
+<rect width="1600" height="900" fill="url(#sky)"/><rect width="1600" height="900" fill="url(#light)"/>
+<path d="M0,900 L0,539 L40,543 L80,546 L120,548 L160,547 L200,547 L240,548 L280,548 L320,544 L360,540 L400,537 L440,535 L480,534 L520,531 L560,528 L600,529 L640,532 L680,534 L720,535 L760,536 L800,539 L840,543 L880,544 L920,542 L960,540 L1000,539 L1040,539 L1080,536 L1120,532 L1160,530 L1200,530 L1240,532 L1280,532 L1320,532 L1360,535 L1400,539 L1440,544 L1480,545 L1520,546 L1560,547 L1600,550 L1600,900 Z" fill="#6e7a52"/>
+<path d="M0,900 L0,649 L40,649 L80,650 L120,650 L160,649 L200,648 L240,647 L280,647 L320,647 L360,646 L400,646 L440,647 L480,648 L520,649 L560,650 L600,650 L640,651 L680,652 L720,652 L760,652 L800,651 L840,650 L880,650 L920,649 L960,648 L1000,647 L1040,647 L1080,647 L1120,647 L1160,647 L1200,648 L1240,649 L1280,650 L1320,650 L1360,650 L1400,650 L1440,650 L1480,650 L1520,648 L1560,647 L1600,646 L1600,900 Z" fill="#8a9a5a"/>
+<rect x="120" y="630" width="6" height="34" fill="#efe8da"/>
+<rect x="180" y="634" width="6" height="34" fill="#efe8da"/>
+<rect x="240" y="630" width="6" height="34" fill="#efe8da"/>
+<rect x="300" y="634" width="6" height="34" fill="#efe8da"/>
+<rect x="360" y="630" width="6" height="34" fill="#efe8da"/>
+<rect x="420" y="634" width="6" height="34" fill="#efe8da"/>
+<rect x="480" y="630" width="6" height="34" fill="#efe8da"/>
+<rect x="540" y="634" width="6" height="34" fill="#efe8da"/>
+<rect x="600" y="630" width="6" height="34" fill="#efe8da"/>
+<rect x="660" y="634" width="6" height="34" fill="#efe8da"/>
+<rect x="720" y="630" width="6" height="34" fill="#efe8da"/>
+<rect x="780" y="634" width="6" height="34" fill="#efe8da"/>
+<rect x="840" y="630" width="6" height="34" fill="#efe8da"/>
+<rect x="900" y="634" width="6" height="34" fill="#efe8da"/>
+<rect x="960" y="630" width="6" height="34" fill="#efe8da"/>
+<rect x="1020" y="634" width="6" height="34" fill="#efe8da"/>
+<rect x="1080" y="630" width="6" height="34" fill="#efe8da"/>
+<rect x="1140" y="634" width="6" height="34" fill="#efe8da"/>
+<rect x="1200" y="630" width="6" height="34" fill="#efe8da"/>
+<rect x="1260" y="634" width="6" height="34" fill="#efe8da"/>
+<rect x="1320" y="630" width="6" height="34" fill="#efe8da"/>
+<rect x="1380" y="634" width="6" height="34" fill="#efe8da"/>
+<rect x="1440" y="630" width="6" height="34" fill="#efe8da"/>
+<rect x="1500" y="634" width="6" height="34" fill="#efe8da"/>
+<rect width="1600" height="900" fill="url(#vignette)"/>
+</svg>

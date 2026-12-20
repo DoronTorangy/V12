@@ -1,0 +1,269 @@
+{
+	"default": {
+		"plates": [
+			{
+				"when": {
+					"relation": [
+						"self",
+						"ally"
+					]
+				},
+				"show": "hurt",
+				"gap": 2,
+				"items": [
+					{
+						"bar": "health",
+						"ghost": {
+							"seconds": 0.5
+						}
+					},
+					{
+						"buffs": "all",
+						"size": 10,
+						"gap": 1,
+						"most": 6,
+						"dots": true
+					}
+				]
+			},
+			{
+				"show": "hurt",
+				"items": [
+					{
+						"bar": "health",
+						"ghost": {
+							"seconds": 0.5
+						}
+					}
+				]
+			}
+		]
+	},
+	"types": {
+		"necromancer": {
+			"plates": [
+				{
+					"when": {
+						"relation": [
+							"self",
+							"ally"
+						]
+					},
+					"show": "hurt",
+					"gap": 2,
+					"items": [
+						{
+							"column": [
+								{
+									"bar": "health",
+									"ghost": {
+										"seconds": 0.5
+									}
+								},
+								{
+									"bar": "mana",
+									"height": 3
+								}
+							],
+							"gap": 1
+						},
+						{
+							"buffs": "all",
+							"size": 10,
+							"gap": 1,
+							"most": 6,
+							"dots": true
+						}
+					]
+				},
+				{
+					"show": "hurt",
+					"items": [
+						{
+							"bar": "health",
+							"ghost": {
+								"seconds": 0.5
+							}
+						}
+					]
+				}
+			]
+		},
+		"priest": {
+			"plates": [
+				{
+					"when": {
+						"relation": [
+							"self",
+							"ally"
+						]
+					},
+					"show": "hurt",
+					"gap": 2,
+					"items": [
+						{
+							"column": [
+								{
+									"bar": "health",
+									"ghost": {
+										"seconds": 0.5
+									}
+								},
+								{
+									"bar": "mana",
+									"height": 3
+								}
+							],
+							"gap": 1
+						},
+						{
+							"buffs": "all",
+							"size": 10,
+							"gap": 1,
+							"most": 6,
+							"dots": true
+						}
+					]
+				},
+				{
+					"show": "hurt",
+					"items": [
+						{
+							"bar": "health",
+							"ghost": {
+								"seconds": 0.5
+							}
+						}
+					]
+				}
+			]
+		},
+		"sorceress": {
+			"plates": [
+				{
+					"when": {
+						"relation": [
+							"self",
+							"ally"
+						]
+					},
+					"show": "hurt",
+					"gap": 2,
+					"items": [
+						{
+							"column": [
+								{
+									"bar": "health",
+									"ghost": {
+										"seconds": 0.5
+									}
+								},
+								{
+									"bar": "mana",
+									"height": 3
+								}
+							],
+							"gap": 1
+						},
+						{
+							"buffs": "all",
+							"size": 10,
+							"gap": 1,
+							"most": 6,
+							"dots": true
+						}
+					]
+				},
+				{
+					"show": "hurt",
+					"items": [
+						{
+							"bar": "health",
+							"ghost": {
+								"seconds": 0.5
+							}
+						}
+					]
+				}
+			]
+		},
+		"gnoll": {
+			"plates": [
+				{
+					"show": "hurt",
+					"items": [
+						{
+							"bar": "health",
+							"ghost": {
+								"seconds": 0.5
+							}
+						}
+					]
+				}
+			],
+			"within": 45,
+			"far": {
+				"items": [
+					{
+						"badge": "",
+						"size": 7,
+						"background": "#e8913a",
+						"border": "#2a1a08"
+					}
+				]
+			}
+		},
+		"ogre": {
+			"plates": [
+				{
+					"show": "hurt",
+					"items": [
+						{
+							"bar": "health",
+							"ghost": {
+								"seconds": 0.5
+							}
+						}
+					]
+				}
+			],
+			"within": 45,
+			"far": {
+				"items": [
+					{
+						"badge": "",
+						"size": 7,
+						"background": "#e8913a",
+						"border": "#2a1a08"
+					}
+				]
+			}
+		},
+		"troll": {
+			"plates": [
+				{
+					"show": "hurt",
+					"items": [
+						{
+							"bar": "health",
+							"ghost": {
+								"seconds": 0.5
+							}
+						}
+					]
+				}
+			],
+			"within": 45,
+			"far": {
+				"items": [
+					{
+						"badge": "",
+						"size": 7,
+						"background": "#e8913a",
+						"border": "#2a1a08"
+					}
+				]
+			}
+		}
+	}
+}

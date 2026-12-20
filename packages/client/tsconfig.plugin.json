@@ -1,0 +1,15 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		/* the dev server's plugin runs in Node, as it is: each file as JavaScript, with its types */
+		"noEmit": false,
+		"declaration": true,
+		/* what is `@internal` is left out of its types */
+		"stripInternal": true,
+		"rewriteRelativeImportExtensions": true,
+		"rootDir": "plugin",
+		"outDir": "dist/plugin",
+		"types": ["node"]
+	},
+	"include": ["plugin"]
+}

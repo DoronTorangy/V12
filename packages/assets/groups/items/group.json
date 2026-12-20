@@ -1,0 +1,16 @@
+{
+	"name": "Items",
+	"description": "What a hero carries and finds: armour, weapons, shields, potions, books, keys, coins, crowns",
+	"credits": [
+		{
+			"files": [
+				"models/items/*.glb"
+			],
+			"author": "Quaternius (quaternius.com)",
+			"licence": "CC0-1.0",
+			"work": "Ultimate RPG Items Bundle",
+			"url": "https://poly.pizza/bundle/Ultimate-RPG-Items-Bundle",
+			"note": "Made with scripts/packs.mjs: pictures 512 square at most, WebP, 0.4 times the pack's size, set on its origin"
+		}
+	]
+}

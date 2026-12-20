@@ -1,0 +1,61 @@
+node_modules
+dist
+dist-ssr
+*.local
+*.log
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea
+
+dist-server
+results
+
+# turborepo
+.turbo
+
+# what npm run decoders fetches (S42)
+apps/example/public/decoders
+
+# what the browser tests leave (S57)
+apps/example/test-results
+apps/example/playwright-report
+apps/example/browser/hot.tmp
+
+# what npm run api makes besides its reports (S56)
+temp
+docs/api
+docs/.vitepress/cache
+docs/.vitepress/dist
+
+# what packages/bench/scripts/frames/run.mjs writes (frames-plan F1)
+apps/example/frames-out
+apps/example/.docs-check
+# what the engine's cookbook test writes out of docs/abilities/cookbook.md (E2E-PLAN AB20)
+packages/engine/.cookbook
+apps/campaign-check
+
+# probe scripts written while measuring (kept on disk, not in the repository)
+scripts/.tmp-hud/
+
+# what packages/create renders to type-check the starters (X14)
+packages/create/.rendered
+packages/create/.rendered-desktop
+
+# the replays Play here keeps with a map (EQ11): the designer's own, not the map's
+**/*.files/replays/
+
+# pictures the browser specs and frame scripts write for a look: not kept
+docs/screenshots/
+
+# measuring scripts and their shots, made while working (perf sessions, the examples checks): kept on the disk, not in git
+packages/bench/scratch/
+
+# Mixamo's characters and clips: a game may carry them, a source tree may not (Adobe's terms). Made on your machine
+# from your own downloads by scripts/mixamo.mjs: apps/demo/README.md, apps/examples/public/models/paladin/README.md
+apps/demo/public/models/adam/*.glb
+apps/examples/public/models/paladin/*.glb
+apps/example/src/games/melee/maps/grass-stuff.files/models/animations/
+
+# Claude Code's own settings and worktrees for this folder
+.claude/

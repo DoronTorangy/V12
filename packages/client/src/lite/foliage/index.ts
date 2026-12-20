@@ -1,0 +1,10 @@
+/** The foliage on `@v12-engine/render`: see `FoliageView.ts` */
+export { clearedOver, drawnAt, FoliageFrame, FoliageView, PARTS, seenThroughStyles, writeFoliageUniforms } from './FoliageView'
+export { BUSH_CHUNK, BushModels, foliageDraws } from './bushes'
+export { fireLights } from './fireLights'
+export { type CellLayerContext, type CellLayerFrame, type CellLayerView, type FoliageDetail, STILL_AIR } from './context'
+export { groundPaint, type GroundPaintLook } from './groundPaint'
+export { FoliageRuinView, RuinPaints } from './ruin'
+export { CLEAR_RADIUS, CLEARINGS, FOLIAGE_GRASS, FOLIAGE_MODEL, FOLIAGE_MODEL_PLAIN, FOLIAGE_UNIFORMS, foliageSource, resolve } from './shaders'
+export { FOLIAGE_STATE_CHANNEL, FOLIAGE_STYLE_ROW, FoliageStateTexture, FoliageStyleTable, type TextureSink } from './textures'
+export { FoliageWalk } from './walked'

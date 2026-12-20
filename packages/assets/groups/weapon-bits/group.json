@@ -1,0 +1,16 @@
+{
+	"name": "Weapon bits",
+	"description": "Swords, axes, hammers, spears, a halberd, bows and arrows, staffs, a wand, shields and fist weapons",
+	"credits": [
+		{
+			"files": [
+				"models/weapon-bits/*.glb"
+			],
+			"author": "Kay Lousberg (www.kaylousberg.com)",
+			"licence": "CC0-1.0",
+			"work": "KayKit Fantasy Weapons Bits 1.0",
+			"url": "https://kaylousberg.com",
+			"note": "Made with scripts/packs.mjs: pictures 512 square at most, WebP"
+		}
+	]
+}

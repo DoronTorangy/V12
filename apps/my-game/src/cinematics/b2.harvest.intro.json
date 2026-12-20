@@ -1,0 +1,193 @@
+{
+	"id": "b2.harvest.intro",
+	"name": "Harvest — intro",
+	"length": 24.9,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 72,
+						"z": 132,
+						"distance": 40,
+						"yaw": 2.6,
+						"pitch": 1
+					}
+				},
+				{
+					"at": 10.9,
+					"value": {
+						"x": 72,
+						"z": 132,
+						"distance": 36,
+						"yaw": 2.6,
+						"pitch": 1
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 11.100000000000001,
+					"value": {
+						"x": 76,
+						"z": 136,
+						"distance": 14,
+						"yaw": 2.7,
+						"pitch": 0.3
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 18.2,
+					"value": {
+						"x": 76,
+						"z": 136,
+						"distance": 8.4,
+						"yaw": 2.7,
+						"pitch": 0.3
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 18.400000000000002,
+					"value": {
+						"x": 76,
+						"z": 122,
+						"distance": 60,
+						"yaw": 2.9,
+						"pitch": 0.45
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 23.7,
+					"value": {
+						"x": 76,
+						"z": 122,
+						"distance": 48,
+						"yaw": 2.9,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 24.9,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 23.9,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 11.1,
+					"for": 2.2,
+					"speaker": "warden.anneth",
+					"text": "Eight years.",
+					"key": "b2.harvest.intro.1"
+				},
+				{
+					"at": 13.6,
+					"for": 3.7,
+					"speaker": "warden.edrin",
+					"text": "Eight years and four hundred fields.",
+					"key": "b2.harvest.intro.2"
+				},
+				{
+					"at": 18.4,
+					"for": 1.9,
+					"speaker": "warden.anneth",
+					"text": "Say it.",
+					"key": "b2.harvest.intro.3"
+				},
+				{
+					"at": 20.6,
+					"for": 2.2,
+					"speaker": "warden.edrin",
+					"text": "…We did it.",
+					"key": "b2.harvest.intro.4"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 1,
+					"for": 9,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b2.harvest.intro.page",
+						"text": "Year 8, late summer. Four hundred fields. Lira is three. The bell tower is finished. — E.V."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 6
+					}
+				},
+				{
+					"at": 11.1,
+					"value": {
+						"hour": 6,
+						"wind": {
+							"around": 200,
+							"strength": 0.4
+						},
+						"over": 7.3
+					}
+				},
+				{
+					"at": 18.4,
+					"value": {
+						"hour": 7
+					},
+					"ease": "inOutSine"
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

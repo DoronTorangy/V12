@@ -1,0 +1,16 @@
+{
+	"name": "Village",
+	"description": "A medieval village: houses, an inn, a blacksmith, a mill, a stable, and what lies about it",
+	"credits": [
+		{
+			"files": [
+				"models/village/*.glb"
+			],
+			"author": "Quaternius (quaternius.com)",
+			"licence": "CC0-1.0",
+			"work": "Medieval Village Pack",
+			"url": "https://poly.pizza/bundle/Medieval-Village-Pack",
+			"note": "Made with scripts/packs.mjs: pictures 512 square at most, WebP, 1.5 times the pack's size"
+		}
+	]
+}

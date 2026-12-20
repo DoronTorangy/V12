@@ -1,0 +1,31 @@
+{
+	"name": "test-game",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "vite build",
+		"preview": "vite preview",
+		"server": "tsx --conditions=@v12-engine/source server.ts",
+		"test": "vitest run",
+		"typecheck": "tsc --noEmit",
+		"map": "v12 map"
+	},
+	"dependencies": {
+		"@v12-engine/assets": "^0.4.0",
+		"@v12-engine/client": "^0.4.0",
+		"@v12-engine/engine": "^0.4.0",
+		"@v12-engine/editor": "^0.4.0"
+	},
+	"devDependencies": {
+		"@tailwindcss/vite": "^4.3.3",
+		"@types/node": "^26.6.5",
+		"@v12-engine/create": "^0.4.0",
+		"tailwindcss": "^4.3.3",
+		"tsx": "^4.23.15",
+		"typescript": "^7.0.2",
+		"vite": "^8.3.4",
+		"vite-plugin-solid": "^2.11.14",
+		"vitest": "^5.0.5"
+	}
+}

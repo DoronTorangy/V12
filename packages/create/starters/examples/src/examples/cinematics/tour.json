@@ -1,0 +1,43 @@
+{
+	"id": "cinematics.tour",
+	"name": "A tour of Elmbrook",
+	"length": 18,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{ "at": 0, "value": { "x": 24, "z": 6, "distance": 40, "yaw": 0, "pitch": 0.8 } },
+				{ "at": 6, "value": { "x": 24, "z": 22, "distance": 20, "yaw": 0.6, "pitch": 0.5 }, "path": "smooth", "ease": "inOutCubic" },
+				{ "at": 12, "value": { "x": 24, "z": 30, "distance": 18, "yaw": 2.8, "pitch": 0.45 }, "path": "smooth", "ease": "inOutSine" },
+				{ "at": 16, "value": { "x": 24, "z": 26, "distance": 42, "yaw": 3.6, "pitch": 0.9 }, "ease": "inOutSine" }
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{ "at": 0, "for": 18, "letterbox": 2.39, "vignette": 0.3, "in": 0.6, "out": 0.8 },
+				{ "at": 0, "for": 1.5, "fade": 1, "in": 0, "out": 1.5 }
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [{ "at": 0.5, "for": 4, "ui": "title", "title": "Elmbrook", "subtitle": "made in a file", "in": 0.6, "out": 0.8 }]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{ "at": 1.5, "for": 4.5, "speaker": "cinematics.narrator", "text": "In the north there is a village where the road ends." },
+				{ "at": 7.5, "for": 4.5, "speaker": "cinematics.narrator", "text": "Its people keep the fire lit, and the bell rung." }
+			]
+		}
+	],
+	"markers": [
+		{ "at": 0, "name": "road", "kind": "section" },
+		{ "at": 6, "name": "square", "kind": "section" },
+		{ "at": 12, "name": "bell", "kind": "section" }
+	]
+}

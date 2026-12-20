@@ -1,0 +1,255 @@
+{
+	"id": "b2.harvest.bell",
+	"name": "Harvest — the bell",
+	"length": 10.8,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 74,
+						"z": 140,
+						"distance": 9,
+						"yaw": 1,
+						"pitch": 0.3
+					}
+				},
+				{
+					"at": 1,
+					"shake": 0.15
+				},
+				{
+					"at": 1,
+					"for": 4.8,
+					"handheld": 0.3
+				},
+				{
+					"at": 5.6,
+					"value": {
+						"x": 74,
+						"z": 140,
+						"distance": 8.1,
+						"yaw": 1,
+						"pitch": 0.3
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 5.8,
+					"value": {
+						"x": 164,
+						"z": 112,
+						"distance": 40,
+						"yaw": -1.6,
+						"pitch": 0.35
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 5.8,
+					"for": 4,
+					"handheld": 0.4
+				},
+				{
+					"at": 9.6,
+					"value": {
+						"x": 164,
+						"z": 112,
+						"distance": 34,
+						"yaw": -1.6,
+						"pitch": 0.35
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 10.8,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 9.8,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 3.7,
+					"speaker": "warden.watchman",
+					"text": "The bell. The bell — the moor’s edge!",
+					"key": "b2.harvest.bell.1"
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 5
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 5.8,
+					"fx": "dust-trail",
+					"where": {
+						"x": 182,
+						"z": 72
+					}
+				},
+				{
+					"at": 5.8,
+					"fx": "dust-trail",
+					"where": {
+						"x": 182,
+						"z": 112
+					}
+				},
+				{
+					"at": 5.8,
+					"fx": "dust-trail",
+					"where": {
+						"x": 182,
+						"z": 152
+					}
+				},
+				{
+					"at": 7.8,
+					"fx": "torch",
+					"where": {
+						"x": 182,
+						"z": 48
+					}
+				},
+				{
+					"at": 7.9,
+					"fx": "torch",
+					"where": {
+						"x": 182,
+						"z": 60
+					}
+				},
+				{
+					"at": 7.9,
+					"fx": "torch",
+					"where": {
+						"x": 182,
+						"z": 72
+					}
+				},
+				{
+					"at": 7.8,
+					"fx": "torch",
+					"where": {
+						"x": 182,
+						"z": 84
+					}
+				},
+				{
+					"at": 7.9,
+					"fx": "torch",
+					"where": {
+						"x": 182,
+						"z": 96
+					}
+				},
+				{
+					"at": 7.9,
+					"fx": "torch",
+					"where": {
+						"x": 182,
+						"z": 108
+					}
+				},
+				{
+					"at": 7.8,
+					"fx": "torch",
+					"where": {
+						"x": 182,
+						"z": 120
+					}
+				},
+				{
+					"at": 7.9,
+					"fx": "torch",
+					"where": {
+						"x": 182,
+						"z": 132
+					}
+				},
+				{
+					"at": 7.9,
+					"fx": "torch",
+					"where": {
+						"x": 182,
+						"z": 144
+					}
+				},
+				{
+					"at": 7.8,
+					"fx": "torch",
+					"where": {
+						"x": 182,
+						"z": 156
+					}
+				},
+				{
+					"at": 7.9,
+					"fx": "torch",
+					"where": {
+						"x": 182,
+						"z": 168
+					}
+				},
+				{
+					"at": 7.9,
+					"fx": "torch",
+					"where": {
+						"x": 182,
+						"z": 180
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

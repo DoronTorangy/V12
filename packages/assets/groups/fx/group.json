@@ -1,0 +1,31 @@
+{
+	"name": "Effects",
+	"description": "Pictures particles and marks on the ground are drawn with: smoke and flames as flipbooks, fire, embers, sparks, a bolt, a flare, a glow, dirt, a shockwave ring, a scorch, glyphs, a swirl, a slash",
+	"credits": [
+		{
+			"files": [
+				"textures/fx/bolt.png",
+				"textures/fx/dirt.png",
+				"textures/fx/ember.png",
+				"textures/fx/fire.png",
+				"textures/fx/flame.png",
+				"textures/fx/flare.png",
+				"textures/fx/glow.png",
+				"textures/fx/glyph.png",
+				"textures/fx/halo.png",
+				"textures/fx/ring.png",
+				"textures/fx/rune.png",
+				"textures/fx/scorch.png",
+				"textures/fx/slash.png",
+				"textures/fx/smoke.png",
+				"textures/fx/spark.png",
+				"textures/fx/swirl.png"
+			],
+			"author": "Kenney (kenney.nl)",
+			"work": "Particle Pack 1.1",
+			"url": "https://kenney.nl/assets/particle-pack",
+			"licence": "CC0-1.0",
+			"note": "Made small and put together as flipbooks by scripts/fx.mjs"
+		}
+	]
+}

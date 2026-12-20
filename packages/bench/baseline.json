@@ -1,0 +1,243 @@
+{
+	"about": "The medians the benches were last measured at (RV75): `npm run baseline -w bench` checks a run against them, `-- --update` writes them again. Only worth something on the machine and load they were measured at.",
+	"measured": {
+		"commit": "eab3fb34",
+		"date": "2026-10-22",
+		"machine": "4 × Intel(R) Xeon(R) Processor @ 2.80GHz, load 1.21, Node v22.22.0"
+	},
+	"tolerance": {
+		"ms": 0.3,
+		"KB": 0.05
+	},
+	"medians": {
+		"net 4x500, tick": {
+			"value": 22.3095,
+			"unit": "ms"
+		},
+		"net 4x500, send": {
+			"value": 16.7734,
+			"unit": "ms"
+		},
+		"net 4x500, per seat a second": {
+			"value": 188.8188,
+			"unit": "KB"
+		},
+		"tick": {
+			"value": 1.4485,
+			"unit": "ms"
+		},
+		"client frame, group": {
+			"value": 0.5253,
+			"unit": "ms"
+		},
+		"client frame, hero": {
+			"value": 0.4992,
+			"unit": "ms"
+		},
+		"tick, 1000 actors": {
+			"value": 25.0867,
+			"unit": "ms"
+		},
+		"foliage lay, meadow whole": {
+			"value": 41.1917,
+			"unit": "ms"
+		},
+		"foliage lay, mixed whole": {
+			"value": 61.922,
+			"unit": "ms"
+		},
+		"foliage lay, mixed after 100 cells": {
+			"value": 0.2577,
+			"unit": "ms"
+		},
+		"foliage lay, meadow after 100 cells": {
+			"value": 0.3036,
+			"unit": "ms"
+		},
+		"foliage frame, meadow 200 walkers": {
+			"value": 0.0389,
+			"unit": "ms"
+		},
+		"foliage lay, meadow whole, allocated": {
+			"value": 3792.0625,
+			"unit": "KB"
+		},
+		"foliage frame, meadow 200 walkers, allocated": {
+			"value": 0.5896,
+			"unit": "KB",
+			"tolerance": 0.5
+		},
+		"foliage lay, meadow whole in pieces, longest frame": {
+			"value": 3.9844,
+			"unit": "ms"
+		},
+		"foliage lay, auto whole": {
+			"value": 13.95,
+			"unit": "ms"
+		},
+		"foliage lay, auto after 100 tiles painted": {
+			"value": 0.084,
+			"unit": "ms"
+		},
+		"foliage frame, auto still": {
+			"value": 0.0049,
+			"unit": "ms"
+		},
+		"foliage frame, auto still, allocated": {
+			"value": 0.2346,
+			"unit": "KB",
+			"tolerance": 0.5
+		},
+		"foliage tick, pack on, nothing burning": {
+			"value": 0.0445,
+			"unit": "ms"
+		},
+		"foliage fire tick, 2000 burning": {
+			"value": 0.0909,
+			"unit": "ms"
+		},
+		"foliage fire tick, 2000 burning, worst": {
+			"value": 0.2383,
+			"unit": "ms",
+			"tolerance": 1
+		}
+	},
+	"frames": {
+		"measured": {
+			"seconds": 12,
+			"dpr": 1,
+			"viewport": "1720x1184",
+			"runs": 7,
+			"machine": "14 x Apple M4 Max, Node v26.12.1",
+			"date": "2026-11-02"
+		},
+		"how": "Medians of whole runs (a fresh headed Chromium on the real GPU, the fog and the AI off, the camera fixed). A later set of at least 5 runs of a case is slower when its median is past the baseline median by max(slack, half of the baseline spread (highest - lowest) / median), the slack being 10% for times and 2% for draws; it is only said to be inconclusive when the machine was busier (median load above the baseline highest load) than it was. Faster past the same margin says the baseline is out of date. Draws do not move with load: a change in them is real.",
+		"cases": {
+			"sandbox usual zoom": {
+				"runs": 7,
+				"metrics": {
+					"frame": {
+						"median": 8.087882822886922,
+						"min": 7.031944444437546,
+						"max": 14.314883720902511
+					},
+					"cpu": {
+						"median": 6.756893073166062,
+						"min": 5.687812811943696,
+						"max": 11.885655894759147
+					},
+					"gpu": {
+						"median": 4.848942965261028,
+						"min": 4.57184070310677,
+						"max": 13.309501595906596
+					},
+					"draws": {
+						"median": 459,
+						"min": 456.75,
+						"max": 461.9166666666667
+					}
+				},
+				"load": {
+					"median": 5.28955078125,
+					"min": 4.75732421875,
+					"max": 5.927734375
+				}
+			},
+			"sandbox zoomed out": {
+				"runs": 7,
+				"metrics": {
+					"frame": {
+						"median": 9.781818181827772,
+						"min": 8.944199706305493,
+						"max": 17.790434782643253
+					},
+					"cpu": {
+						"median": 8.531325045417985,
+						"min": 7.739009922974603,
+						"max": 15.89879299386565
+					},
+					"gpu": {
+						"median": 5.9686294318615865,
+						"min": 5.926448041299981,
+						"max": 16.41580855640392
+					},
+					"draws": {
+						"median": 625.1666666666666,
+						"min": 599.9166666666666,
+						"max": 630
+					}
+				},
+				"load": {
+					"median": 5.28955078125,
+					"min": 4.75732421875,
+					"max": 5.927734375
+				}
+			},
+			"moot usual zoom": {
+				"runs": 7,
+				"metrics": {
+					"frame": {
+						"median": 9.126190476164675,
+						"min": 8.864223512328067,
+						"max": 9.72151394418511
+					},
+					"cpu": {
+						"median": 8.193670442895751,
+						"min": 7.985048931442549,
+						"max": 8.333074072845044
+					},
+					"gpu": {
+						"median": 5.936306133218135,
+						"min": 5.739462822965581,
+						"max": 6.252521750737988
+					},
+					"draws": {
+						"median": 572.8333333333334,
+						"min": 567.5,
+						"max": 577.8333333333334
+					}
+				},
+				"load": {
+					"median": 4.76220703125,
+					"min": 4.68701171875,
+					"max": 5.0107421875
+				}
+			},
+			"moot zoomed out": {
+				"runs": 7,
+				"metrics": {
+					"frame": {
+						"median": 9.635550277089662,
+						"min": 9.433436532535424,
+						"max": 10.241645675902605
+					},
+					"cpu": {
+						"median": 8.757100852727051,
+						"min": 8.559186764084462,
+						"max": 8.839194423850437
+					},
+					"gpu": {
+						"median": 6.3055316055654,
+						"min": 6.196950373561008,
+						"max": 6.604952721757885
+					},
+					"draws": {
+						"median": 639,
+						"min": 637,
+						"max": 640
+					}
+				},
+				"load": {
+					"median": 4.76220703125,
+					"min": 4.68701171875,
+					"max": 5.0107421875
+				}
+			}
+		}
+	},
+	"foliageMeasured": {
+		"machine": "14 × Apple M4 Max, load 1.4-2.9, Node v26.12.1",
+		"date": "2026-11-11",
+		"note": "the foliage medians (GRASS-PLAN GR19), measured apart from the others above; the nightly writes all of them again on its own machine"
+	}
+}

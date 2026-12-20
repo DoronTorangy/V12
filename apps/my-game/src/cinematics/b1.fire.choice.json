@@ -1,0 +1,104 @@
+{
+	"id": "b1.fire.choice",
+	"name": "The First Fire — at dawn",
+	"length": 3.3,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 94,
+						"z": 88,
+						"distance": 26,
+						"yaw": -1.2,
+						"pitch": 0.5
+					}
+				},
+				{
+					"at": 2.1,
+					"value": {
+						"x": 94,
+						"z": 88,
+						"distance": 23.4,
+						"yaw": -1.2,
+						"pitch": 0.5
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 3.3,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 2.3,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"choice": "pursue",
+					"question": "The riders are breaking",
+					"options": [
+						{
+							"id": "pursue",
+							"label": "Pursue them onto the meadow"
+						},
+						{
+							"id": "letGo",
+							"label": "Let them go"
+						}
+					],
+					"then": {
+						"pursue": "continue",
+						"letGo": "continue"
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 6
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

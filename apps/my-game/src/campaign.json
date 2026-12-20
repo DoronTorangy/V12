@@ -1,0 +1,363 @@
+{
+	"id": "warden",
+	"name": "The Warden of the Lowmarch",
+	"menu": {
+		"title": "The Warden of the Lowmarch",
+		"subtitle": "Books I–II",
+		"background": "radial-gradient(ellipse at 50% 30%, #3a4656 0%, #12151a 70%)"
+	},
+	"difficulties": ["warden", "kinsman", "ledger"],
+	"chapters": [
+		{
+			"id": "b1",
+			"name": "I. The Landing",
+			"missions": ["b1-firstship", "b1-saltground", "b1-herd", "b1-fever", "b1-fire", "b1-gift", "b1-flood", "b1-compact"],
+			"picture": "chapters/b1.svg"
+		},
+		{
+			"id": "b2",
+			"name": "II. The Small Wars",
+			"missions": ["b2-fences", "b2-well", "b2-thirdship", "b2-dykecut", "b2-spire", "b2-moot", "b2-harvest", "b2-after", "b2-watch"],
+			"picture": "chapters/b2.svg"
+		}
+	],
+	"missions": [
+		{
+			"id": "b1-firstship",
+			"name": "The First Ship",
+			"map": "b1-01-firstship",
+			"description": "Bring four hundred people and the Hearth-fire in boats over the Spire's shoals to the flats, in a night storm",
+			"briefing": {
+				"text": "Twenty-two days from the north. The Patience struck the bar in the dark a mile off the shore the elders bought, with four hundred people and the Hearth-fire in a clay pot. The boats go in over the Spire's shoals where the sea is leaving. Anneth says the tide will show the way if we let it. Edrin says nobody drowns tonight.",
+				"objectives": [
+					"Bring 16 of 20 boats to the flats",
+					"The Hearth-pot's boat must land",
+					"Edrin: no one left in the water (he swims for them: optional, each one a Name not written)"
+				],
+				"picture": "missions/b1-firstship.svg"
+			},
+			"debrief": {
+				"text": "Four hundred people, a fire the size of a hand, a mile of mud. The Mere."
+			},
+			"picture": "missions/b1-firstship.svg"
+		},
+		{
+			"id": "b1-saltground",
+			"name": "Salt Ground",
+			"map": "b1-02-saltground",
+			"description": "Light the Hearth on the hummock, dyke and drain the Reclaimed, and meet Corvane's clerk",
+			"briefing": {
+				"text": "The land the elders bought is under the sea half of every day. Sera says a dyke and a pump make it a field in a season. Anneth says the sea is leaving anyway and we should help it. Edrin says four hundred people cannot eat salt. A clerk is riding down from Fort Ascar with a paper.",
+				"objectives": [
+					"Light the Hearth on the hummock and build the first houses in its warmth",
+					"Dyke and drain 40 fields of the Reclaimed",
+					"Feed everyone through the season (a Granary with 400 of grain by the last tide)",
+					"Pay Corvane's clerk, or do not (optional; the story remembers)"
+				],
+				"picture": "missions/b1-saltground.svg"
+			},
+			"debrief": {
+				"text": "Forty fields, a Hearth with a roof, a bill from an empire, and cattle on the meadow."
+			},
+			"picture": "missions/b1-saltground.svg"
+		},
+		{
+			"id": "b1-herd",
+			"name": "The Herd on the Fields",
+			"map": "b1-03-kraal",
+			"description": "Edrin goes to Clan Harrow's kraal alone, with bread, and the fields are decided",
+			"briefing": {
+				"text": "Three hundred cattle walked across the new fields at dawn and ate them. The herders did not look at us. Tomas wants a fence and men on it. Edrin is going to the kraal alone, with bread, to find out what a field is worth to a man who has grazed it for three hundred years.",
+				"objectives": [
+					"Edrin reaches the kraal and is received",
+					"Learn what Clan Harrow wants",
+					"Decide the fields: fence them, share the meadow, or trade",
+					"Wren's bird (optional: a child brings Edrin a bird with a broken wing; mend it)"
+				],
+				"picture": "missions/b1-herd.svg"
+			},
+			"debrief": {
+				"text": "Edrin went with bread and came back with a chief's word and a mended gull. The fields are {herds}."
+			},
+			"picture": "missions/b1-herd.svg"
+		},
+		{
+			"id": "b1-fever",
+			"name": "Fever Tide",
+			"map": "b1-04-spirehalls",
+			"description": "Into the drowned healers' tower for salt-willow, for one hour of the year's lowest tide",
+			"briefing": {
+				"text": "A fever came out of the mud with the summer: forty down, three dead, Halvan among the sick. The books say the Mere's healers kept salt-willow in jars against the mud-fever, and the jars were kept in the towers. One tower stands open at the year's lowest tide, for an hour. Edrin is going in. Anneth will tell him when to stop.",
+				"objectives": [
+					"Reach the hall of jars and bring out 6 jars of salt-willow",
+					"Be out of the halls before the tide (the clock)",
+					"Halvan must live (the mission's end: the willow reaches him)",
+					"The library (optional: a room of books; one carried out is a chapter of the Ledger nobody has read in a thousand years)"
+				],
+				"picture": "missions/b1-fever.svg"
+			},
+			"debrief": {
+				"text": "Six jars, a thousand years, an hour. Halvan is drinking something bitter and complaining."
+			},
+			"picture": "missions/b1-fever.svg"
+		},
+		{
+			"id": "b1-fire",
+			"name": "The First Fire",
+			"map": "b1-05-firstfire",
+			"description": "Brannoc Redhand's riders burn the Wick farm: hold the hall until dawn",
+			"briefing": {
+				"text": "Brannoc Redhand said tonight. He meant it. The Wick farm is burning on the far dyke and forty riders are between it and the Hearth. Tomas has armed the Kinsmen with what there is. Edrin told him not to. Edrin is at the Wick farm with his bag, because that is where the burned people are.",
+				"objectives": [
+					"Hold the Hearth-hall and the Granary until dawn",
+					"Edrin brings the Wick family out (he is already there: get to him)",
+					"Decide: when the riders break, pursue them onto the meadow, or let them go",
+					"The raiders' wounded (optional): Edrin treats them where they fall. Every one is spared"
+				],
+				"picture": "missions/b1-fire.svg"
+			},
+			"debrief": {
+				"text": "The hall held. The Wick farm did not. Edrin treated three men who had come to burn him."
+			},
+			"picture": "missions/b1-fire.svg"
+		},
+		{
+			"id": "b1-gift",
+			"name": "The Queen's Gift",
+			"map": "b1-06-queensgift",
+			"description": "A queen's envoy, and the sea-sluices opened one by one in the sleet",
+			"briefing": {
+				"text": "Queen Maelis of Cassandrel sends an envoy with a gift: two hundred hired swords to \"secure the Reach against the clans\", at a price to be discussed, and harbour rights at the river's mouth to be discussed after. Edrin has said no, politely, for three days. Tonight the envoy's servants are not in their beds, and Sera says the sea-sluices are being opened one by one.",
+				"objectives": [
+					"Find the saboteurs on the great dyke and stop them before the midnight tide (the clock)",
+					"Close every sluice they opened",
+					"Take one alive (optional: proof)",
+					"The envoy must leave the Reach unharmed (he is an envoy)"
+				],
+				"picture": "missions/b1-gift.svg"
+			},
+			"debrief": {
+				"text": "Twelve sluices shut, one agent alive, one envoy politely gone, a queen's name in the book."
+			},
+			"picture": "missions/b1-gift.svg"
+		},
+		{
+			"id": "b1-flood",
+			"name": "The Caul in Flood",
+			"map": "b1-07-caulflood",
+			"description": "The river comes down all at once: save the Reach, and Harrow's kraal with it",
+			"briefing": {
+				"text": "The snow went off the uplands in a week and the Caul came down all at once. The river is a mile wide and rising a hand an hour. It will take the Reach's dyke from the inside and it will take Harrow's kraal and three hundred head from the meadow. Tarin Harrow has lit his beacon, which the clans do for the clans. Edrin says we are closer than the clans.",
+				"objectives": [
+					"Save the Reach: the great dyke holds (Dredgers on the breaches), the Hearth-hall stands",
+					"Save the kraal: Harrow's herd and people to the tor (the player commands Harrow's herders and riders as allies)",
+					"Hold the bridge (both sides need it; the water will take it by the fourth hour)",
+					"Nobody of either people drowns (optional; every one is a Name — Edrin writes Harrow's too)"
+				],
+				"picture": "missions/b1-flood.svg"
+			},
+			"debrief": {
+				"text": "The dyke held. The herd is on the tor. Harrow's chief does not have a word for it and is going to find one."
+			},
+			"picture": "missions/b1-flood.svg"
+		},
+		{
+			"id": "b1-compact",
+			"name": "The Water Compact",
+			"map": "b1-08-compact",
+			"description": "At the ford, the Water Compact is spoken and cut in stone, under attack",
+			"briefing": {
+				"text": "Tarin Harrow has found his word. He calls it the Water Compact: the Caul's water shared, the Salt Meadow to the herds as it is, the Reach to the Mere-folk as it is, the fields of the Reclaimed as they rise to whoever dykes them first and pays the other a tithe of what they grow — and no clan or ship may strike either without striking both. High Protector Kesh has come down from Ascar to witness, which nobody asked him to do. Brannoc Redhand has not come, which is worse.",
+				"objectives": [
+					"Edrin reaches the island and the Compact is spoken",
+					"Hold the island through what follows (Edrin and Tarin must live)",
+					"Edrin does not strike and does not order a Varrek killed (he cannot; the player must not with Tomas's men)",
+					"Kesh's fee (optional choice: pay the Protectorate's witness-fee or refuse it)"
+				],
+				"picture": "missions/b1-compact.svg"
+			},
+			"debrief": {
+				"text": "The Compact is cut in stone. Tarin Harrow killed his own man to keep it. Kesh sent a bill."
+			},
+			"picture": "missions/b1-compact.svg"
+		},
+		{
+			"id": "b2-fences",
+			"name": "Fences",
+			"map": "b2-01-fences",
+			"description": "Build to the Compact’s line and not over it, pay the tithe, and keep the peace while the herds test the fence",
+			"briefing": {
+				"text": "Two hundred fields, and the sea gone back another hundred paces past the Compact’s line. The new mud is the herds’ until the tithe is paid, and Harrow’s steward counts the carts at the ford. Tomas walks the line every evening. Redhand has camped on the moor’s edge and watches it with him.",
+				"objectives": [
+					"Dyke and drain 60 new fields inside the Compact’s line",
+					"Carry the tithe to the ford’s stone each season (two carts)",
+					"Nobody shoots",
+					"The new land outside the line: dyke it with Harrow, or leave it (optional)"
+				],
+				"picture": "missions/b2-fences.svg"
+			},
+			"debrief": {
+				"text": "Sixty fields inside the line, the tithe paid, and a boy of thirteen written in the Ledger."
+			},
+			"picture": "missions/b2-fences.svg"
+		},
+		{
+			"id": "b2-well",
+			"name": "The Well at Harrow’s Cross",
+			"map": "b2-02-well",
+			"description": "The shared well is salted overnight. Both sides say the other. Find who",
+			"briefing": {
+				"text": "The well the Compact dug at Harrow’s Cross is salt. Two of our children are sick in the Hearth-hall and Harrow’s calves are lying in the mud by the trough. The clans say a Kinsman did it. Tomas says Redhand. A Cassandrel trader is camped at the Cross with his wagons, selling cloth. Edrin and Anneth go to find out who.",
+				"objectives": [
+					"Find who salted the well",
+					"The trader’s wagons",
+					"The Redhand rider seen at the well",
+					"The Kinsman who was owed money",
+					"Decide what Tarin is told",
+					"See the trader off the Cross by the north road (optional)"
+				],
+				"picture": "missions/b2-well.svg"
+			},
+			"debrief": {
+				"text": "The well is sweet again. What Tarin was told is in the Ledger, on whichever sheet it belongs."
+			},
+			"picture": "missions/b2-well.svg"
+		},
+		{
+			"id": "b2-thirdship",
+			"name": "The Third Ship",
+			"map": "b2-03-thirdship",
+			"description": "Caddoc Fen and two hundred of the Culling’s last run a Cassandrel blockade into the Reach",
+			"briefing": {
+				"text": "A ship from the north, the Resolve, with two hundred of the Culling’s survivors aboard. Three of the Queen’s galleys are across the bay, on a line, to take what they catch to Ascar. The shoals are lower this year: more rock, less channel, and the galleys draw too much water to follow where Anneth reads. Sera’s quay is half-built. Halvan is waiting at the end of it in a chair.",
+				"objectives": [
+					"Bring the Resolve to the quay",
+					"Keep at least 100 aboard",
+					"The Ivory aground: take her crew, or leave them to the tide (optional)"
+				],
+				"picture": "missions/b2-thirdship.svg"
+			},
+			"debrief": {
+				"text": "Two hundred and six. Caddoc Fen. Halvan says we will see."
+			},
+			"picture": "missions/b2-thirdship.svg"
+		},
+		{
+			"id": "b2-dykecut",
+			"name": "The Dyke Cut",
+			"map": "b2-04-dykecut",
+			"description": "Night raiders cut the great dyke. Hold it while the Dredgers mend it under arrows",
+			"briefing": {
+				"text": "The second crop is in the fields behind the great dyke. At midnight the alarm bell: Redhand riders in the surf with picks, cutting the dyke where it is lowest. Every field behind a cut floods in turn. Caddoc is already on the dyke with forty men. Anneth says the sea will do what she tells it, for a minute.",
+				"objectives": [
+					"Hold the dyke’s two cut places while the Dredgers mend them",
+					"No more than 40 fields flooded",
+					"Drive the riders off, do not slaughter them"
+				],
+				"picture": "missions/b2-dykecut.svg"
+			},
+			"debrief": {
+				"text": "The dyke whole at dawn. Thirty riders on a shoal, waiting for the tide to let them wade home."
+			},
+			"picture": "missions/b2-dykecut.svg"
+		},
+		{
+			"id": "b2-spire",
+			"name": "The Spire",
+			"map": "b2-05-spire",
+			"description": "Caer Aldermere’s spire breaks the surface. Both peoples go in. Tarin and Edrin meet in the drowned hall",
+			"briefing": {
+				"text": "Caer Aldermere’s spire stands clear of the water now, all day, in a lagoon the Ebb left, with a causeway to it from each side. It stands on the meadow side of the line. The Aldaren say it is theirs. The clans say the Tor’s twin stood here. Cassandrel’s agents have gone in ahead of both, with a map.",
+				"objectives": ["Take the agents’ map", "Reach the drowned throne-hall", "Edrin must live", "Bring Ysolt to the iron (optional)"],
+				"picture": "missions/b2-spire.svg"
+			},
+			"debrief": {
+				"text": "The spire is nobody’s. Tarin has called a Moot."
+			},
+			"picture": "missions/b2-spire.svg"
+		},
+		{
+			"id": "b2-moot",
+			"name": "The Hill Moot",
+			"map": "b2-06-moot",
+			"description": "Edrin and Anneth ride to the Tor. Five chiefs, five prices. Brannoc’s clan refuses",
+			"briefing": {
+				"text": "The five clans are camped round the Beacon Tor: Harrow, who host; Moss of the high bogs; Tallow the horse-breeders; Vesk, the Tor’s keepers; and Redhand, apart, with forty fires. Each chief has a price for swearing the Compact on the stone. Tomas and the Wardens wait at the Tor’s foot: guest-right is for the guest. Edrin carries Halvan’s Ledger.",
+				"objectives": [
+					"Win four of the five chiefs to swear the Compact on the Tor",
+					"Moss: treat the bog-fever in their camp",
+					"Tallow: their champion wants a duel",
+					"Vesk: they want the spire’s iron left alone",
+					"Redhand: face Brannoc at the fire",
+					"Ysolt’s tent (optional)"
+				],
+				"picture": "missions/b2-moot.svg"
+			},
+			"debrief": {
+				"text": "Four chiefs’ blood on the stone. Redhand’s fires going out one by one in the east."
+			},
+			"picture": "missions/b2-moot.svg"
+		},
+		{
+			"id": "b2-harvest",
+			"name": "Harvest",
+			"map": "b2-07-harvest",
+			"description": "The Reach’s harvest, the good year. Then dawn, and Redhand riders",
+			"briefing": {
+				"text": "Eight years and four hundred fields. The mill turns, the bell tower is finished, the school has thirty children, and the ships come in from the north on their own now. The harvest wants every hand before the autumn rain. Edrin rides for Ascar at the end of it to argue with Kesh about the tax. The moor’s edge is quiet.",
+				"objectives": [
+					"The harvest: 2 000 Grain in the Granary before the rain",
+					"Send the tithe cart to the Cross",
+					"Get who you can into the Hearth-hall’s light, and hold it",
+					"Hold the quay until the ship has the children",
+					"Bring the schoolchildren into the light"
+				],
+				"picture": "missions/b2-harvest.svg"
+			},
+			"debrief": {
+				"text": "The Hearth-hall standing in a circle of unburnt ground, exactly the size of its light."
+			},
+			"picture": "missions/b2-harvest.svg"
+		},
+		{
+			"id": "b2-after",
+			"name": "After",
+			"map": "b2-08-after",
+			"description": "Edrin arrives from Ascar with his bag. Ninety. Triage with what there is",
+			"briefing": {
+				"text": "Edrin saw the smoke from the ridge on the Ascar road. Sixty wounded in the hall and the fields, three healers, willow for thirty. The dead are in the fields where they fell. A legion is coming down the road from Ascar, slowly, in squares. There is no fighting in this. There is only the hour, and the names.",
+				"objectives": [
+					"The triage: treat the wounded, in the right order",
+					"The Ledger: find the dead and write their names",
+					"Kesh’s legion (it does nothing)",
+					"Hear Caddoc out (optional)"
+				],
+				"picture": "missions/b2-after.svg"
+			},
+			"debrief": {
+				"text": "Ninety names. Caddoc Fen asks for a Watch."
+			},
+			"picture": "missions/b2-after.svg"
+		},
+		{
+			"id": "b2-watch",
+			"name": "The Watch",
+			"map": "b2-09-watch",
+			"description": "Caddoc’s first command rides after Brannoc’s band to bring back the taken",
+			"briefing": {
+				"text": "Brannoc’s band is a day ahead with the rest of the taken and the Reach’s cattle, riding east over the Salt Meadow for the moors. Caddoc has a hundred: forty who were at Vellmark and sixty who came after the Harvest. Edrin is burying ninety. His three things ride with Caddoc anyway.",
+				"objectives": [
+					"Catch the band before the moor’s far edge, and recover the taken",
+					"Edrin’s first thing: no kraal burned",
+					"Edrin’s second thing: no prisoner killed",
+					"Edrin’s third thing: the people before the cattle"
+				],
+				"picture": "missions/b2-watch.svg"
+			},
+			"debrief": {
+				"text": "The Watch rides back at dusk. Edrin counts the taken. He writes what else he sees on the second sheet."
+			},
+			"picture": "missions/b2-watch.svg"
+		}
+	]
+}

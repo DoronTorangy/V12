@@ -1,0 +1,16 @@
+{
+	"name": "Dungeon",
+	"description": "Halls of stone to build: walls, floors, arches, columns, and chests, torches and treasure",
+	"credits": [
+		{
+			"files": [
+				"models/dungeon/*.glb"
+			],
+			"author": "Quaternius (quaternius.com)",
+			"licence": "CC0-1.0",
+			"work": "Modular Dungeons Pack",
+			"url": "https://poly.pizza/bundle/Modular-Dungeons-Pack",
+			"note": "Made with scripts/packs.mjs: pictures 512 square at most, WebP"
+		}
+	]
+}

@@ -1,0 +1,75 @@
+{
+	"fieldDressing": {
+		"color": [0.95, 0.95, 0.9],
+		"style": "burst"
+	},
+	"triage": {
+		"color": [0.9, 0.95, 1],
+		"style": "sonar"
+	},
+	"noHarm": {
+		"color": [0.85, 0.9, 1],
+		"style": "ring",
+		"aura": "glow"
+	},
+	"theLedger": {
+		"color": [1, 0.72, 0.3],
+		"style": "ring",
+		"aura": "glow"
+	},
+	"readTide": {
+		"color": [0.4, 0.65, 0.95],
+		"style": "sonar"
+	},
+	"seaFog": {
+		"color": [0.7, 0.72, 0.75],
+		"style": "ring",
+		"aura": "glow"
+	},
+	"ebb": {
+		"color": [0.75, 0.88, 0.9],
+		"style": "mark"
+	},
+	"floodCall": {
+		"color": [0.3, 0.5, 0.75],
+		"style": "smash"
+	},
+	"rally": {
+		"color": [1, 0.8, 0.35],
+		"style": "burst"
+	},
+	"shieldwall": {
+		"color": [0.55, 0.62, 0.72],
+		"style": "ring",
+		"aura": "glow"
+	},
+	"holdTheLine": {
+		"color": [0.85, 0.7, 0.45],
+		"style": "ring",
+		"aura": "glow"
+	},
+	"boardingCharge": {
+		"color": [0.75, 0.66, 0.5],
+		"style": "slam"
+	},
+	"knockedDown": {
+		"color": [0.6, 0.55, 0.5],
+		"aura": "glow"
+	},
+	"raiseDyke": {
+		"color": [0.6, 0.55, 0.48],
+		"style": "slam"
+	},
+	"pump": {
+		"color": [0.55, 0.75, 0.9],
+		"style": "ring"
+	},
+	"survey": {
+		"color": [0.95, 0.85, 0.35],
+		"style": "sonar"
+	},
+	"theWorks": {
+		"color": [0.9, 0.78, 0.5],
+		"style": "burst"
+	}
+}

@@ -1,0 +1,65 @@
+# The desktop app (apps/desktop, Electron's shell since FS5) packaged for macOS and Windows and put in a draft release, on
+# a tag `desktop-v1.2.3` only, never on every push (ci.yml's `desktop-app` packages and opens it on every push). The
+# tag's version is the app's. What it makes is signed ad hoc on macOS and not at all on Windows, which is what this
+# repository can do with no certificate of the user's: a Mac other than the one that made it refuses the app until it
+# is signed with a Developer ID and notarized, and Windows warns of an unknown publisher. The updater's feed (static
+# files, `electron/updates.mjs`) is not made here: Squirrel.Mac installs only into an app signed with a real
+# certificate, and Squirrel.Windows only into one its installer put there (Electron Forge's `maker-squirrel`).
+# docs/scenes/desktop.md, Updates and Before the app is handed out, says what each needs and where it goes.
+name: Desktop release
+
+on:
+  push:
+    tags:
+      - 'desktop-v*'
+
+concurrency:
+  group: desktop-release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  # the draft release, and its files
+  contents: write
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Apple's chips (the runner's), and Windows on Intel's
+        runner: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # the tag's version, the app's
+      - name: The version
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#desktop-v}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "::error::$TAG is not desktop-v<major>.<minor>.<patch>"; exit 1; }
+          npm pkg set version="$version" -w desktop
+      - run: npm run package -w desktop -- --zip
+        env:
+          # the page asks for a new version only in a release made to have one (`offerUpdate`, src/desktop.ts)
+          VITE_DESKTOP_UPDATES: 'on'
+      # Windows' folder zipped, as macOS' app is by `--zip`
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path "apps/desktop/out/The Long Road-win32-x64" -DestinationPath "apps/desktop/out/The Long Road-${env:GITHUB_REF_NAME}-win32-x64.zip"
+      - name: The draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # (the two jobs may both come to make it: the second finds it made)
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --draft --title "The Long Road $TAG" --notes "The desktop app, for macOS (Apple's chips, signed ad hoc) and Windows. Looked at and published by hand." || gh release view "$TAG" > /dev/null
+          gh release upload "$TAG" apps/desktop/out/*.zip --clobber

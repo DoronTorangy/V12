@@ -1,0 +1,205 @@
+{
+	"id": "b1.firstship.outro",
+	"name": "The First Ship — outro",
+	"length": 41.4,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 74,
+						"z": 94,
+						"distance": 14,
+						"yaw": 0.3,
+						"pitch": 0.55
+					}
+				},
+				{
+					"at": 11.1,
+					"value": {
+						"x": 74,
+						"z": 94,
+						"distance": 12.6,
+						"yaw": 0.3,
+						"pitch": 0.55
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 11.3,
+					"value": {
+						"x": 76,
+						"z": 95,
+						"distance": 9,
+						"yaw": -0.4,
+						"pitch": 0.45
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 20.8,
+					"value": {
+						"x": 76,
+						"z": 95,
+						"distance": 8.1,
+						"yaw": -0.4,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 21,
+					"value": {
+						"x": 132,
+						"z": 106,
+						"distance": 20,
+						"yaw": -0.5,
+						"pitch": 0.35
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 26.6,
+					"value": {
+						"x": 132,
+						"z": 106,
+						"distance": 17,
+						"yaw": -0.5,
+						"pitch": 0.35
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 26.8,
+					"value": {
+						"x": 74,
+						"z": 94,
+						"distance": 18,
+						"yaw": 0.1,
+						"pitch": 1.05
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 40.2,
+					"value": {
+						"x": 74,
+						"z": 94,
+						"distance": 16.2,
+						"yaw": 0.1,
+						"pitch": 1.05
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 41.4,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 40.4,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 9.2,
+					"speaker": "warden.halvan",
+					"text": "The Hearth of the Mere. Lit in the north, carried south, set down where it was lit a thousand years ago. Here. Here is the Mere.",
+					"key": "b1.firstship.outro.1"
+				},
+				{
+					"at": 11.3,
+					"for": 2.9,
+					"speaker": "warden.anneth",
+					"text": "You wrote them already?",
+					"key": "b1.firstship.outro.2"
+				},
+				{
+					"at": 14.5,
+					"for": 5.4,
+					"speaker": "warden.edrin",
+					"text": "If I do not write them now I will tell myself later it was fewer.",
+					"key": "b1.firstship.outro.3"
+				},
+				{
+					"at": 21,
+					"for": 2.3,
+					"speaker": "warden.tomas",
+					"text": "Who was that?",
+					"key": "b1.firstship.outro.4"
+				},
+				{
+					"at": 23.6,
+					"for": 2.1,
+					"speaker": "warden.sera",
+					"text": "The owner.",
+					"key": "b1.firstship.outro.5"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 26.8,
+					"for": 11.3,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b1.firstship.outro.page",
+						"text": "Three hundred and ninety-one. The riders did not come down. I do not know what that means. Anneth says the sea is still going out."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 6
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

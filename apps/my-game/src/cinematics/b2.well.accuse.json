@@ -1,0 +1,99 @@
+{
+	"id": "b2.well.accuse",
+	"name": "The Well at Harrow’s Cross — the accusation",
+	"length": 8.7,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 132,
+						"z": 42,
+						"distance": 11,
+						"yaw": -2.2,
+						"pitch": 0.4
+					}
+				},
+				{
+					"at": 7.5,
+					"value": {
+						"x": 132,
+						"z": 42,
+						"distance": 9.9,
+						"yaw": -2.2,
+						"pitch": 0.4
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 8.7,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 7.699999999999999,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 5.1,
+					"speaker": "warden.tomas",
+					"text": "He came for his horse, by the look of him, not for the well.",
+					"key": "b2.well.rider.2"
+				},
+				{
+					"at": 6.4,
+					"choice": "accuse",
+					"question": "The rider seen at the well",
+					"options": [
+						{
+							"id": "yes",
+							"label": "Accuse him before Tarin"
+						},
+						{
+							"id": "no",
+							"label": "Not yet"
+						}
+					],
+					"then": {
+						"yes": "continue",
+						"no": "continue"
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

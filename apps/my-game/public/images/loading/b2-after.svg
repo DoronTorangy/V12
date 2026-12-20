@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4440"/><stop offset="1" stop-color="#8a7a6a"/></linearGradient>
+<radialGradient id="light" cx="0.5" cy="0.3" r="0.1"><stop offset="0" stop-color="#d8c8b0" stop-opacity=".95"/><stop offset=".4" stop-color="#d8c8b0" stop-opacity=".35"/><stop offset="1" stop-color="#d8c8b0" stop-opacity="0"/></radialGradient>
+<linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#e8eef0" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<radialGradient id="vignette" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".65"/></radialGradient></defs>
+<rect width="1600" height="900" fill="url(#sky)"/><rect width="1600" height="900" fill="url(#light)"/>
+<path d="M0,900 L0,538 L40,538 L80,538 L120,540 L160,542 L200,544 L240,544 L280,545 L320,546 L360,546 L400,546 L440,544 L480,542 L520,542 L560,541 L600,540 L640,538 L680,538 L720,539 L760,540 L800,541 L840,541 L880,542 L920,544 L960,545 L1000,544 L1040,543 L1080,542 L1120,542 L1160,540 L1200,538 L1240,536 L1280,535 L1320,535 L1360,535 L1400,535 L1440,535 L1480,537 L1520,539 L1560,540 L1600,540 L1600,900 Z" fill="#2a2420"/>
+<path d="M0,900 L0,648 L40,649 L80,649 L120,649 L160,649 L200,649 L240,648 L280,647 L320,646 L360,645 L400,645 L440,644 L480,644 L520,644 L560,645 L600,646 L640,647 L680,647 L720,648 L760,649 L800,650 L840,650 L880,649 L920,649 L960,649 L1000,648 L1040,647 L1080,646 L1120,646 L1160,647 L1200,647 L1240,647 L1280,648 L1320,649 L1360,651 L1400,651 L1440,651 L1480,651 L1520,652 L1560,652 L1600,651 L1600,900 Z" fill="#1a1614"/>
+<ellipse cx="480" cy="360" rx="120" ry="50" fill="#2a2420" opacity="0.35"/>
+<ellipse cx="672" cy="324.00000000000006" rx="150" ry="60" fill="#2a2420" opacity="0.31"/>
+<ellipse cx="864" cy="288" rx="180" ry="70" fill="#2a2420" opacity="0.26999999999999996"/>
+<ellipse cx="1055.9999999999998" cy="252.00000000000003" rx="210" ry="80" fill="#2a2420" opacity="0.22999999999999998"/>
+<ellipse cx="1248" cy="216.00000000000003" rx="240" ry="90" fill="#2a2420" opacity="0.18999999999999997"/>
+<rect width="1600" height="900" fill="url(#vignette)"/>
+</svg>

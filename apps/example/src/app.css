@@ -1,0 +1,15 @@
+/*
+ * The page of the example app: a game over all of it, nothing to scroll. A page a game is put in has rules of its own
+ * instead; the game's element needs only a size (see the library's stylesheet, `packages/client/src/ui/tailwind.css`, `[data-vg]`)
+ */
+html,
+body,
+#root {
+	height: 100%;
+}
+
+body {
+	margin: 0;
+	overflow: hidden;
+	background: var(--vg-background);
+}

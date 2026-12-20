@@ -1,0 +1,247 @@
+{
+	"id": "b2.fences.intro",
+	"name": "Fences — intro",
+	"length": 42.7,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 102,
+						"z": 96,
+						"distance": 34,
+						"yaw": -0.2,
+						"pitch": 1
+					}
+				},
+				{
+					"at": 13.1,
+					"value": {
+						"x": 102,
+						"z": 96,
+						"distance": 30.6,
+						"yaw": -0.2,
+						"pitch": 1
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 13.3,
+					"value": {
+						"x": 125,
+						"z": 84,
+						"distance": 11,
+						"yaw": -0.9,
+						"pitch": 0.42
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 23.4,
+					"value": {
+						"x": 125,
+						"z": 84,
+						"distance": 9.9,
+						"yaw": -0.9,
+						"pitch": 0.42
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 23.6,
+					"value": {
+						"x": 112,
+						"z": 48,
+						"distance": 24,
+						"yaw": 0.4,
+						"pitch": 0.55
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 33.2,
+					"value": {
+						"x": 112,
+						"z": 48,
+						"distance": 20.4,
+						"yaw": 0.4,
+						"pitch": 0.55
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 33.4,
+					"value": {
+						"x": 140,
+						"z": 104,
+						"distance": 14,
+						"yaw": -0.5,
+						"pitch": 0.5
+					},
+					"transition": {
+						"id": "dissolve",
+						"seconds": 0.8
+					}
+				},
+				{
+					"at": 41.5,
+					"value": {
+						"x": 140,
+						"z": 104,
+						"distance": 12.6,
+						"yaw": -0.5,
+						"pitch": 0.5
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 42.7,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 41.7,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 13.3,
+					"for": 3.5,
+					"speaker": "warden.tomas",
+					"text": "A fence is a wall that apologises.",
+					"key": "b2.fences.intro.1"
+				},
+				{
+					"at": 17.1,
+					"for": 5.4,
+					"speaker": "warden.edrin",
+					"text": "Then let it apologise. Inside the line, Tomas. Every field of it.",
+					"key": "b2.fences.intro.2"
+				},
+				{
+					"at": 23.6,
+					"for": 4.3,
+					"speaker": "warden.tomas",
+					"text": "And the sea’s new mud past it, going to waste.",
+					"key": "b2.fences.intro.3"
+				},
+				{
+					"at": 28.2,
+					"for": 4.1,
+					"speaker": "warden.edrin",
+					"text": "Going to Harrow. That is what the line says.",
+					"key": "b2.fences.intro.4"
+				},
+				{
+					"at": 33.4,
+					"for": 3.1,
+					"speaker": "warden.steward",
+					"text": "Count it again if you like.",
+					"key": "b2.fences.tithe.2"
+				},
+				{
+					"at": 36.8,
+					"for": 3.8,
+					"speaker": "warden.tomas",
+					"text": "I have. Twice. Harrow thanks the Reach.",
+					"key": "b2.fences.tithe.3"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 1,
+					"for": 11.2,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b2.fences.intro.page",
+						"text": "Year 3. Two hundred fields. The line is staked across the meadow, white posts a pace apart. Tomas walks it every evening. — E.V."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 18
+					}
+				},
+				{
+					"at": 13.3,
+					"value": {
+						"wind": {
+							"around": 80,
+							"strength": 0.4
+						},
+						"over": 4
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 33.4,
+					"fx": "dust-trail",
+					"where": {
+						"x": 130,
+						"z": 102
+					}
+				},
+				{
+					"at": 34.6,
+					"fx": "dust-trail",
+					"where": {
+						"x": 133,
+						"z": 105
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

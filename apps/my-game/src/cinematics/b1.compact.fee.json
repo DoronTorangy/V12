@@ -1,0 +1,99 @@
+{
+	"id": "b1.compact.fee",
+	"name": "The Water Compact — Kesh’s fee",
+	"length": 13.6,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 87,
+						"z": 82,
+						"distance": 10,
+						"yaw": -0.3,
+						"pitch": 0.42
+					}
+				},
+				{
+					"at": 12.4,
+					"value": {
+						"x": 87,
+						"z": 82,
+						"distance": 9,
+						"yaw": -0.3,
+						"pitch": 0.42
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 13.6,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 12.6,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 10,
+					"speaker": "warden.kesh",
+					"text": "A tenth of the tenth, yearly, to the Protectorate, for the peace. Payable at Ascar. Corvane thanks you both for a most instructive afternoon.",
+					"key": "b1.compact.fee.1"
+				},
+				{
+					"at": 11.3,
+					"choice": "fee",
+					"question": "The Protectorate's witness-fee",
+					"options": [
+						{
+							"id": "paid",
+							"label": "Pay it"
+						},
+						{
+							"id": "refused",
+							"label": "Refuse it"
+						}
+					],
+					"then": {
+						"paid": "continue",
+						"refused": "continue"
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

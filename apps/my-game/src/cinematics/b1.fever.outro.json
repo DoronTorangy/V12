@@ -1,0 +1,199 @@
+{
+	"id": "b1.fever.outro",
+	"name": "Fever Tide — outro",
+	"length": 33.4,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 72,
+						"z": 48,
+						"distance": 10,
+						"yaw": 0.4,
+						"pitch": 0.45
+					}
+				},
+				{
+					"at": 8.3,
+					"value": {
+						"x": 72,
+						"z": 48,
+						"distance": 9,
+						"yaw": 0.4,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 8.5,
+					"value": {
+						"x": 70,
+						"z": 46,
+						"distance": 9,
+						"yaw": -0.4,
+						"pitch": 0.45
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 17,
+					"value": {
+						"x": 70,
+						"z": 46,
+						"distance": 8.1,
+						"yaw": -0.4,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 17.2,
+					"value": {
+						"x": 72,
+						"z": 84,
+						"distance": 30,
+						"yaw": 0,
+						"pitch": 0.7
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 32.2,
+					"value": {
+						"x": 72,
+						"z": 84,
+						"distance": 25.5,
+						"yaw": 0,
+						"pitch": 0.7
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 33.4,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 32.4,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 1.9,
+					"speaker": "warden.halvan",
+					"text": "Bitter.",
+					"key": "b1.fever.outro.1"
+				},
+				{
+					"at": 3.2,
+					"for": 4.2,
+					"speaker": "warden.edrin",
+					"text": "Good. It was always bitter. The books say so.",
+					"key": "b1.fever.outro.2"
+				},
+				{
+					"at": 8.5,
+					"for": 3.4,
+					"speaker": "warden.anneth",
+					"text": "They died a thousand years ago.",
+					"key": "b1.fever.outro.3"
+				},
+				{
+					"at": 12.2,
+					"for": 3.9,
+					"speaker": "warden.edrin",
+					"text": "Nobody wrote them down. Now someone has.",
+					"key": "b1.fever.outro.4"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 17.2,
+					"for": 12.9,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b1.fever.outro.page",
+						"text": "Six jars, one book, six names from a table. The tower is closed. Anneth says the sea will leave it open all year in nine years. I have written that down too."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 20
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 17.2,
+					"for": 15.2,
+					"fx": "mist",
+					"where": {
+						"x": 72,
+						"z": 44
+					},
+					"params": {
+						"radius": 16
+					}
+				}
+			]
+		}
+	],
+	"params": {
+		"book": {
+			"kind": "choice",
+			"default": "none"
+		}
+	},
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

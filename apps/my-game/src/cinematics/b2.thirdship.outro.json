@@ -1,0 +1,226 @@
+{
+	"id": "b2.thirdship.outro",
+	"name": "The Third Ship — outro",
+	"length": 34.7,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 74,
+						"z": 96,
+						"distance": 18,
+						"yaw": 2.6,
+						"pitch": 0.45
+					}
+				},
+				{
+					"at": 3.8,
+					"value": {
+						"x": 74,
+						"z": 96,
+						"distance": 15.3,
+						"yaw": 2.6,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 4,
+					"value": {
+						"x": 72,
+						"z": 108,
+						"distance": 9,
+						"yaw": 3,
+						"pitch": 0.32
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 9.6,
+					"value": {
+						"x": 72,
+						"z": 108,
+						"distance": 8.1,
+						"yaw": 3,
+						"pitch": 0.32
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 9.8,
+					"value": {
+						"x": 71,
+						"z": 106,
+						"distance": 7,
+						"yaw": 0.4,
+						"pitch": 0.3
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 17.8,
+					"value": {
+						"x": 71,
+						"z": 106,
+						"distance": 6.3,
+						"yaw": 0.4,
+						"pitch": 0.3
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 18,
+					"value": {
+						"x": 72,
+						"z": 120,
+						"distance": 34,
+						"yaw": 3.1,
+						"pitch": 0.9
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 33.5,
+					"value": {
+						"x": 72,
+						"z": 120,
+						"distance": 30.6,
+						"yaw": 3.1,
+						"pitch": 0.9
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 34.7,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 33.7,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 4,
+					"for": 2.2,
+					"speaker": "warden.caddoc",
+					"text": "Is that it?",
+					"key": "b2.thirdship.outro.1"
+				},
+				{
+					"at": 6.5,
+					"for": 2.2,
+					"speaker": "warden.halvan",
+					"text": "That is it.",
+					"key": "b2.thirdship.outro.2"
+				},
+				{
+					"at": 9.8,
+					"for": 2.2,
+					"speaker": "warden.caddoc",
+					"text": "It is small.",
+					"key": "b2.thirdship.outro.3"
+				},
+				{
+					"at": 12.3,
+					"for": 4.6,
+					"speaker": "warden.halvan",
+					"text": "So were you, once. We will see what you both become.",
+					"key": "b2.thirdship.outro.4"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 18,
+					"for": 13.4,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b2.thirdship.outro.page",
+						"text": "Two hundred and six. Caddoc Fen, who lost everyone at Vellmark. He looked at the Hearth as if it owed him. Perhaps it does. Halvan says we will see. Halvan is tired."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 9
+					}
+				},
+				{
+					"at": 1,
+					"value": {
+						"fog": {
+							"start": 60,
+							"end": 220
+						},
+						"over": 3
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 1,
+					"for": 3,
+					"fx": "mist",
+					"where": {
+						"x": 72,
+						"z": 92
+					},
+					"params": {
+						"radius": 10
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

@@ -1,0 +1,230 @@
+{
+	"id": "b1.fire.intro",
+	"name": "The First Fire — intro",
+	"length": 54.2,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 85,
+						"z": 134,
+						"distance": 16,
+						"yaw": -0.3,
+						"pitch": 1.05
+					}
+				},
+				{
+					"at": 14.5,
+					"value": {
+						"x": 85,
+						"z": 134,
+						"distance": 14.4,
+						"yaw": -0.3,
+						"pitch": 1.05
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 14.700000000000001,
+					"value": {
+						"x": 82,
+						"z": 84,
+						"distance": 16,
+						"yaw": 0.4,
+						"pitch": 0.55
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 45.2,
+					"value": {
+						"x": 82,
+						"z": 84,
+						"distance": 14.4,
+						"yaw": 0.4,
+						"pitch": 0.55
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 45.4,
+					"value": {
+						"x": 124,
+						"z": 90,
+						"distance": 30,
+						"yaw": -1.4,
+						"pitch": 0.4
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 53,
+					"value": {
+						"x": 124,
+						"z": 90,
+						"distance": 24,
+						"yaw": -1.4,
+						"pitch": 0.4
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 54.2,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 53.2,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 14.7,
+					"for": 5.3,
+					"speaker": "warden.tomas",
+					"text": "Edrin. Edrin. There are forty riders between you and that farm.",
+					"key": "b1.fire.intro.1"
+				},
+				{
+					"at": 20.3,
+					"for": 6.7,
+					"speaker": "warden.edrin",
+					"text": "And a family of six on the other side of them. Hold the hall. I will be back with six.",
+					"key": "b1.fire.intro.2"
+				},
+				{
+					"at": 27.3,
+					"for": 4,
+					"speaker": "warden.sera",
+					"text": "He will, too. That is the maddening part.",
+					"key": "b1.fire.intro.3"
+				},
+				{
+					"at": 31.6,
+					"for": 12.7,
+					"speaker": "warden.tomas",
+					"text": "Right. Nobody dies tonight for a cow or a barn. We hold the hall and the grain. If they come for the Hearth they come through us. Shields — we have no shields. Doors. Take the doors off.",
+					"key": "b1.fire.intro.4"
+				},
+				{
+					"at": 45.4,
+					"for": 6,
+					"speaker": "warden.brannoc",
+					"text": "Mere-folk! You wanted to know if the sea-people bleed. Tonight we find out.",
+					"key": "b1.fire.intro.5"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 1,
+					"for": 12.6,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b1.fire.intro.page",
+						"text": "Year 1, the night of the first frost. Wick's barn is burning. Tomas has given out the hoes with iron on. I said no. He said: then you hold them. — E.V."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 22
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 1,
+					"for": 13.7,
+					"fx": "fire",
+					"where": "byre",
+					"params": {
+						"size": 1.4
+					}
+				},
+				{
+					"at": 1,
+					"for": 13.7,
+					"fx": "embers",
+					"where": "byre"
+				},
+				{
+					"at": 1,
+					"for": 13.7,
+					"fx": "smoke",
+					"where": "byre",
+					"params": {
+						"size": 1.6
+					}
+				},
+				{
+					"at": 45.9,
+					"for": 2,
+					"fx": "fire-trail",
+					"where": {
+						"x": 108,
+						"z": 100
+					}
+				},
+				{
+					"at": 45.4,
+					"for": 7.8,
+					"fx": "torch",
+					"where": {
+						"x": 136,
+						"z": 94
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

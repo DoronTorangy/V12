@@ -1,0 +1,12 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the maths of the simulation > gives what it gave: the values a replay of another engine will find 1`] = `
+[
+  0.8414709848078965,
+  0.5403023058681398,
+  0.4636476090008061,
+  2.677945044588987,
+  0.07803344920002027,
+  0.9991073293084041,
+]
+`;

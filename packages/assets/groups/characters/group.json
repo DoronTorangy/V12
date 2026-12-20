@@ -1,0 +1,26 @@
+{
+	"name": "Characters",
+	"description": "Adventurers and skeletons to play, with their clips: a knight, a barbarian, a mage, a ranger, two rogues, four skeletons, and mannequins",
+	"credits": [
+		{
+			"files": [
+				"models/characters/*.glb"
+			],
+			"author": "Kay Lousberg (www.kaylousberg.com)",
+			"licence": "CC0-1.0",
+			"work": "KayKit Adventurers 2.0, KayKit Skeletons 1.1, KayKit Character Animations 1.1",
+			"url": "https://kaylousberg.com",
+			"note": "Each plays the clips a unit plays of its rig's sets (scripts/packs.mjs says which), which the characters of the medium rig keep in one file beside them (rig_medium_clips.glb, and the skeletons' own in rig_medium_skeleton_clips.glb: scripts/clips.mjs); every clip of the rig is in the animations group"
+		},
+		{
+			"files": [
+				"models/characters/ual_mannequin.glb"
+			],
+			"author": "Quaternius (quaternius.com)",
+			"licence": "CC0-1.0",
+			"work": "Universal Animation Library (Standard)",
+			"url": "https://quaternius.com",
+			"note": "A mannequin with its 43 clips, without root motion"
+		}
+	]
+}

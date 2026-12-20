@@ -1,0 +1,147 @@
+{
+	"id": "first_cinematic",
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"distance": 52.21032988313758,
+						"pitch": 0.9773843811168246,
+						"x": 64,
+						"yaw": 0,
+						"z": 64
+					}
+				},
+				{
+					"at": 2,
+					"value": {
+						"distance": 22.084596306331132,
+						"pitch": 0.37673984986705966,
+						"x": 64.0442297089917,
+						"yaw": -0.006406249999997488,
+						"z": 89.17919246759669
+					},
+					"ease": "inOutCubic",
+					"path": "linear"
+				},
+				{
+					"at": 4.167,
+					"value": {
+						"distance": 27.01738008571944,
+						"pitch": 0.23048984986682614,
+						"x": 64.13303882401773,
+						"yaw": -0.013632812499999978,
+						"z": 75.31649586462572
+					},
+					"ease": "inOutCubic",
+					"path": "linear"
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 2.3,
+					"for": 0.1,
+					"fx": "explosion",
+					"scale": 2,
+					"where": {
+						"x": 62.3,
+						"z": 88.73
+					}
+				},
+				{
+					"at": 2.7,
+					"for": 0.133,
+					"fx": "explosion",
+					"scale": 2,
+					"where": {
+						"x": 65.98,
+						"z": 81.79
+					}
+				},
+				{
+					"at": 3.167,
+					"for": 0.133,
+					"fx": "explosion",
+					"scale": 2,
+					"where": {
+						"x": 62.36,
+						"z": 77.89
+					}
+				},
+				{
+					"at": 3.467,
+					"for": 0.233,
+					"fx": "explosion",
+					"scale": 2,
+					"where": {
+						"x": 62.45,
+						"z": 69.51
+					}
+				},
+				{
+					"at": 3.867,
+					"for": 0.2,
+					"fx": "explosion",
+					"scale": 2,
+					"where": {
+						"x": 66.27,
+						"z": 64.53
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 12
+					}
+				},
+				{
+					"at": 3.467,
+					"value": {
+						"hour": 0
+					},
+					"ease": "outQuad"
+				},
+				{
+					"at": 12,
+					"value": {}
+				}
+			]
+		},
+		{
+			"id": "control",
+			"kind": "control",
+			"items": []
+		},
+		{
+			"id": "units",
+			"kind": "units",
+			"items": []
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 7.375,
+					"for": 1,
+					"layer": "hud",
+					"ui": ""
+				}
+			]
+		}
+	],
+	"markers": []
+}

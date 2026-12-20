@@ -1,0 +1,13 @@
+{
+	"main": "electron/main.mjs",
+	"scripts": {
+		"dev": "vite --port 3100 --strictPort",
+		"app": "node electron/dev.mjs",
+		"app:editor": "node electron/dev.mjs --attach",
+		"package": "node electron/package.mjs"
+	},
+	"devDependencies": {
+		"electron": "45.8.2",
+		"happy-dom": "^21.0.3"
+	}
+}

@@ -1,0 +1,261 @@
+{
+	"id": "b2.moot.outro",
+	"name": "The Hill Moot — outro",
+	"length": 37.4,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 109,
+						"z": 113,
+						"distance": 8,
+						"yaw": 0.4,
+						"pitch": 0.35
+					}
+				},
+				{
+					"at": 7.2,
+					"value": {
+						"x": 109,
+						"z": 113,
+						"distance": 7.2,
+						"yaw": 0.4,
+						"pitch": 0.35
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 7.3999999999999995,
+					"value": {
+						"x": 142,
+						"z": 104,
+						"distance": 40,
+						"yaw": -1.4,
+						"pitch": 0.35
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 13.2,
+					"value": {
+						"x": 142,
+						"z": 104,
+						"distance": 32,
+						"yaw": -1.4,
+						"pitch": 0.35
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 13.399999999999999,
+					"value": {
+						"x": 112,
+						"z": 112,
+						"distance": 44,
+						"yaw": 0.2,
+						"pitch": 0.95
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 36.2,
+					"value": {
+						"x": 112,
+						"z": 112,
+						"distance": 39.6,
+						"yaw": 0.2,
+						"pitch": 0.95
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 37.4,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 36.4,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 5.3,
+					"speaker": "warden.tarin",
+					"text": "Four. It is enough for a Compact. It is not enough for a peace.",
+					"key": "b2.moot.outro.1"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 13.4,
+					"for": 20.7,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b2.moot.outro.page",
+						"text": "Four chiefs sworn on the Tor. Tomas fought a man called Rook and neither died, which I count a victory. Brannoc Redhand said he will teach our grandchildren which is which. Anneth says Ysolt says Lira will see the Tor’s fire go out. I have written that down because I do not believe it."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 23
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 1,
+					"fx": "fire",
+					"where": {
+						"x": 112,
+						"z": 112
+					},
+					"params": {
+						"size": 1.8
+					}
+				},
+				{
+					"at": 7.4,
+					"for": 1,
+					"fx": "campfire",
+					"where": {
+						"x": 172,
+						"z": 80
+					}
+				},
+				{
+					"at": 7.4,
+					"for": 1.5,
+					"fx": "campfire",
+					"where": {
+						"x": 176,
+						"z": 80
+					}
+				},
+				{
+					"at": 7.4,
+					"for": 1.9,
+					"fx": "campfire",
+					"where": {
+						"x": 180,
+						"z": 80
+					}
+				},
+				{
+					"at": 7.4,
+					"for": 2.4,
+					"fx": "campfire",
+					"where": {
+						"x": 184,
+						"z": 80
+					}
+				},
+				{
+					"at": 7.4,
+					"for": 2.8,
+					"fx": "campfire",
+					"where": {
+						"x": 172,
+						"z": 86
+					}
+				},
+				{
+					"at": 7.4,
+					"for": 3.3,
+					"fx": "campfire",
+					"where": {
+						"x": 176,
+						"z": 86
+					}
+				},
+				{
+					"at": 7.4,
+					"for": 3.7,
+					"fx": "campfire",
+					"where": {
+						"x": 180,
+						"z": 86
+					}
+				},
+				{
+					"at": 7.4,
+					"for": 4.2,
+					"fx": "campfire",
+					"where": {
+						"x": 184,
+						"z": 86
+					}
+				},
+				{
+					"at": 7.4,
+					"for": 4.6,
+					"fx": "campfire",
+					"where": {
+						"x": 172,
+						"z": 92
+					}
+				},
+				{
+					"at": 7.4,
+					"for": 5.1,
+					"fx": "campfire",
+					"where": {
+						"x": 176,
+						"z": 92
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

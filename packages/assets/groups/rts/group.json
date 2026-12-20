@@ -1,0 +1,16 @@
+{
+	"name": "Fantasy RTS",
+	"description": "A fantasy RTS in ages: town centres, barracks, archeries, temples, castles, walls, farms, mines, ports",
+	"credits": [
+		{
+			"files": [
+				"models/rts/*.glb"
+			],
+			"author": "Quaternius (quaternius.com)",
+			"licence": "CC0-1.0",
+			"work": "Ultimate Fantasy RTS",
+			"url": "https://poly.pizza/bundle/Ultimate-Fantasy-RTS",
+			"note": "Made with scripts/packs.mjs: pictures 512 square at most, WebP, 3 times the pack's size"
+		}
+	]
+}

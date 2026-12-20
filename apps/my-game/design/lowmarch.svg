@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="896" viewBox="0 0 840 896">
+<rect width="840" height="896" fill="#a7b48c"/>
+<rect x="0" y="739.2" width="840" height="896" fill="#2c3e4c"/>
+<polygon points="266.0,733.6 375.2,733.6 375.2,624.4 327.6,616.0 294.0,627.2 266.0,644.0" fill="#8f9a52" stroke="none"/>
+<text x="266.0" y="733.6" dx="6" dy="-6" font-size="11" fill="#1c1a16" font-family="Georgia, serif">fields</text>
+<polygon points="380.8,756.0 476.0,756.0 490.0,532.0 372.4,532.0 375.2,616.0" fill="#b9c7a4" stroke="none"/>
+<text x="380.8" y="756.0" dx="6" dy="-6" font-size="11" fill="#1c1a16" font-family="Georgia, serif">saltMeadow</text>
+<polygon points="392.0,532.0 560.0,560.0 728.0,392.0 784.0,28.0 532.0,28.0 420.0,308.0 378.0,462.0" fill="#7c8a5c" stroke="none"/>
+<text x="392.0" y="532.0" dx="6" dy="-6" font-size="11" fill="#1c1a16" font-family="Georgia, serif">harrowHills</text>
+<polygon points="484.4,756.0 840.0,756.0 840.0,476.0 546.0,448.0 520.8,532.0 501.2,616.0 487.2,700.0" fill="#6d6250" stroke="none"/>
+<text x="484.4" y="756.0" dx="6" dy="-6" font-size="11" fill="#1c1a16" font-family="Georgia, serif">moors</text>
+<circle cx="308.0" cy="644.0" r="16.799999999999997" fill="#5f7044" stroke="#e8d9a8" stroke-width="2"/>
+<text x="308.0" y="644.0" dx="6" dy="-6" font-size="11" fill="#1c1a16" font-family="Georgia, serif">hummock</text>
+<circle cx="445.2" cy="674.8" r="19.599999999999998" fill="none" stroke="#9b4a33" stroke-width="2"/>
+<text x="445.2" y="674.8" dx="6" dy="-6" font-size="11" fill="#1c1a16" font-family="Georgia, serif">springKraal</text>
+<circle cx="434.0" cy="599.2" r="16.799999999999997" fill="none" stroke="#9b4a33" stroke-width="2"/>
+<text x="434.0" y="599.2" dx="6" dy="-6" font-size="11" fill="#1c1a16" font-family="Georgia, serif">summerKraal</text>
+<circle cx="686.0" cy="140.0" r="25.2" fill="#2b2522" stroke="#e0a040" stroke-width="2"/>
+<text x="686.0" y="140.0" dx="6" dy="-6" font-size="11" fill="#1c1a16" font-family="Georgia, serif">tor</text>
+<circle cx="392.0" cy="761.6" r="22.4" fill="#55606a" stroke="#c9d2d8" stroke-width="2"/>
+<text x="392.0" y="761.6" dx="6" dy="-6" font-size="11" fill="#1c1a16" font-family="Georgia, serif">spireShoal</text>
+<polyline points="266.0,840.0 264.6,756.0 260.4,700.0 257.6,644.0 260.4,588.0 274.4,557.2 310.8,546.0 347.2,546.0 364.0,532.0 365.4,462.0 372.4,392.0 406.0,322.0 476.0,266.0 532.0,196.0 560.0,84.0" fill="none" stroke="#2f4a5a" stroke-width="14" stroke-linejoin="round"/>
+<text x="266.0" y="840.0" dx="6" dy="-6" font-size="11" fill="#1c1a16" font-family="Georgia, serif">caul</text>
+<polyline points="397.6,532.0 394.8,588.0 392.0,644.0 393.4,700.0 392.0,770.0" fill="none" stroke="#3d5d70" stroke-width="8.399999999999999" stroke-linejoin="round"/>
+<text x="397.6" y="532.0" dx="6" dy="-6" font-size="11" fill="#1c1a16" font-family="Georgia, serif">stream</text>
+<polyline points="28.0,280.0 126.0,392.0 210.0,518.0 238.0,579.6 266.0,596.4 299.6,624.4 336.0,593.6 358.4,546.0 364.0,532.0 420.0,518.0 462.0,476.0" fill="none" stroke="#d8cfb8" stroke-width="4.199999999999999" stroke-linejoin="round"/>
+<text x="28.0" y="280.0" dx="6" dy="-6" font-size="11" fill="#1c1a16" font-family="Georgia, serif">headlandRoad</text>
+<polyline points="277.2,690.2 375.2,690.2" fill="none" stroke="#9aa0a8" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="277.2" y="690.2" dx="6" dy="-6" font-size="11" fill="#1c1a16" font-family="Georgia, serif">firstDyke</text>
+<polyline points="257.6,736.4 400.4,736.4" fill="none" stroke="#dfe3e6" stroke-width="2.8" stroke-linejoin="round"/>
+<text x="257.6" y="736.4" dx="6" dy="-6" font-size="11" fill="#1c1a16" font-family="Georgia, serif">greatDyke</text>
+<polyline points="380.8,756.0 380.8,672.0 375.2,588.0 364.0,532.0" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="4 3"/>
+<text x="380.8" y="756.0" dx="6" dy="-6" font-size="11" fill="#1c1a16" font-family="Georgia, serif">compactLine</text>
+<circle cx="364.0" cy="532.0" r="4" fill="#40382c"/>
+<text x="364.0" y="532.0" dx="6" dy="-6" font-size="11" fill="#1c1a16" font-family="Georgia, serif">ford</text>
+<circle cx="473.2" cy="714.0" r="4" fill="#40382c"/>
+<text x="473.2" y="714.0" dx="6" dy="-6" font-size="11" fill="#1c1a16" font-family="Georgia, serif">redhandCamp</text>
+<circle cx="28.0" cy="280.0" r="4" fill="#40382c"/>
+<text x="28.0" y="280.0" dx="6" dy="-6" font-size="11" fill="#1c1a16" font-family="Georgia, serif">fortAscar</text>
+<circle cx="-560.0" cy="532.0" r="4" fill="#40382c"/>
+<text x="-560.0" y="532.0" dx="6" dy="-6" font-size="11" fill="#1c1a16" font-family="Georgia, serif">cassandrel</text>
+<line x1="0" x2="840" y1="739.2" y2="739.2" stroke="#e8f0f4" stroke-opacity="0.5" stroke-dasharray="2 4"/>
+<text x="4" y="739.2" dy="-2" font-size="9" fill="#e8f0f4" font-family="Georgia, serif">Year 0</text>
+<line x1="0" x2="840" y1="742.0" y2="742.0" stroke="#e8f0f4" stroke-opacity="0.5" stroke-dasharray="2 4"/>
+<text x="4" y="742.0" dy="-2" font-size="9" fill="#e8f0f4" font-family="Georgia, serif">Year 1</text>
+<line x1="0" x2="840" y1="746.2" y2="746.2" stroke="#e8f0f4" stroke-opacity="0.5" stroke-dasharray="2 4"/>
+<text x="4" y="746.2" dy="-2" font-size="9" fill="#e8f0f4" font-family="Georgia, serif">Year 2</text>
+<line x1="0" x2="840" y1="750.4" y2="750.4" stroke="#e8f0f4" stroke-opacity="0.5" stroke-dasharray="2 4"/>
+<text x="4" y="750.4" dy="-2" font-size="9" fill="#e8f0f4" font-family="Georgia, serif">Year 3</text>
+<line x1="0" x2="840" y1="756.0" y2="756.0" stroke="#e8f0f4" stroke-opacity="0.5" stroke-dasharray="2 4"/>
+<text x="4" y="756.0" dy="-2" font-size="9" fill="#e8f0f4" font-family="Georgia, serif">Year 4</text>
+<line x1="0" x2="840" y1="761.6" y2="761.6" stroke="#e8f0f4" stroke-opacity="0.5" stroke-dasharray="2 4"/>
+<text x="4" y="761.6" dy="-2" font-size="9" fill="#e8f0f4" font-family="Georgia, serif">Year 5</text>
+<line x1="0" x2="840" y1="768.6" y2="768.6" stroke="#e8f0f4" stroke-opacity="0.5" stroke-dasharray="2 4"/>
+<text x="4" y="768.6" dy="-2" font-size="9" fill="#e8f0f4" font-family="Georgia, serif">Year 6</text>
+<line x1="0" x2="840" y1="774.2" y2="774.2" stroke="#e8f0f4" stroke-opacity="0.5" stroke-dasharray="2 4"/>
+<text x="4" y="774.2" dy="-2" font-size="9" fill="#e8f0f4" font-family="Georgia, serif">Year 7</text>
+<line x1="0" x2="840" y1="781.2" y2="781.2" stroke="#e8f0f4" stroke-opacity="0.5" stroke-dasharray="2 4"/>
+<text x="4" y="781.2" dy="-2" font-size="9" fill="#e8f0f4" font-family="Georgia, serif">Year 8</text>
+<rect x="235.2" y="697.2" width="179.2" height="134.39999999999998" fill="none" stroke="#1f5f8b" stroke-width="1.5"/>
+<text x="235.2" y="697.2" dx="3" dy="12" font-size="10" fill="#1f5f8b" font-family="Georgia, serif">b1-01-firstship (Y0)</text>
+<rect x="235.2" y="576.8" width="179.2" height="179.2" fill="none" stroke="#1f5f8b" stroke-width="1.5"/>
+<text x="235.2" y="576.8" dx="3" dy="12" font-size="10" fill="#1f5f8b" font-family="Georgia, serif">b1-02-saltground (Y0)</text>
+<rect x="310.8" y="576.8" width="179.2" height="179.2" fill="none" stroke="#1f5f8b" stroke-width="1.5"/>
+<text x="310.8" y="576.8" dx="3" dy="12" font-size="10" fill="#1f5f8b" font-family="Georgia, serif">b1-03-kraal (Y1)</text>
+<rect x="323.4" y="680.4" width="134.39999999999998" height="179.2" fill="none" stroke="#1f5f8b" stroke-width="1.5"/>
+<text x="323.4" y="680.4" dx="3" dy="12" font-size="10" fill="#1f5f8b" font-family="Georgia, serif">b1-04-spirehalls (Y1)</text>
+<rect x="235.2" y="554.4" width="179.2" height="179.2" fill="none" stroke="#1f5f8b" stroke-width="1.5"/>
+<text x="235.2" y="554.4" dx="3" dy="12" font-size="10" fill="#1f5f8b" font-family="Georgia, serif">b1-05-firstfire (Y1)</text>
+<rect x="240.8" y="588.0" width="179.2" height="179.2" fill="none" stroke="#1f5f8b" stroke-width="1.5"/>
+<text x="240.8" y="588.0" dx="3" dy="12" font-size="10" fill="#1f5f8b" font-family="Georgia, serif">b1-06-queensgift (Y2)</text>
+<rect x="131.6" y="548.8" width="224" height="224" fill="none" stroke="#1f5f8b" stroke-width="1.5" stroke-dasharray="6 3"/>
+<text x="131.6" y="548.8" dx="3" dy="12" font-size="10" fill="#1f5f8b" font-family="Georgia, serif">b1-07-caulflood (Y2)</text>
+<rect x="275.8" y="442.4" width="179.2" height="179.2" fill="none" stroke="#1f5f8b" stroke-width="1.5"/>
+<text x="275.8" y="442.4" dx="3" dy="12" font-size="10" fill="#1f5f8b" font-family="Georgia, serif">b1-08-compact (Y2)</text>
+<rect x="246.4" y="582.4" width="224" height="179.2" fill="none" stroke="#c0392b" stroke-width="1.5"/>
+<text x="246.4" y="582.4" dx="3" dy="12" font-size="10" fill="#c0392b" font-family="Georgia, serif">b2-01-fences (Y3)</text>
+<rect x="280.0" y="506.8" width="179.2" height="179.2" fill="none" stroke="#c0392b" stroke-width="1.5"/>
+<text x="280.0" y="506.8" dx="3" dy="12" font-size="10" fill="#c0392b" font-family="Georgia, serif">b2-02-well (Y4)</text>
+<rect x="266.0" y="694.4" width="179.2" height="179.2" fill="none" stroke="#c0392b" stroke-width="1.5"/>
+<text x="266.0" y="694.4" dx="3" dy="12" font-size="10" fill="#c0392b" font-family="Georgia, serif">b2-03-thirdship (Y5)</text>
+<rect x="210.0" y="604.8" width="224" height="179.2" fill="none" stroke="#c0392b" stroke-width="1.5"/>
+<text x="210.0" y="604.8" dx="3" dy="12" font-size="10" fill="#c0392b" font-family="Georgia, serif">b2-04-dykecut (Y5)</text>
+<rect x="302.4" y="644.0" width="179.2" height="224" fill="none" stroke="#c0392b" stroke-width="1.5"/>
+<text x="302.4" y="644.0" dx="3" dy="12" font-size="10" fill="#c0392b" font-family="Georgia, serif">b2-05-spire (Y6)</text>
+<rect x="574.0" y="28.0" width="224" height="224" fill="none" stroke="#c0392b" stroke-width="1.5"/>
+<text x="574.0" y="28.0" dx="3" dy="12" font-size="10" fill="#c0392b" font-family="Georgia, serif">b2-06-moot (Y7)</text>
+<rect x="254.8" y="560.0" width="224" height="224" fill="none" stroke="#c0392b" stroke-width="1.5"/>
+<text x="254.8" y="560.0" dx="3" dy="12" font-size="10" fill="#c0392b" font-family="Georgia, serif">b2-07-harvest (Y8)</text>
+<rect x="240.8" y="576.8" width="134.39999999999998" height="134.39999999999998" fill="none" stroke="#c0392b" stroke-width="1.5"/>
+<text x="240.8" y="576.8" dx="3" dy="12" font-size="10" fill="#c0392b" font-family="Georgia, serif">b2-08-after (Y8)</text>
+<rect x="350.0" y="526.4" width="268.79999999999995" height="134.39999999999998" fill="none" stroke="#c0392b" stroke-width="1.5"/>
+<text x="350.0" y="526.4" dx="3" dy="12" font-size="10" fill="#c0392b" font-family="Georgia, serif">b2-09-watch (Y8)</text>
+</svg>

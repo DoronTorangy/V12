@@ -1,0 +1,186 @@
+{
+	"warden.edrin": {
+		"name": "Edrin Vale",
+		"color": "#9fb4d0",
+		"portrait": true
+	},
+	"warden.anneth": {
+		"name": "Anneth Vale",
+		"color": "#8fc3cf",
+		"portrait": true
+	},
+	"warden.sera": {
+		"name": "Sera Marchant",
+		"color": "#d8b27a",
+		"portrait": true
+	},
+	"warden.tomas": {
+		"name": "Tomas Reyne",
+		"color": "#a7a08f",
+		"portrait": true
+	},
+	"warden.halvan": {
+		"name": "Halvan Brae",
+		"color": "#c9c9d2",
+		"portrait": true
+	},
+	"warden.tarin": {
+		"name": "Tarin Harrow",
+		"color": "#c0703f",
+		"portrait": true
+	},
+	"warden.mael": {
+		"name": "Mael",
+		"color": "#b8805a",
+		"portrait": true
+	},
+	"warden.ysolt": {
+		"name": "Ysolt",
+		"color": "#8a7f78",
+		"portrait": true
+	},
+	"warden.brannoc": {
+		"name": "Brannoc Redhand",
+		"color": "#c2402e",
+		"portrait": true
+	},
+	"warden.pell": {
+		"name": "Pell",
+		"color": "#d09a6a",
+		"portrait": true
+	},
+	"warden.wren": {
+		"name": "Wren Harrow",
+		"color": "#d0875a",
+		"portrait": true
+	},
+	"warden.clerk": {
+		"name": "The Clerk",
+		"color": "#e8e4d6",
+		"portrait": true
+	},
+	"warden.orr": {
+		"name": "Prefect Orr",
+		"color": "#d6c39a",
+		"portrait": true
+	},
+	"warden.kesh": {
+		"name": "Aurel Kesh",
+		"color": "#f2efe6",
+		"portrait": true
+	},
+	"warden.envoy": {
+		"name": "Lucan Pell",
+		"color": "#6fb39a",
+		"portrait": true
+	},
+	"warden.garrick": {
+		"name": "Garrick",
+		"color": "#a8452f",
+		"portrait": true
+	},
+	"warden.herder": {
+		"name": "Herder",
+		"color": "#a86a45",
+		"portrait": true
+	},
+	"warden.rider": {
+		"name": "Rider",
+		"color": "#9b4a33",
+		"portrait": true
+	},
+	"warden.kinsman": {
+		"name": "Kinsman",
+		"color": "#b9b2a2",
+		"portrait": true
+	},
+	"warden.householder": {
+		"name": "Householder",
+		"color": "#b9b2a2",
+		"portrait": true
+	},
+	"warden.agent": {
+		"name": "Agent",
+		"color": "#4f8a6c",
+		"portrait": true
+	},
+	"warden.wick": {
+		"name": "Wick",
+		"color": "#b0a58c",
+		"portrait": true
+	},
+	"warden.caddoc": {
+		"name": "Caddoc Fen",
+		"color": "#7d8796",
+		"portrait": true
+	},
+	"warden.quill": {
+		"name": "Master Ambrose Quill",
+		"color": "#6fa58c",
+		"portrait": true
+	},
+	"warden.vey": {
+		"name": "Captain Rosalind Vey",
+		"color": "#5f9a90",
+		"portrait": true
+	},
+	"warden.rook": {
+		"name": "Rook of Tallow",
+		"color": "#8a5a3a",
+		"portrait": true
+	},
+	"warden.hesk": {
+		"name": "Hesk",
+		"color": "#8d9098",
+		"portrait": true
+	},
+	"warden.fenn": {
+		"name": "Fenn",
+		"color": "#a3563b",
+		"portrait": true
+	},
+	"warden.lira": {
+		"name": "Lira Vale",
+		"color": "#a9c6d6",
+		"portrait": true
+	},
+	"warden.moss": {
+		"name": "Grull of Moss",
+		"color": "#6d7a4a",
+		"portrait": true
+	},
+	"warden.tallow": {
+		"name": "Barth of Tallow",
+		"color": "#b0844e",
+		"portrait": true
+	},
+	"warden.vesk": {
+		"name": "Skeld of Vesk",
+		"color": "#5a4f4a",
+		"portrait": true
+	},
+	"warden.tallowWife": {
+		"name": "Hild of Tallow",
+		"color": "#c29a6a",
+		"portrait": true
+	},
+	"warden.steward": {
+		"name": "Harrow's steward",
+		"color": "#b46f45",
+		"portrait": true
+	},
+	"warden.teacher": {
+		"name": "Maude, the teacher",
+		"color": "#c4b8a0",
+		"portrait": true
+	},
+	"warden.watchman": {
+		"name": "Warden on watch",
+		"color": "#8a95a6",
+		"portrait": true
+	},
+	"warden.ledger": {
+		"name": "The Ledger",
+		"color": "#e9dcc0"
+	}
+}

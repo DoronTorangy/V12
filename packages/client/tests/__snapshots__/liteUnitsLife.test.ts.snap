@@ -1,0 +1,1782 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a death frame by frame > a building with a model sinks in one piece over its collapse’s time, or topples away from what killed it and sinks 1`] = `
+[
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    0.9583,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    0.125,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    -0.7083,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    -1.5417,
+    6,
+    1,
+    1,
+  ],
+]
+`;
+
+exports[`a death frame by frame > a building with a model sinks in one piece over its collapse’s time, or topples away from what killed it and sinks 2`] = `
+[
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    0.98,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    0.305,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    -0.37,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    -1.045,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    -1.72,
+    6,
+    1,
+    1,
+  ],
+]
+`;
+
+exports[`a death frame by frame > a building with a model sinks in one piece over its collapse’s time, or topples away from what killed it and sinks 3`] = `
+[
+  [
+    1,
+    -0.0003,
+    -0,
+    0,
+    0.0003,
+    1,
+    0.0005,
+    0,
+    -0,
+    -0.0005,
+    1,
+    0,
+    4,
+    1,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.9886,
+    -0.1494,
+    -0.0171,
+    0,
+    0.1494,
+    0.963,
+    0.2241,
+    0,
+    -0.0171,
+    -0.2241,
+    0.9744,
+    0,
+    4,
+    1,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.8482,
+    -0.4782,
+    -0.2277,
+    0,
+    0.4782,
+    0.5066,
+    0.7174,
+    0,
+    -0.2277,
+    -0.7174,
+    0.6584,
+    0,
+    4,
+    1,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.6923,
+    -0.5547,
+    -0.4615,
+    0,
+    0.5547,
+    0,
+    0.8321,
+    0,
+    -0.4615,
+    -0.8321,
+    0.3077,
+    0,
+    4,
+    -0.5278,
+    6,
+    1,
+    1,
+  ],
+]
+`;
+
+exports[`a death frame by frame > a building with a model sinks in one piece over its collapse’s time, or topples away from what killed it and sinks 4`] = `
+[
+  [
+    1,
+    -0.0004,
+    -0,
+    0,
+    0.0004,
+    1,
+    0.0004,
+    0,
+    -0,
+    -0.0004,
+    1,
+    0,
+    4,
+    1,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.8706,
+    -0.4788,
+    -0.1127,
+    0,
+    0.4788,
+    0.7724,
+    0.4173,
+    0,
+    -0.1127,
+    -0.4173,
+    0.9018,
+    0,
+    4,
+    1,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.4316,
+    -0.7539,
+    -0.4953,
+    0,
+    0.7539,
+    0,
+    0.657,
+    0,
+    -0.4953,
+    -0.657,
+    0.5684,
+    0,
+    4,
+    -1.35,
+    6,
+    1,
+    1,
+  ],
+]
+`;
+
+exports[`a death frame by frame > a building with a model sinks in one piece over its collapse’s time, or topples away from what killed it and sinks 5`] = `
+[
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    0.9722,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    0.4167,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    -0.1389,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    -0.6944,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    -1.25,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    -1.8056,
+    6,
+    1,
+    1,
+  ],
+]
+`;
+
+exports[`a death frame by frame > a unit with a model lies until 2.5 seconds after it died, then sinks over 1.5: by its look’s own times where it has them 1`] = `
+[
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    1,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    1,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    1,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    1,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    1,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    1,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    1,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    1,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    0.7556,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    0.3111,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    -0.1333,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    -0.5778,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    -1.0222,
+    6,
+    1,
+    1,
+  ],
+]
+`;
+
+exports[`a death frame by frame > a unit with a model lies until 2.5 seconds after it died, then sinks over 1.5: by its look’s own times where it has them 2`] = `
+[
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    1,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    1,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    0.568,
+    6,
+    1,
+    1,
+  ],
+]
+`;
+
+exports[`a death frame by frame > a unit with a model lies until 2.5 seconds after it died, then sinks over 1.5: by its look’s own times where it has them 3`] = `
+[
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    1,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    1,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    1,
+    6,
+    1,
+    0.8167,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    1,
+    6,
+    1,
+    0.4833,
+  ],
+  [
+    0.7648,
+    0,
+    -0.6442,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0.6442,
+    0,
+    0.7648,
+    0,
+    4,
+    1,
+    6,
+    1,
+    0.15,
+  ],
+]
+`;
+
+exports[`a death frame by frame > topples: the tip round the line across the way it falls, after the way it faces 1`] = `
+[
+  0.7067,
+  -0.9921,
+  -0.4541,
+  0,
+  0.423,
+  0.5594,
+  -0.564,
+  0,
+  0.904,
+  0.2295,
+  0.9056,
+  0,
+  4,
+  1,
+  6,
+  1,
+]
+`;
+
+exports[`a death frame by frame > what has no model shrinks to two fifths and sinks, in 0.35 of a second 1`] = `
+[
+  [
+    0.8916,
+    0,
+    -0.751,
+    0,
+    0,
+    1.1657,
+    0,
+    0,
+    0.751,
+    0,
+    0.8916,
+    0,
+    4,
+    0.955,
+    6,
+    1,
+    1,
+  ],
+  [
+    0.3671,
+    0,
+    -0.3092,
+    0,
+    0,
+    0.48,
+    0,
+    0,
+    0.3092,
+    0,
+    0.3671,
+    0,
+    4,
+    0.055,
+    6,
+    1,
+    1,
+  ],
+]
+`;
+
+exports[`a death frame by frame > what has no model shrinks to two fifths and sinks, in 0.35 of a second 2`] = `
+[
+  [
+    0.7439,
+    0,
+    -0.6265,
+    0,
+    0,
+    0.9726,
+    0,
+    0,
+    0.6265,
+    0,
+    0.7439,
+    0,
+    4,
+    0.9568,
+    6,
+    1,
+    1,
+  ],
+]
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 1`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {},
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 2`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {},
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 3`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {},
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 4`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "fx": "fire",
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 5`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {},
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 6`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {},
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 7`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {},
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 8`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {},
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 9`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "none": true,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 10`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "none": true,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 11`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "none": true,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 12`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "fx": "fire",
+    "none": true,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 13`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "none": true,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 14`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "none": true,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 15`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "none": true,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 16`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "none": true,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 17`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "keep": true,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 18`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "keep": true,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 19`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "keep": true,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 20`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "fx": "fire",
+    "keep": true,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 21`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "keep": true,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 22`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "keep": true,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 23`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "keep": true,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 24`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "keep": true,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 25`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "shatter": 12,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 26`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "shatter": 12,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 27`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "shatter": 12,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 28`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "fx": "fire",
+    "shatter": 12,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 29`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "shatter": 12,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 30`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "shatter": 12,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 31`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "shatter": 12,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 32`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "shatter": 12,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 33`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "debris": undefined,
+    "shatter": 9,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 34`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "debris": undefined,
+    "shatter": 9,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 35`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "debris": undefined,
+    "shatter": 9,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 36`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "fx": "fire",
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 37`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "debris": undefined,
+    "shatter": 9,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 38`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "debris": undefined,
+    "shatter": 9,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 39`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "debris": undefined,
+    "shatter": 9,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 40`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "debris": undefined,
+    "shatter": 9,
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 41`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "clip": "Death_B",
+    "corpse": {
+      "fade": 2,
+      "lie": 1,
+    },
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 42`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "clip": "Death_B",
+    "corpse": {
+      "fade": 2,
+      "lie": 1,
+    },
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 43`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "clip": "Death_C_Skeletons",
+    "corpse": {
+      "lie": 0.5,
+    },
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 44`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "clip": "Death_C_Skeletons",
+    "corpse": {
+      "lie": 0.5,
+    },
+    "fx": "fire",
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 45`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "clip": "Death_B",
+    "corpse": {
+      "fade": 2,
+      "lie": 1,
+    },
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 46`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "clip": "Death_B",
+    "corpse": {
+      "fade": 2,
+      "lie": 1,
+    },
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 47`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "clip": "Death_B",
+    "corpse": {
+      "fade": 2,
+      "lie": 1,
+    },
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 48`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {
+    "clip": "Death_B",
+    "corpse": {
+      "fade": 2,
+      "lie": 1,
+    },
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 49`] = `
+{
+  "collapse": {
+    "look": "topple",
+    "time": 1.2,
+  },
+  "look": {
+    "collapse": "topple",
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 50`] = `
+{
+  "collapse": {
+    "look": "topple",
+    "time": 1.2,
+  },
+  "look": {
+    "collapse": "topple",
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 51`] = `
+{
+  "collapse": {
+    "look": "topple",
+    "time": 1.2,
+  },
+  "look": {
+    "collapse": "topple",
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 52`] = `
+{
+  "collapse": {
+    "look": "topple",
+    "time": 1.2,
+  },
+  "look": {
+    "collapse": "topple",
+    "fx": "fire",
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 53`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "pieces": undefined,
+    "time": 3,
+  },
+  "look": {
+    "collapse": {
+      "look": "sink",
+      "time": 3,
+    },
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 54`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "pieces": undefined,
+    "time": 3,
+  },
+  "look": {
+    "collapse": {
+      "look": "sink",
+      "time": 3,
+    },
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 55`] = `
+{
+  "collapse": {
+    "look": "topple",
+    "time": 1.2,
+  },
+  "look": {
+    "collapse": "topple",
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 56`] = `
+{
+  "collapse": {
+    "look": "topple",
+    "time": 1.2,
+  },
+  "look": {
+    "collapse": "topple",
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 57`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {},
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 58`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {},
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 59`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {},
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 60`] = `
+{
+  "collapse": {
+    "look": "crumble",
+    "pieces": 12,
+    "time": 1.8,
+  },
+  "look": {
+    "collapse": {
+      "look": "crumble",
+      "pieces": 12,
+      "time": 1.8,
+    },
+    "fx": "fire",
+  },
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 61`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {},
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 62`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {},
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 63`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {},
+}
+`;
+
+exports[`how a death looks, as the client works it out > resolves the look from the type, its code, the game and the death’s how 64`] = `
+{
+  "collapse": {
+    "look": "sink",
+    "time": 1.2,
+  },
+  "look": {},
+}
+`;
+
+exports[`what a unit plays as it swings, casts and works > stands, walks, swings while it walks (its legs walking on), swings standing, casts, works, falls and gets up, dies: the same clips, at the same speeds, in the same order 1`] = `true`;
+
+exports[`what a unit plays as it swings, casts and works > stands, walks, swings while it walks (its legs walking on), swings standing, casts, works, falls and gets up, dies: the same clips, at the same speeds, in the same order 2`] = `
+[
+  "foot Running_A 0.70",
+  "foot Running_A 1.45",
+  "hit Melee_1H_Attack_Chop 1.55",
+  "foot Running_A 2.15",
+  "hit Melee_1H_Attack_Chop 3.05",
+  "hit Melee_1H_Attack_Chop 3.43",
+]
+`;
+
+exports[`what a unit plays as it swings, casts and works > stands, walks, swings while it walks (its legs walking on), swings standing, casts, works, falls and gets up, dies: the same clips, at the same speeds, in the same order 3`] = `
+[
+  "Idle_A plays x1.000 whole order 0 loop",
+  "Running_A plays x1.000 whole order 0 loop",
+  "Melee_1H_Attack_Chop plays x1.422 part order 1 once; Running_A plays x1.000 whole order 0 loop",
+  "Melee_1H_Attack_Chop plays x1.600 part order 1 once; Running_A plays x1.000 whole order 0 loop",
+  "Running_A plays x1.000 whole order 0 loop",
+  "Melee_1H_Attack_Chop plays x1.422 part order 1 once; Running_A plays x1.000 whole order 0 loop",
+  "Idle_A plays x1.000 whole order 0 loop; Melee_1H_Attack_Chop plays x1.422 part order 1 once",
+  "Idle_A plays x1.000 whole order 0 loop; Melee_1H_Attack_Chop plays x1.600 part order 1 once",
+  "Idle_A plays x1.000 whole order 0 loop; Melee_1H_Attack_Chop plays x1.422 part order 1 once",
+  "Idle_A plays x1.000 whole order 0 loop; Melee_1H_Attack_Chop plays x1.600 part order 1 once",
+  "Idle_A plays x1.000 whole order 0 loop",
+  "Ranged_Magic_Spellcasting_Long plays x3.000 whole order 0 once",
+  "Idle_A plays x1.000 whole order 0 loop",
+  "Ranged_Magic_Shoot plays x1.000 whole order 0 once",
+  "Idle_A plays x1.000 whole order 0 loop",
+  "Chop plays x1.000 whole order 0 once",
+  "Death_A plays x1.000 whole order 0 once",
+  "",
+  "Death_A plays x0.727 whole order 0 once",
+  "Idle_A plays x1.000 whole order 0 loop",
+  "Death_A plays x1.000 whole order 0 once",
+  "",
+]
+`;

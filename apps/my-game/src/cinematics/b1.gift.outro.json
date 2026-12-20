@@ -1,0 +1,267 @@
+{
+	"id": "b1.gift.outro",
+	"name": "The Queen’s Gift — outro",
+	"length": 64.7,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 34,
+						"z": 36,
+						"distance": 22,
+						"yaw": 0.8,
+						"pitch": 0.45
+					}
+				},
+				{
+					"at": 10.9,
+					"value": {
+						"x": 34,
+						"z": 36,
+						"distance": 19.8,
+						"yaw": 0.8,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 11.100000000000001,
+					"value": {
+						"x": 90,
+						"z": 112,
+						"distance": 8,
+						"yaw": -0.4,
+						"pitch": 0.45
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 13.7,
+					"value": {
+						"x": 90,
+						"z": 112,
+						"distance": 7.2,
+						"yaw": -0.4,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 13.900000000000002,
+					"value": {
+						"x": 90,
+						"z": 112,
+						"distance": 8,
+						"yaw": -0.3,
+						"pitch": 0.45
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 17.4,
+					"value": {
+						"x": 90,
+						"z": 112,
+						"distance": 7.2,
+						"yaw": -0.3,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 17.6,
+					"value": {
+						"x": 86,
+						"z": 114,
+						"distance": 9,
+						"yaw": 0.3,
+						"pitch": 0.45
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 38.4,
+					"value": {
+						"x": 86,
+						"z": 114,
+						"distance": 8.1,
+						"yaw": 0.3,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 38.6,
+					"value": {
+						"x": 88,
+						"z": 112,
+						"distance": 18,
+						"yaw": 0.1,
+						"pitch": 1.05
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 63.5,
+					"value": {
+						"x": 88,
+						"z": 112,
+						"distance": 16.2,
+						"yaw": 0.1,
+						"pitch": 1.05
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 64.7,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 63.7,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 3.5,
+					"speaker": "warden.sera",
+					"text": "He will tell her it did not work.",
+					"key": "b1.gift.outro.1"
+				},
+				{
+					"at": 4.8,
+					"for": 5.2,
+					"speaker": "warden.edrin",
+					"text": "He will tell her what did not work, so that next time it does.",
+					"key": "b1.gift.outro.2"
+				},
+				{
+					"at": 11.1,
+					"for": 1.7,
+					"speaker": "warden.agent",
+					"text": "Why?",
+					"key": "b1.gift.outro.3",
+					"when": {
+						"param": "alive",
+						"equals": "alive"
+					}
+				},
+				{
+					"at": 13.9,
+					"for": 2.6,
+					"speaker": "warden.edrin",
+					"text": "Because it is cut.",
+					"key": "b1.gift.outro.4",
+					"when": {
+						"param": "alive",
+						"equals": "alive"
+					}
+				},
+				{
+					"at": 17.6,
+					"for": 6.7,
+					"speaker": "warden.anneth",
+					"text": "Three enemies now. The clans, the city, and the man who sold us the land and taxes it.",
+					"key": "b1.gift.outro.5"
+				},
+				{
+					"at": 24.6,
+					"for": 5.8,
+					"speaker": "warden.edrin",
+					"text": "Two. The clans are not an enemy. They are a neighbour with a grievance.",
+					"key": "b1.gift.outro.6"
+				},
+				{
+					"at": 30.7,
+					"for": 3.1,
+					"speaker": "warden.anneth",
+					"text": "And the man in the velvet?",
+					"key": "b1.gift.outro.7"
+				},
+				{
+					"at": 34.1,
+					"for": 3.4,
+					"speaker": "warden.edrin",
+					"text": "He is a neighbour with a knife.",
+					"key": "b1.gift.outro.8"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 38.6,
+					"for": 22.8,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b1.gift.outro.page",
+						"text": "Twelve sluices. One man alive, with the Queen's gold in his purse. I have written her name. I have not decided what to do about it. Tomas has: he wants a wall at the river's mouth. Sera says a wall needs stone we do not have. Halvan says the sea will give us the stone in nine years and Tomas said something unrepeatable."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 7
+					}
+				}
+			]
+		}
+	],
+	"params": {
+		"alive": {
+			"kind": "choice",
+			"default": "none"
+		},
+		"flooded": {
+			"kind": "number",
+			"default": 0
+		}
+	},
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

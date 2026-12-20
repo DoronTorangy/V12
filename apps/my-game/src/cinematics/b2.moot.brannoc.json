@@ -1,0 +1,164 @@
+{
+	"id": "b2.moot.brannoc",
+	"name": "The Hill Moot — Brannoc at the fire",
+	"length": 14.8,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 113,
+						"z": 111,
+						"distance": 8,
+						"yaw": -1.8,
+						"pitch": 0.35
+					}
+				},
+				{
+					"at": 1,
+					"for": 11.3,
+					"handheld": 0.35
+				},
+				{
+					"at": 12.1,
+					"value": {
+						"x": 113,
+						"z": 111,
+						"distance": 7.2,
+						"yaw": -1.8,
+						"pitch": 0.35
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 12.3,
+					"value": {
+						"x": 111,
+						"z": 112,
+						"distance": 7,
+						"yaw": 1.4,
+						"pitch": 0.32
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 12.3,
+					"for": 1.5,
+					"handheld": 0.25
+				},
+				{
+					"at": 13.6,
+					"value": {
+						"x": 111,
+						"z": 112,
+						"distance": 6.3,
+						"yaw": 1.4,
+						"pitch": 0.32
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 14.8,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 13.8,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 10.2,
+					"speaker": "warden.brannoc",
+					"text": "Four chiefs for a sea-folk’s tithe. The Tor has seen worse, and it will see Redhand when the sea-folk have the hills and you are herding on salt.",
+					"key": "b2.moot.brannoc.1"
+				},
+				{
+					"at": 12.3,
+					"choice": "words",
+					"question": "What Edrin says to Brannoc",
+					"options": [
+						{
+							"id": "law",
+							"label": "The law"
+						},
+						{
+							"id": "dead",
+							"label": "The dead"
+						},
+						{
+							"id": "future",
+							"label": "The future"
+						}
+					],
+					"then": {
+						"law": "continue",
+						"dead": "continue",
+						"future": "continue"
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 21
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 1,
+					"for": 11.3,
+					"fx": "fire",
+					"where": "fire",
+					"params": {
+						"size": 1.6
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

@@ -1,0 +1,44 @@
+{
+	"$schema": "../../node_modules/@v12-engine/engine/schemas/pack.schema.json",
+	"id": "squires",
+	"version": "1.0.0",
+	"requires": ["skirmish-of-knights"],
+	"units": [
+		{
+			"id": "squire",
+			"name": "Squire",
+			"kind": "unit",
+			"radius": 0.4,
+			"stats": {
+				"health": 150,
+				"attackDamage": 8,
+				"attackSpeed": 1,
+				"attackRange": 0.5,
+				"moveSpeed": 4.5
+			},
+			"sight": 10,
+			"attacks": [
+				{
+					"damagePoint": 0.3,
+					"acquisitionRange": 6
+				}
+			],
+			"buildTime": 4
+		},
+		{
+			"id": "stable",
+			"name": "Stable",
+			"kind": "building",
+			"radius": 1.5,
+			"footprint": {
+				"w": 3,
+				"d": 3
+			},
+			"stats": {
+				"health": 800
+			},
+			"sight": 8,
+			"trains": ["squire"]
+		}
+	]
+}

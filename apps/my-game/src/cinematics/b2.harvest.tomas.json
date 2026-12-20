@@ -1,0 +1,194 @@
+{
+	"id": "b2.harvest.tomas",
+	"name": "Harvest — Tomas’s door",
+	"length": 10.5,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 62,
+						"z": 124,
+						"distance": 10,
+						"yaw": 0.5,
+						"pitch": 0.35
+					}
+				},
+				{
+					"at": 1,
+					"for": 4.5,
+					"handheld": 0.3
+				},
+				{
+					"at": 5.3,
+					"value": {
+						"x": 62,
+						"z": 124,
+						"distance": 9,
+						"yaw": 0.5,
+						"pitch": 0.35
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 5.499999999999999,
+					"value": {
+						"x": 63,
+						"z": 125,
+						"distance": 6,
+						"yaw": 0.2,
+						"pitch": 0.25
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 6.9,
+					"shake": 0.5
+				},
+				{
+					"at": 7.8,
+					"value": {
+						"x": 63,
+						"z": 125,
+						"distance": 5.7,
+						"yaw": 0.2,
+						"pitch": 0.25
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 7.999999999999999,
+					"value": {
+						"x": 62,
+						"z": 124,
+						"distance": 20,
+						"yaw": 0.6,
+						"pitch": 0.6
+					},
+					"transition": {
+						"id": "fade",
+						"seconds": 1.2
+					}
+				},
+				{
+					"at": 9.3,
+					"value": {
+						"x": 62,
+						"z": 124,
+						"distance": 18,
+						"yaw": 0.6,
+						"pitch": 0.6
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 10.5,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 9.5,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				},
+				{
+					"at": 6.9,
+					"for": 0.6,
+					"flash": "#ffb070",
+					"in": 0,
+					"out": 0.6
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 3.4,
+					"speaker": "warden.caddoc",
+					"text": "The Granary. The roof is going.",
+					"key": "b2.harvest.granary.1"
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 1,
+					"for": 4.5,
+					"fx": "fire",
+					"where": "granary",
+					"params": {
+						"size": 1.6
+					}
+				},
+				{
+					"at": 5.9,
+					"for": 2.1,
+					"fx": "rubble-fall",
+					"where": "granary"
+				},
+				{
+					"at": 6,
+					"for": 2,
+					"fx": "embers",
+					"where": "granary"
+				}
+			]
+		},
+		{
+			"id": "time",
+			"kind": "time",
+			"items": [
+				{
+					"at": 5.5,
+					"for": 2,
+					"rate": 0.35
+				}
+			]
+		},
+		{
+			"id": "units",
+			"kind": "units",
+			"items": [
+				{
+					"at": 5.5,
+					"unit": "granary",
+					"kill": true
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

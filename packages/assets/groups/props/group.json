@@ -1,0 +1,16 @@
+{
+	"name": "Props",
+	"description": "What fills a house, a shop or a forge: furniture, barrels, crates, books, candles, potions, banners, tools",
+	"credits": [
+		{
+			"files": [
+				"models/props/*.glb"
+			],
+			"author": "Quaternius (quaternius.com)",
+			"licence": "CC0-1.0",
+			"work": "Fantasy Props MegaKit (Standard)",
+			"url": "https://quaternius.com",
+			"note": "Made with scripts/packs.mjs: pictures 512 square at most, WebP"
+		}
+	]
+}

@@ -1,0 +1,16 @@
+{
+	"name": "Dungeon kit",
+	"description": "KayKit’s dungeon: floors, walls, gates, stairs, scaffolds, furniture, chests, loot, weapons, and its four heroes (still)",
+	"credits": [
+		{
+			"files": [
+				"models/dungeon-kit/*.glb"
+			],
+			"author": "Kay Lousberg (www.kaylousberg.com)",
+			"licence": "CC0-1.0",
+			"work": "KayKit Dungeon Pack 1.0",
+			"url": "https://kaylousberg.com",
+			"note": "Made with scripts/packs.mjs: pictures 512 square at most, WebP"
+		}
+	]
+}

@@ -1,0 +1,16 @@
+{
+	"name": "Skeletons’ gear",
+	"description": "What the skeletons hold: a blade, an axe, a crossbow, a staff, shields, a quiver and arrows, broken and whole",
+	"credits": [
+		{
+			"files": [
+				"models/skeleton-gear/*.glb"
+			],
+			"author": "Kay Lousberg (www.kaylousberg.com)",
+			"licence": "CC0-1.0",
+			"work": "KayKit Skeletons 1.1",
+			"url": "https://kaylousberg.com",
+			"note": "Made with scripts/packs.mjs: pictures 512 square at most, WebP"
+		}
+	]
+}

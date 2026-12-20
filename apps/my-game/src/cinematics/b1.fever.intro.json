@@ -1,0 +1,175 @@
+{
+	"id": "b1.fever.intro",
+	"name": "Fever Tide — intro",
+	"length": 46.3,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 72,
+						"z": 46,
+						"distance": 16,
+						"yaw": 0,
+						"pitch": 1.05
+					}
+				},
+				{
+					"at": 11,
+					"value": {
+						"x": 72,
+						"z": 46,
+						"distance": 14.4,
+						"yaw": 0,
+						"pitch": 1.05
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 11.200000000000001,
+					"value": {
+						"x": 72,
+						"z": 50,
+						"distance": 12,
+						"yaw": 0.4,
+						"pitch": 0.5
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 41.6,
+					"value": {
+						"x": 72,
+						"z": 50,
+						"distance": 10.8,
+						"yaw": 0.4,
+						"pitch": 0.5
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 41.8,
+					"value": {
+						"x": 72,
+						"z": 84,
+						"distance": 40,
+						"yaw": 0,
+						"pitch": 0.75
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 45.1,
+					"value": {
+						"x": 72,
+						"z": 84,
+						"distance": 34,
+						"yaw": 0,
+						"pitch": 0.75
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 46.3,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 45.3,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 11.2,
+					"for": 6.8,
+					"speaker": "warden.halvan",
+					"text": "Salt-willow. In jars, with the healers. Caer Aldermere, the healers' tower, east of the…",
+					"key": "b1.fever.intro.1"
+				},
+				{
+					"at": 18.3,
+					"for": 9.4,
+					"speaker": "warden.sera",
+					"text": "East of the market. I know the plan. I have known the plan since I was six. The healers' tower is the one that stands in the shoal.",
+					"key": "b1.fever.intro.2"
+				},
+				{
+					"at": 28,
+					"for": 7.5,
+					"speaker": "warden.anneth",
+					"text": "The year's lowest tide is tomorrow at noon. An hour. Then the sea comes back faster than a man runs.",
+					"key": "b1.fever.intro.3"
+				},
+				{
+					"at": 35.8,
+					"for": 4.9,
+					"speaker": "warden.edrin",
+					"text": "Then I will not run. I will walk quickly and carry jars.",
+					"key": "b1.fever.intro.4"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 1,
+					"for": 9.1,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b1.fever.intro.page",
+						"text": "Year 1. Mud-fever. Forty. Halvan. The books say salt-willow. The books also say where. — E.V."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 22
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

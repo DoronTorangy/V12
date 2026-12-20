@@ -1,0 +1,655 @@
+/*
+ * Tailwind without its reset of the whole page: the reset is for a game's element alone (`preflight.css`, `[data-vg]`),
+ * so that the page a game is put in keeps its own look. The page rules of the example app are in `app.css`
+ */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import './preflight.css';
+@import 'tailwindcss/utilities.css' layer(utilities);
+/*
+ * The classes of the interface are written in this package's own code: Tailwind looks for them here, wherever the
+ * stylesheet is built from (a game's project finds its own classes by itself)
+ */
+@source "..";
+
+/*
+ * `hover:` is also what is under the pointer kept in the game (`client.pointerLock`): the browser's `:hover` stays where
+ * the pointer was as it was kept, and the client marks what is under the one it draws with `data-vg-hover`
+ */
+@custom-variant hover {
+	@media (hover: hover) {
+		&:hover {
+			@slot;
+		}
+	}
+	&[data-vg-hover] {
+		@slot;
+	}
+}
+
+/*
+ * The look of the interface is CSS variables, as shadcn/ui does it: a theme is values for them, set here for the engine's
+ * look and changed by a game or by code at run time (see `packages/client/src/client/theme.ts`, `client.theme`). Tailwind's colours
+ * below are the variables, so `bg-panel` or `text-accent` follows whatever theme is on.
+ */
+@layer base {
+	:root {
+		--vg-background: #000000;
+		--vg-foreground: #f1e8cf;
+		--vg-muted-foreground: #c9bb94;
+		--vg-faint-foreground: #7a7058;
+		--vg-panel: #141a22;
+		--vg-panel-deep: #0d1218;
+		--vg-panel-raised: #1f2733;
+		--vg-border: #4a3c25;
+		--vg-border-strong: #6e5631;
+		--vg-edge: #6e5631;
+		--vg-shade: #000000;
+		--vg-accent: #c8aa6e;
+		--vg-accent-dim: #8a6d3b;
+		--vg-accent-foreground: #1b1407;
+		--vg-ring: #e2c27a;
+		--vg-selected: #e2c27a;
+		--vg-danger: #e0574c;
+		--vg-warning: #e0a030;
+		--vg-success: #6fbf5a;
+		--vg-gold: #e7b94a;
+		--vg-food: #e58a4e;
+		--vg-health-high: #3fa34d;
+		--vg-health-mid: #e0a030;
+		--vg-health-low: #d9443a;
+		--vg-progress: #5b93e0;
+		--vg-mana: #3a74d0;
+		--vg-xp: #8f7ad8;
+		--vg-stat-up: #8fd47e;
+		--vg-stat-down: #f08a80;
+		--vg-tone-physical: #e8a05c;
+		--vg-tone-magic: #b99cf2;
+		--vg-tone-defense: #e0c070;
+		--vg-tone-resist: #8cbcf0;
+		--vg-key-face-top: #232b37;
+		--vg-key-face-mid: #1a2029;
+		--vg-key-face-bottom: #141922;
+		--vg-key-hover-top: #2c3644;
+		--vg-key-hover-mid: #222a36;
+		--vg-key-hover-bottom: #19202a;
+		--vg-metal-light: #f6dc8c;
+		--vg-metal: #a87a22;
+		--vg-metal-dark: #3e2c0e;
+		--vg-frame-face: #0d0c0a;
+		--vg-texture: url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27180%27 height=%27180%27%3E%3Cfilter id=%27g%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%27.8%27 numOctaves=%273%27 stitchTiles=%27stitch%27/%3E%3CfeColorMatrix values=%270 0 0 0 1 0 0 0 0 .92 0 0 0 0 .78 0 0 0 .09 0%27/%3E%3C/filter%3E%3Crect width=%27100%25%27 height=%27100%25%27 filter=%27url(%23g)%27/%3E%3C/svg%3E');
+		--vg-key-letter: #ffd36a;
+		--vg-gem: #5a9cf0;
+		--vg-ornament: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+		--vg-radius: 6px;
+		--vg-typeface-display: 'Cinzel', Georgia, serif;
+		--vg-typeface-text: 'Barlow Semi Condensed', 'Segoe UI', sans-serif;
+		--vg-typeface-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+		--vg-motion: 1;
+	}
+
+	/* what moves in the interface moves no more for whoever asked their system for less motion */
+	@media (prefers-reduced-motion: reduce) {
+		:root {
+			--vg-motion: 0;
+		}
+	}
+}
+
+/* Tailwind's colours, typefaces and corners: the variables, looked up where they are used, so a theme set on any element holds under it */
+@theme inline {
+	--color-background: var(--vg-background);
+	--color-foreground: var(--vg-foreground);
+	--color-muted-foreground: var(--vg-muted-foreground);
+	--color-faint-foreground: var(--vg-faint-foreground);
+	--color-panel: var(--vg-panel);
+	--color-panel-deep: var(--vg-panel-deep);
+	--color-panel-raised: var(--vg-panel-raised);
+	--color-border: var(--vg-border);
+	--color-border-strong: var(--vg-border-strong);
+	--color-edge: var(--vg-edge);
+	--color-shade: var(--vg-shade);
+	--color-accent: var(--vg-accent);
+	--color-accent-dim: var(--vg-accent-dim);
+	--color-accent-foreground: var(--vg-accent-foreground);
+	/* the accent as a tint behind what is picked, and as its edge */
+	--color-accent-soft: color-mix(in srgb, var(--vg-accent) 13%, transparent);
+	--color-accent-line: color-mix(in srgb, var(--vg-accent) 55%, transparent);
+	--color-ring: var(--vg-ring);
+	--color-selected: var(--vg-selected);
+	--color-danger: var(--vg-danger);
+	--color-warning: var(--vg-warning);
+	--color-success: var(--vg-success);
+	--color-gold: var(--vg-gold);
+	--color-food: var(--vg-food);
+	--color-health-high: var(--vg-health-high);
+	--color-health-mid: var(--vg-health-mid);
+	--color-health-low: var(--vg-health-low);
+	--color-progress: var(--vg-progress);
+	--color-mana: var(--vg-mana);
+	--color-xp: var(--vg-xp);
+	--color-stat-up: var(--vg-stat-up);
+	--color-stat-down: var(--vg-stat-down);
+	--color-tone-physical: var(--vg-tone-physical);
+	--color-tone-magic: var(--vg-tone-magic);
+	--color-tone-defense: var(--vg-tone-defense);
+	--color-tone-resist: var(--vg-tone-resist);
+	--color-metal-light: var(--vg-metal-light);
+	--color-metal: var(--vg-metal);
+	--color-metal-dark: var(--vg-metal-dark);
+	--color-frame-face: var(--vg-frame-face);
+	--color-key-letter: var(--vg-key-letter);
+	--color-gem: var(--vg-gem);
+
+	/* the names the interface was first written with: the same variables */
+	--color-stone-deep: var(--vg-panel-deep);
+	--color-stone: var(--vg-panel);
+	--color-stone-light: var(--vg-panel-raised);
+	--color-bronze: var(--vg-accent-dim);
+	--color-bronze-bright: var(--vg-accent);
+	--color-parchment: var(--vg-foreground);
+	--color-parchment-dim: var(--vg-muted-foreground);
+	--color-alarm: var(--vg-danger);
+
+	/* a language's typefaces before the theme's, for the letters of a script they have not (`MessagesFile.font`) */
+	--font-display: var(--vg-language-typeface,) var(--vg-typeface-display);
+	--font-text: var(--vg-language-typeface,) var(--vg-typeface-text);
+	--font-mono: var(--vg-typeface-mono);
+	--radius-panel: var(--vg-radius);
+	/* what floats: a little over the page, and well over it */
+	--shadow-raised: 0 6px 20px color-mix(in srgb, var(--vg-shade) 35%, transparent);
+	--shadow-floating: 0 20px 60px color-mix(in srgb, var(--vg-shade) 55%, transparent);
+}
+
+@theme {
+	/* how the HUD's panels come in: faded in, from a little below. As long as the theme's --vg-motion says: 0 for none */
+	--animate-hud-in: hud-in calc(220ms * var(--vg-motion)) cubic-bezier(0.2, 0.7, 0.3, 1) both;
+	/* transform, not translate: what is centred with Tailwind's translate stays centred while it comes in */
+	@keyframes hud-in {
+		from {
+			opacity: 0;
+			transform: translateY(8px);
+		}
+	}
+
+	/* how a scene comes in over the one before (`SceneTransition`) */
+	--animate-scene-in: scene-in calc(240ms * var(--vg-motion)) ease-out both;
+	@keyframes scene-in {
+		from {
+			opacity: 0;
+		}
+	}
+
+	/* how what is in a panel comes in: a little smaller, faded in */
+	--animate-pop-in: pop-in calc(180ms * var(--vg-motion)) ease-out both;
+	@keyframes pop-in {
+		from {
+			opacity: 0;
+			scale: 0.92;
+		}
+	}
+
+	/* and goes: the same backwards, a little quicker (UX1). Each going has a name of its own, which Ark's `Presence` waits on */
+	--animate-hud-out: hud-out calc(160ms * var(--vg-motion)) ease-in both;
+	@keyframes hud-out {
+		to {
+			opacity: 0;
+			transform: translateY(8px);
+		}
+	}
+	--animate-fade-out: fade-out calc(160ms * var(--vg-motion)) ease-in both;
+	@keyframes fade-out {
+		to {
+			opacity: 0;
+		}
+	}
+	/* what says something is waited for, only once the wait is more than a moment */
+	--animate-wait-in: wait-in 200ms ease-out 250ms both;
+	@keyframes wait-in {
+		from {
+			opacity: 0;
+		}
+	}
+	--animate-pop-out: pop-out calc(140ms * var(--vg-motion)) ease-in both;
+	@keyframes pop-out {
+		to {
+			opacity: 0;
+			scale: 0.94;
+		}
+	}
+
+	/* a screen that slides: in from the side it is going to, out to the side it came from */
+	--animate-slide-in: slide-in calc(240ms * var(--vg-motion)) cubic-bezier(0.2, 0.7, 0.3, 1) both;
+	@keyframes slide-in {
+		from {
+			opacity: 0;
+			transform: translateX(48px);
+		}
+	}
+	--animate-slide-out: slide-out calc(200ms * var(--vg-motion)) ease-in both;
+	@keyframes slide-out {
+		to {
+			opacity: 0;
+			transform: translateX(-48px);
+		}
+	}
+
+	/* a scene that slides in over the one before (`SceneTransition` 'slide') */
+	--animate-scene-slide: scene-slide calc(320ms * var(--vg-motion)) cubic-bezier(0.2, 0.7, 0.3, 1) both;
+	@keyframes scene-slide {
+		from {
+			opacity: 0;
+			transform: translateX(6%);
+		}
+	}
+
+	/* a message over the map: in, a while, and out before it goes. Its whole life long, set where it is shown */
+	--animate-message: message 3.5s ease both;
+	@keyframes message {
+		0% {
+			opacity: 0;
+			transform: translateY(6px);
+		}
+		6%,
+		82% {
+			opacity: 1;
+			transform: none;
+		}
+		100% {
+			opacity: 0;
+		}
+	}
+}
+
+@layer base {
+	:root {
+		/* the blade points where the pointer is, the rings are for aiming */
+		--vg-cursor-arrow: url('./cursors/arrow.svg') 3 3, auto;
+		--vg-cursor-target: url('./cursors/target.svg') 16 16, crosshair;
+		--vg-cursor-attack: url('./cursors/attack.svg') 16 16, crosshair;
+		--vg-cursor-spell: url('./cursors/spell.svg') 16 16, crosshair;
+		--vg-cursor-gather: url('./cursors/gather.svg') 16 16, crosshair;
+	}
+
+	/* a game's element, and what floats over it: its pointer, its words, nothing of it selected by a drag */
+	[data-vg] {
+		cursor: var(--vg-cursor-arrow);
+		color: var(--vg-foreground);
+		font: 400 15px/1.35 var(--vg-language-typeface,) var(--vg-typeface-text);
+		user-select: none;
+		-webkit-user-select: none;
+	}
+
+	/* the game's pointer, not the browser's hand */
+	[data-vg] :is(button, summary, select, label) {
+		cursor: inherit;
+	}
+
+	[data-vg] :is(button, input):focus-visible {
+		outline: 2px solid var(--vg-ring);
+		outline-offset: 1px;
+	}
+
+	/* what the pointer is about to do over the map, set by the client */
+	canvas[data-cursor='target'] {
+		cursor: var(--vg-cursor-target);
+	}
+	canvas[data-cursor='attack'] {
+		cursor: var(--vg-cursor-attack);
+	}
+	canvas[data-cursor='spell'] {
+		cursor: var(--vg-cursor-spell);
+	}
+	canvas[data-cursor='gather'] {
+		cursor: var(--vg-cursor-gather);
+	}
+	canvas[data-cursor='pan'] {
+		cursor: grabbing;
+	}
+}
+
+/* A piece of the HUD: stone, a bronze edge inside a black one, and a shadow on the map */
+@utility panel {
+	pointer-events: auto;
+	background: linear-gradient(180deg, var(--vg-panel) 0%, var(--vg-panel-deep) 100%);
+	border: 1px solid var(--vg-shade);
+	border-radius: var(--vg-radius);
+	box-shadow:
+		inset 0 0 0 1px var(--vg-edge),
+		inset 0 0 0 2px color-mix(in srgb, var(--vg-shade) 60%, transparent),
+		0 6px 18px color-mix(in srgb, var(--vg-shade) 67%, transparent);
+}
+
+/* The same, with a green edge: what is selected */
+@utility panel-selected {
+	box-shadow:
+		inset 0 0 0 1px var(--vg-selected),
+		inset 0 0 0 2px color-mix(in srgb, var(--vg-shade) 60%, transparent),
+		0 6px 18px color-mix(in srgb, var(--vg-shade) 67%, transparent);
+}
+
+/* The raised face of a key of the command card, and of an inventory slot */
+@utility key-face {
+	background: linear-gradient(160deg, var(--vg-key-face-top) 0%, var(--vg-key-face-mid) 55%, var(--vg-key-face-bottom) 100%);
+}
+
+@utility key-face-hover {
+	background: linear-gradient(160deg, var(--vg-key-hover-top) 0%, var(--vg-key-hover-mid) 55%, var(--vg-key-hover-bottom) 100%);
+}
+
+@utility key-bevel {
+	box-shadow:
+		inset 1px 1px 0 #ffffff2e,
+		inset -1px -1px 0 #0009;
+}
+
+@utility key-bevel-pressed {
+	box-shadow:
+		inset -1px -1px 0 #ffffff2e,
+		inset 1px 1px 0 #0009;
+}
+
+/* No scroll bar at all, for a row that scrolls by the wheel or by touch: the chips of a group */
+@utility scroll-none {
+	scrollbar-width: none;
+	&::-webkit-scrollbar {
+		display: none;
+	}
+}
+
+/* Thin bronze scroll bars for lists that can grow long */
+@utility scroll-thin {
+	scrollbar-width: thin;
+	scrollbar-color: var(--vg-accent-dim) transparent;
+}
+
+/*
+ * The HUD's frames and what is set in them (the RTS HUD design): every piece cast in the skin's metal
+ * (`--vg-metal-light`, `--vg-metal`, `--vg-metal-dark`), on its face (`--vg-frame-face`) under its grain
+ * (`--vg-texture`). Written once here for the client's parts and a game's own: a part takes the class, the skin
+ * (`skins`, a race's `RaceLook.theme`) its colours. The sizes are the HUD's pixels (laid out for 1600 by 900)
+ */
+@layer components {
+	/* a frame: a band of metal, black outside it and a fine lit line inside, the face darkening to its edges */
+	.vg-frame {
+		position: relative;
+		isolation: isolate;
+		pointer-events: auto;
+		color: var(--vg-foreground);
+		background-color: var(--vg-frame-face);
+		background-image: var(--vg-texture);
+		border: 2.5px solid var(--vg-metal);
+		box-shadow:
+			0 0 0 2px #000,
+			0 9px 20px rgb(0 0 0 / 0.75);
+	}
+	.vg-frame::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		pointer-events: none;
+		background:
+			radial-gradient(ellipse at 50% 35%, transparent 30%, rgb(0 0 0 / 0.6) 100%), linear-gradient(180deg, rgb(255 255 255 / 0.08), rgb(0 0 0 / 0.3));
+		box-shadow:
+			inset 0 0 0 1px var(--vg-metal-light),
+			inset 0 0 0 2.5px #000,
+			inset 0 0 22px rgb(0 0 0 / 0.85);
+	}
+	/* an ornament on a frame's corner, in the skin's shape (`--vg-ornament`), pointing out of it (`Corners`) */
+	.vg-corner {
+		position: absolute;
+		width: 17px;
+		height: 17px;
+		pointer-events: none;
+		clip-path: var(--vg-ornament);
+		background: linear-gradient(180deg, var(--vg-metal-light), var(--vg-metal) 55%, var(--vg-metal-dark));
+	}
+	.vg-corner[data-corner='top-start'] {
+		inset-inline-start: -10px;
+		top: -10px;
+		rotate: -45deg;
+	}
+	.vg-corner[data-corner='top-end'] {
+		inset-inline-end: -10px;
+		top: -10px;
+		rotate: 45deg;
+	}
+	.vg-corner[data-corner='bottom-start'] {
+		inset-inline-start: -10px;
+		bottom: -10px;
+		rotate: -135deg;
+	}
+	.vg-corner[data-corner='bottom-end'] {
+		inset-inline-end: -10px;
+		bottom: -10px;
+		rotate: 135deg;
+	}
+	/* a well sunk into a frame: the stats, the inventory, the tiles of a group */
+	.vg-well {
+		background: rgb(0 0 0 / 0.6);
+		border: 1px solid #000;
+		box-shadow:
+			inset 0 3px 9px rgb(0 0 0 / 0.95),
+			0 1px 0 rgb(255 255 255 / 0.1);
+	}
+	/* an empty place in a well: a slot with nothing in it */
+	.vg-hollow {
+		background: rgb(0 0 0 / 0.55);
+		border: 1px solid #000;
+		box-shadow:
+			inset 0 3px 7px rgb(0 0 0 / 0.95),
+			0 1px 0 rgb(255 255 255 / 0.07);
+	}
+	/* a key, a tile with a picture: its face of its own colour (`--vg-tint`) going dark, edged in the metal, bevelled */
+	.vg-tile {
+		background: linear-gradient(160deg, var(--vg-tint, #3a3326), #0b0907);
+		border: 2px solid var(--vg-metal);
+		box-shadow:
+			inset 1px 1px 0 rgb(255 255 255 / 0.27),
+			inset -1px -1px 0 rgb(0 0 0 / 0.75),
+			0 0 0 1px #000;
+	}
+	/* a plate to press, set in the metal: the top bar's buttons, the minimap's, the tray's */
+	.vg-plate {
+		color: var(--vg-metal-light);
+		background: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(0 0 0 / 0.5)), #15130f;
+		border: 1px solid #000;
+		box-shadow:
+			inset 0 0 0 1px var(--vg-metal),
+			inset 0 1px 0 rgb(255 255 255 / 0.25),
+			0 2px 4px rgb(0 0 0 / 0.6);
+	}
+	.vg-plate:hover {
+		box-shadow:
+			inset 0 0 0 1px var(--vg-metal-light),
+			inset 0 1px 0 rgb(255 255 255 / 0.3),
+			0 2px 4px rgb(0 0 0 / 0.6);
+	}
+	.vg-plate[aria-pressed='true'],
+	.vg-plate[data-pressed] {
+		color: #fff6dc;
+		background: linear-gradient(180deg, color-mix(in srgb, var(--vg-metal) 55%, transparent), rgb(0 0 0 / 0.55)), #15130f;
+		box-shadow:
+			inset 0 0 0 1px var(--vg-metal-light),
+			inset 0 1px 0 rgb(255 255 255 / 0.3),
+			0 0 8px color-mix(in srgb, var(--vg-key-letter) 45%, transparent);
+	}
+	/* the metal itself, lit from above: a plaque's rim, a portrait's ring, a separator */
+	.vg-metal-fill {
+		background: linear-gradient(180deg, var(--vg-metal-light), var(--vg-metal) 50%, var(--vg-metal-dark));
+	}
+	/* the black a bar fills, rimmed in the metal */
+	.vg-trough {
+		background: #000;
+		border: 1px solid #000;
+		box-shadow:
+			0 0 0 1px var(--vg-metal),
+			inset 0 2px 4px rgb(0 0 0 / 0.9);
+	}
+	/* the key a key is on, in its corner: Q, F1, M */
+	.vg-key-letter {
+		font-weight: 700;
+		line-height: 1;
+		color: var(--vg-key-letter);
+		text-shadow:
+			0 1px 0 #000,
+			0 0 3px #000;
+	}
+	/* a level in a black coin rimmed in the lit metal */
+	.vg-level {
+		display: grid;
+		place-content: center;
+		border-radius: 9999px;
+		border: 2px solid var(--vg-metal-light);
+		background: radial-gradient(circle at 40% 35%, #2a2418, #000);
+		box-shadow: 0 0 0 1px #000;
+		font-family: var(--vg-language-typeface,) var(--vg-typeface-display);
+		font-weight: 900;
+		line-height: 1;
+		color: #fff3d0;
+		font-variant-numeric: tabular-nums;
+	}
+	/*
+	 * The top bar's plaques (`TopBar`): a plate of the face under a rim of the metal, its far end cut on a slant, its
+	 * shadow on the map. What is on it stands over both (`.vg-plaque-content`)
+	 */
+	.vg-plaque {
+		position: relative;
+		pointer-events: auto;
+		height: 43px;
+		filter: drop-shadow(0 4px 5px rgb(0 0 0 / 0.75));
+	}
+	.vg-plaque::before,
+	.vg-plaque::after {
+		content: '';
+		position: absolute;
+		inset-inline: 0;
+		top: 0;
+		pointer-events: none;
+	}
+	.vg-plaque::before {
+		height: 100%;
+		background: linear-gradient(180deg, var(--vg-metal-light), var(--vg-metal) 45%, var(--vg-metal-dark));
+	}
+	.vg-plaque::after {
+		height: 40.5px;
+		background: linear-gradient(180deg, rgb(0 0 0 / 0.15), rgb(0 0 0 / 0.55)), var(--vg-texture), var(--vg-frame-face);
+		box-shadow: inset 0 -2px 6px rgb(0 0 0 / 0.8);
+	}
+	.vg-plaque[data-plaque='start']::before {
+		clip-path: polygon(0 0, 100% 0, calc(100% - 30px) 100%, 0 100%);
+	}
+	.vg-plaque[data-plaque='start']::after {
+		clip-path: polygon(0 0, calc(100% - 3px) 0, calc(100% - 32px) 100%, 0 100%);
+	}
+	.vg-plaque[data-plaque='end']::before {
+		clip-path: polygon(0 0, 100% 0, 100% 100%, 30px 100%);
+	}
+	.vg-plaque[data-plaque='end']::after {
+		clip-path: polygon(3px 0, 100% 0, 100% 100%, 32px 100%);
+	}
+	.vg-plaque-content {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		height: 40.5px;
+		align-items: center;
+	}
+	/* the crest hanging from the middle of the top: the clock (`Clock`), a gem of the skin's under it */
+	.vg-crest {
+		position: relative;
+		pointer-events: auto;
+		width: 217px;
+		height: 70px;
+		filter: drop-shadow(0 5px 6px rgb(0 0 0 / 0.8));
+	}
+	.vg-crest::before,
+	.vg-crest::after {
+		content: '';
+		position: absolute;
+		pointer-events: none;
+	}
+	.vg-crest::before {
+		inset: 0;
+		clip-path: polygon(0 0, 100% 0, 100% 52%, 74% 70%, 50% 100%, 26% 70%, 0 52%);
+		background: linear-gradient(180deg, var(--vg-metal-light), var(--vg-metal) 45%, var(--vg-metal-dark));
+	}
+	.vg-crest::after {
+		inset: 0 3px 4px;
+		clip-path: polygon(0 0, 100% 0, 100% 51%, 74% 69%, 50% 100%, 26% 69%, 0 51%);
+		background: radial-gradient(ellipse at 50% 30%, rgb(0 0 0 / 0.25), rgb(0 0 0 / 0.7)), var(--vg-texture), var(--vg-frame-face);
+	}
+	.vg-crest > * {
+		position: relative;
+		z-index: 1;
+	}
+	.vg-gem {
+		width: 12px;
+		height: 12px;
+		rotate: 45deg;
+		border: 1px solid #000;
+		background: radial-gradient(circle at 35% 35%, #fff, var(--vg-gem) 55%, #000);
+	}
+	/* words set on the metal or in a frame: black under them, so they read on anything */
+	.vg-engraved {
+		text-shadow:
+			0 1px 0 #000,
+			0 0 5px rgb(0 0 0 / 0.9);
+	}
+}
+
+/*
+ * Motion as classes (UX1), for a screen of the kit's (`Presence`, `Stagger`, `ScreenTransition`) or of a game's own, any
+ * HTML: as long as the theme's `--vg-motion` says, so none at 0 and none where the system asks for less. A class here
+ * is there whether a page's own sources name it or not
+ */
+@layer components {
+	/* comes in and goes as Ark's `data-state` says (`open`, `closed`): faded, from a little below */
+	.vg-presence[data-state='open'] {
+		animation: var(--animate-hud-in);
+	}
+	.vg-presence[data-state='closed'] {
+		animation: var(--animate-hud-out);
+	}
+	/* the same, sliding: in from the side ahead, out to the side behind */
+	.vg-slide[data-state='open'] {
+		animation: var(--animate-slide-in);
+	}
+	.vg-slide[data-state='closed'] {
+		animation: var(--animate-slide-out);
+	}
+	/* what is in it comes in one after another: each child by its place (`--vg-i`, set by hand past the eighth), `--vg-stagger` apart */
+	.vg-stagger > * {
+		animation: var(--animate-hud-in);
+		animation-delay: calc(var(--vg-i, 0) * var(--vg-stagger, 45ms) * var(--vg-motion));
+	}
+	.vg-stagger > :nth-child(2) {
+		--vg-i: 1;
+	}
+	.vg-stagger > :nth-child(3) {
+		--vg-i: 2;
+	}
+	.vg-stagger > :nth-child(4) {
+		--vg-i: 3;
+	}
+	.vg-stagger > :nth-child(5) {
+		--vg-i: 4;
+	}
+	.vg-stagger > :nth-child(6) {
+		--vg-i: 5;
+	}
+	.vg-stagger > :nth-child(7) {
+		--vg-i: 6;
+	}
+	.vg-stagger > :nth-child(n + 8) {
+		--vg-i: 7;
+	}
+}
+
+/* slides off as the scene it is in goes, while the next comes in over it (`data-scene-leaving`, the app's): over the
+   way it came in, so outside the layers */
+[data-scene-leaving] .vg-leaves {
+	animation: var(--animate-hud-out);
+	animation-duration: calc(220ms * var(--vg-motion));
+}

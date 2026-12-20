@@ -1,0 +1,92 @@
+{
+	"id": "b2.moot.vesk",
+	"name": "The Hill Moot — Vesk’s price",
+	"length": 3.5,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 112,
+						"z": 152,
+						"distance": 10,
+						"yaw": 2.8,
+						"pitch": 0.35
+					}
+				},
+				{
+					"at": 2.3,
+					"value": {
+						"x": 112,
+						"z": 152,
+						"distance": 9,
+						"yaw": 2.8,
+						"pitch": 0.35
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 3.5,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 2.5,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"choice": "vesk",
+					"question": "Vesk’s price",
+					"options": [
+						{
+							"id": "promise",
+							"label": "I will leave the iron alone"
+						},
+						{
+							"id": "refuse",
+							"label": "I cannot promise what the sea will uncover"
+						}
+					],
+					"then": {
+						"promise": "continue",
+						"refuse": "continue"
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

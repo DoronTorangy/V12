@@ -1,0 +1,203 @@
+{
+	"id": "b2.well.intro",
+	"name": "The Well at Harrow’s Cross — intro",
+	"length": 34.4,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 78,
+						"z": 114,
+						"distance": 26,
+						"yaw": 0.4,
+						"pitch": 1
+					}
+				},
+				{
+					"at": 12.4,
+					"value": {
+						"x": 78,
+						"z": 114,
+						"distance": 23.4,
+						"yaw": 0.4,
+						"pitch": 1
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 12.600000000000001,
+					"value": {
+						"x": 84,
+						"z": 112,
+						"distance": 14,
+						"yaw": -0.6,
+						"pitch": 0.45
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 15.4,
+					"value": {
+						"x": 84,
+						"z": 112,
+						"distance": 11.9,
+						"yaw": -0.6,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 15.600000000000001,
+					"value": {
+						"x": 78,
+						"z": 112,
+						"distance": 7,
+						"yaw": 0.5,
+						"pitch": 0.3
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 33.2,
+					"value": {
+						"x": 78,
+						"z": 112,
+						"distance": 6.3,
+						"yaw": 0.5,
+						"pitch": 0.3
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 34.4,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 33.4,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 15.6,
+					"for": 1.8,
+					"speaker": "warden.tarin",
+					"text": "Salt.",
+					"key": "b2.well.intro.1"
+				},
+				{
+					"at": 17.7,
+					"for": 4.1,
+					"speaker": "warden.edrin",
+					"text": "Sea-salt. There is no sea at Harrow’s Cross.",
+					"key": "b2.well.intro.2"
+				},
+				{
+					"at": 22.1,
+					"for": 3,
+					"speaker": "warden.tarin",
+					"text": "Then somebody carried it.",
+					"key": "b2.well.intro.3"
+				},
+				{
+					"at": 25.4,
+					"for": 6.9,
+					"speaker": "warden.edrin",
+					"text": "Then we find out who. Both of us, Tarin. Before your cousins and my Tomas find out for us.",
+					"key": "b2.well.intro.4"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 1,
+					"for": 10.5,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b2.well.intro.page",
+						"text": "Year 4. The well at the Cross is salt. Two of our children sick, and Harrow’s calves. Everyone says the other. — E.V."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 6
+					}
+				},
+				{
+					"at": 12.6,
+					"value": {
+						"fog": {
+							"start": 14,
+							"end": 80
+						},
+						"over": 3
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 12.6,
+					"for": 3,
+					"fx": "mist",
+					"where": {
+						"x": 84,
+						"z": 134
+					},
+					"params": {
+						"radius": 14
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

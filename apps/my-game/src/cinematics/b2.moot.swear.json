@@ -1,0 +1,100 @@
+{
+	"id": "b2.moot.swear",
+	"name": "The Hill Moot — a chief swears",
+	"length": 4.4,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 108,
+						"z": 113,
+						"distance": 6,
+						"yaw": 0.6,
+						"pitch": 0.3
+					}
+				},
+				{
+					"at": 3.2,
+					"value": {
+						"x": 108,
+						"z": 113,
+						"distance": 5.4,
+						"yaw": 0.6,
+						"pitch": 0.3
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 4.4,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 3.4000000000000004,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				},
+				{
+					"at": 2.2,
+					"for": 0.6,
+					"flash": "#ffd9a0",
+					"in": 0,
+					"out": 0.6
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": []
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 2.2,
+					"for": 1.2,
+					"fx": "embers",
+					"where": {
+						"x": 108,
+						"z": 113
+					}
+				}
+			]
+		}
+	],
+	"params": {
+		"chief": {
+			"kind": "choice",
+			"default": "harrow"
+		}
+	},
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

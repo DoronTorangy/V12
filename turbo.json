@@ -1,0 +1,22 @@
+{
+	"$schema": "https://turbo.build/schema.json",
+	"globalDependencies": ["config/**"],
+	"tasks": {
+		"build": {
+			"dependsOn": ["^build"],
+			"inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/scripts/types.mjs"],
+			"outputs": ["dist/**"]
+		},
+		"typecheck": {},
+		"test": {
+			"inputs": ["$TURBO_DEFAULT$", "!browser/**", "!public/**", "!frames-out/**"]
+		},
+		"//#lint": {
+			"cache": false
+		},
+		"dev": {
+			"cache": false,
+			"persistent": true
+		}
+	}
+}

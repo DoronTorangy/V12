@@ -1,0 +1,15 @@
+{
+	"name": "Ground",
+	"description": "Pictures to paint the ground with: blight",
+	"credits": [
+		{
+			"files": [
+				"textures/ground/blight.jpg"
+			],
+			"author": "The developer (given with the packs, 2026-10-09)",
+			"work": "blight.jpg",
+			"licence": "CC0-1.0",
+			"note": "Its licence is not recorded: CC0 as the developer gave it, to be checked"
+		}
+	]
+}

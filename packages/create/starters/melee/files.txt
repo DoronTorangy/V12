@@ -1,0 +1,60 @@
+# The files melee plays with: what its page asks for in a game on the Bay (the models' levels, lod1 and lod2, as the
+# camera asks, besides). All of them @v12-engine/assets has: the project takes them from it (its groups' CREDITS.md say
+# whose they are). The package's tests check that a project's build has every one
+# the races' workers, soldiers and heroes, with what they hold
+models/characters/barbarian.glb
+models/characters/knight.glb
+models/characters/mage.glb
+models/characters/ranger.glb
+models/characters/rogue_hooded.glb
+models/characters/skeleton_mage.glb
+models/characters/skeleton_minion.glb
+models/characters/skeleton_rogue.glb
+models/characters/skeleton_warrior.glb
+models/gear/axe_1handed.glb
+models/gear/crossbow_2handed.glb
+models/gear/dagger.glb
+models/gear/shield_round.glb
+models/gear/spellbook_open.glb
+models/gear/staff.glb
+models/gear/sword_1handed.glb
+models/gear/sword_2handed.glb
+models/gear/wand.glb
+models/skeleton-gear/axe.glb
+models/skeleton-gear/blade.glb
+models/skeleton-gear/crossbow.glb
+models/skeleton-gear/shield_large_a.glb
+models/skeleton-gear/shield_small_a.glb
+models/skeleton-gear/staff.glb
+# the halls, farms, barracks, towers and the mine
+models/rts/archery_building.glb
+models/rts/archery_towers.glb
+models/rts/barracks.glb
+models/rts/castle.glb
+models/rts/castle_2.glb
+models/rts/castle_fortress.glb
+models/rts/fortress.glb
+models/rts/houses.glb
+models/rts/mine.glb
+models/rts/small_farm.glb
+models/rts/stone_tower.glb
+models/rts/stone_tower_2.glb
+models/rts/storage_house.glb
+models/rts/storage_shed.glb
+models/rts/temple.glb
+models/rts/temple_2.glb
+models/rts/temple_3.glb
+models/rts/tower_house.glb
+models/rts/watch_tower.glb
+models/rts/wooden_fortress.glb
+models/rts/wooden_monument.glb
+models/rts/wooden_temple.glb
+models/village/blacksmith.glb
+models/village/fantasy_sawmill.glb
+# the trees
+models/trees/columnar_1.glb
+models/trees/columnar_2.glb
+models/trees/columnar_5.glb
+models/trees/oak_5.glb
+models/trees/pine_4.glb
+models/trees/pine_5.glb

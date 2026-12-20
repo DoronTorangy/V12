@@ -1,0 +1,29 @@
+{
+	"compilerOptions": {
+		"target": "ES2022",
+		"useDefineForClassFields": true,
+		"module": "ESNext",
+		"lib": ["ES2022", "DOM", "DOM.Iterable"],
+		"skipLibCheck": true,
+
+		/* Bundler mode: the library is read as it is written, each package by its name (its `exports`) */
+		"moduleResolution": "bundler",
+		"allowImportingTsExtensions": true,
+		"isolatedModules": true,
+		"moduleDetection": "force",
+		/* In this repository a package is read as it is written, not as it is built: the condition its `exports` name for that */
+		"customConditions": ["@v12-engine/source"],
+		"noEmit": true,
+
+		/* Solid */
+		"jsx": "preserve",
+		"jsxImportSource": "solid-js",
+
+		/* Linting */
+		"strict": true,
+		"noUnusedLocals": true,
+		"noUnusedParameters": true,
+		"noFallthroughCasesInSwitch": true,
+		"noUncheckedSideEffectImports": true
+	}
+}

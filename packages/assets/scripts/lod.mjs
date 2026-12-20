@@ -1,0 +1,256 @@
+/**
+ * Makes the lighter levels of models, drawn from farther away (the client's `DetailLevel`): for each GLB a file a level
+ * beside it, `pine_1.lod1.glb`, `pine_1.lod2.glb`, each a part of its triangles. Each primitive is simplified on its own
+ * (meshoptimizer's simplifier, deterministic), so a model of several materials keeps them; UVs, colours and normals are
+ * kept, a skinned model keeps its joints and weights; the clips and the pictures are left out, as a level is drawn with
+ * its full model's (its materials by their names).
+ * Kit pieces that tile keep their borders (`--borders`) so their seams still meet.
+ *
+ *   node packages/assets/scripts/lod.mjs <a GLB, or a folder of them> [more…] [--ratios 0.4,0.15] [--error 0.01,0.03]
+ *     [--flat-error 0.01,0.02] [--borders] [--check]
+ *
+ * `--check` writes nothing and says which models have no levels, or levels older than they are. Then `npm run index`
+ * writes the manifest again, with each model's levels.
+ */
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { basename, dirname, join, resolve } from 'node:path'
+import { NodeIO } from '@gltf-transform/core'
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
+import { dequantize, prune, quantize, simplifyPrimitive, weldPrimitive } from '@gltf-transform/functions'
+import { MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer'
+import { LEVEL_FILE } from './lib.mjs'
+
+/** How far a flat-shaded part (a low-poly building) may stray, by level: its walls cave in past that */
+export const FLAT_ERRORS = [0.01, 0.02]
+
+/** How far a skinned model (a character) may stray, by level: its hair and its hat go first, and they are what it looks like */
+export const SKINNED_ERRORS = [0.03, 0.06]
+
+/** A model of fewer triangles than this has no levels: another file saves less than it costs */
+export const SMALLEST = 300
+
+/** A level is written when it keeps at most this part of the triangles of the one before it */
+const USEFUL = 0.85
+
+/** The levels made when nothing says: two, at 40% and 15% of the triangles */
+export const RATIOS = [0.4, 0.15]
+/** How far from the full model each level may stray, as a part of its size: none (1), the ratio decides */
+export const ERRORS = [1, 1]
+
+/** The file of a model's level n (1 and up) */
+export const levelFile = (file, n) => file.replace(/\.glb$/i, `.lod${n}.glb`)
+
+/** How many triangles a document draws */
+export function trianglesOf(document) {
+	let count = 0
+	for (const mesh of document.getRoot().listMeshes())
+		for (const primitive of mesh.listPrimitives()) {
+			if (primitive.getMode() !== 4) continue
+			const indices = primitive.getIndices()
+			count += (indices ? indices.getCount() : (primitive.getAttribute('POSITION')?.getCount() ?? 0)) / 3
+		}
+	return Math.round(count)
+}
+
+/**
+ * A level of a model: its document simplified to about `ratio` of its triangles, as far as `error` lets, its clips
+ * left out, and its textures unless `textures` keeps them: the client draws a level with its full model's materials,
+ * by their names. The document is changed: read it again for another level
+ */
+export async function makeLevel(document, { ratio, error, flatError = error, borders = false, textures = false }) {
+	await MeshoptSimplifier.ready
+	const root = document.getRoot()
+	// the clips are its full model's: a level is drawn with them
+	for (const animation of root.listAnimations()) {
+		for (const sampler of animation.listSamplers()) sampler.dispose()
+		for (const channel of animation.listChannels()) channel.dispose()
+		animation.dispose()
+	}
+	// its pictures are its full model's, which a level is drawn with: its materials keep their names, not their textures
+	if (!textures) for (const texture of root.listTextures()) texture.dispose()
+	// a skinned one keeps its one skin: quantizing it would make a skin for each of its meshes
+	const skinned = root.listSkins().length > 0
+	// the simplifier works on floats: quantized positions are made numbers first
+	await document.transform(dequantize())
+	for (const mesh of root.listMeshes())
+		for (const primitive of mesh.listPrimitives()) {
+			if (primitive.getMode() !== 4) continue
+			// a low-poly model shaded flat (a vertex for each corner of each face, no picture) is one surface only by where
+			// its corners are: simplified so, then flat again
+			const flat = isFlat(primitive)
+			if (flat) primitive.setAttribute('NORMAL', null)
+			weldPrimitive(primitive)
+			// what is flat keeps its walls: what is shaded flat is no more than a few boxes, and caves in if let stray
+			simplifyPrimitive(primitive, { simplifier: MeshoptSimplifier, ratio, error: flat ? Math.min(error, flatError) : error, lockBorder: borders })
+			// a part simplified to nothing (a window's pane) is not drawn at this distance
+			if (!(primitive.getIndices()?.getCount() ?? primitive.getAttribute('POSITION')?.getCount() ?? 0)) {
+				primitive.dispose()
+				continue
+			}
+			if (flat) flatten(document, primitive)
+		}
+	await document.transform(
+		prune({ keepAttributes: true, keepLeaves: true, keepSolidTextures: true }),
+		// small again, as the full models are
+		...(skinned ? [] : [quantize()])
+	)
+	// what it is, for whoever reads it (the assets' index, the editor)
+	const asset = root.getAsset()
+	// (and not where its full model's clips are: a level plays its full model's, as they are there)
+	const { clips: _clips, ...extras } = asset.extras ?? {}
+	asset.extras = { ...extras, lod: { ratio, ...(textures && { textures }) } }
+	return document
+}
+
+/** The groups whose models are never seen from far, so they get no levels when added: gear, weapons, items, clips */
+export const NO_LEVELS = ['gear', 'weapons', 'weapon-bits', 'items', 'skeleton-gear', 'animations']
+
+/** Reads and writes models with every extension they may use */
+const reader = () => new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder })
+
+/**
+ * Writes the levels of a model beside it (`<model>.lod<n>.glb`), as `ratios`, `errors` and `borders` say; beside
+ * another path, named by it, where `as` says one (a shared model's levels, made into a project's own `public/models`).
+ * The files written, each with its triangles, and the full model's
+ *
+ * @param {string} file
+ * @param {{ ratios?: number[], errors?: number[], flatErrors?: number[], borders?: boolean, as?: string }} [options]
+ */
+export async function writeLevels(file, { ratios = RATIOS, errors, flatErrors = FLAT_ERRORS, borders = false, as = file } = {}) {
+	const io = reader()
+	mkdirSync(dirname(as), { recursive: true })
+	const whole = await io.read(file)
+	const full = trianglesOf(whole)
+	// a character keeps what it looks like: capped as said, or as a character is
+	errors ??= whole.getRoot().listSkins().length ? SKINNED_ERRORS : ERRORS
+	const levels = []
+	let n = 0
+	// too small to be worth more files: drawn as it is from any distance
+	for (const [i, ratio] of (full < SMALLEST ? [] : ratios).entries()) {
+		const document = await makeLevel(await io.read(file), {
+			ratio,
+			error: errors[i] ?? errors.at(-1),
+			flatError: flatErrors[i] ?? flatErrors.at(-1),
+			borders
+		})
+		const triangles = trianglesOf(document)
+		if (!triangles) continue
+		// one that saves little, or no more than the one before, is not worth a file
+		if (triangles > full * USEFUL || (levels.length && triangles > levels.at(-1).triangles * USEFUL)) continue
+		const path = levelFile(as, ++n)
+		await io.write(path, document)
+		levels.push({ file: path, triangles })
+	}
+	// what was made before, beyond what is made now, goes
+	for (let gone = n + 1; existsSync(levelFile(as, gone)); gone++) rmSync(levelFile(as, gone))
+	return { full, levels }
+}
+
+/**
+ * Whether a primitive is shaded flat: no picture on it, and its corners where faces meet each a vertex of their own
+ * (twice as many vertices as places, or more)
+ */
+function isFlat(primitive) {
+	if (primitive.getAttribute('TEXCOORD_0') || !primitive.getAttribute('NORMAL')) return false
+	const position = primitive.getAttribute('POSITION')
+	const places = new Set()
+	const at = []
+	for (let i = 0; i < position.getCount(); i++)
+		places.add(
+			position
+				.getElement(i, at)
+				.map((value) => value.toFixed(5))
+				.join(',')
+		)
+	return places.size * 2 <= position.getCount()
+}
+
+/** A primitive's faces each with their own corners and the normal of the face: shaded flat */
+function flatten(document, primitive) {
+	const indices = primitive.getIndices()
+	const position = primitive.getAttribute('POSITION')
+	const count = indices ? indices.getCount() : position.getCount()
+	const index = (i) => (indices ? indices.getScalar(i) : i)
+	const buffer = position.getBuffer()
+	// every attribute but the normal, a copy for each corner
+	for (const semantic of primitive.listSemantics()) {
+		const attribute = primitive.getAttribute(semantic)
+		const size = attribute.getElementSize()
+		const array = new (attribute.getArray().constructor)(count * size)
+		const element = []
+		for (let i = 0; i < count; i++) array.set(attribute.getElement(index(i), element), i * size)
+		primitive.setAttribute(
+			semantic,
+			document.createAccessor().setType(attribute.getType()).setArray(array).setBuffer(buffer).setNormalized(attribute.getNormalized())
+		)
+	}
+	const corners = primitive.getAttribute('POSITION').getArray()
+	const normals = new Float32Array(count * 3)
+	for (let face = 0; face + 2 < count; face += 3) {
+		const [a, b, c] = [face, face + 1, face + 2].map((i) => corners.subarray(i * 3, i * 3 + 3))
+		const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
+		const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]
+		const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+		const length = Math.hypot(n[0], n[1], n[2]) || 1
+		for (let k = 0; k < 3; k++) normals.set([n[0] / length, n[1] / length, n[2] / length], (face + k) * 3)
+	}
+	primitive.setAttribute('NORMAL', document.createAccessor().setType('VEC3').setArray(normals).setBuffer(buffer))
+	// indexed still, each corner its own: drawn and merged as every other part is
+	const order = count > 65535 ? new Uint32Array(count) : new Uint16Array(count)
+	for (let i = 0; i < count; i++) order[i] = i
+	primitive.setIndices(document.createAccessor().setType('SCALAR').setArray(order).setBuffer(buffer))
+}
+
+/** Every GLB in what is named, levels left out: files, and folders gone through */
+export function models(paths) {
+	return paths.flatMap((path) =>
+		statSync(path).isDirectory()
+			? models(readdirSync(path).map((name) => join(path, name)))
+			: path.toLowerCase().endsWith('.glb') && !LEVEL_FILE.test(path)
+				? [path]
+				: []
+	)
+}
+
+/** The numbers after a flag: `--ratios 0.4,0.15` */
+const numbers = (args, flag) => {
+	const at = args.indexOf(flag)
+	return at >= 0 ? args[at + 1].split(',').map(Number) : undefined
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+	const args = process.argv.slice(2)
+	const check = args.includes('--check')
+	const borders = args.includes('--borders')
+	const ratios = numbers(args, '--ratios') ?? RATIOS
+	const errors = numbers(args, '--error')
+	const flatErrors = numbers(args, '--flat-error') ?? FLAT_ERRORS
+	const paths = args.filter((arg, i) => !arg.startsWith('--') && !['--ratios', '--error', '--flat-error'].includes(args[i - 1]))
+	// npm runs a workspace's script in its folder: a path is from where npm was run
+	const files = models(paths.map((path) => resolve(process.env.INIT_CWD ?? process.cwd(), path)))
+	if (!files.length || ratios.some((ratio) => !(ratio > 0 && ratio < 1))) {
+		console.error('usage: node scripts/lod.mjs <a GLB, or a folder of them> [more…] [--ratios 0.4,0.15] [--error 0.01,0.03] [--borders] [--check]')
+		process.exit(1)
+	}
+	let missing = 0
+	for (const file of files) {
+		const made = ratios.map((_, i) => levelFile(file, i + 1))
+		if (check) {
+			const stale = made.filter((level) => !existsSync(level) || statSync(level).mtimeMs < statSync(file).mtimeMs)
+			if (stale.length) {
+				missing++
+				console.log(
+					`${file}: ${stale.map((level) => basename(level)).join(', ')} ${stale.some((level) => existsSync(level)) ? 'older than it' : 'not made'}`
+				)
+			}
+			continue
+		}
+		const { full, levels } = await writeLevels(file, { ratios, errors, flatErrors, borders })
+		const said = levels.map(({ file: level, triangles }) => `${basename(level)} ${triangles} (${Math.round((triangles / Math.max(full, 1)) * 100)}%)`)
+		console.log(`${file}: ${full} triangles → ${said.join(', ')}`)
+	}
+	if (check) {
+		console.log(`${missing} of ${files.length} without their levels`)
+		if (missing) process.exit(1)
+	}
+}

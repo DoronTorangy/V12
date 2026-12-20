@@ -1,0 +1,139 @@
+{
+	"id": "b2.harvest.wren",
+	"name": "Harvest — Wren and Lira",
+	"length": 15.1,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 72,
+						"z": 130,
+						"distance": 6,
+						"yaw": 0.4,
+						"pitch": 0.3
+					}
+				},
+				{
+					"at": 7.3,
+					"value": {
+						"x": 72,
+						"z": 130,
+						"distance": 5.4,
+						"yaw": 0.4,
+						"pitch": 0.3
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 7.499999999999999,
+					"value": {
+						"x": 73,
+						"z": 129,
+						"distance": 5,
+						"yaw": -0.6,
+						"pitch": 0.28
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 13.9,
+					"value": {
+						"x": 73,
+						"z": 129,
+						"distance": 4.5,
+						"yaw": -0.6,
+						"pitch": 0.28
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 15.1,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 14.1,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 2.6,
+					"speaker": "warden.wren",
+					"text": "Is that your fire?",
+					"key": "b2.harvest.wren.1"
+				},
+				{
+					"at": 3.9,
+					"for": 2.5,
+					"speaker": "warden.lira",
+					"text": "It’s everyone’s.",
+					"key": "b2.harvest.wren.2"
+				},
+				{
+					"at": 7.5,
+					"for": 2.6,
+					"speaker": "warden.wren",
+					"text": "Ours is on a hill.",
+					"key": "b2.harvest.wren.3"
+				},
+				{
+					"at": 10.4,
+					"for": 2.6,
+					"speaker": "warden.lira",
+					"text": "Ours is in a house.",
+					"key": "b2.harvest.wren.4"
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 1,
+					"for": 6.5,
+					"fx": "fire",
+					"where": "hearth",
+					"params": {
+						"size": 0.8
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

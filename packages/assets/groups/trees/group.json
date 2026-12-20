@@ -1,0 +1,15 @@
+{
+	"name": "Trees",
+	"description": "Stylized trees: oaks, pines, columnar trees, swiggly trees and willows",
+	"credits": [
+		{
+			"files": [
+				"models/trees/*.glb"
+			],
+			"author": "Unknown: the Stylized Trees pack, as the developer gave it",
+			"licence": "CC0-1.0",
+			"work": "Stylized Trees",
+			"note": "FBX made GLB by scripts/fbx.mjs. Its licence is not in the pack: CC0 as the developer said, to be checked"
+		}
+	]
+}

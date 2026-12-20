@@ -1,0 +1,14 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"allowJs": true,
+		"checkJs": true,
+		"types": ["node"],
+		"noUnusedLocals": false,
+		"noUnusedParameters": false,
+		// plain scripts, as in the assets package: names, calls and properties, not each parameter's type
+		"strict": true,
+		"noImplicitAny": false
+	},
+	"include": ["bin.mjs", "cli.mjs", "index.mjs", "starters.mjs", "scripts"]
+}

@@ -1,0 +1,8 @@
+# what an image of the example's server is not built from (apps/example/Dockerfile)
+**/node_modules
+**/dist
+**/dist-server
+**/.turbo
+.git
+apps/example/public
+apps/*/out

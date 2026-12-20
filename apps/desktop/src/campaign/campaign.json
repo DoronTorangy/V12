@@ -1,0 +1,52 @@
+{
+	"id": "campaign",
+	"name": "The Long Road",
+	"menu": {
+		"title": "The Long Road",
+		"subtitle": "A campaign in three missions",
+		"background": "radial-gradient(ellipse at 50% 30%, #2b3346 0%, #14161c 70%)"
+	},
+	"chapters": [
+		{
+			"id": "road",
+			"name": "I. The Way Home",
+			"missions": ["homecoming"]
+		},
+		{
+			"id": "fort",
+			"name": "II. The Fort",
+			"missions": ["siege", "warlord"]
+		}
+	],
+	"missions": [
+		{
+			"id": "homecoming",
+			"name": "Homecoming",
+			"map": "homestead",
+			"description": "Through the woods, and burn the camp of the Red Hand beyond them",
+			"briefing": {
+				"text": "Aldric is home from the war, and the Red Hand burns the farms of the valley. Take what men are left at the homestead through the woods, find the caravan the raiders took, and put their camp to the torch.",
+				"objectives": ["Burn the camp of the Red Hand", "Find the caravan (if you can)", "Aldric must live"]
+			},
+			"debrief": {
+				"text": "The camp burns. The valley breathes again, for a night: the Red Hand has a fort in mind."
+			}
+		},
+		{
+			"id": "siege",
+			"name": "The Siege",
+			"map": "fort",
+			"description": "The Red Hand comes for the fort at night. Hold for every wave",
+			"briefing": {
+				"text": "Scouts saw torches on the ridge. The Red Hand comes for the fort at nightfall, wave on wave. Man the walls.",
+				"objectives": ["Hold the fort until the last wave breaks"]
+			}
+		},
+		{
+			"id": "warlord",
+			"name": "The Warlord",
+			"map": "pass",
+			"description": "Up the pass to Varga’s hold. Do not lose Aldric"
+		}
+	]
+}

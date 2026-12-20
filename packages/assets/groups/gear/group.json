@@ -1,0 +1,16 @@
+{
+	"name": "Adventurers’ gear",
+	"description": "What the adventurers hold: swords, axes, a dagger, bows, crossbows, arrows, shields, a staff, a wand, spellbooks",
+	"credits": [
+		{
+			"files": [
+				"models/gear/*.glb"
+			],
+			"author": "Kay Lousberg (www.kaylousberg.com)",
+			"licence": "CC0-1.0",
+			"work": "KayKit Adventurers 2.0",
+			"url": "https://kaylousberg.com",
+			"note": "Made with scripts/packs.mjs: pictures 512 square at most, WebP"
+		}
+	]
+}

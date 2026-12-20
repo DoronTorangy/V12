@@ -1,0 +1,222 @@
+{
+	"id": "b2.after.intro",
+	"name": "After — intro",
+	"length": 33.6,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 34,
+						"z": 112,
+						"distance": 20,
+						"yaw": -2.2,
+						"pitch": 0.9
+					}
+				},
+				{
+					"at": 9.4,
+					"value": {
+						"x": 34,
+						"z": 112,
+						"distance": 18,
+						"yaw": -2.2,
+						"pitch": 0.9
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 9.600000000000001,
+					"value": {
+						"rail": "ascarRoad",
+						"from": 0,
+						"to": 1,
+						"distance": 18,
+						"pitch": 0.3,
+						"yaw": "along",
+						"smooth": true
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 29.6,
+					"value": {
+						"x": 72,
+						"z": 72,
+						"distance": 30,
+						"yaw": 2.4,
+						"pitch": 0.7
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 32.4,
+					"value": {
+						"x": 72,
+						"z": 72,
+						"distance": 25.5,
+						"yaw": 2.4,
+						"pitch": 0.7
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 33.6,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 32.6,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": []
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 1,
+					"for": 7.5,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b2.after.intro.page",
+						"text": "Year 8. The Ascar road. Smoke over the Reach from the ridge. — E.V."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 7
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 9.6,
+					"fx": "dust-trail",
+					"where": {
+						"x": 34,
+						"z": 112
+					}
+				},
+				{
+					"at": 9.6,
+					"fx": "smoke",
+					"where": {
+						"x": 62,
+						"z": 60
+					},
+					"params": {
+						"size": 2.2
+					},
+					"scale": 1.8
+				},
+				{
+					"at": 9.6,
+					"fx": "smoke",
+					"where": {
+						"x": 72,
+						"z": 60
+					},
+					"params": {
+						"size": 2.2
+					},
+					"scale": 1.8
+				},
+				{
+					"at": 9.6,
+					"fx": "smoke",
+					"where": {
+						"x": 82,
+						"z": 60
+					},
+					"params": {
+						"size": 2.2
+					},
+					"scale": 1.8
+				},
+				{
+					"at": 9.6,
+					"fx": "smoke",
+					"where": {
+						"x": 62,
+						"z": 74
+					},
+					"params": {
+						"size": 2.2
+					},
+					"scale": 1.8
+				},
+				{
+					"at": 9.6,
+					"fx": "smoke",
+					"where": {
+						"x": 72,
+						"z": 74
+					},
+					"params": {
+						"size": 2.2
+					},
+					"scale": 1.8
+				},
+				{
+					"at": 9.6,
+					"fx": "smoke",
+					"where": {
+						"x": 82,
+						"z": 74
+					},
+					"params": {
+						"size": 2.2
+					},
+					"scale": 1.8
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

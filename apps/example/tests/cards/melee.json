@@ -1,0 +1,643 @@
+{
+	"peasant": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"repair": 9,
+			"harvest": 4,
+			"return": 5,
+			"build-menu": 8,
+			"game:stances": 10
+		},
+		"build-menu": {
+			"build:townhall": 0,
+			"build:farm": 1,
+			"build:barracks": 2,
+			"build:altar": 3,
+			"build:lumbermill": 4,
+			"build:tower": 5,
+			"build:blacksmith": 6,
+			"build:alchemist": 7,
+			"build:armory": 8,
+			"build:aviary": 9,
+			"build-more": 10,
+			"cancel": 11
+		},
+		"build-more": {
+			"build:stoneWall": 0,
+			"build:stoneGate": 1,
+			"build-more": 10,
+			"cancel": 11
+		}
+	},
+	"footman": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"ability:defend": 8,
+			"game:stances": 4
+		}
+	},
+	"rifleman": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"game:stances": 4
+		}
+	},
+	"priest": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"ability:heal": 8,
+			"ability:innerFire": 9,
+			"ability:raiseDead": 10,
+			"ability:dispelMagic": 11,
+			"game:stances": 4
+		}
+	},
+	"sorceress": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"ability:slow": 8,
+			"ability:arcaneBlast": 9,
+			"ability:manaShield": 10,
+			"ability:mirrorImage": 11,
+			"game:stances": 4
+		}
+	},
+	"catapult": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"attackGround": 10,
+			"patrol": 6,
+			"follow": 7,
+			"game:stances": 4
+		}
+	},
+	"gryphon": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"game:stances": 4
+		}
+	},
+	"oathbreaker": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"skills-menu": 11,
+			"ability:flash": 8,
+			"ability:waystone": 9,
+			"ability:bulwark": 10,
+			"game:stances": 4
+		},
+		"skills-menu": {
+			"learn:oathCharge": 0,
+			"learn:shieldwall": 1,
+			"learn:ironResolve": 2,
+			"learn:lastStand": 3,
+			"cancel": 11
+		}
+	},
+	"dawnPriest": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"skills-menu": 11,
+			"ability:secondWind": 8,
+			"ability:purify": 9,
+			"ability:mercysEcho": 10,
+			"game:stances": 4
+		},
+		"skills-menu": {
+			"learn:holyLight": 0,
+			"learn:cleansingFlame": 1,
+			"learn:dawnlightAura": 2,
+			"learn:sanctuary": 3,
+			"cancel": 11
+		}
+	},
+	"stormcaller": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"skills-menu": 11,
+			"ability:flash": 8,
+			"ability:purify": 9,
+			"ability:staticCharge": 10,
+			"game:stances": 4
+		},
+		"skills-menu": {
+			"learn:tornado": 0,
+			"learn:chainLightning": 1,
+			"learn:galeWard": 2,
+			"learn:eyeOfTheStorm": 3,
+			"cancel": 11
+		}
+	},
+	"galeHunter": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"skills-menu": 11,
+			"ability:flash": 8,
+			"ability:barrier": 9,
+			"ability:steadyAim": 10,
+			"game:stances": 4
+		},
+		"skills-menu": {
+			"learn:piercingBolt": 0,
+			"learn:tumble": 1,
+			"learn:huntsman": 2,
+			"learn:arrowstorm": 3,
+			"cancel": 11
+		}
+	},
+	"gravelord": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"skills-menu": 11,
+			"ability:phantomStride": 8,
+			"ability:brand": 9,
+			"ability:bloodTithe": 10,
+			"game:stances": 4
+		},
+		"skills-menu": {
+			"learn:graveLash": 0,
+			"learn:siphon": 1,
+			"learn:deathlessAura": 2,
+			"learn:armyOfTheGrave": 3,
+			"cancel": 11
+		}
+	},
+	"rimeWitch": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"skills-menu": 11,
+			"ability:flash": 8,
+			"ability:barrier": 9,
+			"ability:shatter": 10,
+			"game:stances": 4
+		},
+		"skills-menu": {
+			"learn:rimeBolt": 0,
+			"learn:grasp": 1,
+			"learn:hoarfrost": 2,
+			"learn:whiteout": 3,
+			"cancel": 11
+		}
+	},
+	"duskblade": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"skills-menu": 11,
+			"ability:flash": 8,
+			"ability:brand": 9,
+			"ability:shadowStep": 10,
+			"game:stances": 4
+		},
+		"skills-menu": {
+			"learn:duskMark": 0,
+			"learn:fade": 1,
+			"learn:twinFangs": 2,
+			"learn:eclipse": 3,
+			"cancel": 11
+		}
+	},
+	"boneReaver": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"skills-menu": 11,
+			"ability:reap": 8,
+			"ability:phantomStride": 9,
+			"ability:harvest": 10,
+			"game:stances": 4
+		},
+		"skills-menu": {
+			"learn:boneCleaver": 0,
+			"learn:gorge": 1,
+			"learn:carrionHunger": 2,
+			"learn:bonePit": 3,
+			"cancel": 11
+		}
+	},
+	"dummy": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"follow": 7
+		}
+	},
+	"ward": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"follow": 7
+		}
+	},
+	"skeleton": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"ability:burrow": 8,
+			"game:stances": 4
+		}
+	},
+	"altar": {
+		"root": {
+			"rally": 7,
+			"train:oathbreaker": 0,
+			"train:dawnPriest": 1,
+			"train:stormcaller": 2,
+			"train:galeHunter": 3
+		}
+	},
+	"townhall": {
+		"root": {
+			"upgrade-building:keep": 8,
+			"rally": 7,
+			"train:peasant": 0
+		}
+	},
+	"keep": {
+		"root": {
+			"upgrade-building:castle": 8,
+			"rally": 7,
+			"train:peasant": 0
+		}
+	},
+	"castle": {
+		"root": {
+			"rally": 7,
+			"train:peasant": 0
+		}
+	},
+	"farm": {
+		"root": {
+			"unload": 5
+		}
+	},
+	"barracks": {
+		"root": {
+			"rally": 7,
+			"train:footman": 0,
+			"train:rifleman": 1,
+			"train:priest": 2,
+			"train:sorceress": 3,
+			"train:catapult": 4
+		}
+	},
+	"tower": {
+		"root": {}
+	},
+	"stoneWall": {
+		"root": {}
+	},
+	"stoneGate": {
+		"root": {
+			"game:gate": 0
+		}
+	},
+	"goblinShipyard": {
+		"root": {
+			"hire:transportShip": 0
+		}
+	},
+	"transportShip": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"follow": 7,
+			"unload": 5
+		}
+	},
+	"blacksmith": {
+		"root": {
+			"research:swords": 0,
+			"research:gunpowder": 1,
+			"research:plating": 2
+		}
+	},
+	"alchemist": {
+		"root": {
+			"shop": 0
+		}
+	},
+	"armory": {
+		"root": {
+			"shop": 0
+		}
+	},
+	"aviary": {
+		"root": {
+			"rally": 7,
+			"train:gryphon": 0
+		}
+	},
+	"tavern": {
+		"root": {
+			"hire:oathbreaker": 0,
+			"hire:dawnPriest": 1,
+			"hire:stormcaller": 2,
+			"hire:galeHunter": 3,
+			"hire:gravelord": 4,
+			"hire:rimeWitch": 5,
+			"hire:duskblade": 6,
+			"hire:boneReaver": 7
+		}
+	},
+	"ruins2": {
+		"root": {}
+	},
+	"ruins3": {
+		"root": {}
+	},
+	"ruins4": {
+		"root": {}
+	},
+	"goldmine": {
+		"root": {}
+	},
+	"tree": {
+		"root": {}
+	},
+	"lumbermill": {
+		"root": {}
+	},
+	"acolyte": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"repair": 9,
+			"harvest": 4,
+			"return": 5,
+			"build-menu": 8,
+			"game:stances": 10
+		},
+		"build-menu": {
+			"build:gravehold": 0,
+			"build:cursedMine": 1,
+			"build:boneSpire": 2,
+			"build:crypt": 3,
+			"build:graveyard": 4,
+			"build:darkAltar": 5,
+			"build:slaughterhouse": 6,
+			"build:temple": 7,
+			"build:spiritTower": 8,
+			"build:tomb": 9,
+			"cancel": 11
+		}
+	},
+	"ghoul": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"harvest": 4,
+			"return": 5,
+			"game:stances": 8
+		}
+	},
+	"cryptCrawler": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"ability:web": 8,
+			"game:stances": 4
+		}
+	},
+	"abomination": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"game:stances": 4
+		}
+	},
+	"necromancer": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"ability:raiseDead": 8,
+			"ability:unholyFrenzy": 9,
+			"ability:cripple": 10,
+			"game:stances": 4
+		}
+	},
+	"gargoyle": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"game:stances": 4
+		}
+	},
+	"gravehold": {
+		"root": {
+			"upgrade-building:hallOfBones": 8,
+			"rally": 7,
+			"train:acolyte": 0
+		}
+	},
+	"hallOfBones": {
+		"root": {
+			"upgrade-building:duskCitadel": 8,
+			"rally": 7,
+			"train:acolyte": 0
+		}
+	},
+	"duskCitadel": {
+		"root": {
+			"rally": 7,
+			"train:acolyte": 0
+		}
+	},
+	"cursedMine": {
+		"root": {}
+	},
+	"boneSpire": {
+		"root": {}
+	},
+	"crypt": {
+		"root": {
+			"rally": 7,
+			"train:ghoul": 0,
+			"train:cryptCrawler": 1
+		}
+	},
+	"graveyard": {
+		"root": {
+			"research:unholyStrength": 0,
+			"research:creatureAttack": 1,
+			"research:unholyArmor": 2
+		}
+	},
+	"darkAltar": {
+		"root": {
+			"rally": 7,
+			"train:gravelord": 0,
+			"train:rimeWitch": 1,
+			"train:duskblade": 2,
+			"train:boneReaver": 3
+		}
+	},
+	"slaughterhouse": {
+		"root": {
+			"rally": 7,
+			"train:abomination": 0,
+			"train:gargoyle": 1
+		}
+	},
+	"temple": {
+		"root": {
+			"rally": 7,
+			"train:necromancer": 0
+		}
+	},
+	"spiritTower": {
+		"root": {}
+	},
+	"tomb": {
+		"root": {
+			"shop": 0
+		}
+	},
+	"gnoll": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"game:stances": 4
+		}
+	},
+	"troll": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"game:stances": 4
+		}
+	},
+	"ogre": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"ability:clap": 8,
+			"game:stances": 4
+		}
+	},
+	"spiritWolf": {
+		"root": {
+			"move": 0,
+			"stop": 1,
+			"hold": 2,
+			"attack": 3,
+			"patrol": 6,
+			"follow": 7,
+			"game:stances": 4
+		}
+	}
+}

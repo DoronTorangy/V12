@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4452"/><stop offset="1" stop-color="#9aa4ac"/></linearGradient>
+<radialGradient id="light" cx="0.6" cy="0.35" r="0.125"><stop offset="0" stop-color="#e8eef0" stop-opacity=".95"/><stop offset=".4" stop-color="#e8eef0" stop-opacity=".35"/><stop offset="1" stop-color="#e8eef0" stop-opacity="0"/></radialGradient>
+<linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#e8eef0" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<radialGradient id="vignette" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".65"/></radialGradient></defs>
+<rect width="1600" height="900" fill="url(#sky)"/><rect width="1600" height="900" fill="url(#light)"/>
+<path d="M0,900 L0,563 L40,561 L80,559 L120,557 L160,557 L200,557 L240,556 L280,555 L320,556 L360,557 L400,559 L440,559 L480,559 L520,560 L560,561 L600,561 L640,559 L680,558 L720,557 L760,556 L800,555 L840,553 L880,552 L920,552 L960,553 L1000,554 L1040,554 L1080,555 L1120,557 L1160,559 L1200,560 L1240,559 L1280,559 L1320,560 L1360,559 L1400,558 L1440,556 L1480,555 L1520,555 L1560,555 L1600,555 L1600,900 Z" fill="#2a3238"/>
+<rect y="630" width="1600" height="270" fill="#3a4a52"/><rect y="630" width="1600" height="3" fill="#fff" opacity=".18"/>
+<path d="M640,657 h160 l-20,26 h-120 z" fill="#14181c"/><path d="M710,657 v-120 l60,90 z" fill="#c8c0b0" opacity=".85"/>
+<rect y="450" width="1600" height="315" fill="url(#mist)"/>
+<rect width="1600" height="900" fill="url(#vignette)"/>
+</svg>

@@ -1,0 +1,225 @@
+{
+	"id": "b2.spire.intro",
+	"name": "The Spire — intro",
+	"length": 32.4,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 96,
+						"z": 112,
+						"distance": 40,
+						"yaw": 0.1,
+						"pitch": 1
+					}
+				},
+				{
+					"at": 12.4,
+					"value": {
+						"x": 96,
+						"z": 112,
+						"distance": 36,
+						"yaw": 0.1,
+						"pitch": 1
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 12.600000000000001,
+					"value": {
+						"x": 60,
+						"z": 112,
+						"distance": 26,
+						"yaw": -1.5,
+						"pitch": 0.3
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 15.4,
+					"value": {
+						"x": 60,
+						"z": 112,
+						"distance": 22.1,
+						"yaw": -1.5,
+						"pitch": 0.3
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 15.600000000000001,
+					"value": {
+						"x": 132,
+						"z": 112,
+						"distance": 12,
+						"yaw": 1.6,
+						"pitch": 0.35
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 26.1,
+					"value": {
+						"x": 132,
+						"z": 112,
+						"distance": 10.8,
+						"yaw": 1.6,
+						"pitch": 0.35
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 26.3,
+					"value": {
+						"x": 62,
+						"z": 111,
+						"distance": 10,
+						"yaw": -1.6,
+						"pitch": 0.35
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 31.2,
+					"value": {
+						"x": 62,
+						"z": 111,
+						"distance": 9,
+						"yaw": -1.6,
+						"pitch": 0.35
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 32.4,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 31.4,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 15.6,
+					"for": 2.2,
+					"speaker": "warden.tarin",
+					"text": "Your tower.",
+					"key": "b2.spire.intro.1"
+				},
+				{
+					"at": 18.1,
+					"for": 7.1,
+					"speaker": "warden.edrin",
+					"text": "Your meadow. The Compact says what the sea gives, to the hand that makes it. Nobody made this.",
+					"key": "b2.spire.intro.2"
+				},
+				{
+					"at": 26.3,
+					"for": 4,
+					"speaker": "warden.tarin",
+					"text": "Then we go in together and nobody owns it.",
+					"key": "b2.spire.intro.3"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 1,
+					"for": 10.5,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b2.spire.intro.page",
+						"text": "Year 6. The spire stands clear of the water now, all day. Tarin has come to the causeway from the other side. — E.V."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 12.6,
+					"for": 3,
+					"fx": "mist",
+					"where": {
+						"x": 96,
+						"z": 108
+					},
+					"params": {
+						"radius": 30
+					}
+				},
+				{
+					"at": 12.6,
+					"fx": "ripple",
+					"where": {
+						"x": 68,
+						"z": 104
+					}
+				},
+				{
+					"at": 13.6,
+					"fx": "ripple",
+					"where": {
+						"x": 124,
+						"z": 116
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

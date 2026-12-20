@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="512" viewBox="0 0 1024 512">
+	<defs><radialGradient id="g" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#4a3a26"/><stop offset="1" stop-color="#0d0f13"/></radialGradient></defs>
+	<rect width="1024" height="512" fill="url(#g)"/>
+	<rect x="61.44" y="317.44" width="901.12" height="2" fill="#c9a86a" opacity="0.7"/>
+	<text x="512" y="256" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="66.56" font-weight="bold" fill="#e8d2a0">II. The Small Wars</text>
+	<text x="512" y="378.88" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="28.16" fill="#c9bfa8">The Warden of the Lowmarch</text>
+</svg>

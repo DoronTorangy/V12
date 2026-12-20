@@ -1,0 +1,109 @@
+{
+	"id": "b1.herd.decision",
+	"name": "The Herd on the Fields — the fields decided",
+	"length": 3.3,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 60,
+						"z": 82,
+						"distance": 26,
+						"yaw": 0.4,
+						"pitch": 0.6
+					}
+				},
+				{
+					"at": 2.1,
+					"value": {
+						"x": 60,
+						"z": 82,
+						"distance": 23.4,
+						"yaw": 0.4,
+						"pitch": 0.6
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 3.3,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 2.3,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"choice": "herds",
+					"question": "The fields",
+					"options": [
+						{
+							"id": "fenced",
+							"label": "Fence the fields"
+						},
+						{
+							"id": "shared",
+							"label": "Share the meadow"
+						},
+						{
+							"id": "traded",
+							"label": "Trade for the eastern half"
+						}
+					],
+					"then": {
+						"fenced": "continue",
+						"shared": "continue",
+						"traded": "continue"
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 18
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

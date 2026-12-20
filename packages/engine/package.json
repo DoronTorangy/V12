@@ -1,0 +1,82 @@
+{
+	"name": "@v12-engine/engine",
+	"version": "0.4.0",
+	"license": "Apache-2.0",
+	"publishConfig": {
+		"access": "public"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/DoronTorangy/V12.git",
+		"directory": "packages/engine"
+	},
+	"type": "module",
+	"sideEffects": [
+		"./src/server/navigation-worker.ts",
+		"./src/simulate-worker.ts",
+		"./dist/server/navigation-worker.js",
+		"./dist/simulate-worker.js"
+	],
+	"description": "The simulation of a real-time strategy game: the world, units, orders, hooks, sessions, and a server. Runs anywhere",
+	"exports": {
+		".": {
+			"@v12-engine/source": "./src/index.ts",
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./ai": {
+			"@v12-engine/source": "./src/ai/index.ts",
+			"types": "./dist/ai/index.d.ts",
+			"default": "./dist/ai.js"
+		},
+		"./server": {
+			"@v12-engine/source": "./src/server/index.ts",
+			"types": "./dist/server/index.d.ts",
+			"default": "./dist/server.js"
+		},
+		"./testing": {
+			"@v12-engine/source": "./src/testing.ts",
+			"types": "./dist/testing.d.ts",
+			"default": "./dist/testing.js"
+		},
+		"./debug": {
+			"@v12-engine/source": "./src/debugging.ts",
+			"types": "./dist/debugging.d.ts",
+			"default": "./dist/debug.js"
+		},
+		"./schemas/pack.schema.json": {
+			"@v12-engine/source": "./src/pack.schema.json",
+			"default": "./dist/pack.schema.json"
+		}
+	},
+	"imports": {
+		"#engine/*.tsx": {
+			"@v12-engine/source": "./src/*.tsx",
+			"types": "./dist/*.d.ts",
+			"default": "./src/*.tsx"
+		},
+		"#engine/*": {
+			"@v12-engine/source": "./src/*.ts",
+			"types": "./dist/*.d.ts",
+			"default": "./src/*.ts"
+		}
+	},
+	"scripts": {
+		"build": "vite build && tsc -p tsconfig.build.json && tsc -p tsconfig.build.json --stripInternal false --outDir dist/types && node ../../scripts/types.mjs engine && node ../../scripts/packSchema.mjs",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@recast-navigation/core": "^0.44.0",
+		"@recast-navigation/generators": "^0.44.0"
+	},
+	"devDependencies": {
+		"@types/node": "^26.6.5",
+		"vitest": "^5.0.5"
+	},
+	"files": [
+		"NOTICE",
+		"dist",
+		"!dist/types"
+	]
+}

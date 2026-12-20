@@ -1,0 +1,115 @@
+# Every push and pull request: the packages built, type-checked and tested, and installed as a game installs them
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # the rules that read the source, over every package, app and starter: before anything is built (X2)
+      - run: npm run lint
+      - run: npx turbo run build typecheck test
+      # what a game can use, against its reports: a change to it is written with it; and the reference made from them
+      - run: npm run api -- --reference
+
+  # the client in a real browser (S57): ~110 spec files on one worker (workers stay at 1: the specs share the dev
+  # server's files and the software renderer, RV71), WebGPU drawn by SwiftShader's Vulkan on this machine with no card
+  # (apps/example/browser/webgpu.ts), so Playwright's shards split them over 8 machines; a shard is its own job, the
+  # rest go on when one fails. Not yet timed here: a shard near its 30 minutes is a sign to raise the count
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser -- --shard=${{ matrix.shard }}/8
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-${{ matrix.shard }}
+          path: apps/example/playwright-report
+
+  # the docs site built without the API reference (RV73): the config leaves the reference's pages out, and their
+  # links unchecked, where docs/api is not there; the whole, reference too, is the nightly's
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx vitepress build docs
+
+  # the packages installed as a game installs them, in a project of each starter and of the options that change code
+  # (npm create @v12-engine), each in a real browser too: one job a project, side by side
+  # the projects the install test makes, by its own list: a project added or removed there is a job here
+  projects:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: echo "list=$(node scripts/install-test/run.mjs --list)" >> "$GITHUB_OUTPUT"
+
+  install:
+    needs: projects
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.projects.outputs.list) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run install-test -- --projects ${{ matrix.project }} --browser
+
+  # the desktop app (RV97, SH2, FS5), Electron's: packaged on every push on macOS, as a player gets it (the presentation
+  # addon compiled, the page built, signed ad hoc), then opened, asked from outside by the debug port and closed by its
+  # Exit (`apps/desktop/measure/packaged-check.mjs`). A project made with --desktop is packaged too (on Linux, with no
+  # screen to start it on), by the install test's `empty-desktop` above. The releases, on a tag, are desktop-release.yml's
+  desktop-app:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Electron itself is fetched here, as `npm run package` first asks for it
+      - run: npm run package -w desktop
+      - run: node apps/desktop/measure/packaged-check.mjs

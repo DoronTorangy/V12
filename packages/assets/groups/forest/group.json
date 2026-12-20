@@ -1,0 +1,16 @@
+{
+	"name": "Forest",
+	"description": "Stylized nature: common, pine, dead and twisted trees, bushes, flowers, grass, mushrooms, rocks and paths",
+	"credits": [
+		{
+			"files": [
+				"models/forest/*.glb"
+			],
+			"author": "Quaternius (quaternius.com)",
+			"licence": "CC0-1.0",
+			"work": "Stylized Nature MegaKit (Standard)",
+			"url": "https://quaternius.com",
+			"note": "Made with scripts/packs.mjs: pictures 512 square at most, WebP, 0.5 times the pack's size"
+		}
+	]
+}

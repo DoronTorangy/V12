@@ -1,0 +1,152 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the clouds on the renderer > have the noise the client had, voxel for voxel 1`] = `
+[
+  1048576,
+  1018582470,
+  132013921,
+]
+`;
+
+exports[`the clouds on the renderer > have the picture from above the client had, for a cover, a thickness, a size of cloud and an opacity 1`] = `
+[
+  16384,
+  1199525009,
+  3370834,
+]
+`;
+
+exports[`the clouds on the renderer > have the picture from above the client had, for a cover, a thickness, a size of cloud and an opacity 2`] = `
+[
+  16384,
+  576631463,
+  3912804,
+]
+`;
+
+exports[`the clouds on the renderer > have the picture from above the client had, for a cover, a thickness, a size of cloud and an opacity 3`] = `
+[
+  16384,
+  915027366,
+  3148407,
+]
+`;
+
+exports[`the sky on the renderer > has the colours the client had over its height 1`] = `
+{
+  "horizon": [
+    0.7030000000000001,
+    0.784,
+    0.902,
+  ],
+  "top": [
+    0.322,
+    0.49920000000000003,
+    0.817,
+  ],
+}
+`;
+
+exports[`the sky on the renderer > has the colours the client had over its height 2`] = `
+{
+  "horizon": [
+    0.4775,
+    0.442,
+    0.41200000000000003,
+  ],
+  "top": [
+    0.034999999999999996,
+    0.05460000000000001,
+    0.152,
+  ],
+}
+`;
+
+exports[`the sky on the renderer > has the colours the client had over its height 3`] = `
+{
+  "horizon": [
+    0.989,
+    0.736,
+    0.552,
+  ],
+  "top": [
+    0.6859999999999999,
+    0.4368000000000001,
+    0.34199999999999997,
+  ],
+}
+`;
+
+exports[`the waterfalls on the renderer > are the meshes the client made for the same ground: found and placed 1`] = `
+{
+  "waterfall foam": {
+    "alphas": [
+      420,
+      2177737637,
+      249.375,
+    ],
+    "indices": [
+      1920,
+      866165701,
+      402240,
+    ],
+    "normals": [
+      1260,
+      3025332277,
+      420,
+    ],
+    "positions": [
+      1260,
+      3451714312,
+      12932.97,
+    ],
+    "uvs": [
+      840,
+      1936143154,
+      8.05,
+    ],
+  },
+  "waterfalls": {
+    "alphas": [
+      504,
+      1080879429,
+      284.11,
+    ],
+    "indices": [
+      2448,
+      855443205,
+      608328,
+    ],
+    "normals": [
+      1512,
+      2327665666,
+      583.645,
+    ],
+    "positions": [
+      1512,
+      3396138691,
+      16317.067,
+    ],
+    "uvs": [
+      1008,
+      3780693550,
+      145.993,
+    ],
+  },
+}
+`;
+
+exports[`the waterfalls on the renderer > have the pictures the client made 1`] = `
+{
+  "foam": [
+    16384,
+    2265348006,
+    3404361,
+  ],
+  "streaks": [
+    16384,
+    2531759452,
+    3303505,
+  ],
+}
+`;

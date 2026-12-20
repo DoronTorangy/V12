@@ -1,0 +1,124 @@
+{
+	"id": "b1.herd.talk",
+	"name": "The Herd on the Fields — the talk at the guest-fire",
+	"length": 30.3,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 119,
+						"z": 82,
+						"distance": 9,
+						"yaw": 0.3,
+						"pitch": 0.42
+					}
+				},
+				{
+					"at": 18.7,
+					"value": {
+						"x": 119,
+						"z": 82,
+						"distance": 8.1,
+						"yaw": 0.3,
+						"pitch": 0.42
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 18.900000000000002,
+					"value": {
+						"x": 118,
+						"z": 83,
+						"distance": 8,
+						"yaw": -0.8,
+						"pitch": 0.4
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 29.1,
+					"value": {
+						"x": 118,
+						"z": 83,
+						"distance": 7.2,
+						"yaw": -0.8,
+						"pitch": 0.4
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 30.3,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 29.3,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 7.1,
+					"speaker": "warden.tarin",
+					"text": "The meadow is Harrow's by three hundred years of grazing. The sea gave it and Harrow took it.",
+					"key": "b1.herd.talk.1"
+				},
+				{
+					"at": 8.4,
+					"for": 9.4,
+					"speaker": "warden.tarin",
+					"text": "Corvane took tax on the herds and sold the ground under them to strangers. I do not blame the strangers. I will not move the herds.",
+					"key": "b1.herd.talk.2"
+				},
+				{
+					"at": 18.9,
+					"for": 3.9,
+					"speaker": "warden.edrin",
+					"text": "Four hundred people will starve on salt.",
+					"key": "b1.herd.talk.3"
+				},
+				{
+					"at": 23.1,
+					"for": 4.4,
+					"speaker": "warden.tarin",
+					"text": "Then we have a problem, and it is not each other.",
+					"key": "b1.herd.talk.4"
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

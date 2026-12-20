@@ -1,0 +1,199 @@
+{
+	"bounty": {
+		"text": "+{amount}",
+		"style": {
+			"color": "#ffd23c",
+			"size": 18,
+			"stroke": {
+				"color": "#1c1206",
+				"width": 3
+			}
+		},
+		"motion": [
+			{
+				"rise": 1.5,
+				"ease": "outQuad"
+			},
+			{
+				"pop": {
+					"from": 1.5,
+					"seconds": 0.2,
+					"ease": "outBack"
+				}
+			}
+		],
+		"seconds": 1.4
+	},
+	"crit": {
+		"text": "{amount}!",
+		"style": {
+			"color": "#ffb02e",
+			"size": 24,
+			"stroke": {
+				"color": "#1c1206",
+				"width": 3
+			}
+		},
+		"motion": [
+			{
+				"rise": 1.4,
+				"ease": "outQuad"
+			},
+			{
+				"pop": {
+					"from": 2.2,
+					"seconds": 0.25,
+					"ease": "outBack"
+				}
+			},
+			{
+				"shake": {
+					"amount": 3,
+					"seconds": 0.2
+				}
+			}
+		],
+		"seconds": 1.5,
+		"most": 30,
+		"within": 60
+	},
+	"damageTaken": {
+		"text": "-{amount}",
+		"style": {
+			"color": "#ff5040",
+			"stroke": {
+				"color": "#1c1206",
+				"width": 3
+			}
+		},
+		"merge": {
+			"window": 0.8,
+			"countUp": 0.25,
+			"pulse": {
+				"pop": {
+					"from": 1.3,
+					"seconds": 0.15
+				}
+			}
+		},
+		"motion": [
+			{
+				"drift": {
+					"x": -26,
+					"up": 1
+				},
+				"ease": "outQuad"
+			}
+		],
+		"seconds": 1.1,
+		"most": 60,
+		"within": 60
+	},
+	"heal": {
+		"text": "+{amount}",
+		"style": {
+			"color": "#7dff6a",
+			"stroke": {
+				"color": "#1c1206",
+				"width": 3
+			}
+		},
+		"merge": {
+			"key": "entity+kind",
+			"window": 1,
+			"countUp": 0.3
+		},
+		"motion": [
+			{
+				"rise": 1,
+				"ease": "outQuad"
+			}
+		],
+		"seconds": 1.2,
+		"within": 60
+	},
+	"levelUp": {
+		"text": "Level {amount}",
+		"style": {
+			"color": "#ffd23c",
+			"size": 22,
+			"stroke": {
+				"color": "#1c1206",
+				"width": 3
+			},
+			"background": {
+				"color": "rgba(28, 18, 6, 0.78)",
+				"padding": 5,
+				"radius": 4
+			}
+		},
+		"motion": [
+			{
+				"bounce": {
+					"height": 0.6,
+					"times": 3,
+					"seconds": 1.2
+				}
+			},
+			{
+				"pop": {
+					"from": 0.3,
+					"seconds": 0.3,
+					"ease": "outBack"
+				}
+			}
+		],
+		"offset": {
+			"y": -46
+		},
+		"seconds": 2.4
+	},
+	"mana": {
+		"text": "{+amount}",
+		"style": {
+			"color": "#6fb6ff",
+			"size": 15,
+			"stroke": {
+				"color": "#1c1206",
+				"width": 3
+			}
+		},
+		"at": "chest",
+		"motion": [
+			{
+				"drift": {
+					"x": 22,
+					"up": 0.8
+				},
+				"ease": "outQuad"
+			}
+		],
+		"seconds": 1.2
+	},
+	"xp": {
+		"text": "+{amount} xp",
+		"style": {
+			"color": "#c99cff",
+			"size": 15,
+			"stroke": {
+				"color": "#1c1206",
+				"width": 3
+			}
+		},
+		"merge": {
+			"key": "entity+kind",
+			"window": 1.5,
+			"countUp": 0.4
+		},
+		"motion": [
+			{
+				"rise": 0.9,
+				"ease": "outQuad"
+			}
+		],
+		"offset": {
+			"y": -40
+		},
+		"seconds": 1.6
+	}
+}

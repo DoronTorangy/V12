@@ -1,0 +1,144 @@
+{
+	"id": "b2.watch.bog",
+	"name": "The Watch — the bog",
+	"length": 11.3,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 204,
+						"z": 82,
+						"distance": 12,
+						"yaw": -1.6,
+						"pitch": 0.3
+					}
+				},
+				{
+					"at": 4.9,
+					"value": {
+						"x": 204,
+						"z": 82,
+						"distance": 10.8,
+						"yaw": -1.6,
+						"pitch": 0.3
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 5.1,
+					"value": {
+						"x": 218,
+						"z": 82,
+						"distance": 8,
+						"yaw": 1.6,
+						"pitch": 0.25
+					},
+					"transition": {
+						"id": "wipe",
+						"seconds": 0.7,
+						"angle": 1.57
+					}
+				},
+				{
+					"at": 10.1,
+					"value": {
+						"x": 218,
+						"z": 82,
+						"distance": 7.2,
+						"yaw": 1.6,
+						"pitch": 0.25
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 11.3,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 10.3,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 3,
+					"speaker": "warden.caddoc",
+					"text": "I will come back for you.",
+					"key": "b2.watch.bog.1"
+				},
+				{
+					"at": 5.1,
+					"for": 3.4,
+					"speaker": "warden.brannoc",
+					"text": "Everyone says that to the moor.",
+					"key": "b2.watch.bog.2"
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 1,
+					"for": 4.1,
+					"fx": "mist",
+					"where": {
+						"x": 211,
+						"z": 83
+					},
+					"params": {
+						"radius": 14
+					}
+				},
+				{
+					"at": 5.1,
+					"for": 5.2,
+					"fx": "mist",
+					"where": {
+						"x": 222,
+						"z": 82
+					},
+					"params": {
+						"radius": 10
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

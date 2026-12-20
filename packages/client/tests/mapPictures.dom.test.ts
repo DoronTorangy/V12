@@ -1,0 +1,51 @@
+/**
+ * One picture of a map for everything that shows one (X2): the ground drawn one way for the minimap and the lists
+ * (`groundPicture`), and a list's pictures kept by what the map is known by, so that a list of twenty draws them once
+ */
+import { createMap, createRegistry, type Rules, mapTerrain } from '@v12-engine/engine'
+import { describe, expect, it, vi } from 'vitest'
+import { groundPicture, mapPicture } from '#client/client/mapPicture'
+import { keptMapPicture, keptMapPictures, mapPictureUrl } from '#client/client/mapPictureUrl'
+import { tileColors } from '#client/client/groundColors'
+
+const game: Rules = { id: 'pictures', name: 'Pictures', units: [], abilities: [] }
+const registry = createRegistry(game)
+
+describe('the ground of a picture of a map', () => {
+	it('is the lists’ (a colour a cell, flat) and the minimap’s (relief, more pixels a cell) from one drawing', () => {
+		const map = createMap({ width: 8, depth: 8 })
+		const terrain = mapTerrain(map)
+		const colors = tileColors(registry, undefined, map.tileset)
+		const flat = groundPicture(terrain, colors)
+		expect([flat.width, flat.height]).toEqual([8, 8])
+		// what a picture of a map draws its ground with
+		const whole = mapPicture(map, registry, { regions: false, paths: false, starts: false, footprints: false })
+		expect(whole.pixels).toEqual(flat.pixels)
+		const fine = groundPicture(terrain, colors, { resolution: 2, relief: true })
+		expect([fine.width, fine.height]).toEqual([16, 16])
+		// on flat ground relief changes nothing
+		expect([...fine.pixels.slice(0, 4)]).toEqual([...flat.pixels.slice(0, 4)])
+	})
+})
+
+describe('a list’s pictures of maps', () => {
+	it('are kept by their key: asked again, not drawn again, and found by the key alone', () => {
+		const map = createMap({ width: 8, depth: 8 })
+		const made = vi.spyOn(document, 'createElement')
+		const before = keptMapPictures()
+		const first = mapPictureUrl(map, registry, {}, 48, {}, 'browser:a:1')
+		const drawn = made.mock.calls.length
+		expect(mapPictureUrl(map, registry, {}, 48, {}, 'browser:a:1')).toBe(first)
+		expect(made.mock.calls.length).toBe(drawn)
+		expect(keptMapPictures()).toBe(before + 1)
+		expect(keptMapPicture('browser:a:1', 48)).toBe(first)
+		// another size or time is another picture
+		expect(keptMapPicture('browser:a:1', 64)).toBeUndefined()
+		expect(keptMapPicture('browser:a:2', 48)).toBeUndefined()
+		// without a key: drawn each time, kept never
+		mapPictureUrl(map, registry, {}, 48)
+		expect(made.mock.calls.length).toBeGreaterThan(drawn)
+		expect(keptMapPictures()).toBe(before + 1)
+		made.mockRestore()
+	})
+})

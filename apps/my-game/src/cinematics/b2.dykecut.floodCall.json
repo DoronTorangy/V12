@@ -1,0 +1,145 @@
+{
+	"id": "b2.dykecut.floodCall",
+	"name": "The Dyke Cut — Flood-Call",
+	"length": 6,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 122,
+						"z": 58,
+						"distance": 18,
+						"yaw": 2.9,
+						"pitch": 0.35
+					}
+				},
+				{
+					"at": 1,
+					"for": 2,
+					"handheld": 0.3
+				},
+				{
+					"at": 2.8,
+					"value": {
+						"x": 122,
+						"z": 58,
+						"distance": 16.2,
+						"yaw": 2.9,
+						"pitch": 0.35
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 3,
+					"value": {
+						"x": 142,
+						"z": 56,
+						"distance": 11,
+						"yaw": 2.4,
+						"pitch": 0.3
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 3,
+					"shake": 0.4
+				},
+				{
+					"at": 4.8,
+					"value": {
+						"x": 142,
+						"z": 56,
+						"distance": 10.5,
+						"yaw": 2.4,
+						"pitch": 0.3
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 6,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 5,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": []
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 1,
+					"for": 2,
+					"fx": "mist",
+					"where": {
+						"x": 111,
+						"z": 57.5
+					},
+					"params": {
+						"radius": 16
+					}
+				},
+				{
+					"at": 3,
+					"for": 2,
+					"fx": "splash",
+					"where": {
+						"x": 142,
+						"z": 56
+					},
+					"params": {
+						"size": 2.2
+					}
+				}
+			]
+		},
+		{
+			"id": "time",
+			"kind": "time",
+			"items": [
+				{
+					"at": 3,
+					"for": 2,
+					"rate": 0.4
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

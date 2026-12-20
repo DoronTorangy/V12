@@ -1,0 +1,267 @@
+{
+	"id": "b1.flood.outro",
+	"name": "The Caul in Flood — outro",
+	"length": 70.9,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 102,
+						"z": 76,
+						"distance": 18,
+						"yaw": -0.5,
+						"pitch": 0.42
+					}
+				},
+				{
+					"at": 1.4,
+					"shake": 0.5
+				},
+				{
+					"at": 3.8,
+					"value": {
+						"x": 102,
+						"z": 76,
+						"distance": 15.3,
+						"yaw": -0.5,
+						"pitch": 0.42
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 4,
+					"value": {
+						"x": 168,
+						"z": 160,
+						"distance": 24,
+						"yaw": 0.6,
+						"pitch": 0.45
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 6.8,
+					"value": {
+						"x": 168,
+						"z": 160,
+						"distance": 21.6,
+						"yaw": 0.6,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 7,
+					"value": {
+						"x": 166,
+						"z": 158,
+						"distance": 9,
+						"yaw": -0.4,
+						"pitch": 0.4
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 48.1,
+					"value": {
+						"x": 166,
+						"z": 158,
+						"distance": 8.1,
+						"yaw": -0.4,
+						"pitch": 0.4
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 48.3,
+					"value": {
+						"x": 66,
+						"z": 124,
+						"distance": 18,
+						"yaw": 0.1,
+						"pitch": 1.05
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 69.7,
+					"value": {
+						"x": 66,
+						"z": 124,
+						"distance": 16.2,
+						"yaw": 0.1,
+						"pitch": 1.05
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 70.9,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 69.9,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 7,
+					"for": 2.9,
+					"speaker": "warden.tarin",
+					"text": "The clans did not come.",
+					"key": "b1.flood.outro.1"
+				},
+				{
+					"at": 10.2,
+					"for": 2.9,
+					"speaker": "warden.edrin",
+					"text": "They were a day's ride.",
+					"key": "b1.flood.outro.2"
+				},
+				{
+					"at": 13.4,
+					"for": 4.8,
+					"speaker": "warden.tarin",
+					"text": "Redhand was on that bank. Dry. He watched my herd swim.",
+					"key": "b1.flood.outro.3"
+				},
+				{
+					"at": 18.5,
+					"for": 4.6,
+					"speaker": "warden.tarin",
+					"text": "Your man Tomas pushed a Corvane clerk off a bridge.",
+					"key": "b1.flood.outro.4"
+				},
+				{
+					"at": 23.4,
+					"for": 4.9,
+					"speaker": "warden.edrin",
+					"text": "Into the shallows. Gently. He is very gentle, for Tomas.",
+					"key": "b1.flood.outro.5"
+				},
+				{
+					"at": 28.6,
+					"for": 11.3,
+					"speaker": "warden.tarin",
+					"text": "Harrow owes the Mere-folk three hundred head and a hundred children. I do not know the word for that. We have words for debts of blood. We do not have one for this.",
+					"key": "b1.flood.outro.6"
+				},
+				{
+					"at": 40.2,
+					"for": 7,
+					"speaker": "warden.edrin",
+					"text": "Make one. Then come to the ford when the water goes down and we will write it on something.",
+					"key": "b1.flood.outro.7"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 48.3,
+					"for": 19.3,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b1.flood.outro.page",
+						"text": "Nobody drowned. Harrow's chief says there is no word. I think there is a word; I think the word is 'neighbour', and I think it has to be written down by both of us or it blows away. Tomas says Redhand will be at the ford too. Tomas is usually right about Redhand."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 19
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 1,
+					"fx": "rubble-fall",
+					"where": {
+						"x": 104,
+						"z": 72
+					}
+				},
+				{
+					"at": 1.4,
+					"for": 2.6,
+					"fx": "splash",
+					"where": {
+						"x": 102,
+						"z": 72
+					},
+					"params": {
+						"size": 1.6
+					}
+				},
+				{
+					"at": 1,
+					"for": 3,
+					"fx": "mist",
+					"where": {
+						"x": 104,
+						"z": 76
+					},
+					"params": {
+						"radius": 10
+					}
+				}
+			]
+		}
+	],
+	"params": {
+		"drowned": {
+			"kind": "number",
+			"default": 0
+		}
+	},
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

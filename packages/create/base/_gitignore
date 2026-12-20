@@ -1,0 +1,15 @@
+node_modules
+dist
+*.local
+.DS_Store
+# the replays Play here keeps with a map: the designer's own, not the map's
+**/*.files/replays/
+# @if desktop
+# the app made to hand out (`npm run package`), and the shell's addon, compiled from its source on macOS
+out
+electron/presentation.node
+# @end
+# @if ratings
+# what the server keeps of who played: not code
+ratings.json
+# @end

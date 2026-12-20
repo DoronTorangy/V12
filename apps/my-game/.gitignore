@@ -1,0 +1,9 @@
+node_modules
+dist
+*.local
+.DS_Store
+# the replays Play here keeps with a map: the designer's own, not the map's
+**/*.files/replays/
+# the app made to hand out, and the full screen's addon compiled on this machine
+out
+electron/presentation.node

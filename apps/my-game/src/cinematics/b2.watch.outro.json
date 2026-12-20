@@ -1,0 +1,298 @@
+{
+	"id": "b2.watch.outro",
+	"name": "The Watch — outro",
+	"length": 64,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 46,
+						"z": 62,
+						"distance": 30,
+						"yaw": 1.6,
+						"pitch": 0.35
+					}
+				},
+				{
+					"at": 3.8,
+					"value": {
+						"x": 46,
+						"z": 62,
+						"distance": 25.5,
+						"yaw": 1.6,
+						"pitch": 0.35
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 4,
+					"value": {
+						"x": 40,
+						"z": 48,
+						"distance": 7,
+						"yaw": 1,
+						"pitch": 0.3
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 14.8,
+					"value": {
+						"x": 40,
+						"z": 48,
+						"distance": 6.3,
+						"yaw": 1,
+						"pitch": 0.3
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 15,
+					"value": {
+						"x": 41,
+						"z": 49,
+						"distance": 5,
+						"yaw": -0.6,
+						"pitch": 0.25
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 23,
+					"value": {
+						"x": 41,
+						"z": 49,
+						"distance": 4.5,
+						"yaw": -0.6,
+						"pitch": 0.25
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 23.2,
+					"value": {
+						"x": 42,
+						"z": 52,
+						"distance": 24,
+						"yaw": 1.4,
+						"pitch": 0.95
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 54.5,
+					"value": {
+						"x": 42,
+						"z": 52,
+						"distance": 21.6,
+						"yaw": 1.4,
+						"pitch": 0.95
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 54.7,
+					"value": {
+						"x": 42,
+						"z": 52,
+						"distance": 30,
+						"yaw": 1.4,
+						"pitch": 1
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 62.8,
+					"value": {
+						"x": 42,
+						"z": 52,
+						"distance": 27,
+						"yaw": 1.4,
+						"pitch": 1
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 64,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 63,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 4,
+					"for": 4.4,
+					"speaker": "warden.edrin",
+					"text": "I still believe it. The Compact. Tarin. A peace.",
+					"key": "b2.watch.outro.1"
+				},
+				{
+					"at": 8.7,
+					"for": 2.3,
+					"speaker": "warden.sera",
+					"text": "Say it again.",
+					"key": "b2.watch.outro.2"
+				},
+				{
+					"at": 11.3,
+					"for": 2.6,
+					"speaker": "warden.edrin",
+					"text": "I still believe it.",
+					"key": "b2.watch.outro.3"
+				},
+				{
+					"at": 15,
+					"for": 4.1,
+					"speaker": "warden.sera",
+					"text": "Once more and I will believe you believe it.",
+					"key": "b2.watch.outro.4"
+				},
+				{
+					"at": 19.4,
+					"for": 2.7,
+					"speaker": "warden.edrin",
+					"text": "…I still believe it.",
+					"key": "b2.watch.outro.5"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 23.2,
+					"for": 11.7,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b2.watch.outro.page",
+						"text": "The Watch is a hundred men. Caddoc brought back {recovered} of thirty. I told Sera three times that I believe in the peace. She counted."
+					},
+					"when": {
+						"param": "kraals",
+						"equals": "no"
+					}
+				},
+				{
+					"at": 35.2,
+					"for": 17.2,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b2.watch.outro.page.kraals",
+						"text": "The Watch is a hundred men. Caddoc brought back {recovered} of thirty, and the kraals. I have written the kraals on the second sheet under ‘things I did not stop’. I told Sera three times that I believe in the peace. She counted."
+					},
+					"when": {
+						"param": "kraals",
+						"equals": "yes"
+					}
+				},
+				{
+					"at": 54.7,
+					"for": 6,
+					"ui": "titleCard",
+					"layer": "screen",
+					"props": {
+						"key": "b2.title.bookThree",
+						"text": "BOOK III — THE PROTECTOR’S BALANCE"
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 18
+					}
+				},
+				{
+					"at": 1,
+					"value": {
+						"hour": 18,
+						"over": 3
+					}
+				},
+				{
+					"at": 4,
+					"value": {
+						"hour": 19
+					},
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 1,
+					"fx": "smoke",
+					"where": {
+						"x": 148,
+						"z": 54
+					},
+					"params": {
+						"size": 2.5
+					},
+					"scale": 2
+				}
+			]
+		}
+	],
+	"params": {
+		"kraals": {
+			"kind": "choice",
+			"default": "no"
+		},
+		"recovered": {
+			"kind": "number",
+			"default": 28
+		}
+	},
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

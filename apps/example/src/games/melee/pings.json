@@ -1,0 +1,16 @@
+{
+	"order": [
+		"look",
+		"danger",
+		"assist",
+		"onMyWay",
+		"missing",
+		"retreat"
+	],
+	"wheel": {
+		"slots": 6,
+		"radius": 92,
+		"itemSize": 46,
+		"labels": "always"
+	}
+}

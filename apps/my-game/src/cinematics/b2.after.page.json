@@ -1,0 +1,158 @@
+{
+	"id": "b2.after.page",
+	"name": "After — the names",
+	"length": 71.2,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 72,
+						"z": 72,
+						"distance": 40,
+						"yaw": 0.1,
+						"pitch": 1
+					}
+				},
+				{
+					"at": 41.9,
+					"value": {
+						"x": 72,
+						"z": 72,
+						"distance": 36,
+						"yaw": 0.1,
+						"pitch": 1
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 42.099999999999994,
+					"value": {
+						"x": 72,
+						"z": 72,
+						"distance": 46,
+						"yaw": 0.2,
+						"pitch": 1.05
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 70,
+					"value": {
+						"x": 72,
+						"z": 72,
+						"distance": 41.4,
+						"yaw": 0.2,
+						"pitch": 1.05
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 71.2,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 70.2,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": []
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 1,
+					"for": 40,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b2.after.outro.names",
+						"text": "Arlen Marrow, Bethan Tarrant, Caelin Garrow, Dorin Rusk, Elsin Corran, Ferren Morrow, Galen Mellin, Hadrin Tavish, Isolde Loden, Jareth Dunmore, Kerin Bellan, Lanneth Hale, Maren Penhal, Nerin Stoe, Orrin Yarrow, Pellar Ashby, Quenna Cotter, Rhosin Carrow, Senna Teller, Taleth Sallow, Ulwen Ledden, Verin Orme, Wenna Fenner, Aldar Reddin, Brenna Thane, Cathen Marrow, Davin Tarrant, Elen Garrow, Fallon Rusk, Garreth Corran, Hesper Morrow, Ilsin Mellin, Joren Tavish, Kessa Loden, Lowen Dunmore, Mairin Bellan, Nessa Hale, Olwen Penhal, Parin Stoe, Rowan Yarrow, Saren Ashby, Tamsin Cotter, Ulric Carrow, Velda Teller, Wynn Sallow, Ardeth Ledden, Bevan Orme, Corin Fenner, Delwen Reddin, Emmeth Thane, Faren Marrow, Gwenna Tarrant, Halwen Garrow, Idris Rusk, Jessamin Corran, Kael Morrow, Linnet Mellin, Merrin Tavish, Noll Loden, Osric Dunmore, Penna Bellan, Rhian Hale, Sefton Penhal, Talin Stoe, Vanna Yarrow, Weth Ashby, Alys Cotter, Berrin Carrow, Colm Teller, Dara Sallow, Ethen Ledden, Finnar Orme, Gethin Fenner, Hanna Reddin, Iwen Thane, Jory Marrow, Kitto Tarrant, Lethen Garrow, Morwen Rusk, Nevin Corran, Odran Morrow, Perrin Mellin, Selwyn Tavish, Teague Loden, Anwen Dunmore, Elwen Bellan, Sion Hale, Tegan Penhal, Rhoswen Stoe, Tomas Reyne.",
+						"scroll": 40
+					}
+				},
+				{
+					"at": 42.1,
+					"for": 12.6,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b2.after.outro.page.yes",
+						"text": "Caddoc Fen asks for a Watch. I have said yes. To protect the farms. I believe that is what it is for. I am writing that down so that I can see it later."
+					},
+					"when": {
+						"param": "watch",
+						"equals": "yes"
+					}
+				},
+				{
+					"at": 55,
+					"for": 12.9,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b2.after.outro.page.notYet",
+						"text": "Caddoc Fen asks for a Watch. I have said not yet. To protect the farms. I believe that is what it is for. I am writing that down so that I can see it later."
+					},
+					"when": {
+						"param": "watch",
+						"equals": "notYet"
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 23
+					}
+				}
+			]
+		}
+	],
+	"params": {
+		"watch": {
+			"kind": "choice",
+			"default": "notYet"
+		}
+	},
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

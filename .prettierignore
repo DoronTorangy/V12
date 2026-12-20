@@ -1,0 +1,21 @@
+# written by the map editor, in a form of their own: one object to a line, one name to a line
+*.vgmap.json
+*.names.ts
+# written by the editor from a game's data, looks, effects, sounds and cinematics (CG1)
+*.ids.ts
+
+# a starter's README keeps lines of a table for an option on (<!-- @if … -->): prettier would break the table there
+packages/create/starters/*/README.md
+
+# a layer's package.json keeps a script for an option on (// @if …), which package.json's own parser does not allow
+packages/create/layers/source/package.json
+
+# written by the assets package's index script (npm run index -w @v12-engine/assets), not by hand
+packages/assets/index.js
+packages/assets/index.d.ts
+packages/assets/manifest.json
+packages/assets/sizes.json
+packages/assets/groups/*/CREDITS.md
+
+# written by scripts/packSchema.mjs from the engine's types, checked against them as it is
+packages/engine/src/pack.schema.json

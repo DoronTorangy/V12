@@ -1,0 +1,48 @@
+{
+	"name": "v12",
+	"private": true,
+	"version": "0.0.0",
+	"type": "module",
+	"packageManager": "npm@12.2.0",
+	"workspaces": [
+		"packages/*",
+		"apps/*"
+	],
+	"scripts": {
+		"dev": "turbo run dev --filter=example",
+		"dev:app": "node scripts/dev-app.mjs",
+		"build": "turbo run build",
+		"lint": "node scripts/lint/run.mjs && vitest run --dir scripts",
+		"typecheck": "turbo run typecheck",
+		"test": "turbo run test",
+		"bench": "npm run bench -w bench --",
+		"bench:baseline": "npm run baseline -w bench --",
+		"preview": "npm run preview -w example",
+		"server": "npm run server -w example --",
+		"map": "npm run map -w example --",
+		"compress": "npm run compress -w example --",
+		"lod": "npm run lod -w @v12-engine/assets --",
+		"test:browser": "npm run test:browser -w example --",
+		"api": "node scripts/api.mjs",
+		"format": "prettier --write .",
+		"install-test": "node scripts/install-test/run.mjs",
+		"changeset": "changeset",
+		"version": "changeset version",
+		"docs:api": "npm run build && npm run api -- --reference",
+		"docs:dev": "vitepress dev docs",
+		"docs:build": "npm run docs:api && vitepress build docs && npm run docs:examples",
+		"docs:examples": "npm run build -w examples -- --base /examples/ --outDir ../../docs/.vitepress/dist/examples --emptyOutDir",
+		"docs:preview": "vitepress preview docs"
+	},
+	"devDependencies": {
+		"@changesets/cli": "^3.0.3",
+		"@microsoft/api-extractor": "^7.59.3",
+		"@microsoft/api-extractor-model": "^7.33.14",
+		"prettier": "^3.9.9",
+		"ts-json-schema-generator": "^2.9.0",
+		"turbo": "^2.11.7",
+		"typescript": "^7.0.2",
+		"vite": "^8.3.4",
+		"vitepress": "^1.6.4"
+	}
+}

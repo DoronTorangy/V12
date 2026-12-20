@@ -1,0 +1,94 @@
+{
+	"id": "b2.moot.duel",
+	"name": "The Hill Moot — the ring",
+	"length": 11.9,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 114,
+						"z": 94,
+						"distance": 12,
+						"yaw": 0.3,
+						"pitch": 0.4
+					}
+				},
+				{
+					"at": 10.7,
+					"value": {
+						"x": 114,
+						"z": 94,
+						"distance": 10.8,
+						"yaw": 0.3,
+						"pitch": 0.4
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 11.9,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 10.9,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 2.2,
+					"speaker": "warden.edrin",
+					"text": "No killing.",
+					"key": "b2.moot.duel.1"
+				},
+				{
+					"at": 3.5,
+					"for": 2.3,
+					"speaker": "warden.rook",
+					"text": "It is a duel.",
+					"key": "b2.moot.duel.2"
+				},
+				{
+					"at": 6.1,
+					"for": 3.7,
+					"speaker": "warden.edrin",
+					"text": "It is a duel with a surgeon watching.",
+					"key": "b2.moot.duel.3"
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

@@ -1,0 +1,14 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"noEmit": false,
+		"declaration": true,
+		"emitDeclarationOnly": true,
+		/* the published types: what is `@internal` left out (FE1; `scripts/types.mjs` mends what names it). The build
+		   writes them whole too, for the API reports (`--stripInternal false --outDir dist/types`, not published) */
+		"stripInternal": true,
+		"rootDir": "src",
+		"outDir": "dist"
+	},
+	"include": ["src"]
+}

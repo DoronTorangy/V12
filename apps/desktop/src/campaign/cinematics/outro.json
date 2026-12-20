@@ -1,0 +1,92 @@
+{
+	"id": "campaign.outro",
+	"name": "Outro",
+	"length": 16,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"x": 46,
+						"z": 20,
+						"distance": 18,
+						"yaw": 2.4,
+						"pitch": 0.6
+					}
+				},
+				{
+					"at": 8,
+					"value": {
+						"x": 44,
+						"z": 22,
+						"distance": 36,
+						"yaw": 3.0,
+						"pitch": 0.8
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 16,
+					"value": {
+						"x": 36,
+						"z": 30,
+						"distance": 64,
+						"yaw": 3.6,
+						"pitch": 0.9
+					},
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 16,
+					"letterbox": 2.39,
+					"vignette": 0.35,
+					"in": 0.6,
+					"out": 0
+				},
+				{
+					"at": 13,
+					"for": 3,
+					"fade": 1,
+					"in": 3,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 4,
+					"speaker": "campaign.brann",
+					"text": "It is done, my lord. The Red Hand is finished."
+				},
+				{
+					"at": 6,
+					"for": 5,
+					"speaker": "campaign.aldric",
+					"text": "Take the prisoners home. Then we rebuild the farms. The long road ends where it began."
+				}
+			]
+		}
+	],
+	"markers": [
+		{
+			"at": 13,
+			"name": "fade",
+			"kind": "section"
+		}
+	]
+}

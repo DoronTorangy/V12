@@ -1,0 +1,289 @@
+{
+	"id": "b2.dykecut.intro",
+	"name": "The Dyke Cut — intro",
+	"length": 31,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 120,
+						"z": 92,
+						"distance": 36,
+						"yaw": 0.2,
+						"pitch": 1
+					}
+				},
+				{
+					"at": 10.4,
+					"value": {
+						"x": 120,
+						"z": 92,
+						"distance": 32.4,
+						"yaw": 0.2,
+						"pitch": 1
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 10.600000000000001,
+					"value": {
+						"x": 112,
+						"z": 68,
+						"distance": 18,
+						"yaw": 2.8,
+						"pitch": 0.35
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 15.6,
+					"value": {
+						"x": 112,
+						"z": 68,
+						"distance": 16.2,
+						"yaw": 2.8,
+						"pitch": 0.35
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 15.8,
+					"value": {
+						"x": 140,
+						"z": 62,
+						"distance": 12,
+						"yaw": 2.6,
+						"pitch": 0.4
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 16,
+					"shake": 0.6
+				},
+				{
+					"at": 18.6,
+					"value": {
+						"x": 140,
+						"z": 62,
+						"distance": 11.4,
+						"yaw": 2.6,
+						"pitch": 0.4
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 18.8,
+					"value": {
+						"x": 136,
+						"z": 76,
+						"distance": 16,
+						"yaw": -0.4,
+						"pitch": 0.55
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 18.8,
+					"for": 11.2,
+					"handheld": 0.3
+				},
+				{
+					"at": 29.8,
+					"value": {
+						"x": 136,
+						"z": 76,
+						"distance": 14.4,
+						"yaw": -0.4,
+						"pitch": 0.55
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 31,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 30,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 10.6,
+					"for": 4.1,
+					"speaker": "warden.caddoc",
+					"text": "Thornwald men stand on walls in their sleep.",
+					"key": "b2.dykecut.intro.1"
+				},
+				{
+					"at": 18.8,
+					"for": 4.6,
+					"speaker": "warden.tomas",
+					"text": "The dyke is cut. East of the sluices. The sea is in.",
+					"key": "b2.dykecut.intro.2"
+				},
+				{
+					"at": 23.7,
+					"for": 5.2,
+					"speaker": "warden.edrin",
+					"text": "Dredgers to the cut. Everyone else between them and the picks.",
+					"key": "b2.dykecut.intro.3"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 1,
+					"for": 8.5,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b2.dykecut.intro.page",
+						"text": "Year 5, autumn. The second crop in. The bell at midnight. Picks on the dyke. — E.V."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 23.5
+					}
+				},
+				{
+					"at": 10.6,
+					"value": {
+						"wind": {
+							"around": 20,
+							"strength": 0.6
+						},
+						"over": 4
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 10.6,
+					"fx": "torch",
+					"where": "caddoc"
+				},
+				{
+					"at": 10.6,
+					"fx": "torch",
+					"where": {
+						"x": 92,
+						"z": 68
+					}
+				},
+				{
+					"at": 10.6,
+					"fx": "torch",
+					"where": {
+						"x": 104,
+						"z": 68
+					}
+				},
+				{
+					"at": 10.6,
+					"fx": "torch",
+					"where": {
+						"x": 128,
+						"z": 68
+					}
+				},
+				{
+					"at": 15.8,
+					"for": 3,
+					"fx": "splash",
+					"where": {
+						"x": 140,
+						"z": 65
+					},
+					"params": {
+						"size": 2
+					}
+				},
+				{
+					"at": 15.9,
+					"for": 2.9,
+					"fx": "shockwave",
+					"where": {
+						"x": 140,
+						"z": 66
+					}
+				}
+			]
+		},
+		{
+			"id": "time",
+			"kind": "time",
+			"items": [
+				{
+					"at": 15.8,
+					"for": 3,
+					"rate": 1,
+					"run": true
+				}
+			]
+		},
+		{
+			"id": "units",
+			"kind": "units",
+			"items": [
+				{
+					"at": 15.8,
+					"unit": "cut1",
+					"kill": true
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

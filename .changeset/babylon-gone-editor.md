@@ -1,0 +1,7 @@
+---
+'@v12-engine/editor': major
+---
+
+The map editor draws with the renderer of our own alone, and installs no Babylon.js: its stage is always the one on the renderer (`createEditorStage`, `EditorLiteStage`, fetched as the editor opens), `EditorOptions.stage` is required, and `EditorOptions.engine`, `EditorSetup.liteEditor` and `EditorLiteSource` are gone. A panel draws with lines (`panel.draw((lines, editor) => …)`: `line`, `path`, `circle`), not on a scene and a root; a lane's `editor.draw` with `at.lines`. Gone with Babylon: Babylon's tools (the menu, the links to its Sandbox and editors, importing a particle system of its Inspector or Node Particle Editor into the Effects panel), Node Materials and the plugin field of the Material panel, the "As Babylon GUI" render of the HUD panel, the WebGL and WebGPU switch (it is WebGPU), `stageProjection`, and the Babylon bodies of `EditorClient`'s drawing, picking, gizmo, viewports, `ModelStage`, the prefab ghost and the cinematic's camera paths (their names are the stage's types now). Not drawn yet on the stage, each said once: the look previews (death, construction, health, attack, cast) and a cinematic's props.
+
+**Migrating an extension**: a panel's `draw` that made meshes on `scene` under `root` says its lines instead (`lines.circle(at, radius, colour, { width })`); an app that passed `liteEditor` or `engine` passes nothing (`EditorApp` makes the stage)

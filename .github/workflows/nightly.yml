@@ -1,0 +1,76 @@
+# Every night, what is too slow for every push: the docs site built whole, the simulation run in Node and in a
+# browser and compared (determinism D3), and the slow tests (`*.slow.test.ts`)
+name: Nightly
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run docs:build
+
+  determinism:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      # a browser that does not start is only said by the script ("<name>: not run (...)") and left out: here it fails
+      - name: Determinism across Node, Chromium, Firefox and WebKit
+        working-directory: packages/bench
+        shell: bash
+        run: |
+          set -o pipefail
+          node scripts/benchDeterminism.mjs --ticks 600 | tee determinism.txt
+          if grep -q ': not run' determinism.txt; then
+            echo '::error::a browser was not run'
+            exit 1
+          fi
+
+  # the tests of minutes of play (`*.slow.test.ts`: whole games of the computers, a replay, the longest missions), left
+  # out of `npm test`
+  slow-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:slow -w example
+      - run: npm run test:slow -w my-game
+
+  # the benches against baseline.json (RV75). A baseline holds only on the machine it was measured on, and the one
+  # committed was made on the user's: the runner must make its own once, `npm run bench:baseline -- --update` (on
+  # the runner, e.g. a workflow_dispatch run with that command, its baseline.json committed). Until then the check
+  # is continue-on-error, so a slow runner does not turn the nightly red: remove that line once the baseline is there
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run bench:baseline

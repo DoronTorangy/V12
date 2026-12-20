@@ -1,0 +1,137 @@
+{
+	"id": "b2.spire.outro",
+	"name": "The Spire — outro",
+	"length": 24.7,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 52,
+						"z": 112,
+						"distance": 30,
+						"yaw": 1.6,
+						"pitch": 0.25
+					}
+				},
+				{
+					"at": 4.8,
+					"value": {
+						"x": 52,
+						"z": 112,
+						"distance": 25.5,
+						"yaw": 1.6,
+						"pitch": 0.25
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 5,
+					"value": {
+						"x": 96,
+						"z": 108,
+						"distance": 46,
+						"yaw": 0.2,
+						"pitch": 0.95
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 23.5,
+					"value": {
+						"x": 96,
+						"z": 108,
+						"distance": 41.4,
+						"yaw": 0.2,
+						"pitch": 0.95
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 24.7,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 23.7,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": []
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 5,
+					"for": 16.4,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b2.spire.outro.page",
+						"text": "The spire is nobody’s. There is iron in it that Ysolt says drowned the Mere and I say is a very cold pillar. Tarin has called a Moot. Anneth is already choosing what to wear, which is a thing I did not know she did."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 18
+					}
+				},
+				{
+					"at": 1,
+					"value": {
+						"hour": 18,
+						"over": 4
+					}
+				},
+				{
+					"at": 5,
+					"value": {
+						"hour": 20
+					},
+					"ease": "inOutSine"
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

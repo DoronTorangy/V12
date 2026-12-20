@@ -1,0 +1,107 @@
+{
+	"name": "@v12-engine/editor",
+	"version": "0.4.0",
+	"license": "Apache-2.0",
+	"publishConfig": {
+		"access": "public"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/DoronTorangy/V12.git",
+		"directory": "packages/editor"
+	},
+	"type": "module",
+	"sideEffects": [
+		"**/*.css"
+	],
+	"description": "The map editor of a v12 game: the editor on a page, the panels and tools a game brings to it, and the dev server's plugin that reads and writes a project's files",
+	"exports": {
+		".": {
+			"@v12-engine/source": "./src/index.ts",
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./scene": {
+			"@v12-engine/source": "./src/scene.ts",
+			"types": "./dist/scene.d.ts",
+			"default": "./dist/scene.js"
+		},
+		"./lite": {
+			"@v12-engine/source": "./src/lite/index.ts",
+			"types": "./dist/lite/index.d.ts",
+			"default": "./dist/lite.js"
+		},
+		"./vite": {
+			"@v12-engine/source": "./plugin/editorFiles.ts",
+			"types": "./dist/plugin/editorFiles.d.ts",
+			"default": "./dist/plugin/editorFiles.js"
+		},
+		"./testing": {
+			"@v12-engine/source": "./src/testing.ts",
+			"types": "./dist/testing.d.ts",
+			"default": "./dist/testing.js"
+		},
+		"./map-command": {
+			"@v12-engine/source": "./src/cli/mapCommand.ts",
+			"types": "./dist/cli/mapCommand.d.ts",
+			"default": "./dist/map-command.js"
+		},
+		"./styles.css": {
+			"@v12-engine/source": "./src/ui/styles.css",
+			"default": "./dist/styles.css"
+		}
+	},
+	"imports": {
+		"#editor/*.tsx": {
+			"@v12-engine/source": "./src/*.tsx",
+			"types": "./dist/*.d.ts",
+			"default": "./src/*.tsx"
+		},
+		"#editor/*": {
+			"@v12-engine/source": "./src/*.ts",
+			"types": "./dist/*.d.ts",
+			"default": "./src/*.ts"
+		}
+	},
+	"scripts": {
+		"build": "vite build && tsc -p tsconfig.build.json && tsc -p tsconfig.build.json --stripInternal false --outDir dist/types && tsc -p tsconfig.plugin.json && node -e \"require('node:fs').cpSync('plugin/scaffold','dist/plugin/scaffold',{recursive:true})\" && node ../../scripts/types.mjs editor",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@gltf-transform/core": "^4.5.1",
+		"@gltf-transform/extensions": "^4.5.1",
+		"@gltf-transform/functions": "^4.5.1",
+		"@solid-primitives/keyed": "^1.5.3",
+		"@v12-engine/render": "0.4.0",
+		"dockview-core": "^8.5.1",
+		"lucide-solid": "1.94.0",
+		"meshoptimizer": "^1.3.0",
+		"solid-js": "^1.9.17"
+	},
+	"devDependencies": {
+		"@tailwindcss/vite": "^4.3.3",
+		"@types/node": "^26.6.5",
+		"@v12-engine/client": "*",
+		"@v12-engine/engine": "*",
+		"happy-dom": "^21.0.3",
+		"tailwindcss": "^4.3.3",
+		"vite-plugin-solid": "^2.11.14",
+		"vitest": "^5.0.5"
+	},
+	"files": [
+		"NOTICE",
+		"dist",
+		"!dist/types"
+	],
+	"peerDependencies": {
+		"@v12-engine/client": "*",
+		"@v12-engine/engine": "*",
+		"vite": ">=7"
+	},
+	"peerDependenciesMeta": {
+		"vite": {
+			"optional": true
+		}
+	}
+}

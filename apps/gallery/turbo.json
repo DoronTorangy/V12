@@ -1,0 +1,10 @@
+{
+	"$schema": "https://turbo.build/schema.json",
+	"extends": ["//"],
+	"tasks": {
+		"build": {
+			// the shared art the build copies (`copy: 'all'`, about 134 MB) is the package's own and comes back from it: the cache keeps the page alone
+			"outputs": ["dist/**", "!dist/models/**", "!dist/textures/**", "!dist/sounds/**", "!dist/games/*/models/**"]
+		}
+	}
+}

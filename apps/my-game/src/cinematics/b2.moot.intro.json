@@ -1,0 +1,185 @@
+{
+	"id": "b2.moot.intro",
+	"name": "The Hill Moot — intro",
+	"length": 21.8,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 112,
+						"z": 112,
+						"distance": 44,
+						"yaw": 0.1,
+						"pitch": 1
+					}
+				},
+				{
+					"at": 11.6,
+					"value": {
+						"x": 112,
+						"z": 112,
+						"distance": 39.6,
+						"yaw": 0.1,
+						"pitch": 1
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 11.8,
+					"value": {
+						"rail": "torRoad",
+						"from": 0,
+						"to": 1,
+						"distance": 16,
+						"pitch": 0.45,
+						"yaw": "along",
+						"smooth": true
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 17.8,
+					"value": {
+						"x": 112,
+						"z": 94,
+						"distance": 26,
+						"yaw": 0,
+						"pitch": 0.5
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 20.6,
+					"value": {
+						"x": 112,
+						"z": 94,
+						"distance": 22.1,
+						"yaw": 0,
+						"pitch": 0.5
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 21.8,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 20.8,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": []
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 1,
+					"for": 9.7,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b2.moot.intro.page",
+						"text": "Year 7. Halvan died in the winter. I carry his Ledger up the Tor’s road. Five camps. Five prices. — E.V."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 18
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 11.8,
+					"fx": "campfire",
+					"where": {
+						"x": 64,
+						"z": 100
+					}
+				},
+				{
+					"at": 11.8,
+					"fx": "campfire",
+					"where": {
+						"x": 80,
+						"z": 144
+					}
+				},
+				{
+					"at": 11.8,
+					"fx": "campfire",
+					"where": {
+						"x": 150,
+						"z": 144
+					}
+				},
+				{
+					"at": 11.8,
+					"fx": "campfire",
+					"where": {
+						"x": 114,
+						"z": 158
+					}
+				},
+				{
+					"at": 11.8,
+					"fx": "fire",
+					"where": {
+						"x": 117,
+						"z": 116
+					},
+					"params": {
+						"size": 1.4
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

@@ -1,0 +1,229 @@
+{
+	"id": "b1.herd.intro",
+	"name": "The Herd on the Fields — intro",
+	"length": 40.8,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 52,
+						"z": 82,
+						"distance": 16,
+						"yaw": 0.3,
+						"pitch": 1.05
+					}
+				},
+				{
+					"at": 11.8,
+					"value": {
+						"x": 52,
+						"z": 82,
+						"distance": 14.4,
+						"yaw": 0.3,
+						"pitch": 1.05
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 12.000000000000002,
+					"value": {
+						"x": 54,
+						"z": 80,
+						"distance": 30,
+						"yaw": 0.5,
+						"pitch": 0.6
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 14.8,
+					"value": {
+						"x": 54,
+						"z": 80,
+						"distance": 25.5,
+						"yaw": 0.5,
+						"pitch": 0.6
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 15.000000000000002,
+					"value": {
+						"x": 68,
+						"z": 84,
+						"distance": 14,
+						"yaw": -0.6,
+						"pitch": 0.5
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 36.1,
+					"value": {
+						"x": 68,
+						"z": 84,
+						"distance": 12.6,
+						"yaw": -0.6,
+						"pitch": 0.5
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 36.3,
+					"value": {
+						"x": 108,
+						"z": 82,
+						"distance": 22,
+						"yaw": -1.2,
+						"pitch": 0.45
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 39.6,
+					"value": {
+						"x": 108,
+						"z": 82,
+						"distance": 18.7,
+						"yaw": -1.2,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 40.8,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 39.8,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 15,
+					"for": 2.3,
+					"speaker": "warden.tomas",
+					"text": "Say the word.",
+					"key": "b1.herd.intro.1"
+				},
+				{
+					"at": 17.6,
+					"for": 3.3,
+					"speaker": "warden.edrin",
+					"text": "The word is no. They are cows.",
+					"key": "b1.herd.intro.2"
+				},
+				{
+					"at": 21.2,
+					"for": 2.6,
+					"speaker": "warden.tomas",
+					"text": "They are a message.",
+					"key": "b1.herd.intro.3"
+				},
+				{
+					"at": 24.1,
+					"for": 6.8,
+					"speaker": "warden.edrin",
+					"text": "Then I will go and answer it. Anneth, with me; you can read a sky, you can read a chief.",
+					"key": "b1.herd.intro.4"
+				},
+				{
+					"at": 31.2,
+					"for": 4,
+					"speaker": "warden.anneth",
+					"text": "A chief is not a sky. A sky does not lie.",
+					"key": "b1.herd.intro.5"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 1,
+					"for": 9.9,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b1.herd.intro.page",
+						"text": "Year 1. Three hundred head across the barley. The herders did not look at us. That was the message. — E.V."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 36.3,
+					"for": 3.5,
+					"fx": "campfire",
+					"where": "guestFire"
+				},
+				{
+					"at": 36.3,
+					"for": 3.5,
+					"fx": "smoke",
+					"where": {
+						"x": 124,
+						"z": 86
+					},
+					"params": {
+						"size": 0.6
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

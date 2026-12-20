@@ -1,0 +1,79 @@
+/* The client's theme, as far as a page of text goes: its gold over a dark ground, and its typefaces */
+@import url('https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap');
+
+:root {
+	--vp-font-family-base: 'Alegreya Sans', ui-sans-serif, system-ui, sans-serif;
+	--vp-c-brand-1: #8a6416;
+	--vp-c-brand-2: #a77b1f;
+	--vp-c-brand-3: #b8892a;
+	--vp-c-brand-soft: rgba(184, 137, 42, 0.14);
+	--vp-home-hero-name-color: transparent;
+	--vp-home-hero-name-background: linear-gradient(120deg, #b8892a 20%, #e3c070);
+}
+
+.dark {
+	--vp-c-brand-1: #e3c070;
+	--vp-c-brand-2: #d2ab55;
+	--vp-c-brand-3: #b8892a;
+	--vp-c-brand-soft: rgba(227, 192, 112, 0.16);
+	--vp-c-bg: #14120f;
+	--vp-c-bg-alt: #1b1814;
+	--vp-c-bg-elv: #211d18;
+}
+
+.VPDoc h1,
+.VPDoc h2,
+.VPHero .name,
+.VPHero .text {
+	font-family: 'Alegreya', Georgia, serif;
+}
+
+/* The home page's strip of the examples, each opening its own */
+.home-shots {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 16px;
+	margin: 48px 0 40px;
+}
+
+.home-shots a {
+	position: relative;
+	display: block;
+	overflow: hidden;
+	border-radius: 12px;
+	border: 1px solid var(--vp-c-divider);
+	text-decoration: none;
+	transition:
+		transform 0.2s ease,
+		border-color 0.2s ease;
+}
+
+.home-shots a:hover {
+	transform: translateY(-3px);
+	border-color: var(--vp-c-brand-3);
+}
+
+.home-shots img {
+	display: block;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	object-fit: cover;
+}
+
+.home-shots span {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	padding: 24px 12px 10px;
+	font-family: 'Alegreya', Georgia, serif;
+	font-size: 15px;
+	color: #f5ead2;
+	background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+}
+
+@media (max-width: 760px) {
+	.home-shots {
+		grid-template-columns: 1fr;
+	}
+}

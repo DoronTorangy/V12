@@ -1,0 +1,208 @@
+{
+	"id": "b2.watch.intro",
+	"name": "The Watch — intro",
+	"length": 35.3,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 40,
+						"z": 50,
+						"distance": 16,
+						"yaw": 1.4,
+						"pitch": 1
+					}
+				},
+				{
+					"at": 10.7,
+					"value": {
+						"x": 40,
+						"z": 50,
+						"distance": 14.4,
+						"yaw": 1.4,
+						"pitch": 1
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 10.900000000000002,
+					"value": {
+						"x": 39,
+						"z": 46,
+						"distance": 9,
+						"yaw": 1.2,
+						"pitch": 0.32
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 18.1,
+					"value": {
+						"x": 39,
+						"z": 46,
+						"distance": 8.1,
+						"yaw": 1.2,
+						"pitch": 0.32
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 18.3,
+					"value": {
+						"x": 48,
+						"z": 76,
+						"distance": 10,
+						"yaw": -1.2,
+						"pitch": 0.35
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 29.5,
+					"value": {
+						"x": 48,
+						"z": 76,
+						"distance": 9,
+						"yaw": -1.2,
+						"pitch": 0.35
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 29.7,
+					"value": {
+						"x": 56,
+						"z": 68,
+						"distance": 26,
+						"yaw": -1.5,
+						"pitch": 0.4
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 34.1,
+					"value": {
+						"x": 56,
+						"z": 68,
+						"distance": 20.8,
+						"yaw": -1.5,
+						"pitch": 0.4
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 35.3,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 34.3,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 10.9,
+					"for": 6.3,
+					"speaker": "warden.edrin",
+					"text": "Three things. No kraal burned. No prisoner killed. The people before the cattle.",
+					"key": "b2.watch.intro.1"
+				},
+				{
+					"at": 18.3,
+					"for": 3.8,
+					"speaker": "warden.caddoc",
+					"text": "That is three things that lose a chase.",
+					"key": "b2.watch.intro.2"
+				},
+				{
+					"at": 22.4,
+					"for": 6.2,
+					"speaker": "warden.edrin",
+					"text": "Then lose it. Come back with the people and I will never ask how long it took.",
+					"key": "b2.watch.intro.3"
+				},
+				{
+					"at": 29.7,
+					"for": 2.3,
+					"speaker": "warden.caddoc",
+					"text": "…Three things.",
+					"key": "b2.watch.intro.4"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 1,
+					"for": 8.8,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b2.watch.intro.page",
+						"text": "Year 8, autumn. Ninety graves on the hummock. Caddoc rides at noon with a hundred. — E.V."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 12
+					}
+				},
+				{
+					"at": 10.9,
+					"value": {
+						"wind": {
+							"around": 90,
+							"strength": 0.5
+						},
+						"over": 4
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

@@ -1,0 +1,112 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the ground's buffers > after a patch changed are what the changed map built afresh is, with the rows to hand the card 1`] = `
+{
+  "indexRows": {
+    "from": 15,
+    "to": 25,
+  },
+  "rows": {
+    "from": 15,
+    "to": 25,
+  },
+}
+`;
+
+exports[`the ground's buffers > leave the walls of cliffs out of the triangles where they are drawn shaped 1`] = `
+{
+  "colors": [
+    5337.568,
+    261838.214,
+  ],
+  "first": [
+    0,
+    1,
+    49,
+    1,
+    50,
+    49,
+    1,
+    2,
+    50,
+    2,
+    51,
+    50,
+    -0.50656,
+    0.85911,
+    0.073,
+    -0.46956,
+    0.87435,
+    0.12261,
+  ],
+  "indices": [
+    16581000,
+    811595709,
+  ],
+  "lengths": [
+    13824,
+    7203,
+    9604,
+    7203,
+    2304,
+  ],
+  "normals": [
+    2223.111,
+    110442.369,
+  ],
+  "positions": [
+    116972.193,
+    5710158.23,
+  ],
+  "walls": 375,
+}
+`;
+
+exports[`the ground's buffers > over a whole map: positions, colours, normals, triangles 1`] = `
+{
+  "colors": [
+    5337.568,
+    261838.214,
+  ],
+  "first": [
+    0,
+    1,
+    49,
+    1,
+    50,
+    49,
+    1,
+    2,
+    50,
+    2,
+    51,
+    50,
+    -0.50656,
+    0.85911,
+    0.073,
+    -0.46956,
+    0.87435,
+    0.12261,
+  ],
+  "indices": [
+    16588800,
+    811901500,
+  ],
+  "lengths": [
+    13824,
+    7203,
+    9604,
+    7203,
+    2304,
+  ],
+  "normals": [
+    2198.458,
+    109428.885,
+  ],
+  "positions": [
+    116972.193,
+    5710158.23,
+  ],
+  "walls": 375,
+}
+`;

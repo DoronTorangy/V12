@@ -1,0 +1,232 @@
+{
+	"id": "b2.harvest.outro",
+	"name": "Harvest — outro",
+	"length": 27.1,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 76,
+						"z": 102,
+						"distance": 70,
+						"yaw": 2.9,
+						"pitch": 0.7
+					}
+				},
+				{
+					"at": 4.8,
+					"value": {
+						"x": 76,
+						"z": 102,
+						"distance": 59.5,
+						"yaw": 2.9,
+						"pitch": 0.7
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 5,
+					"value": {
+						"x": 82,
+						"z": 124,
+						"distance": 12,
+						"yaw": -1,
+						"pitch": 0.35
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 17.6,
+					"value": {
+						"x": 82,
+						"z": 124,
+						"distance": 10.8,
+						"yaw": -1,
+						"pitch": 0.35
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 17.8,
+					"value": {
+						"x": 72,
+						"z": 132,
+						"distance": 40,
+						"yaw": 2.6,
+						"pitch": 0.95
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 25.9,
+					"value": {
+						"x": 72,
+						"z": 132,
+						"distance": 36,
+						"yaw": 2.6,
+						"pitch": 0.95
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 27.1,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 26.1,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 5,
+					"for": 2.5,
+					"speaker": "warden.tarin",
+					"text": "I kept the line.",
+					"key": "b2.harvest.outro.1"
+				},
+				{
+					"at": 7.8,
+					"for": 2,
+					"speaker": "warden.anneth",
+					"text": "You did.",
+					"key": "b2.harvest.outro.2"
+				},
+				{
+					"at": 10.1,
+					"for": 1.9,
+					"speaker": "warden.tarin",
+					"text": "Ninety.",
+					"key": "b2.harvest.outro.3"
+				},
+				{
+					"at": 12.3,
+					"for": 4.4,
+					"speaker": "warden.anneth",
+					"text": "We have not counted. Edrin counts. He is coming.",
+					"key": "b2.harvest.outro.4"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 17.8,
+					"for": 6,
+					"ui": "titleCard",
+					"layer": "screen",
+					"props": {
+						"key": "b2.title.redHarvest",
+						"text": "Year 8, the Red Harvest"
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 1,
+					"for": 4,
+					"fx": "burning-ground",
+					"where": {
+						"x": 62,
+						"z": 92
+					}
+				},
+				{
+					"at": 1,
+					"for": 3,
+					"fx": "burning-ground",
+					"where": {
+						"x": 102,
+						"z": 82
+					}
+				},
+				{
+					"at": 1,
+					"fx": "smoke",
+					"where": {
+						"x": 52,
+						"z": 112
+					},
+					"params": {
+						"size": 1.6
+					}
+				},
+				{
+					"at": 1,
+					"fx": "smoke",
+					"where": {
+						"x": 102,
+						"z": 96
+					},
+					"params": {
+						"size": 1.4
+					}
+				},
+				{
+					"at": 1,
+					"fx": "smoke",
+					"where": {
+						"x": 62,
+						"z": 124
+					},
+					"params": {
+						"size": 1.8
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

@@ -1,0 +1,157 @@
+{
+	"id": "b2.thirdship.vey",
+	"name": "The Third Ship — Vey",
+	"length": 23.2,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 80,
+						"z": 64,
+						"distance": 16,
+						"yaw": 2.4,
+						"pitch": 0.35
+					}
+				},
+				{
+					"at": 1,
+					"for": 7.2,
+					"handheld": 0.3
+				},
+				{
+					"at": 8,
+					"value": {
+						"x": 80,
+						"z": 64,
+						"distance": 14.4,
+						"yaw": 2.4,
+						"pitch": 0.35
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 8.2,
+					"value": {
+						"x": 72,
+						"z": 98,
+						"distance": 16,
+						"yaw": 2.9,
+						"pitch": 0.55
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 16.4,
+					"value": {
+						"x": 72,
+						"z": 98,
+						"distance": 14.4,
+						"yaw": 2.9,
+						"pitch": 0.55
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 16.599999999999998,
+					"value": {
+						"x": 78,
+						"z": 62,
+						"distance": 9,
+						"yaw": -0.4,
+						"pitch": 0.3
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 22,
+					"value": {
+						"x": 78,
+						"z": 62,
+						"distance": 8.1,
+						"yaw": -0.4,
+						"pitch": 0.3
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 23.2,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 22.2,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 6.1,
+					"speaker": "warden.vey",
+					"text": "Ship Resolve, heave to for inspection under the Protectorate’s harbour writ.",
+					"key": "b2.thirdship.vey.1"
+				},
+				{
+					"at": 8.2,
+					"for": 7.3,
+					"speaker": "warden.edrin",
+					"text": "There is no Protectorate harbour writ for the Reach, Captain. There is a Compact. You are in it.",
+					"key": "b2.thirdship.vey.2"
+				},
+				{
+					"at": 16.6,
+					"for": 3.8,
+					"speaker": "warden.vey",
+					"text": "…I am aware of the Compact, physician.",
+					"key": "b2.thirdship.vey.3"
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 1,
+					"for": 7.2,
+					"fx": "splash",
+					"where": "vey"
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

@@ -1,0 +1,317 @@
+/*
+ * The map editor's own rules, after the interface's: its dock in the theme's colours, its motion, and its themes (Dark,
+ * Light, Classic, Orange: the same as `editorTheme` and the others say in `@v12-engine/client`'s `theme.ts`). Part of the
+ * editor's stylesheet (`styles.css`)
+ */
+
+/* The map editor's dock (dockview-core) in the theme's colours: its tabs, their groups, the lines between them and where a dragged panel goes */
+[data-editor-dock] .dockview-theme-dark {
+	--dv-group-view-background-color: var(--vg-panel);
+	--dv-tabs-and-actions-container-background-color: var(--vg-panel);
+	--dv-tabs-and-actions-container-height: 38px;
+	--dv-tabs-and-actions-container-font-size: 14px;
+	--dv-activegroup-visiblepanel-tab-background-color: transparent;
+	--dv-activegroup-hiddenpanel-tab-background-color: transparent;
+	--dv-inactivegroup-visiblepanel-tab-background-color: transparent;
+	--dv-inactivegroup-hiddenpanel-tab-background-color: transparent;
+	--dv-activegroup-visiblepanel-tab-color: var(--vg-foreground);
+	--dv-activegroup-hiddenpanel-tab-color: var(--vg-faint-foreground);
+	--dv-inactivegroup-visiblepanel-tab-color: var(--vg-muted-foreground);
+	--dv-inactivegroup-hiddenpanel-tab-color: var(--vg-faint-foreground);
+	--dv-tab-divider-color: transparent;
+	--dv-separator-border: var(--vg-border);
+	--dv-paneview-header-border-color: var(--vg-border);
+	--dv-active-sash-color: var(--vg-accent-dim);
+	--dv-drag-over-background-color: color-mix(in srgb, var(--vg-accent) 13%, transparent);
+	--dv-drag-over-border-color: var(--vg-accent);
+	--dv-floating-box-shadow: var(--shadow-floating);
+	--dv-border-radius: var(--vg-radius);
+	font-family: var(--vg-typeface-text);
+
+	/* what the variables do not reach: a line under the tabs, the one shown underlined in the accent */
+	& .dv-tabs-and-actions-container {
+		border-bottom: 1px solid var(--vg-border);
+	}
+	& .dv-tab {
+		padding: 0 10px;
+		font-weight: 500;
+		transition: color 0.12s;
+	}
+	& .dv-tab.dv-active-tab {
+		box-shadow: inset 0 -2px 0 var(--vg-accent);
+	}
+	& .dv-tab.dv-inactive-tab:hover {
+		color: var(--vg-foreground);
+	}
+}
+
+/*
+ * The map editor's motion, as long as the theme's --vg-motion says (0: none). Ark marks what it opens with its part
+ * and state (`data-scope`, `data-part`, `data-state`) and waits for an animation of a closed one to end before it takes
+ * it away, so what opens comes in, and goes out, by those alone
+ */
+@keyframes vg-fade-in {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes vg-fade-out {
+	to {
+		opacity: 0;
+	}
+}
+@keyframes vg-float-in {
+	from {
+		opacity: 0;
+		transform: translateY(-4px) scale(0.98);
+	}
+}
+@keyframes vg-float-out {
+	to {
+		opacity: 0;
+		transform: translateY(-4px) scale(0.98);
+	}
+}
+@keyframes vg-dialog-in {
+	from {
+		opacity: 0;
+		transform: translateY(-8px) scale(0.98);
+	}
+}
+@keyframes vg-dialog-out {
+	to {
+		opacity: 0;
+		transform: translateY(-8px) scale(0.98);
+	}
+}
+/* (Ark gives a fold's content its height as --height) */
+@keyframes vg-fold-open {
+	from {
+		height: 0;
+	}
+	to {
+		height: var(--height);
+	}
+}
+@keyframes vg-fold-close {
+	from {
+		height: var(--height);
+	}
+	to {
+		height: 0;
+	}
+}
+
+/* (from where a panel over the scene comes in, and goes back to: its side, as --vg-slide) */
+@keyframes vg-slide-in {
+	from {
+		translate: var(--vg-slide);
+	}
+}
+@keyframes vg-slide-out {
+	to {
+		translate: var(--vg-slide);
+	}
+}
+
+/*
+ * The map editor's themes, picked in its settings (`EditorPrefs.theme`), as the variables of its page: Dark, the
+ * editor's own, then Light, Classic (wood and gold) and Orange over it. The same as `editorTheme`, `editorLightTheme`,
+ * `editorClassicTheme` and `editorOrangeTheme` say in `client/theme.ts`. A game's own themes are written onto the page
+ * from code (`EditorOptions.themes`). What a game played in the editor draws is in its own (`[data-played-here]`)
+ */
+[data-theme='editor'] {
+	--vg-background: #0f1115;
+	--vg-foreground: #ece6d6;
+	--vg-muted-foreground: #aaa493;
+	--vg-faint-foreground: #777264;
+	--vg-panel: #1d2027;
+	--vg-panel-deep: #14161b;
+	--vg-panel-raised: #282c35;
+	--vg-border: #2e333c;
+	--vg-border-strong: #454c58;
+	--vg-edge: #2e333c;
+	--vg-accent: #e2b968;
+	--vg-accent-dim: #e2b9688c;
+	--vg-ring: #e2b968;
+	--vg-selected: #5bb26e;
+	--vg-danger: #e25c52;
+	--vg-warning: #e6a33e;
+	--vg-success: #5bb26e;
+	--vg-gold: #f4c542;
+	--vg-health-high: #3fd13a;
+	--vg-health-mid: #e8c22c;
+	--vg-health-low: #e2412f;
+	--vg-progress: #5ab4ff;
+	--vg-mana: #4b6fff;
+	--vg-xp: #b072ff;
+	--vg-stat-up: #7fe07a;
+	--vg-stat-down: #f0776a;
+	--vg-key-face-top: #4a515b;
+	--vg-key-face-mid: #2b3037;
+	--vg-key-face-bottom: #1d2025;
+	--vg-key-hover-top: #5b636f;
+	--vg-key-hover-mid: #353b44;
+	--vg-key-hover-bottom: #23272d;
+	--vg-radius: 4px;
+	--vg-typeface-display: 'Alegreya', Georgia, serif;
+	--vg-typeface-text: 'Alegreya Sans', system-ui, sans-serif;
+}
+/* (Alegreya's own figures are old style: a 0 reads as an o, a 1 as an I) */
+[data-theme='editor'] {
+	font-feature-settings: 'lnum';
+}
+[data-theme='editor'][data-editor-theme='light'] {
+	color-scheme: light;
+	--vg-background: #d9d5cc;
+	--vg-foreground: #24221d;
+	--vg-muted-foreground: #5c584f;
+	--vg-faint-foreground: #857f73;
+	--vg-panel: #f4f1ea;
+	--vg-panel-deep: #e6e2d8;
+	--vg-panel-raised: #e9e5db;
+	--vg-border: #cfc9bc;
+	--vg-border-strong: #aea697;
+	--vg-edge: #cfc9bc;
+	--vg-shade: #00000040;
+	--vg-accent: #8a5d0b;
+	--vg-accent-dim: #8a5d0b8c;
+	--vg-accent-foreground: #fffaf0;
+	--vg-ring: #8a5d0b;
+	--vg-selected: #2e8a45;
+	--vg-danger: #c0392b;
+	--vg-warning: #a8640f;
+	--vg-success: #2e8a45;
+	--vg-stat-up: #2e8a45;
+	--vg-stat-down: #c0392b;
+	--vg-key-face-top: #fbf9f4;
+	--vg-key-face-mid: #efebe2;
+	--vg-key-face-bottom: #e2ddd2;
+	--vg-key-hover-top: #ffffff;
+	--vg-key-hover-mid: #f5f2ea;
+	--vg-key-hover-bottom: #e9e5db;
+}
+[data-theme='editor'][data-editor-theme='classic'] {
+	--vg-background: #0a0806;
+	--vg-foreground: #f2e6c4;
+	--vg-muted-foreground: #bba77c;
+	--vg-faint-foreground: #857552;
+	--vg-panel: #2a1e14;
+	--vg-panel-deep: #170f09;
+	--vg-panel-raised: #3f2d1d;
+	--vg-border: #5a4128;
+	--vg-border-strong: #7d5c36;
+	--vg-edge: #b8902f;
+	--vg-accent: #ffcc00;
+	--vg-accent-dim: #a8841a;
+	--vg-accent-foreground: #1c1204;
+	--vg-ring: #ffcc00;
+	--vg-selected: #3fd13a;
+	--vg-danger: #ff4a3a;
+	--vg-warning: #ff9f1a;
+	--vg-success: #3fd13a;
+	--vg-key-face-top: #5b4329;
+	--vg-key-face-mid: #3a2a19;
+	--vg-key-face-bottom: #21170d;
+	--vg-key-hover-top: #6e5233;
+	--vg-key-hover-mid: #47331e;
+	--vg-key-hover-bottom: #2a1d10;
+	--vg-radius: 0px;
+	--vg-typeface-text: 'Alegreya Sans', 'Segoe UI', sans-serif;
+}
+
+[data-theme='editor'][data-editor-theme='orange'] {
+	--vg-background: #000000;
+	--vg-foreground: #ffffff;
+	--vg-muted-foreground: #a4a4a4;
+	--vg-faint-foreground: #747474;
+	--vg-panel: #121212;
+	--vg-panel-deep: #090909;
+	--vg-panel-raised: #1d1d1d;
+	--vg-border: #242424;
+	--vg-border-strong: #333333;
+	--vg-edge: #242424;
+	--vg-accent: #f54900;
+	--vg-accent-dim: #f549008c;
+	--vg-accent-foreground: #ffffff;
+	--vg-ring: #a4a4a4;
+	--vg-danger: #ff5b5b;
+	--vg-warning: #ffae04;
+	--vg-key-face-top: #333333;
+	--vg-key-face-mid: #1d1d1d;
+	--vg-key-face-bottom: #121212;
+	--vg-key-hover-top: #404040;
+	--vg-key-hover-mid: #262626;
+	--vg-key-hover-bottom: #1a1a1a;
+	--vg-radius: 8px;
+	--vg-typeface-display: 'Google Sans Flex', ui-sans-serif, system-ui, sans-serif;
+	--vg-typeface-text: 'Google Sans Flex', ui-sans-serif, system-ui, sans-serif;
+	--vg-typeface-mono: 'Geist Mono', ui-monospace, monospace;
+}
+
+[data-theme='editor'] {
+	--vg-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+	/* every scroll bar of the editor, thin and in its colours (what is inherited reaches the windows it opens too) */
+	& * {
+		scrollbar-width: thin;
+		scrollbar-color: var(--vg-border-strong) transparent;
+	}
+
+	& [data-over-box] {
+		--vg-slide: -100% 0;
+		animation: vg-slide-in calc(260ms * var(--vg-motion)) var(--vg-ease-out) both;
+		&[data-side='right'] {
+			--vg-slide: 100% 0;
+		}
+		&[data-side='bottom'] {
+			--vg-slide: 0 100%;
+		}
+		&[data-state='closed'] {
+			animation: vg-slide-out calc(220ms * var(--vg-motion)) ease-in both;
+		}
+	}
+
+	& [data-scope='dialog'][data-part='backdrop'] {
+		animation: vg-fade-in calc(140ms * var(--vg-motion)) ease both;
+		&[data-state='closed'] {
+			animation-name: vg-fade-out;
+		}
+	}
+	& [data-scope='dialog'][data-part='content'] {
+		animation: vg-dialog-in calc(160ms * var(--vg-motion)) var(--vg-ease-out) both;
+		&[data-state='closed'] {
+			animation: vg-dialog-out calc(160ms * var(--vg-motion)) ease-in both;
+		}
+	}
+	&
+		:is(
+			[data-scope='menu'],
+			[data-scope='select'],
+			[data-scope='popover'],
+			[data-scope='color-picker'],
+			[data-scope='tooltip']
+		)[data-part='content'] {
+		transform-origin: var(--transform-origin, top left);
+		animation: vg-float-in calc(140ms * var(--vg-motion)) var(--vg-ease-out) both;
+		&[data-state='closed'] {
+			animation: vg-float-out calc(110ms * var(--vg-motion)) ease-in both;
+		}
+	}
+	& [data-scope='collapsible'][data-part='content'] {
+		overflow: hidden;
+		&[data-state='open'] {
+			animation: vg-fold-open calc(240ms * var(--vg-motion)) var(--vg-ease-out);
+		}
+		&[data-state='closed'] {
+			animation: vg-fold-close calc(200ms * var(--vg-motion)) var(--vg-ease-out);
+		}
+	}
+}
+
+/* A field that takes a file (`assetDrop`), while a file of the Assets panel it takes is dragged over it: outlined in the accent */
+[data-asset-drop][data-dropping],
+[data-outline-drop][data-dropping] {
+	outline: 2px dashed var(--vg-accent);
+	outline-offset: 2px;
+	border-radius: var(--vg-radius);
+}

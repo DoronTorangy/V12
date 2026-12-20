@@ -1,0 +1,127 @@
+{
+	"id": "b1.saltground.clerk",
+	"name": "Salt Ground — the clerk",
+	"length": 28.2,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 74,
+						"z": 108,
+						"distance": 14,
+						"yaw": -0.4,
+						"pitch": 0.6
+					}
+				},
+				{
+					"at": 27,
+					"value": {
+						"x": 74,
+						"z": 108,
+						"distance": 12.6,
+						"yaw": -0.4,
+						"pitch": 0.6
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 28.2,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 27.2,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 10.2,
+					"speaker": "warden.clerk",
+					"text": "By writ of the High Protector, settlement on the Reclaimed is taxed at one part in ten of the harvest, payable on the writ's day, which is today.",
+					"key": "b1.saltground.clerk.1"
+				},
+				{
+					"at": 11.5,
+					"for": 2.9,
+					"speaker": "warden.edrin",
+					"text": "We have had no harvest.",
+					"key": "b1.saltground.clerk.2"
+				},
+				{
+					"at": 14.7,
+					"for": 4.8,
+					"speaker": "warden.clerk",
+					"text": "The writ does not say harvest. It says one part in ten.",
+					"key": "b1.saltground.clerk.3"
+				},
+				{
+					"at": 19.8,
+					"for": 2,
+					"speaker": "warden.edrin",
+					"text": "Of what?",
+					"key": "b1.saltground.clerk.4"
+				},
+				{
+					"at": 22.1,
+					"for": 3.5,
+					"speaker": "warden.clerk",
+					"text": "Of that I am not required to say.",
+					"key": "b1.saltground.clerk.5"
+				},
+				{
+					"at": 25.9,
+					"choice": "tax",
+					"question": "The writ's tenth",
+					"options": [
+						{
+							"id": "pay",
+							"label": "Pay it"
+						},
+						{
+							"id": "refuse",
+							"label": "Refuse"
+						}
+					],
+					"then": {
+						"pay": "continue",
+						"refuse": "continue"
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

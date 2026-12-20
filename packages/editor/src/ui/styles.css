@@ -1,0 +1,13 @@
+/*
+ * The map editor's stylesheet (`@v12-engine/editor/styles.css`), added by a page with the editor after the client's
+ * (`@v12-engine/client/styles.css`). It is the client's whole (its theme, variants, tokens and utilities) with the
+ * editor's classes looked for in its own code too, then the editor's rules and the dock's. Whole, not only what the
+ * client's has not: a utility in two stylesheets is in the later one's place, and Tailwind's order (`px-4` over `p-2`)
+ * holds only where every utility an element has is in one of them
+ */
+@import '@v12-engine/client/tailwind.css';
+@import './editor.css';
+@import './dockview.css';
+
+/* the editor's classes, in its own code */
+@source "..";

@@ -1,0 +1,140 @@
+{
+	"id": "b2.after.legion",
+	"name": "After — the legion",
+	"length": 23.7,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 56,
+						"z": 94,
+						"distance": 12,
+						"yaw": 2.2,
+						"pitch": 0.35
+					}
+				},
+				{
+					"at": 11.7,
+					"value": {
+						"x": 56,
+						"z": 94,
+						"distance": 10.8,
+						"yaw": 2.2,
+						"pitch": 0.35
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 11.900000000000002,
+					"value": {
+						"x": 68,
+						"z": 76,
+						"distance": 8,
+						"yaw": -1,
+						"pitch": 0.3
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 17.8,
+					"value": {
+						"x": 68,
+						"z": 76,
+						"distance": 7.2,
+						"yaw": -1,
+						"pitch": 0.3
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 18.000000000000004,
+					"value": {
+						"x": 55,
+						"z": 95,
+						"distance": 10,
+						"yaw": 2,
+						"pitch": 0.35
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 22.5,
+					"value": {
+						"x": 55,
+						"z": 95,
+						"distance": 9,
+						"yaw": 2,
+						"pitch": 0.35
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 23.7,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 22.7,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 9.8,
+					"speaker": "warden.orr",
+					"text": "The High Protector extends the Protectorate’s condolences and reminds the settlement that the tithe falls due at the equinox regardless of—",
+					"key": "b2.after.orr.1"
+				},
+				{
+					"at": 11.9,
+					"for": 5,
+					"speaker": "warden.edrin",
+					"text": "Prefect. Your soldiers are standing on my dead. Move them.",
+					"key": "b2.after.orr.2"
+				},
+				{
+					"at": 18,
+					"for": 2.9,
+					"speaker": "warden.orr",
+					"text": "…Legion. Two paces back.",
+					"key": "b2.after.orr.3"
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

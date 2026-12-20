@@ -1,0 +1,232 @@
+{
+	"id": "b1.gift.intro",
+	"name": "The Queen’s Gift — intro",
+	"length": 62,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 88,
+						"z": 112,
+						"distance": 16,
+						"yaw": 0.2,
+						"pitch": 1.05
+					}
+				},
+				{
+					"at": 14.3,
+					"value": {
+						"x": 88,
+						"z": 112,
+						"distance": 14.4,
+						"yaw": 0.2,
+						"pitch": 1.05
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 14.500000000000002,
+					"value": {
+						"x": 90,
+						"z": 110,
+						"distance": 9,
+						"yaw": 0.5,
+						"pitch": 0.42
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 57.3,
+					"value": {
+						"x": 90,
+						"z": 110,
+						"distance": 8.1,
+						"yaw": 0.5,
+						"pitch": 0.42
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 57.5,
+					"value": {
+						"x": 56,
+						"z": 46,
+						"distance": 12,
+						"yaw": 0.3,
+						"pitch": 0.45
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 60.8,
+					"value": {
+						"x": 56,
+						"z": 46,
+						"distance": 9.6,
+						"yaw": 0.3,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 62,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 61,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 14.5,
+					"for": 12.2,
+					"speaker": "warden.envoy",
+					"text": "Her Majesty admires what you have made of the mud. She fears for it. The clans burned a farm, she hears. Two hundred of the city's best, at the Reach by spring, and you may sleep.",
+					"key": "b1.gift.intro.1"
+				},
+				{
+					"at": 27,
+					"for": 3.4,
+					"speaker": "warden.edrin",
+					"text": "We sleep now. Badly, but we do.",
+					"key": "b1.gift.intro.2"
+				},
+				{
+					"at": 30.7,
+					"for": 8.2,
+					"speaker": "warden.envoy",
+					"text": "And a harbour at the river's mouth, where the Queen's ships may lie, which is of course to your advantage also.",
+					"key": "b1.gift.intro.3"
+				},
+				{
+					"at": 39.2,
+					"for": 2.1,
+					"speaker": "warden.sera",
+					"text": "Of course.",
+					"key": "b1.gift.intro.4"
+				},
+				{
+					"at": 41.6,
+					"for": 7.1,
+					"speaker": "warden.edrin",
+					"text": "Tell Her Majesty we are grateful, and no. We will not hold this land with other men's swords.",
+					"key": "b1.gift.intro.5"
+				},
+				{
+					"at": 49,
+					"for": 7.4,
+					"speaker": "warden.envoy",
+					"text": "Then I hope you hold it with your own. The sea is a patient enemy, physician. It only needs a door.",
+					"key": "b1.gift.intro.6"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 1,
+					"for": 12.4,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b1.gift.intro.page",
+						"text": "Year 2. A gift from a queen: two hundred swords we did not ask for, and a man who smiles. Sera does not like the way he looked at the sluices. — E.V."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 21
+					}
+				},
+				{
+					"at": 57.5,
+					"value": {
+						"weather": {
+							"kind": "sleet",
+							"amount": 0.8
+						},
+						"over": 3.5
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 57.5,
+					"for": 3.5,
+					"fx": "splash",
+					"where": "sluice02",
+					"params": {
+						"size": 0.8
+					}
+				},
+				{
+					"at": 58.2,
+					"for": 2.8,
+					"fx": "splash",
+					"where": "sluice03",
+					"params": {
+						"size": 0.8
+					}
+				},
+				{
+					"at": 57.5,
+					"for": 3.5,
+					"fx": "ripple",
+					"where": {
+						"x": 54,
+						"z": 42
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

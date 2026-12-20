@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a7a9a"/><stop offset="1" stop-color="#f0d8a8"/></linearGradient>
+<radialGradient id="light" cx="0.5" cy="0.25" r="0.25"><stop offset="0" stop-color="#fff2d0" stop-opacity=".95"/><stop offset=".4" stop-color="#fff2d0" stop-opacity=".35"/><stop offset="1" stop-color="#fff2d0" stop-opacity="0"/></radialGradient>
+<linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#e8eef0" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<radialGradient id="vignette" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".65"/></radialGradient></defs>
+<rect width="1600" height="900" fill="url(#sky)"/><rect width="1600" height="900" fill="url(#light)"/>
+<path d="M0,900 L0,542 L40,543 L80,542 L120,543 L160,545 L200,543 L240,535 L280,528 L320,525 L360,524 L400,522 L440,518 L480,517 L520,523 L560,531 L600,537 L640,539 L680,544 L720,552 L760,558 L800,558 L840,554 L880,551 L920,550 L960,548 L1000,542 L1040,535 L1080,533 L1120,535 L1160,538 L1200,538 L1240,540 L1280,546 L1320,554 L1360,560 L1400,561 L1440,560 L1480,561 L1520,563 L1560,559 L1600,550 L1600,900 Z" fill="#6a7848"/>
+<path d="M0,900 L0,650 L40,650 L80,649 L120,648 L160,648 L200,648 L240,648 L280,647 L320,647 L360,648 L400,648 L440,649 L480,649 L520,649 L560,649 L600,649 L640,649 L680,649 L720,648 L760,648 L800,648 L840,647 L880,646 L920,646 L960,646 L1000,647 L1040,647 L1080,647 L1120,647 L1160,648 L1200,648 L1240,648 L1280,648 L1320,648 L1360,648 L1400,648 L1440,647 L1480,647 L1520,647 L1560,647 L1600,647 L1600,900 Z" fill="#4a6070"/>
+<path d="M0,900 L0,731 L40,731 L80,731 L120,731 L160,731 L200,733 L240,736 L280,738 L320,739 L360,740 L400,741 L440,743 L480,742 L520,740 L560,739 L600,738 L640,738 L680,736 L720,734 L760,734 L800,736 L840,738 L880,739 L920,740 L960,742 L1000,744 L1040,746 L1080,746 L1120,745 L1160,745 L1200,745 L1240,743 L1280,740 L1320,738 L1360,736 L1400,736 L1440,736 L1480,735 L1520,735 L1560,737 L1600,739 L1600,900 Z" fill="#56663a"/>
+<rect width="1600" height="900" fill="url(#vignette)"/>
+</svg>

@@ -1,0 +1,16 @@
+{
+	"name": "Farm",
+	"description": "A farm: barns, a chicken coop, silos, a windmill and fences",
+	"credits": [
+		{
+			"files": [
+				"models/farm/*.glb"
+			],
+			"author": "Quaternius (quaternius.com)",
+			"licence": "CC0-1.0",
+			"work": "Farm Buildings Bundle",
+			"url": "https://poly.pizza/bundle/Farm-Buildings-Bundle",
+			"note": "Made with scripts/packs.mjs: pictures 512 square at most, WebP"
+		}
+	]
+}

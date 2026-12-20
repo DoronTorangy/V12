@@ -1,0 +1,132 @@
+{
+	"id": "b1.compact.garrick",
+	"name": "The Water Compact — Garrick",
+	"length": 9.8,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 86,
+						"z": 89,
+						"distance": 7,
+						"yaw": 0.8,
+						"pitch": 0.35
+					}
+				},
+				{
+					"at": 6.4,
+					"value": {
+						"x": 86,
+						"z": 89,
+						"distance": 5.6,
+						"yaw": 0.8,
+						"pitch": 0.35
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 6.6,
+					"value": {
+						"x": 85,
+						"z": 90,
+						"distance": 5,
+						"yaw": -0.6,
+						"pitch": 0.3
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 7,
+					"shake": 0.6
+				},
+				{
+					"at": 8.6,
+					"value": {
+						"x": 85,
+						"z": 90,
+						"distance": 4.8,
+						"yaw": -0.6,
+						"pitch": 0.3
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 9.8,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 8.8,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				},
+				{
+					"at": 7,
+					"for": 0.6,
+					"flash": "#fff4e0",
+					"in": 0,
+					"out": 0.6
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 2,
+					"speaker": "warden.garrick",
+					"text": "Surgeon.",
+					"key": "b1.compact.garrick.1"
+				},
+				{
+					"at": 3.3,
+					"for": 2.2,
+					"speaker": "warden.tarin",
+					"text": "Garrick. No.",
+					"key": "b1.compact.garrick.2"
+				}
+			]
+		},
+		{
+			"id": "time",
+			"kind": "time",
+			"items": [
+				{
+					"at": 6.6,
+					"for": 2,
+					"rate": 0.3
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

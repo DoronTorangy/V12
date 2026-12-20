@@ -1,0 +1,214 @@
+{
+	"id": "b2.after.outro",
+	"name": "After — outro",
+	"length": 36.3,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 72,
+						"z": 72,
+						"distance": 34,
+						"yaw": 0.2,
+						"pitch": 0.8
+					}
+				},
+				{
+					"at": 3.8,
+					"value": {
+						"x": 72,
+						"z": 72,
+						"distance": 28.9,
+						"yaw": 0.2,
+						"pitch": 0.8
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 4,
+					"value": {
+						"x": 74,
+						"z": 70,
+						"distance": 6,
+						"yaw": -0.5,
+						"pitch": 0.25
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 22.4,
+					"value": {
+						"x": 74,
+						"z": 70,
+						"distance": 5.4,
+						"yaw": -0.5,
+						"pitch": 0.25
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 22.6,
+					"value": {
+						"x": 73,
+						"z": 71,
+						"distance": 5,
+						"yaw": 0.8,
+						"pitch": 0.22
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 35.1,
+					"value": {
+						"x": 73,
+						"z": 71,
+						"distance": 4.5,
+						"yaw": 0.8,
+						"pitch": 0.22
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 36.3,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 35.3,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 4,
+					"for": 10.4,
+					"speaker": "warden.caddoc",
+					"text": "A Watch. Men who stand on walls. Not Kinsmen with hoes — men. I have forty who were at Vellmark. Give me the rest and the fields will not burn again.",
+					"key": "b2.after.outro.1"
+				},
+				{
+					"at": 14.7,
+					"for": 2.8,
+					"speaker": "warden.edrin",
+					"text": "They will burn again.",
+					"key": "b2.after.outro.2"
+				},
+				{
+					"at": 17.8,
+					"for": 3.7,
+					"speaker": "warden.caddoc",
+					"text": "Then give me the rest and fewer will.",
+					"key": "b2.after.outro.3"
+				},
+				{
+					"at": 22.6,
+					"for": 2.8,
+					"speaker": "warden.edrin",
+					"text": "To protect the farms.",
+					"key": "b2.after.outro.4"
+				},
+				{
+					"at": 25.7,
+					"for": 2.8,
+					"speaker": "warden.caddoc",
+					"text": "To protect the farms.",
+					"key": "b2.after.outro.5"
+				},
+				{
+					"at": 28.8,
+					"for": 2.3,
+					"speaker": "warden.edrin",
+					"text": "Nothing more.",
+					"key": "b2.after.outro.6"
+				},
+				{
+					"at": 31.4,
+					"for": 2.3,
+					"speaker": "warden.caddoc",
+					"text": "Nothing more.",
+					"key": "b2.after.outro.7"
+				},
+				{
+					"at": 34,
+					"choice": "watch",
+					"question": "Caddoc’s Watch",
+					"options": [
+						{
+							"id": "yes",
+							"label": "Yes"
+						},
+						{
+							"id": "notYet",
+							"label": "Not yet"
+						}
+					],
+					"then": {
+						"yes": "continue",
+						"notYet": "continue"
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 22
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 1,
+					"for": 3,
+					"fx": "fire",
+					"where": "hearth",
+					"params": {
+						"size": 1.4
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+	<rect width="256" height="256" fill="#323235"/>
+	<circle cx="128" cy="128" r="112" fill="#c9c9d2" stroke="#6f6f74" stroke-width="10"/>
+	<text x="128" y="128" dy="0.35em" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="128" font-weight="bold" fill="#3c3c3f">H</text>
+</svg>

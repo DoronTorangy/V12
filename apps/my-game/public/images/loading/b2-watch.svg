@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a5060"/><stop offset="1" stop-color="#c89a78"/></linearGradient>
+<radialGradient id="light" cx="0.78" cy="0.6" r="0.175"><stop offset="0" stop-color="#ffb880" stop-opacity=".95"/><stop offset=".4" stop-color="#ffb880" stop-opacity=".35"/><stop offset="1" stop-color="#ffb880" stop-opacity="0"/></radialGradient>
+<linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#e8eef0" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<radialGradient id="vignette" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".65"/></radialGradient></defs>
+<rect width="1600" height="900" fill="url(#sky)"/><rect width="1600" height="900" fill="url(#light)"/>
+<path d="M0,900 L0,488 L40,487 L80,489 L120,495 L160,503 L200,508 L240,509 L280,511 L320,514 L360,516 L400,514 L440,507 L480,502 L520,500 L560,498 L600,494 L640,489 L680,488 L720,491 L760,495 L800,497 L840,498 L880,502 L920,507 L960,510 L1000,508 L1040,504 L1080,502 L1120,500 L1160,496 L1200,488 L1240,481 L1280,479 L1320,480 L1360,479 L1400,477 L1440,478 L1480,484 L1520,490 L1560,494 L1600,494 L1600,900 Z" fill="#4a3e46"/>
+<path d="M0,900 L0,630 L40,632 L80,632 L120,631 L160,632 L200,632 L240,631 L280,628 L320,625 L360,625 L400,624 L440,623 L480,622 L520,622 L560,624 L600,626 L640,628 L680,628 L720,630 L760,633 L800,634 L840,634 L880,633 L920,632 L960,632 L1000,631 L1040,629 L1080,627 L1120,627 L1160,628 L1200,628 L1240,629 L1280,630 L1320,632 L1360,635 L1400,637 L1440,637 L1480,637 L1520,638 L1560,638 L1600,636 L1600,900 Z" fill="#3a3628"/>
+<path d="M0,900 L0,741 L40,741 L80,741 L120,739 L160,738 L200,738 L240,738 L280,738 L320,737 L360,737 L400,738 L440,739 L480,740 L520,740 L560,741 L600,741 L640,742 L680,741 L720,740 L760,739 L800,739 L840,738 L880,736 L920,735 L960,735 L1000,735 L1040,736 L1080,736 L1120,736 L1160,737 L1200,738 L1240,739 L1280,739 L1320,738 L1360,739 L1400,739 L1440,738 L1480,736 L1520,735 L1560,735 L1600,735 L1600,900 Z" fill="#2a2a20"/>
+<ellipse cx="480" cy="360" rx="120" ry="50" fill="#2a2420" opacity="0.35"/>
+<ellipse cx="672" cy="324.00000000000006" rx="150" ry="60" fill="#2a2420" opacity="0.31"/>
+<ellipse cx="864" cy="288" rx="180" ry="70" fill="#2a2420" opacity="0.26999999999999996"/>
+<ellipse cx="1055.9999999999998" cy="252.00000000000003" rx="210" ry="80" fill="#2a2420" opacity="0.22999999999999998"/>
+<ellipse cx="1248" cy="216.00000000000003" rx="240" ry="90" fill="#2a2420" opacity="0.18999999999999997"/>
+<rect y="450" width="1600" height="315" fill="url(#mist)"/>
+<rect width="1600" height="900" fill="url(#vignette)"/>
+</svg>

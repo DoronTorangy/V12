@@ -1,0 +1,389 @@
+{
+	"id": "b1.fire.outro",
+	"name": "The First Fire — outro",
+	"length": 68.3,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 82,
+						"z": 134,
+						"distance": 15,
+						"yaw": 0.4,
+						"pitch": 0.5
+					}
+				},
+				{
+					"at": 3.8,
+					"value": {
+						"x": 82,
+						"z": 134,
+						"distance": 13.5,
+						"yaw": 0.4,
+						"pitch": 0.5
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 4,
+					"value": {
+						"x": 82,
+						"z": 86,
+						"distance": 14,
+						"yaw": 0.5,
+						"pitch": 0.5
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 6.3,
+					"value": {
+						"x": 82,
+						"z": 86,
+						"distance": 12.6,
+						"yaw": 0.5,
+						"pitch": 0.5
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 6.5,
+					"value": {
+						"x": 86,
+						"z": 88,
+						"distance": 12,
+						"yaw": -0.6,
+						"pitch": 0.45
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 10.3,
+					"value": {
+						"x": 86,
+						"z": 88,
+						"distance": 10.8,
+						"yaw": -0.6,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 10.5,
+					"value": {
+						"x": 86,
+						"z": 88,
+						"distance": 11,
+						"yaw": -0.5,
+						"pitch": 0.45
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 16.9,
+					"value": {
+						"x": 86,
+						"z": 88,
+						"distance": 9.9,
+						"yaw": -0.5,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 17.1,
+					"value": {
+						"x": 86,
+						"z": 88,
+						"distance": 11,
+						"yaw": -0.4,
+						"pitch": 0.45
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 23.1,
+					"value": {
+						"x": 86,
+						"z": 88,
+						"distance": 9.9,
+						"yaw": -0.4,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 23.3,
+					"value": {
+						"x": 78,
+						"z": 88,
+						"distance": 8,
+						"yaw": 0.2,
+						"pitch": 0.5
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 42.3,
+					"value": {
+						"x": 78,
+						"z": 88,
+						"distance": 7.2,
+						"yaw": 0.2,
+						"pitch": 0.5
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 42.5,
+					"value": {
+						"x": 76,
+						"z": 88,
+						"distance": 18,
+						"yaw": 0.1,
+						"pitch": 1.05
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 67.1,
+					"value": {
+						"x": 76,
+						"z": 88,
+						"distance": 16.2,
+						"yaw": 0.1,
+						"pitch": 1.05
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 68.3,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 67.3,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 6.5,
+					"for": 2.5,
+					"speaker": "warden.tomas",
+					"text": "Redhand's nephew.",
+					"key": "b1.fire.outro.pursued.1",
+					"when": {
+						"param": "pursued",
+						"equals": "pursued"
+					}
+				},
+				{
+					"at": 6.5,
+					"for": 2.9,
+					"speaker": "warden.sera",
+					"text": "That will last a month.",
+					"key": "b1.fire.outro.letGo.1",
+					"when": {
+						"param": "pursued",
+						"equals": "letGo"
+					}
+				},
+				{
+					"at": 10.5,
+					"for": 5.5,
+					"speaker": "warden.edrin",
+					"text": "Then feed him and send him home when his arm is set. He is fifteen.",
+					"key": "b1.fire.outro.pursued.2",
+					"when": {
+						"param": "pursued",
+						"equals": "pursued"
+					}
+				},
+				{
+					"at": 10.5,
+					"for": 3.1,
+					"speaker": "warden.edrin",
+					"text": "Five weeks. He is thorough.",
+					"key": "b1.fire.outro.letGo.2",
+					"when": {
+						"param": "pursued",
+						"equals": "letGo"
+					}
+				},
+				{
+					"at": 17.1,
+					"for": 2.5,
+					"speaker": "warden.tomas",
+					"text": "He burned a barn.",
+					"key": "b1.fire.outro.pursued.3",
+					"when": {
+						"param": "pursued",
+						"equals": "pursued"
+					}
+				},
+				{
+					"at": 19.9,
+					"for": 2.3,
+					"speaker": "warden.edrin",
+					"text": "He is fifteen.",
+					"key": "b1.fire.outro.pursued.4",
+					"when": {
+						"param": "pursued",
+						"equals": "pursued"
+					}
+				},
+				{
+					"at": 29.9,
+					"for": 2.3,
+					"speaker": "warden.anneth",
+					"text": "What is that?",
+					"key": "b1.fire.outro.1"
+				},
+				{
+					"at": 32.5,
+					"for": 1.9,
+					"speaker": "warden.edrin",
+					"text": "A list.",
+					"key": "b1.fire.outro.2"
+				},
+				{
+					"at": 34.7,
+					"for": 2.1,
+					"speaker": "warden.anneth",
+					"text": "Of theirs?",
+					"key": "b1.fire.outro.3"
+				},
+				{
+					"at": 37.1,
+					"for": 4.3,
+					"speaker": "warden.edrin",
+					"text": "Of everyone. I am a surgeon. I count everyone.",
+					"key": "b1.fire.outro.4"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 23.3,
+					"for": 6.3,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b1.fire.outro.sheet",
+						"text": "Redhand riders treated: three. Names not given."
+					}
+				},
+				{
+					"at": 42.5,
+					"for": 22.5,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b1.fire.outro.page",
+						"text": "They bleed. So do we. Tomas held the hall with doors. Brannoc Redhand has found out what he wanted to know, and I have found out something too: his riders kept Harrow's word in the middle of a raid. There is something there to build on. Tomas says I am building on sand. Tomas is not wrong about sand; we live on it."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 6.5
+					}
+				},
+				{
+					"at": 1,
+					"value": {
+						"hour": 6,
+						"over": 3
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 1,
+					"for": 3,
+					"fx": "smoke",
+					"where": {
+						"x": 78.5,
+						"z": 137
+					},
+					"params": {
+						"size": 1.8
+					}
+				}
+			]
+		},
+		{
+			"id": "units",
+			"kind": "units",
+			"items": [
+				{
+					"at": 1,
+					"unit": "byre",
+					"kill": true
+				}
+			]
+		}
+	],
+	"params": {
+		"pursued": {
+			"kind": "choice",
+			"default": "letGo"
+		},
+		"spared": {
+			"kind": "number",
+			"default": 0
+		}
+	},
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

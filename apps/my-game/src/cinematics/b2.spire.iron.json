@@ -1,0 +1,122 @@
+{
+	"id": "b2.spire.iron",
+	"name": "The Spire — the iron",
+	"length": 13.2,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 97,
+						"z": 109,
+						"distance": 9,
+						"yaw": 0.6,
+						"pitch": 0.45
+					}
+				},
+				{
+					"at": 6.8,
+					"value": {
+						"x": 97,
+						"z": 109,
+						"distance": 8.1,
+						"yaw": 0.6,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 7,
+					"value": {
+						"x": 96,
+						"z": 110,
+						"distance": 5,
+						"yaw": 2.2,
+						"pitch": 0.25
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 12,
+					"value": {
+						"x": 96,
+						"z": 110,
+						"distance": 4.8,
+						"yaw": 2.2,
+						"pitch": 0.25
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 13.2,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 12.2,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 4.9,
+					"speaker": "warden.sera",
+					"text": "Cold. It is cold to the touch. And nothing works near it.",
+					"key": "b2.spire.iron.1"
+				},
+				{
+					"at": 7,
+					"for": 2.9,
+					"speaker": "warden.edrin",
+					"text": "My lantern is going out.",
+					"key": "b2.spire.iron.2"
+				}
+			]
+		},
+		{
+			"id": "units",
+			"kind": "units",
+			"items": [
+				{
+					"at": 1,
+					"for": 6,
+					"unit": "edrin",
+					"tint": [0.62, 0.72, 0.95]
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

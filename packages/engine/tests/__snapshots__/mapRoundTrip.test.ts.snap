@@ -1,0 +1,49 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the repository’s map files > read and write back as they are: apps/desktop/src/maps/fort.vgmap.json 1`] = `"1c86f024583706f91719d3b6378cb0d58a88316e2fece7da1622ac9e56c7ba0a"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/desktop/src/maps/homestead.vgmap.json 1`] = `"345e355b4cfcfbf29e2d27fddda96beca0ee0fe642158ef0da54ef706cf94100"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/desktop/src/maps/pass.vgmap.json 1`] = `"94fb04a8a6c76b5006fed81d50c3a876897c61d63d52cd7907b87c69a722ce55"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/example/src/games/melee/maps/bay.vgmap.json 1`] = `"3b5b3bbc34f85c9baf0f4265efbd61d672a1fac5682577798482d0bac6f38e21"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/example/src/games/melee/maps/blablabla.vgmap.json 1`] = `"5bee8df8ef8dcd1cf72c1b98a2b83e39190a1ea69dbd6abfea90fd6239c7ef8d"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/example/src/games/melee/maps/bush.vgmap.json 1`] = `"6a5897b1c60905c465199e7acea8febd6a9c917ff8c39a2d63b43f286d74a3b1"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/example/src/games/melee/maps/cin.vgmap.json 1`] = `"2cc3fcacc25edca8f16aa31dc07252af22c048b0287a23472aa2ab262bb2d34d"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/example/src/games/melee/maps/cine2.vgmap.json 1`] = `"df3d765e9be87670ea21279b062be22d710ec140fd223a8b16c12ed43fb765de"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/example/src/games/melee/maps/dev.vgmap.json 1`] = `"f07e7e280160dd9c49783ecd70a14b2a30934010b554cc6ece9f627588d374e5"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/example/src/games/melee/maps/grass-stuff.vgmap.json 1`] = `"f0611d822490b134044b56ea02c6314c64a45e15a4fa445b375a37df75d8d4f3"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/example/src/games/melee/maps/helloworld.vgmap.json 1`] = `"05a221f1cee2e97b83b795ecf96fe182c20c1f72d8188557d86da81534c84d26"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/example/src/games/melee/maps/large.vgmap.json 1`] = `"bc9b486e3aeed01d4fcd88ad8bab460893855cb2312a4448282dd9c7bc924a20"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/example/src/games/melee/maps/new-map.vgmap.json 1`] = `"a7bc2e716ad418aabfce4c6d769beb49c39771b5942be340aaaf6ad6c6778a3c"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/example/src/games/melee/maps/test.vgmap.json 1`] = `"8fc22b2c0ed09e8334634415571eaf7dae97efd3ad4920df347b0391aadfefba"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/example/src/games/melee/maps/the-bay.vgmap.json 1`] = `"3b5b3bbc34f85c9baf0f4265efbd61d672a1fac5682577798482d0bac6f38e21"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/gallery/src/maps/gallery.vgmap.json 1`] = `"6a27b5fdab3700134cdf51dc92e46002d66bb688014682d4659cb8887b5293da"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/gallery/src/maps/new-map.vgmap.json 1`] = `"1f4aec3749c11dbce9288e902699475ec32621913dd585f330830ae92961a8d0"`;
+
+exports[`the repository’s map files > read and write back as they are: packages/create/starters/campaign/src/maps/fort.vgmap.json 1`] = `"18e96a11bb503c3790ed5c13b728b43dba72eed2b45f9190e274d60e8af816be"`;
+
+exports[`the repository’s map files > read and write back as they are: packages/create/starters/campaign/src/maps/homestead.vgmap.json 1`] = `"f639e6b68545b610e8f1254757c7e32d42a3a5997cbf399fa49e656a3db5a34b"`;
+
+exports[`the repository’s map files > read and write back as they are: packages/create/starters/campaign/src/maps/pass.vgmap.json 1`] = `"e9394d09c248c8cecebd17a578312f31dcdc745f4fab3be647b809977f01c2ae"`;
+
+exports[`the repository’s map files > read and write back as they are: packages/create/starters/melee/src/maps/bay.vgmap.json 1`] = `"dbb668bca32c492909bfbcd4522fb2c00266a168d2c4c97ec7fe6abddc62a830"`;
+
+exports[`the repository’s map files > read and write back as they are: packages/editor/tests/maps/format-1.vgmap.json 1`] = `"b6430ac8757b88f99949294e00ba41bda42c612528980675f4d37c1ae6a7554d"`;
+
+exports[`the repository’s map files > read and write back as they are: packages/editor/tests/maps/format-2.vgmap.json 1`] = `"0621742b6cf95a760cb528f29e9750f5cd4f4dd7d0262e49fe5352816de040f9"`;
+
+exports[`the repository’s map files > read and write back as they are: packages/editor/tests/maps/format-3.vgmap.json 1`] = `"f7fff04b2830e97c65d80c496e991e85f707730ec35b9cb35cab217d01d93aa3"`;

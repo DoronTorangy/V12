@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="40" viewBox="0 0 64 40">
+<defs><linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dc9a"/><stop offset=".35" stop-color="#c9a14e"/><stop offset=".7" stop-color="#7a5a22"/><stop offset="1" stop-color="#3d2c10"/></linearGradient><linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2f35"/><stop offset="1" stop-color="#1a1d21"/></linearGradient></defs>
+<path d="M1 39 V7 L7 1 H57 L63 7 V39 Z" fill="#08090a"/>
+<path d="M3 39 V8 L8 3 H56 L61 8 V39 Z" fill="url(#rim)"/>
+<path d="M5 39 V9 L9 5 H55 L59 9 V39 Z" fill="url(#face)"/>
+</svg>

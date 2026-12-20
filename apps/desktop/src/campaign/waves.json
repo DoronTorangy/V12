@@ -1,0 +1,36 @@
+[
+	{ "units": [{ "type": "raider", "count": 4 }], "interval": 1.5, "bonus": 60 },
+	{
+		"units": [
+			{ "type": "raider", "count": 5 },
+			{ "type": "warlock", "count": 2 }
+		],
+		"interval": 1.2,
+		"bonus": 80
+	},
+	{
+		"units": [
+			{ "type": "raider", "count": 6 },
+			{ "type": "brute", "count": 1 }
+		],
+		"interval": 1.2,
+		"bonus": 100
+	},
+	{
+		"units": [
+			{ "type": "warlock", "count": 4 },
+			{ "type": "raider", "count": 4 }
+		],
+		"interval": 1,
+		"bonus": 120
+	},
+	{
+		"units": [
+			{ "type": "brute", "count": 2 },
+			{ "type": "raider", "count": 8 },
+			{ "type": "warlock", "count": 3 }
+		],
+		"interval": 0.8,
+		"bonus": 200
+	}
+]

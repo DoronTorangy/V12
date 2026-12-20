@@ -1,0 +1,16 @@
+{
+	"name": "Weapons",
+	"description": "Blades to hold: axes, a cleaver, a dagger, a talwar, a trident, and a devil’s sword and axe",
+	"credits": [
+		{
+			"files": [
+				"models/weapons/*.glb"
+			],
+			"author": "Quaternius (quaternius.com)",
+			"licence": "CC0-1.0",
+			"work": "Weapons",
+			"url": "https://poly.pizza",
+			"note": "Made with scripts/packs.mjs: pictures 512 square at most, WebP, 1.5 times the pack's size, set on its origin"
+		}
+	]
+}

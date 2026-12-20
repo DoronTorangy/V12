@@ -1,0 +1,212 @@
+{
+	"id": "b1.flood.intro",
+	"name": "The Caul in Flood — intro",
+	"length": 54.1,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 66,
+						"z": 124,
+						"distance": 16,
+						"yaw": 0.2,
+						"pitch": 1.05
+					}
+				},
+				{
+					"at": 11.2,
+					"value": {
+						"x": 66,
+						"z": 124,
+						"distance": 14.4,
+						"yaw": 0.2,
+						"pitch": 1.05
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 11.400000000000002,
+					"value": {
+						"x": 112,
+						"z": 122,
+						"distance": 60,
+						"yaw": 0.1,
+						"pitch": 0.6
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 14.2,
+					"value": {
+						"x": 112,
+						"z": 122,
+						"distance": 51,
+						"yaw": 0.1,
+						"pitch": 0.6
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 14.400000000000002,
+					"value": {
+						"x": 70,
+						"z": 122,
+						"distance": 12,
+						"yaw": 0.6,
+						"pitch": 0.45
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 49.9,
+					"value": {
+						"x": 70,
+						"z": 122,
+						"distance": 10.8,
+						"yaw": 0.6,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 50.1,
+					"value": {
+						"x": 142,
+						"z": 116,
+						"distance": 18,
+						"yaw": -0.8,
+						"pitch": 0.45
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 52.9,
+					"value": {
+						"x": 142,
+						"z": 116,
+						"distance": 15.3,
+						"yaw": -0.8,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 54.1,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 53.1,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 14.4,
+					"for": 2.4,
+					"speaker": "warden.tomas",
+					"text": "Our dyke first.",
+					"key": "b1.flood.intro.1"
+				},
+				{
+					"at": 17.1,
+					"for": 11.3,
+					"speaker": "warden.edrin",
+					"text": "Our dyke too. Sera, the dyke. Anneth, where will it be worst in an hour? Tomas — take the horses and the boats to the bridge. We are going to need both sides of it.",
+					"key": "b1.flood.intro.2"
+				},
+				{
+					"at": 28.7,
+					"for": 2,
+					"speaker": "warden.tomas",
+					"text": "For what?",
+					"key": "b1.flood.intro.3"
+				},
+				{
+					"at": 31,
+					"for": 9.4,
+					"speaker": "warden.edrin",
+					"text": "For them. They have three hundred cattle and a hundred children on an island, and their clans are a day's ride off. We are an hour.",
+					"key": "b1.flood.intro.4"
+				},
+				{
+					"at": 40.7,
+					"for": 2.6,
+					"speaker": "warden.tomas",
+					"text": "They burned Wick's.",
+					"key": "b1.flood.intro.5"
+				},
+				{
+					"at": 43.6,
+					"for": 5.4,
+					"speaker": "warden.edrin",
+					"text": "Redhand burned Wick's. Harrow's riders let me walk out of it. Go.",
+					"key": "b1.flood.intro.6"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 1,
+					"for": 9.3,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b1.flood.intro.page",
+						"text": "Year 2. The Caul is a mile wide. Harrow's beacon is lit. Tomas says it is not our beacon. — E.V."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 9
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

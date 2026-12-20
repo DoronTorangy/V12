@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d7f93"/><stop offset="1" stop-color="#e8c9a0"/></linearGradient>
+<radialGradient id="light" cx="0.25" cy="0.62" r="0.225"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".95"/><stop offset=".4" stop-color="#ffd9a0" stop-opacity=".35"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></radialGradient>
+<linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#e8eef0" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<radialGradient id="vignette" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".65"/></radialGradient></defs>
+<rect width="1600" height="900" fill="url(#sky)"/><rect width="1600" height="900" fill="url(#light)"/>
+<path d="M0,900 L0,532 L40,530 L80,530 L120,530 L160,528 L200,528 L240,531 L280,536 L320,538 L360,539 L400,540 L440,543 L480,545 L520,543 L560,540 L600,538 L640,537 L680,536 L720,534 L760,531 L800,531 L840,534 L880,537 L920,538 L960,540 L1000,543 L1040,548 L1080,551 L1120,551 L1160,550 L1200,550 L1240,550 L1280,548 L1320,544 L1360,540 L1400,539 L1440,539 L1480,539 L1520,537 L1560,538 L1600,541 L1600,900 Z" fill="#7d7f6c"/>
+<path d="M0,900 L0,629 L40,630 L80,631 L120,632 L160,633 L200,633 L240,633 L280,634 L320,634 L360,633 L400,632 L440,631 L480,630 L520,630 L560,629 L600,628 L640,628 L680,628 L720,629 L760,629 L800,630 L840,630 L880,631 L920,632 L960,632 L1000,631 L1040,630 L1080,630 L1120,629 L1160,628 L1200,627 L1240,626 L1280,626 L1320,626 L1360,626 L1400,627 L1440,628 L1480,629 L1520,630 L1560,630 L1600,631 L1600,900 Z" fill="#5a5c4c"/>
+<rect y="630" width="1600" height="270" fill="#59707a"/><rect y="630" width="1600" height="3" fill="#fff" opacity=".18"/>
+<rect y="450" width="1600" height="315" fill="url(#mist)"/>
+<rect width="1600" height="900" fill="url(#vignette)"/>
+</svg>

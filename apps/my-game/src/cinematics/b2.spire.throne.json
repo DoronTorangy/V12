@@ -1,0 +1,131 @@
+{
+	"id": "b2.spire.throne",
+	"name": "The Spire — the throne-hall",
+	"length": 21.7,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 88,
+						"z": 90,
+						"distance": 10,
+						"yaw": 0.3,
+						"pitch": 0.4
+					}
+				},
+				{
+					"at": 12,
+					"value": {
+						"x": 88,
+						"z": 90,
+						"distance": 9,
+						"yaw": 0.3,
+						"pitch": 0.4
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 12.200000000000001,
+					"value": {
+						"x": 89,
+						"z": 89,
+						"distance": 6,
+						"yaw": -0.6,
+						"pitch": 0.3
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 20.5,
+					"value": {
+						"x": 89,
+						"z": 89,
+						"distance": 5.4,
+						"yaw": -0.6,
+						"pitch": 0.3
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 21.7,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 20.7,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 10.1,
+					"speaker": "warden.tarin",
+					"text": "Redhand will not keep the Compact and the clans are listening to him. If the five clans swore it on the Tor, Redhand would be one against four.",
+					"key": "b2.spire.throne.1"
+				},
+				{
+					"at": 12.2,
+					"for": 1.9,
+					"speaker": "warden.edrin",
+					"text": "A Moot.",
+					"key": "b2.spire.throne.2"
+				},
+				{
+					"at": 14.4,
+					"for": 5.2,
+					"speaker": "warden.tarin",
+					"text": "A Moot. You and your wife come. You will have to drink things.",
+					"key": "b2.spire.throne.3"
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 1,
+					"fx": "ripple",
+					"where": {
+						"x": 90,
+						"z": 89
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

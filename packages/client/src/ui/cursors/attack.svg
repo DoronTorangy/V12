@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+	<!-- a ring with four notches, and a point in the middle -->
+	<circle cx="16" cy="16" r="10" fill="none" stroke="#1c130a" stroke-width="4"/>
+	<circle cx="16" cy="16" r="10" fill="none" stroke="#c8321e" stroke-width="2"/>
+	<g stroke="#1c130a" stroke-width="4" stroke-linecap="round">
+		<path d="M16 1.5 V7 M16 25 V30.5 M1.5 16 H7 M25 16 H30.5"/>
+	</g>
+	<g stroke="#ff6a4d" stroke-width="2" stroke-linecap="round">
+		<path d="M16 1.5 V7 M16 25 V30.5 M1.5 16 H7 M25 16 H30.5"/>
+	</g>
+	<circle cx="16" cy="16" r="2.6" fill="#1c130a"/>
+	<circle cx="16" cy="16" r="1.4" fill="#ff6a4d"/>
+</svg>

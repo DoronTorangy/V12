@@ -1,0 +1,20 @@
+{
+	"extends": ["//"],
+	"tasks": {
+		"typecheck": {
+			"inputs": [
+				"$TURBO_DEFAULT$",
+				"../engine/src/**",
+				"../engine/package.json",
+				"../client/src/**",
+				"../client/package.json",
+				"../editor/src/**",
+				"../editor/package.json",
+				"../assets/src/**",
+				"../assets/package.json",
+				"../../tsconfig.base.json",
+				"../../config/**"
+			]
+		}
+	}
+}

@@ -1,0 +1,11 @@
+/*
+ * The pointer re-skinned (`book-two.md` §7b): a mailed forefinger of our own drawing (`scripts/ui.mjs`), over the
+ * client's cursor variables (`--vg-cursor-*`), so every pointer the kit and the HUD use is ours where the game is. The
+ * aiming pointers (target, attack, spell, gather) stay the client's
+ */
+[data-vg] {
+	--vg-cursor-arrow: url('/images/ui/cursor.svg') 3 3, auto;
+}
+[data-vg] :active {
+	--vg-cursor-arrow: url('/images/ui/cursorPress.svg') 3 3, auto;
+}

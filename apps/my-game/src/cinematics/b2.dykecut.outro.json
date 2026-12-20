@@ -1,0 +1,245 @@
+{
+	"id": "b2.dykecut.outro",
+	"name": "The Dyke Cut — outro",
+	"length": 49.6,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 142,
+						"z": 62,
+						"distance": 26,
+						"yaw": 2.7,
+						"pitch": 0.45
+					}
+				},
+				{
+					"at": 3.8,
+					"value": {
+						"x": 142,
+						"z": 62,
+						"distance": 22.1,
+						"yaw": 2.7,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 4,
+					"value": {
+						"x": 150,
+						"z": 66,
+						"distance": 12,
+						"yaw": 2.9,
+						"pitch": 0.3
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 9.6,
+					"value": {
+						"x": 150,
+						"z": 66,
+						"distance": 10.8,
+						"yaw": 2.9,
+						"pitch": 0.3
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 9.8,
+					"value": {
+						"x": 146,
+						"z": 69,
+						"distance": 8,
+						"yaw": -0.3,
+						"pitch": 0.32
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 28.8,
+					"value": {
+						"x": 146,
+						"z": 69,
+						"distance": 7.2,
+						"yaw": -0.3,
+						"pitch": 0.32
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 29,
+					"value": {
+						"x": 120,
+						"z": 92,
+						"distance": 40,
+						"yaw": 0.2,
+						"pitch": 0.95
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 48.4,
+					"value": {
+						"x": 120,
+						"z": 92,
+						"distance": 36,
+						"yaw": 0.2,
+						"pitch": 0.95
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 49.6,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 48.6,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 4,
+					"for": 1.7,
+					"speaker": "warden.edrin",
+					"text": "No.",
+					"key": "b2.dykecut.outro.1"
+				},
+				{
+					"at": 6,
+					"for": 2.7,
+					"speaker": "warden.caddoc",
+					"text": "They will come back.",
+					"key": "b2.dykecut.outro.2"
+				},
+				{
+					"at": 9.8,
+					"for": 7.8,
+					"speaker": "warden.edrin",
+					"text": "Yes. And when they do, they will know we could have and did not. That is worth more than thirty Redhands.",
+					"key": "b2.dykecut.outro.3"
+				},
+				{
+					"at": 17.9,
+					"for": 3.8,
+					"speaker": "warden.caddoc",
+					"text": "Where I come from it was worth nothing.",
+					"key": "b2.dykecut.outro.4"
+				},
+				{
+					"at": 22,
+					"for": 5.9,
+					"speaker": "warden.edrin",
+					"text": "Where you come from is drowned, Caddoc. Here we are trying something else.",
+					"key": "b2.dykecut.outro.5"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 29,
+					"for": 17.3,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b2.dykecut.outro.page",
+						"text": "Two fields. Tarin’s riders on the east end, keeping the fourth line. Anneth stranded thirty men on a shoal with the sea itself and Caddoc wanted to wade out and kill them. I have begun to see what he is for and what he is not for."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"hour": 4,
+						"over": 3
+					}
+				},
+				{
+					"at": 4,
+					"value": {
+						"hour": 6
+					},
+					"ease": "inOutSine"
+				},
+				{
+					"at": 9.8,
+					"value": {
+						"hour": 6,
+						"over": 19.2
+					}
+				},
+				{
+					"at": 29,
+					"value": {
+						"hour": 7
+					},
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 4,
+					"for": 5.8,
+					"fx": "mist",
+					"where": {
+						"x": 156,
+						"z": 54
+					},
+					"params": {
+						"radius": 8
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

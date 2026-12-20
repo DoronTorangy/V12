@@ -1,0 +1,42 @@
+# The files the campaign plays with: what its page asks for. In the starter's public/, but for those @v12-engine/assets
+# has: the project takes those from it (its groups' CREDITS.md say whose they are). The package's tests check that a
+# project's build has every one of the shared ones
+# the client fetches a game's own folder's list as it starts
+games/campaign/assets.json
+# the player's: peasants, footmen, archers, the knight
+models/characters/barbarian.glb
+models/characters/knight.glb
+models/characters/ranger.glb
+models/gear/axe_1handed.glb
+models/gear/sword_1handed.glb
+models/gear/shield_round.glb
+models/gear/bow.glb
+models/gear/sword_2handed.glb
+# the Red Hand and the woods: raiders, warlocks, brutes, Varga, gnolls, prisoners
+models/characters/mage.glb
+models/characters/rogue_hooded.glb
+models/characters/rogue.glb
+models/gear/shield_round_barbarian.glb
+models/gear/staff.glb
+models/gear/axe_2handed.glb
+models/gear/dagger.glb
+# the buildings
+models/rts/castle.glb
+models/rts/small_farm.glb
+models/rts/barracks.glb
+models/rts/watch_tower.glb
+models/rts/stone_wall.glb
+models/rts/mine.glb
+models/rts/castle_gate.glb
+models/village/market_stand.glb
+models/village/cart.glb
+models/village/crate.glb
+# the trees
+models/forest/common_tree_1.glb
+models/forest/common_tree_2.glb
+models/forest/common_tree_3.glb
+models/forest/common_tree_5.glb
+models/forest/pine_1.glb
+models/forest/pine_2.glb
+models/forest/pine_3.glb
+models/forest/pine_5.glb

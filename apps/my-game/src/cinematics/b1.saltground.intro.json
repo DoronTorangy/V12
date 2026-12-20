@@ -1,0 +1,195 @@
+{
+	"id": "b1.saltground.intro",
+	"name": "Salt Ground — intro",
+	"length": 43.3,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 76,
+						"z": 104,
+						"distance": 18,
+						"yaw": 0.3,
+						"pitch": 1.1
+					}
+				},
+				{
+					"at": 10.6,
+					"value": {
+						"x": 76,
+						"z": 104,
+						"distance": 16.2,
+						"yaw": 0.3,
+						"pitch": 1.1
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 10.8,
+					"value": {
+						"x": 78,
+						"z": 94,
+						"distance": 40,
+						"yaw": 0.1,
+						"pitch": 0.75
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 38.1,
+					"value": {
+						"x": 78,
+						"z": 94,
+						"distance": 32,
+						"yaw": 0.1,
+						"pitch": 0.75
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 38.3,
+					"value": {
+						"rail": "headlandRoad",
+						"from": 0,
+						"to": 1,
+						"distance": 14,
+						"pitch": 0.65,
+						"yaw": "along",
+						"smooth": true
+					},
+					"transition": "dissolve"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 43.3,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 42.3,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 10.8,
+					"for": 10.7,
+					"speaker": "warden.sera",
+					"text": "Dyke here, along the old wall — there is a wall under this, feel it — pump there, the river takes the water. Forty fields by autumn. Two hundred by next.",
+					"key": "b1.saltground.intro.1"
+				},
+				{
+					"at": 21.8,
+					"for": 4.8,
+					"speaker": "warden.anneth",
+					"text": "The sea is going out of its own accord. You could wait.",
+					"key": "b1.saltground.intro.2"
+				},
+				{
+					"at": 26.9,
+					"for": 5.8,
+					"speaker": "warden.sera",
+					"text": "I could wait for a thousand years and have what we have. Or I could dig.",
+					"key": "b1.saltground.intro.3"
+				},
+				{
+					"at": 33,
+					"for": 4.2,
+					"speaker": "warden.edrin",
+					"text": "Dig. And someone find out what grows in salt.",
+					"key": "b1.saltground.intro.4"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 1,
+					"for": 8.7,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b1.saltground.intro.page",
+						"text": "Year 0, the Reach. The sea comes in to the knee twice a day. Sera is delighted. — E.V."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 7
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 10.8,
+					"for": 27.5,
+					"fx": "mist",
+					"where": {
+						"x": 89,
+						"z": 45
+					},
+					"params": {
+						"radius": 14
+					}
+				},
+				{
+					"at": 12.8,
+					"for": 25.5,
+					"fx": "mist",
+					"where": {
+						"x": 89,
+						"z": 63
+					},
+					"params": {
+						"radius": 12
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

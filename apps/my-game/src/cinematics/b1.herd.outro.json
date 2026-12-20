@@ -1,0 +1,190 @@
+{
+	"id": "b1.herd.outro",
+	"name": "The Herd on the Fields — outro",
+	"length": 28.6,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 64,
+						"z": 82,
+						"distance": 22,
+						"yaw": 0.5,
+						"pitch": 0.55
+					}
+				},
+				{
+					"at": 3.8,
+					"value": {
+						"x": 64,
+						"z": 82,
+						"distance": 19.8,
+						"yaw": 0.5,
+						"pitch": 0.55
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 4,
+					"value": {
+						"x": 90,
+						"z": 84,
+						"distance": 18,
+						"yaw": -0.4,
+						"pitch": 0.5
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 6.3,
+					"value": {
+						"x": 90,
+						"z": 84,
+						"distance": 16.2,
+						"yaw": -0.4,
+						"pitch": 0.5
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 6.5,
+					"value": {
+						"x": 114,
+						"z": 88,
+						"distance": 16,
+						"yaw": -0.9,
+						"pitch": 0.45
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 13.1,
+					"value": {
+						"x": 114,
+						"z": 88,
+						"distance": 14.4,
+						"yaw": -0.9,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 13.3,
+					"value": {
+						"x": 52,
+						"z": 82,
+						"distance": 16,
+						"yaw": 0.2,
+						"pitch": 1.05
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 27.4,
+					"value": {
+						"x": 52,
+						"z": 82,
+						"distance": 14.4,
+						"yaw": 0.2,
+						"pitch": 1.05
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 28.6,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 27.6,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 6.5,
+					"for": 2.9,
+					"speaker": "warden.mael",
+					"text": "He will burn something.",
+					"key": "b1.herd.outro.1"
+				},
+				{
+					"at": 9.7,
+					"for": 2.5,
+					"speaker": "warden.tarin",
+					"text": "Yes. Not tonight.",
+					"key": "b1.herd.outro.2"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 13.3,
+					"for": 12,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b1.herd.outro.page",
+						"text": "He said: we have a problem, and it is not each other. I think he believes it. I think I do. Brannoc Redhand does not, and he has forty horses."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 19
+					}
+				}
+			]
+		}
+	],
+	"params": {
+		"herds": {
+			"kind": "choice",
+			"default": "shared"
+		}
+	},
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

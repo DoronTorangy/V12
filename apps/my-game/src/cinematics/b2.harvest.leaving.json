@@ -1,0 +1,114 @@
+{
+	"id": "b2.harvest.leaving",
+	"name": "Harvest — Edrin leaves",
+	"length": 13.5,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 68,
+						"z": 144,
+						"distance": 10,
+						"yaw": 0.2,
+						"pitch": 0.4
+					}
+				},
+				{
+					"at": 9.3,
+					"value": {
+						"x": 68,
+						"z": 144,
+						"distance": 9,
+						"yaw": 0.2,
+						"pitch": 0.4
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 9.5,
+					"value": {
+						"x": 62,
+						"z": 160,
+						"distance": 28,
+						"yaw": 0.6,
+						"pitch": 0.35
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 12.3,
+					"value": {
+						"x": 62,
+						"z": 160,
+						"distance": 22.4,
+						"yaw": 0.6,
+						"pitch": 0.35
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 13.5,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 12.5,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 7.4,
+					"speaker": "warden.edrin",
+					"text": "Two days. Kesh’s tax is a tenth of a tenth of a tenth by now; I am going to read him his own writ.",
+					"key": "b2.harvest.leaving.1"
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 9.5,
+					"fx": "dust-trail",
+					"where": "edrin"
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

@@ -1,0 +1,357 @@
+{
+	"id": "b1.compact.outro",
+	"name": "The Water Compact — outro",
+	"length": 108.5,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 85,
+						"z": 89,
+						"distance": 8,
+						"yaw": 0.6,
+						"pitch": 0.4
+					}
+				},
+				{
+					"at": 8.1,
+					"value": {
+						"x": 85,
+						"z": 89,
+						"distance": 7.2,
+						"yaw": 0.6,
+						"pitch": 0.4
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 8.3,
+					"value": {
+						"x": 90,
+						"z": 90,
+						"distance": 10,
+						"yaw": -0.8,
+						"pitch": 0.35
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 39.8,
+					"value": {
+						"x": 90,
+						"z": 90,
+						"distance": 9,
+						"yaw": -0.8,
+						"pitch": 0.35
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 40,
+					"value": {
+						"x": 64,
+						"z": 124,
+						"distance": 30,
+						"yaw": -0.6,
+						"pitch": 0.45
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 43.8,
+					"value": {
+						"x": 64,
+						"z": 124,
+						"distance": 24,
+						"yaw": -0.6,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 44,
+					"value": {
+						"x": 82,
+						"z": 88,
+						"distance": 8,
+						"yaw": 0.3,
+						"pitch": 0.45
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 73.5,
+					"value": {
+						"x": 82,
+						"z": 88,
+						"distance": 7.2,
+						"yaw": 0.3,
+						"pitch": 0.45
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 73.69999999999999,
+					"value": {
+						"x": 87,
+						"z": 88,
+						"distance": 18,
+						"yaw": 0.1,
+						"pitch": 1.05
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 107.3,
+					"value": {
+						"x": 87,
+						"z": 88,
+						"distance": 16.2,
+						"yaw": 0.1,
+						"pitch": 1.05
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 108.5,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 107.5,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 8.3,
+					"for": 4.9,
+					"speaker": "warden.tarin",
+					"text": "He was my oath-brother's man. Redhand's. I had the right.",
+					"key": "b1.compact.outro.1"
+				},
+				{
+					"at": 13.5,
+					"for": 1.7,
+					"speaker": "warden.edrin",
+					"text": "Yes.",
+					"key": "b1.compact.outro.2"
+				},
+				{
+					"at": 15.5,
+					"for": 13.1,
+					"speaker": "warden.tarin",
+					"text": "Every rider who was in the water saw it. By the Tor's fire tomorrow it will be: Harrow killed his own for the Mere-folk. Brannoc did not come to kill you, physician. He came to make me do that.",
+					"key": "b1.compact.outro.3"
+				},
+				{
+					"at": 28.9,
+					"for": 10,
+					"speaker": "warden.edrin",
+					"text": "Then he is cleverer than I thought, and you are braver, and the Compact is cut in stone. Three things are true tonight. Two of them are good.",
+					"key": "b1.compact.outro.4"
+				},
+				{
+					"at": 44,
+					"for": 4.1,
+					"speaker": "warden.anneth",
+					"text": "You wrote the Redhand who tried to kill you.",
+					"key": "b1.compact.outro.5"
+				},
+				{
+					"at": 48.4,
+					"for": 5.8,
+					"speaker": "warden.edrin",
+					"text": "Tarin's chief's man. Tarin's cloak over him. The Compact says one book.",
+					"key": "b1.compact.outro.6"
+				},
+				{
+					"at": 54.5,
+					"for": 3.5,
+					"speaker": "warden.anneth",
+					"text": "And the ones on the second sheet?",
+					"key": "b1.compact.outro.7"
+				},
+				{
+					"at": 58.3,
+					"for": 4.1,
+					"speaker": "warden.edrin",
+					"text": "Are alive. That is the sheet for the alive.",
+					"key": "b1.compact.outro.8"
+				},
+				{
+					"at": 62.7,
+					"for": 3.7,
+					"speaker": "warden.anneth",
+					"text": "You are going to need a bigger book.",
+					"key": "b1.compact.outro.9"
+				},
+				{
+					"at": 66.7,
+					"for": 5.9,
+					"speaker": "warden.edrin",
+					"text": "I am going to need a bigger country. One with room for a sheet like that.",
+					"key": "b1.compact.outro.10"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 1,
+					"for": 5.5,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b1.compact.outro.fourthLine",
+						"text": "and the dead of either in one book"
+					}
+				},
+				{
+					"at": 73.7,
+					"for": 25.8,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b1.compact.outro.page",
+						"text": "The Water Compact, cut at the ford, Year 2. Three lines by Sera, one by me. Harrow killed his own to keep it and the clans will remember that against him. Kesh watched and sent a bill. Brannoc Redhand lost sixty men's worth of pride and has gained every rider's ear. I believe we have made peace. I am writing that down so that I can see it later and know what I believed."
+					}
+				},
+				{
+					"at": 99.8,
+					"for": 4.9,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b1.compact.outro.title",
+						"text": "BOOK II — THE SMALL WARS"
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 19
+					}
+				},
+				{
+					"at": 40,
+					"value": {
+						"hour": 19.5,
+						"over": 4
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 40,
+					"for": 4,
+					"fx": "dust",
+					"where": "pavilion",
+					"params": {
+						"size": 1.5
+					}
+				},
+				{
+					"at": 40,
+					"for": 4,
+					"fx": "torch",
+					"where": {
+						"x": 82,
+						"z": 87
+					}
+				},
+				{
+					"at": 40,
+					"for": 4,
+					"fx": "torch",
+					"where": {
+						"x": 92,
+						"z": 90
+					}
+				},
+				{
+					"at": 40,
+					"for": 4,
+					"fx": "torch",
+					"where": {
+						"x": 87,
+						"z": 82
+					}
+				}
+			]
+		},
+		{
+			"id": "units",
+			"kind": "units",
+			"items": [
+				{
+					"at": 40,
+					"unit": "pavilion",
+					"kill": true
+				}
+			]
+		}
+	],
+	"params": {
+		"held": {
+			"kind": "number",
+			"default": 0
+		},
+		"killed": {
+			"kind": "number",
+			"default": 0
+		},
+		"fee": {
+			"kind": "choice",
+			"default": "paid"
+		}
+	},
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

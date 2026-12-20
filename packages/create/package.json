@@ -1,0 +1,48 @@
+{
+	"name": "@v12-engine/create",
+	"version": "0.4.0",
+	"license": "(Apache-2.0 AND MIT-0)",
+	"publishConfig": {
+		"access": "public"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/DoronTorangy/V12.git",
+		"directory": "packages/create"
+	},
+	"type": "module",
+	"description": "A project to start a game from: npm create @v12-engine my-game",
+	"bin": {
+		"create": "./bin.mjs",
+		"create-v12": "./bin.mjs",
+		"v12": "./v12.mjs"
+	},
+	"exports": {
+		".": "./index.mjs"
+	},
+	"files": [
+		"NOTICE",
+		"bin.mjs",
+		"v12.mjs",
+		"cli.mjs",
+		"index.mjs",
+		"starters.mjs",
+		"base",
+		"layers",
+		"starters"
+	],
+	"engines": {
+		"node": ">=22.12"
+	},
+	"scripts": {
+		"test": "vitest run --dir tests",
+		"typecheck": "tsc --noEmit && node scripts/typecheckStarters.mjs"
+	},
+	"devDependencies": {
+		"vitest": "^5.0.5"
+	},
+	"dependencies": {
+		"@clack/prompts": "^1.8.1",
+		"commander": "^15.0.0"
+	}
+}

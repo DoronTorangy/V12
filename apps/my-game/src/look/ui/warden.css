@@ -1,0 +1,249 @@
+/*
+ * The look of The Warden of the Lowmarch's interface (`book-two.md` D18, §7b): a classic RTS console of bevelled stone,
+ * brass rims and riveted corners, oiled leather and parchment. The shapes' structure (a frame as a nine-slice
+ * `border-image` that fills, a press that sinks, a skeleton's shimmer) is ported from warcraftcn-ui (MIT,
+ * `LICENSE-warcraftcn.md`); its pictures are not: every frame is our own SVG (`scripts/ui.mjs`, `public/images/ui/`), in
+ * the Lowmarch's palette. The theme's variables (`theme.ts`, `warden`) colour the rest, so the client's own parts follow
+ */
+
+/* the display face for names and titles, the reading face for words, the number face for counts (the client's fonts) */
+.wd {
+	font-family: var(--vg-typeface-text);
+	color: var(--vg-foreground);
+}
+.wd-display {
+	font-family: var(--vg-typeface-display);
+	letter-spacing: 0.04em;
+}
+.wd-numbers {
+	font-family: 'Barlow Semi Condensed', var(--vg-typeface-text);
+	font-variant-numeric: tabular-nums;
+}
+
+/* ---- frames: each a picture of its own, nine slices of it, the middle filled */
+
+.wd-frame-button,
+.wd-frame-button-framed,
+.wd-frame-panel,
+.wd-frame-stone,
+.wd-frame-parchment,
+.wd-frame-input,
+.wd-frame-tab,
+.wd-frame-progress {
+	border-style: solid;
+	border-image-repeat: stretch;
+}
+.wd-frame-button {
+	border-width: 9px;
+	border-image-source: url('/images/ui/button.svg');
+	border-image-slice: 16 fill;
+}
+.wd-frame-button-framed {
+	border-width: 13px;
+	border-image-source: url('/images/ui/buttonFramed.svg');
+	border-image-slice: 22 fill;
+}
+.wd-frame-panel {
+	border-width: 20px;
+	border-image-source: url('/images/ui/panel.svg');
+	border-image-slice: 32 fill;
+}
+.wd-frame-stone {
+	border-width: 10px;
+	border-image-source: url('/images/ui/stone.svg');
+	border-image-slice: 24 fill;
+}
+.wd-frame-parchment {
+	border-width: 22px;
+	border-image-source: url('/images/ui/parchment.svg');
+	border-image-slice: 40 fill;
+	color: #2e2213;
+}
+.wd-frame-input {
+	border-width: 5px;
+	border-image-source: url('/images/ui/input.svg');
+	border-image-slice: 12 fill;
+}
+.wd-frame-tab {
+	border-width: 8px 9px 0;
+	border-image-source: url('/images/ui/tab.svg');
+	border-image-slice: 14 14 0 fill;
+}
+.wd-frame-tab[data-selected],
+.wd-frame-tab[aria-selected='true'] {
+	border-image-source: url('/images/ui/tabActive.svg');
+}
+.wd-frame-progress {
+	border-width: 5px;
+	border-image-source: url('/images/ui/progress.svg');
+	border-image-slice: 10 fill;
+}
+
+/* ---- buttons: the rim lights on hover, the face sinks on a press (warcraftcn-ui's `active:scale-95 brightness-75`) */
+
+.wd-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	font-family: var(--vg-typeface-display);
+	letter-spacing: 0.06em;
+	color: #f1e3bf;
+	text-shadow:
+		0 1px 0 #000,
+		0 0 8px rgba(0, 0, 0, 0.6);
+	transition:
+		filter calc(100ms * var(--vg-motion, 1)),
+		transform calc(100ms * var(--vg-motion, 1));
+	white-space: nowrap;
+	cursor: inherit;
+}
+.wd-button:hover:not(:disabled) {
+	filter: brightness(1.15) drop-shadow(0 0 6px rgba(255, 196, 106, 0.35));
+	color: #fff4d6;
+}
+.wd-button:active:not(:disabled),
+.wd-button[aria-pressed='true'] {
+	border-image-source: url('/images/ui/buttonPressed.svg');
+	transform: translateY(1px) scale(0.98);
+	filter: brightness(0.85);
+}
+.wd-button-framed:active:not(:disabled) {
+	border-image-source: url('/images/ui/buttonFramed.svg');
+}
+.wd-button:disabled {
+	opacity: 0.45;
+	filter: grayscale(0.6);
+}
+.wd-button:focus-visible {
+	outline: 2px solid var(--vg-ring);
+	outline-offset: 2px;
+}
+
+/* ---- a check box and a radio, as pictures; a progress bar's fill of molten gold */
+
+.wd-check,
+.wd-radio {
+	display: inline-block;
+	width: 22px;
+	height: 22px;
+	background-size: 100% 100%;
+	flex-shrink: 0;
+}
+.wd-check {
+	background-image: url('/images/ui/checkbox.svg');
+}
+.wd-check[data-state='checked'] {
+	background-image: url('/images/ui/checkboxChecked.svg');
+}
+.wd-radio {
+	background-image: url('/images/ui/radio.svg');
+}
+.wd-radio[data-state='checked'] {
+	background-image: url('/images/ui/radioChecked.svg');
+}
+.wd-progress-fill {
+	height: 100%;
+	background: linear-gradient(180deg, #ffe7a3 0%, #f0b84a 45%, #b9741a 100%);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.45),
+		0 0 8px rgba(255, 180, 70, 0.4);
+	transition: width calc(250ms * var(--vg-motion, 1)) ease;
+}
+
+/* ---- a skeleton, and its shimmer (warcraftcn-ui's, in the Reach's stone and the Hearth's light) */
+
+.wd-skeleton {
+	position: relative;
+	overflow: hidden;
+	background: linear-gradient(135deg, #1f2226 0%, #2b2f34 50%, #202327 100%);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.06),
+		inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+		0 2px 8px rgba(0, 0, 0, 0.4);
+}
+.wd-skeleton::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(90deg, transparent 0%, rgba(255, 210, 140, 0.12) 50%, transparent 100%);
+	animation: wd-shimmer calc(1.8s * var(--vg-motion, 1)) infinite;
+}
+@keyframes wd-shimmer {
+	0% {
+		transform: translateX(-100%) skewX(-15deg);
+	}
+	100% {
+		transform: translateX(200%) skewX(-15deg);
+	}
+}
+
+/* ---- a spinner: a brass ring with a gap of the Hearth's light, turning */
+
+.wd-spinner {
+	display: inline-block;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	border: 3px solid #7a5a22;
+	border-top-color: #ffc46a;
+	box-shadow:
+		0 0 0 1px #000,
+		0 0 10px rgba(255, 196, 106, 0.3);
+	animation: wd-turn calc(0.9s * var(--vg-motion, 1)) linear infinite;
+}
+@keyframes wd-turn {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+/* ---- the scroll: parchment rolled at the top and bottom, a dowel each end */
+
+.wd-scroll {
+	position: relative;
+	padding: 18px 0;
+}
+.wd-scroll::before,
+.wd-scroll::after {
+	content: '';
+	position: absolute;
+	left: -8px;
+	right: -8px;
+	height: 16px;
+	border-radius: 8px;
+	background: linear-gradient(180deg, #e8d3a3 0%, #b48f55 55%, #6d5126 100%);
+	box-shadow:
+		0 2px 4px rgba(0, 0, 0, 0.5),
+		inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.wd-scroll::before {
+	top: 0;
+}
+.wd-scroll::after {
+	bottom: 0;
+}
+
+/* ---- the light of a toast coming in, and a dialog's dimmed world behind it */
+
+.wd-toast {
+	animation: wd-in calc(220ms * var(--vg-motion, 1)) ease-out;
+}
+@keyframes wd-in {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+}
+
+/* ---- the debrief's seals pressed one by one */
+
+.wd-seal[data-star='won'] {
+	animation: wd-press calc(420ms * var(--vg-motion, 1)) cubic-bezier(0.3, 1.6, 0.6, 1) both;
+}
+@keyframes wd-press {
+	from {
+		transform: scale(1.8);
+		opacity: 0;
+	}
+}

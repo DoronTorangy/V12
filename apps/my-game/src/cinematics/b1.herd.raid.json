@@ -1,0 +1,107 @@
+{
+	"id": "b1.herd.raid",
+	"name": "The Herd on the Fields — the raid",
+	"length": 9,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 120,
+						"z": 76,
+						"distance": 20,
+						"yaw": -1,
+						"pitch": 0.5
+					}
+				},
+				{
+					"at": 3.8,
+					"value": {
+						"x": 120,
+						"z": 76,
+						"distance": 18,
+						"yaw": -1,
+						"pitch": 0.5
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 4,
+					"value": {
+						"x": 54,
+						"z": 84,
+						"distance": 26,
+						"yaw": 0.6,
+						"pitch": 0.55
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 7.8,
+					"value": {
+						"x": 54,
+						"z": 84,
+						"distance": 23.4,
+						"yaw": 0.6,
+						"pitch": 0.55
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 9,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 8,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": []
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 23
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

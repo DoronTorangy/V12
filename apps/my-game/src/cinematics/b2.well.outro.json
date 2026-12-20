@@ -1,0 +1,226 @@
+{
+	"id": "b2.well.outro",
+	"name": "The Well at Harrow’s Cross — outro",
+	"length": 32.4,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 142,
+						"z": 142,
+						"distance": 30,
+						"yaw": 0.8,
+						"pitch": 0.25
+					}
+				},
+				{
+					"at": 9.7,
+					"value": {
+						"x": 142,
+						"z": 142,
+						"distance": 24,
+						"yaw": 0.8,
+						"pitch": 0.25
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 9.9,
+					"value": {
+						"x": 84,
+						"z": 128,
+						"distance": 6,
+						"yaw": 2.6,
+						"pitch": 0.25
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 9.9,
+					"for": 4.7,
+					"handheld": 0.2
+				},
+				{
+					"at": 14.4,
+					"value": {
+						"x": 84,
+						"z": 128,
+						"distance": 5.4,
+						"yaw": 2.6,
+						"pitch": 0.25
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 14.600000000000001,
+					"value": {
+						"x": 80,
+						"z": 124,
+						"distance": 30,
+						"yaw": 0.3,
+						"pitch": 0.9
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 31.2,
+					"value": {
+						"x": 80,
+						"z": 124,
+						"distance": 27,
+						"yaw": 0.3,
+						"pitch": 0.9
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 32.4,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 31.4,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 2.2,
+					"speaker": "warden.tarin",
+					"text": "Cassandrel.",
+					"key": "b2.well.outro.truth.1",
+					"when": {
+						"param": "truth",
+						"equals": "true"
+					}
+				},
+				{
+					"at": 3.5,
+					"for": 5.3,
+					"speaker": "warden.anneth",
+					"text": "The Queen’s name, on the Tor. It has not been said here before.",
+					"key": "b2.well.outro.truth.2",
+					"when": {
+						"param": "truth",
+						"equals": "true"
+					}
+				},
+				{
+					"at": 9.9,
+					"for": 3.6,
+					"speaker": "warden.herder",
+					"text": "For the well. By Harrow’s judgment.",
+					"key": "b2.well.outro.lie.1",
+					"when": {
+						"param": "truth",
+						"equals": "false"
+					}
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 14.6,
+					"for": 5.4,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b2.well.outro.page.truth",
+						"text": "It was the Queen. I told Tarin."
+					},
+					"when": {
+						"param": "truth",
+						"equals": "true"
+					}
+				},
+				{
+					"at": 20.3,
+					"for": 8.8,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b2.well.outro.page.lie",
+						"text": "I did not tell Tarin. It was easier that it was Redhand. I have written that I did that."
+					},
+					"when": {
+						"param": "truth",
+						"equals": "false"
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 21
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 1,
+					"fx": "fire",
+					"where": {
+						"x": 150,
+						"z": 150
+					},
+					"params": {
+						"size": 2
+					}
+				}
+			]
+		}
+	],
+	"params": {
+		"truth": {
+			"kind": "choice",
+			"default": "true"
+		}
+	},
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

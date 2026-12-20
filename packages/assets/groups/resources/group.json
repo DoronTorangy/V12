@@ -1,0 +1,16 @@
+{
+	"name": "Resources",
+	"description": "Gold, silver, copper and iron as nuggets and bars, wood, planks, stone, bricks, cloth, fuel, parts and pallets",
+	"credits": [
+		{
+			"files": [
+				"models/resources/*.glb"
+			],
+			"author": "Kay Lousberg (www.kaylousberg.com)",
+			"licence": "CC0-1.0",
+			"work": "KayKit Resource Bits 1.0",
+			"url": "https://kaylousberg.com",
+			"note": "Made with scripts/packs.mjs: pictures 512 square at most, WebP"
+		}
+	]
+}

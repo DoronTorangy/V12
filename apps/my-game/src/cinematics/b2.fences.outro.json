@@ -1,0 +1,205 @@
+{
+	"id": "b2.fences.outro",
+	"name": "Fences — outro",
+	"length": 28.1,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 178,
+						"z": 66,
+						"distance": 14,
+						"yaw": -2.4,
+						"pitch": 0.4
+					}
+				},
+				{
+					"at": 5.7,
+					"value": {
+						"x": 178,
+						"z": 66,
+						"distance": 12.6,
+						"yaw": -2.4,
+						"pitch": 0.4
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 5.8999999999999995,
+					"value": {
+						"x": 182,
+						"z": 68,
+						"distance": 26,
+						"yaw": -2,
+						"pitch": 0.6
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 8.7,
+					"value": {
+						"x": 182,
+						"z": 68,
+						"distance": 20.8,
+						"yaw": -2,
+						"pitch": 0.6
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 8.899999999999999,
+					"value": {
+						"x": 152,
+						"z": 92,
+						"distance": 40,
+						"yaw": -1.4,
+						"pitch": 0.9
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 26.9,
+					"value": {
+						"x": 152,
+						"z": 92,
+						"distance": 36,
+						"yaw": -1.4,
+						"pitch": 0.9
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 28.1,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 27.1,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 3.8,
+					"speaker": "warden.brannoc",
+					"text": "Harrow fined them. For a Redhand child.",
+					"key": "b2.fences.outro.1"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 8.9,
+					"for": 15.9,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b2.fences.outro.page",
+						"text": "A boy of thirteen named Fenn, Redhand. Written. Twenty head in fine. Tarin gave the judgment that keeps the Compact and loses him Redhand for ever. I am learning how much a peace costs the man who keeps it."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 21
+					}
+				},
+				{
+					"at": 1,
+					"value": {
+						"wind": {
+							"around": 260,
+							"strength": 0.7
+						},
+						"over": 4
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 1,
+					"fx": "fire",
+					"where": {
+						"x": 182,
+						"z": 68
+					},
+					"params": {
+						"size": 1.4
+					}
+				},
+				{
+					"at": 1.5,
+					"fx": "embers",
+					"where": {
+						"x": 182,
+						"z": 68
+					}
+				},
+				{
+					"at": 1,
+					"fx": "campfire",
+					"where": {
+						"x": 188,
+						"z": 72
+					}
+				},
+				{
+					"at": 1,
+					"fx": "campfire",
+					"where": {
+						"x": 174,
+						"z": 60
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

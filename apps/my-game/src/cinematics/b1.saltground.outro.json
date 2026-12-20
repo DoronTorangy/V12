@@ -1,0 +1,182 @@
+{
+	"id": "b1.saltground.outro",
+	"name": "Salt Ground — outro",
+	"length": 41.3,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 88,
+						"z": 74,
+						"distance": 22,
+						"yaw": 0.5,
+						"pitch": 0.55
+					}
+				},
+				{
+					"at": 13,
+					"value": {
+						"x": 88,
+						"z": 74,
+						"distance": 19.8,
+						"yaw": 0.5,
+						"pitch": 0.55
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 13.2,
+					"value": {
+						"x": 134,
+						"z": 84,
+						"distance": 46,
+						"yaw": 1.3,
+						"pitch": 0.35
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 26.1,
+					"value": {
+						"x": 134,
+						"z": 84,
+						"distance": 39.1,
+						"yaw": 1.3,
+						"pitch": 0.35
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 26.3,
+					"value": {
+						"x": 76,
+						"z": 104,
+						"distance": 16,
+						"yaw": 0.2,
+						"pitch": 1.1
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 40.1,
+					"value": {
+						"x": 76,
+						"z": 104,
+						"distance": 14.4,
+						"yaw": 0.2,
+						"pitch": 1.1
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 41.3,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 40.3,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 1,
+					"for": 2.3,
+					"speaker": "warden.sera",
+					"text": "Forty fields.",
+					"key": "b1.saltground.outro.1"
+				},
+				{
+					"at": 3.6,
+					"for": 4.1,
+					"speaker": "warden.edrin",
+					"text": "Forty-one. You counted the one that flooded.",
+					"key": "b1.saltground.outro.2"
+				},
+				{
+					"at": 8,
+					"for": 4.1,
+					"speaker": "warden.sera",
+					"text": "It will be a field by next tide. I count it.",
+					"key": "b1.saltground.outro.3"
+				},
+				{
+					"at": 13.2,
+					"for": 2.6,
+					"speaker": "warden.edrin",
+					"text": "What is that fire?",
+					"key": "b1.saltground.outro.4"
+				},
+				{
+					"at": 16.1,
+					"for": 9.1,
+					"speaker": "warden.halvan",
+					"text": "The Tor. The clans' hill. It has burned since before we drowned, our books say. We are not the only people who remember things.",
+					"key": "b1.saltground.outro.5"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 26.3,
+					"for": 11.7,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b1.saltground.outro.page",
+						"text": "Forty fields. The herds are on the meadow we were sold. I am going to go and ask whose they are. Tomas says take men. I am taking bread."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 19
+					}
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

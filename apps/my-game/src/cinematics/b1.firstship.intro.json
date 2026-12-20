@@ -1,0 +1,280 @@
+{
+	"id": "b1.firstship.intro",
+	"name": "The First Ship — intro",
+	"length": 57.9,
+	"lanes": [
+		{
+			"id": "camera",
+			"kind": "camera",
+			"items": [
+				{
+					"at": 1,
+					"value": {
+						"x": 86,
+						"z": 33,
+						"distance": 16,
+						"yaw": 0.2,
+						"pitch": 0.9
+					}
+				},
+				{
+					"at": 9.8,
+					"value": {
+						"x": 86,
+						"z": 33,
+						"distance": 14.4,
+						"yaw": 0.2,
+						"pitch": 0.9
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 10,
+					"for": 13.4,
+					"handheld": 0.35
+				},
+				{
+					"at": 10.000000000000002,
+					"value": {
+						"x": 84,
+						"z": 32,
+						"distance": 11,
+						"yaw": 0.5,
+						"pitch": 0.42
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 11.6,
+					"shake": 0.4
+				},
+				{
+					"at": 23.2,
+					"value": {
+						"x": 84,
+						"z": 32,
+						"distance": 9.9,
+						"yaw": 0.5,
+						"pitch": 0.42
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 23.400000000000002,
+					"value": {
+						"x": 86,
+						"z": 40,
+						"distance": 22,
+						"yaw": -0.2,
+						"pitch": 0.6
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 50.6,
+					"value": {
+						"x": 86,
+						"z": 40,
+						"distance": 18.7,
+						"yaw": -0.2,
+						"pitch": 0.6
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 50.8,
+					"for": 2.6,
+					"handheld": 0.25
+				},
+				{
+					"at": 50.800000000000004,
+					"value": {
+						"x": 62,
+						"z": 40,
+						"distance": 9,
+						"yaw": 0.9,
+						"pitch": 0.38
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 53.2,
+					"value": {
+						"x": 62,
+						"z": 40,
+						"distance": 8.1,
+						"yaw": 0.9,
+						"pitch": 0.38
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				},
+				{
+					"at": 53.400000000000006,
+					"value": {
+						"x": 132,
+						"z": 100,
+						"distance": 26,
+						"yaw": -0.4,
+						"pitch": 0.4
+					},
+					"transition": "dissolve"
+				},
+				{
+					"at": 56.7,
+					"value": {
+						"x": 132,
+						"z": 100,
+						"distance": 20.8,
+						"yaw": -0.4,
+						"pitch": 0.4
+					},
+					"path": "smooth",
+					"ease": "inOutSine"
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"kind": "screen",
+			"items": [
+				{
+					"at": 0,
+					"for": 57.9,
+					"letterbox": 2.39,
+					"vignette": 0.25,
+					"in": 0.6,
+					"out": 0.8
+				},
+				{
+					"at": 0,
+					"for": 1.4,
+					"fade": 1,
+					"in": 0,
+					"out": 1.4
+				},
+				{
+					"at": 56.9,
+					"for": 1,
+					"fade": 1,
+					"in": 1,
+					"out": 0
+				},
+				{
+					"at": 11.5,
+					"for": 0.6,
+					"flash": "#dfe8ff",
+					"in": 0,
+					"out": 0.6
+				}
+			]
+		},
+		{
+			"id": "dialog",
+			"kind": "dialog",
+			"items": [
+				{
+					"at": 10,
+					"for": 6.4,
+					"speaker": "warden.halvan",
+					"text": "A thousand years. Twenty-two days. One mile. Sera, I will not be beaten by a mile.",
+					"key": "b1.firstship.intro.1"
+				},
+				{
+					"at": 16.7,
+					"for": 5.6,
+					"speaker": "warden.sera",
+					"text": "You will not. The Patience will. She is finished. We go in the boats.",
+					"key": "b1.firstship.intro.2"
+				},
+				{
+					"at": 23.4,
+					"for": 11.7,
+					"speaker": "warden.anneth",
+					"text": "The sea is going out under us. Every wave it goes a little further. There is a road down there — it was a road. If we go now, we go on it. If we wait, we go on the rocks.",
+					"key": "b1.firstship.intro.3"
+				},
+				{
+					"at": 35.4,
+					"for": 6.4,
+					"speaker": "warden.tomas",
+					"text": "Boats. Twenty. Women and the old first — no. Everyone at once; there is no first.",
+					"key": "b1.firstship.intro.4"
+				},
+				{
+					"at": 42.1,
+					"for": 7.6,
+					"speaker": "warden.edrin",
+					"text": "Count them in. I count them out. If the numbers differ, you and I are going to have a very long night.",
+					"key": "b1.firstship.intro.5"
+				}
+			]
+		},
+		{
+			"id": "ui",
+			"kind": "ui",
+			"items": [
+				{
+					"at": 1,
+					"for": 7.9,
+					"ui": "ledgerPage",
+					"layer": "screen",
+					"props": {
+						"key": "b1.firstship.intro.page",
+						"text": "Year 0. The bar off the Caul. We are here. Nobody has drowned yet. — E.V."
+					}
+				}
+			]
+		},
+		{
+			"id": "env",
+			"kind": "env",
+			"items": [
+				{
+					"at": 0,
+					"value": {
+						"hour": 1
+					}
+				}
+			]
+		},
+		{
+			"id": "fx",
+			"kind": "fx",
+			"items": [
+				{
+					"at": 11.5,
+					"fx": "lightning",
+					"where": {
+						"x": 108,
+						"z": 54
+					}
+				},
+				{
+					"at": 50.8,
+					"for": 2.6,
+					"fx": "splash",
+					"where": "edrinBoat"
+				}
+			]
+		},
+		{
+			"id": "time",
+			"kind": "time",
+			"items": [
+				{
+					"at": 50.8,
+					"for": 2,
+					"rate": 0.35
+				}
+			]
+		}
+	],
+	"play": {
+		"hold": true,
+		"back": true
+	}
+}

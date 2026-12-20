@@ -1,0 +1,37 @@
+{
+	"name": "my-game",
+	"private": true,
+	"type": "module",
+	"main": "electron/main.mjs",
+	"scripts": {
+		"dev": "vite --port 3100 --strictPort",
+		"build": "vite build",
+		"preview": "vite preview",
+		"test": "vitest run",
+		"test:slow": "vitest run --mode slow",
+		"typecheck": "tsc --noEmit",
+		"map": "env npm_config_local_prefix=. INIT_CWD=. v12 map",
+		"maps": "node scripts/maps/make.mjs",
+		"smoke": "node browser/smoke.mjs",
+		"app": "node electron/dev.mjs",
+		"app:editor": "node electron/dev.mjs --attach",
+		"package": "node electron/package.mjs"
+	},
+	"dependencies": {
+		"@v12-engine/assets": "^0.4.0",
+		"@v12-engine/client": "^0.4.0",
+		"@v12-engine/engine": "^0.4.0",
+		"@v12-engine/editor": "^0.4.0"
+	},
+	"devDependencies": {
+		"@tailwindcss/vite": "^4.3.3",
+		"@types/node": "^26.6.5",
+		"@v12-engine/create": "^0.4.0",
+		"electron": "45.8.2",
+		"tailwindcss": "^4.3.3",
+		"typescript": "^7.0.2",
+		"vite": "^8.3.4",
+		"vite-plugin-solid": "^2.11.14",
+		"vitest": "^5.0.5"
+	}
+}

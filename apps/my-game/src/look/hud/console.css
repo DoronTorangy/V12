@@ -1,0 +1,223 @@
+/*
+ * What the look dresses of the client's HUD (`Console.tsx`) in its own frames (`look/ui/warden.css`,
+ * `public/images/ui/`), through the parts' own hooks (`data-*` and the parts' wrappers), their behaviour the client's:
+ * the objectives, the dialog, the choices, the end, the saves, the menu. The console itself (the minimap, what is
+ * selected, the card, the top bar, the heroes) is the client's frames in the `warden` skin's brass (`look/ui/theme.ts`)
+ */
+
+/* ---- the objectives on parchment, unrolling as one changes */
+
+.wd-hud-objectives section {
+	border-style: solid;
+	border-width: 16px;
+	border-image: url('/images/ui/parchment.svg') 40 fill stretch;
+	background: transparent;
+	color: #2e2213;
+	border-radius: 0;
+	box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+	animation: wd-unroll calc(380ms * var(--vg-motion, 1)) ease-out;
+	transform-origin: top;
+}
+.wd-hud-objectives section * {
+	color: #2e2213;
+}
+.wd-hud-objectives section h2,
+.wd-hud-objectives section [class*='font-display'] {
+	color: #6a4618;
+}
+@keyframes wd-unroll {
+	from {
+		transform: scaleY(0.2);
+		opacity: 0.2;
+	}
+}
+
+/* ---- the dialog box: the portrait in a frame, the name on a brass plate, the words on a parchment strip */
+
+.wd-hud-dialog button[data-dialog] {
+	border-style: solid;
+	border-width: 14px;
+	border-image: url('/images/ui/panel.svg') 32 fill stretch;
+	background: transparent;
+	border-radius: 0;
+	padding: 2px 4px;
+	box-shadow: 0 12px 34px rgba(0, 0, 0, 0.6);
+}
+.wd-hud-dialog button[data-dialog] > img,
+.wd-hud-dialog button[data-dialog] > canvas,
+.wd-hud-dialog button[data-dialog] > span:first-child:not(.grid) {
+	width: 76px;
+	height: 76px;
+	border-style: solid;
+	border-width: 6px;
+	border-image: url('/images/ui/buttonFramed.svg') 22 fill stretch;
+}
+.wd-hud-dialog button[data-dialog] strong {
+	justify-self: start;
+	padding: 1px 12px 2px;
+	background: linear-gradient(180deg, #f3dc9a 0%, #c9a14e 45%, #8a6528 100%);
+	color: #1b1407 !important;
+	box-shadow:
+		0 0 0 1px #3d2c10,
+		0 2px 4px rgba(0, 0, 0, 0.5);
+	font-size: 15px;
+	letter-spacing: 0.06em;
+}
+.wd-hud-dialog button[data-dialog] [data-dialog-words] {
+	padding: 7px 12px 9px;
+	background: linear-gradient(180deg, #f2e4c2 0%, #e2cfa2 100%);
+	color: #2e2213;
+	box-shadow:
+		inset 0 0 14px rgba(138, 106, 60, 0.35),
+		0 1px 0 #000;
+	font-size: 16px;
+	line-height: 1.4;
+}
+
+/* ---- the messages: parchment words */
+.wd-hud-messages {
+	font-family: var(--vg-typeface-display);
+}
+
+/* ---- a cinematic's choice: on leather, the question in gold, each answer lit in brass, its key a brass stud */
+
+.wd-hud-choice [data-choice] {
+	border-style: solid;
+	border-width: 16px;
+	border-image: url('/images/ui/panel.svg') 32 fill stretch;
+	background: transparent;
+	border-radius: 0;
+	box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
+}
+.wd-hud-choice [data-choice] strong {
+	font-size: 20px;
+	color: #ffc46a;
+	letter-spacing: 0.04em;
+}
+.wd-hud-choice [data-answer] {
+	border-radius: 0;
+	font-family: var(--vg-typeface-display);
+	font-size: 17px;
+	color: #ecdcb6;
+	border: 1px solid transparent;
+}
+.wd-hud-choice [data-answer]:hover,
+.wd-hud-choice [data-answer]:focus-visible {
+	background: linear-gradient(90deg, rgba(201, 161, 78, 0.28), rgba(201, 161, 78, 0.05));
+	border-color: rgba(201, 161, 78, 0.6);
+	color: #fff4d6;
+}
+.wd-hud-choice [data-answer] kbd {
+	border-radius: 2px;
+	background: linear-gradient(180deg, #f3dc9a, #c9a14e 50%, #7a5a22);
+	color: #1b1407;
+	border-color: #3d2c10;
+	font-weight: 700;
+}
+.wd-hud-choice [data-choice-time] > span {
+	background: linear-gradient(90deg, #f0b84a, #ffe7a3);
+}
+
+/* ---- the cinematic's skip hint, in the bars */
+
+.wd-hud-cinematic [data-cinematic-frame] button {
+	font-family: var(--vg-typeface-display);
+	color: #b2a387;
+	letter-spacing: 0.08em;
+}
+
+/* ---- the end of a game: a stone frame, the word in the display face; defeat in a cooler light */
+
+.wd-hud-outcome [role='dialog'] {
+	border-style: solid;
+	border-width: 18px;
+	border-image: url('/images/ui/panel.svg') 32 fill stretch;
+	background: transparent;
+	border-radius: 0;
+	box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+}
+.wd-hud-outcome [role='dialog'] h1 {
+	font-family: var(--vg-typeface-display);
+	letter-spacing: 0.08em;
+	text-shadow: 0 0 24px rgba(255, 196, 106, 0.35);
+}
+.wd-hud-outcome [role='dialog']:has(h1.text-danger) {
+	filter: saturate(0.6) hue-rotate(170deg) brightness(0.95);
+}
+.wd-hud-outcome [role='dialog']:has(h1.text-danger) h1 {
+	filter: hue-rotate(-170deg);
+	text-shadow: 0 0 24px rgba(140, 170, 220, 0.4);
+}
+.wd-hud-outcome button,
+.wd-hud-saves button {
+	border-style: solid;
+	border-width: 6px;
+	border-image: url('/images/ui/button.svg') 16 fill stretch;
+	background: transparent;
+	border-radius: 0;
+	font-family: var(--vg-typeface-display);
+}
+
+/* ---- the saves: a scroll of framed rows */
+
+.wd-hud-saves [data-saves] {
+	font-family: var(--vg-typeface-text);
+}
+.wd-hud-saves [data-save] {
+	border-style: solid;
+	border-width: 6px;
+	border-image: url('/images/ui/stone.svg') 24 fill stretch;
+	padding: 2px 4px;
+}
+.wd-hud-saves [data-save-picture] {
+	border-radius: 0;
+	box-shadow: 0 0 0 2px #7a5a22;
+}
+
+/* ---- the timers: on a small stone block */
+.wd-hud-timers [data-timers] {
+	border-style: solid;
+	border-width: 10px;
+	border-image: url('/images/ui/stone.svg') 24 fill stretch;
+	background: transparent;
+	border-radius: 0;
+	font-family: var(--vg-typeface-display);
+}
+
+/* ---- the pause menu and the settings (portalled over the game: an Ark dialog with the pause menu in it) */
+
+[data-vg] [role='dialog']:has([data-pause-menu]) {
+	border-style: solid;
+	border-width: 18px;
+	border-image: url('/images/ui/panel.svg') 32 fill stretch;
+	background: transparent;
+	border-radius: 0;
+	box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7);
+}
+[data-vg] [role='dialog']:has([data-pause-menu]) h2 {
+	font-family: var(--vg-typeface-display);
+	color: #ffc46a;
+}
+[data-vg] [data-pause-menu] button {
+	border-style: solid;
+	border-width: 7px;
+	border-image: url('/images/ui/button.svg') 16 fill stretch;
+	background: transparent;
+	border-radius: 0;
+	font-family: var(--vg-typeface-display);
+	letter-spacing: 0.05em;
+	color: #ecdcb6;
+}
+[data-vg] [data-pause-menu] button:hover,
+[data-vg] [data-pause-menu] button:focus-visible {
+	filter: brightness(1.18) drop-shadow(0 0 6px rgba(255, 196, 106, 0.35));
+	color: #fff4d6;
+}
+
+/* ---- what the game says over the map: messages in the display face with a dark edge */
+
+.wd-hud-messages * {
+	text-shadow:
+		0 1px 0 #000,
+		0 0 8px rgba(0, 0, 0, 0.8);
+}
