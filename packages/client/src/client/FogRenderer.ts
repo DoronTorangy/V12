@@ -51,7 +51,7 @@ export interface FogBrightness {
 	liftedInFilms?: boolean
 }
 
-/** The fog with its shroud as it is drawn at a moment, for the minimap to draw it alike @internal */
+/** The fog with its shroud as it is drawn at a moment, for the minimap to draw it alike */
 export interface FogDrawn {
 	/** How bright each cell is drawn, a byte a cell, row by row from z 0 */
 	bytes: Uint8Array

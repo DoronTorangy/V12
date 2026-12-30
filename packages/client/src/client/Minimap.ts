@@ -6,7 +6,7 @@ import type { EntityView } from './GameState'
 import type { RouteLine } from './debug/PathDebug'
 import { groundPicture } from './mapPicture'
 import { tileColors, layMapTiles } from './groundColors'
-import { paintWither } from './wither'
+import { paintWither, type WitherDrawn } from './wither'
 import { capturePointer } from './locks'
 import { markPath } from './Overlay'
 
@@ -225,10 +225,14 @@ function sameCorners(a: readonly Vec2[], b: readonly Vec2[]): boolean {
 	return true
 }
 
+/** The land as the world draws it now, for the minimap to draw it alike: nothing where a client has none of it */
+interface MinimapLand {
+	readonly fogDrawn?: FogDrawn
+	readonly witherDrawn?: WitherDrawn
+}
+
 /** What the minimap uses of its client: what a game's `draw` is given, the pings on it and the view's corners */
-type MinimapHost = GameClientApi &
-	Pick<GameClient, 'mapPings' | 'viewCorners' | 'inputLocked'> &
-	Partial<Pick<GameClient, 'fogDrawn' | 'witherDrawn'>>
+type MinimapHost = GameClientApi & Pick<GameClient, 'mapPings' | 'viewCorners' | 'inputLocked'> & MinimapLand
 
 /**
  * Overview of the whole map: terrain, fog, everything the player can see and the

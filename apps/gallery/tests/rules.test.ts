@@ -13,7 +13,8 @@ describe('the game', () => {
 		expect(scouts).toHaveLength(map.players.length)
 		expect(scouts[0].pos.x).toBeCloseTo(map.players[0].start!.x)
 		world.dispose()
-	})
+		// the largest map of all, every model on it: read within a second here, several on a slow machine
+	}, 30_000)
 
 	it('sends a scout where it is ordered', async () => {
 		const world = await testWorld(game)
