@@ -71,6 +71,20 @@ describe('the settings', () => {
 		expect(localStorage.getItem('shell:settings')).toBeNull()
 	})
 
+	it('are read again where another game of the page has set them: only what changed is put to use', async () => {
+		const [menu, mission] = [standIn(), standIn()]
+		const [shown, played] = [new Settings(menu.client, undefined), new Settings(mission.client, undefined)]
+		await Promise.all([shown.ready, played.ready])
+		played.set('scrollSpeed', 80)
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		expect(menu.camera.panSpeed).toBe(40)
+		menu.camera.edgeSize = 99
+		await shown.reread()
+		expect(shown.get('scrollSpeed')).toBe(80)
+		expect(menu.camera.panSpeed).toBe(80)
+		expect(menu.camera.edgeSize).toBe(99)
+	})
+
 	it('are the client’s and the game’s, put to use, made to fit, kept, and told', async () => {
 		const { client, levels } = standIn({
 			hud: {

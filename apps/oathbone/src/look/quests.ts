@@ -716,7 +716,7 @@ export const questScroll: LiteRendererFactory = (kit) => {
 		const pixels = WIDE / Math.max(1, paperAt![2] - paperAt![0])
 		const from = { y: event.clientY, run: runTo }
 		held = { y: 0, run: runTo }
-		kit.root.style.cursor = 'grabbing'
+		kit.root.style.cursor = 'var(--vg-cursor-carry)'
 		const moved = (move: PointerEvent) => void (runTo = from.run - (move.clientY - from.y) * pixels)
 		const let_ = () => {
 			held = undefined

@@ -13,7 +13,7 @@
 import { applyTokens, type GameClient, loadBeside } from '@v12-engine/client'
 import { type GameScene, playScene, type SceneOpenContext } from '@v12-engine/client/app'
 import { hudTheme } from '../../look/hud'
-import { curtain, runsEvenly } from './curtain'
+import { curtain, heats, runsEvenly } from './curtain'
 import type { Control, Page, Stage } from './stage'
 
 /** Seconds in sight with nothing heard of a menu's world after which it is given up, and the plain list shown */
@@ -116,7 +116,8 @@ function putUp(stage: Stage, world: GameScene, context: SceneOpenContext, state:
 		{ ...context, args: {}, hold: () => () => {} },
 		{
 			behind: true,
-			loading: { component: () => null },
+			// (seen where the loading screen is down: for the first of the menus)
+			loading: { mount: (_element, progress) => heats(progress) },
 			onLoaded: (client) => {
 				made.client = client
 				stage.setClient(client)

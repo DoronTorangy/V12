@@ -327,6 +327,12 @@ export interface KitShapeSet {
 	add(place?: KitPlace, paint?: KitPaint): KitCopy
 	/** How many copies it holds now */
 	readonly count: number
+	/**
+	 * Moves the points of a shape made with `once`, as often as every frame: a cloth, a rope. As many points as it was made
+	 * with, three numbers each, and the way each faces; its triangles and its places on a picture stay. The shape's box
+	 * goes with them, for what is seen and what the pointer finds. A shape kept by its key (`shape`) is not moved
+	 */
+	reshape(positions: Float32Array, normals: Float32Array): void
 	/** Takes away its batch, and its geometry where the shape was its own (`once`) */
 	dispose(): void
 }
@@ -385,7 +391,7 @@ interface Pickable {
 }
 
 /** The box a shape's points are in */
-function boxOf(shape: KitShape): Pickable['box'] {
+function boxOf(shape: Pick<KitShape, 'positions'>): Pickable['box'] {
 	const min: [number, number, number] = [Infinity, Infinity, Infinity]
 	const max: [number, number, number] = [-Infinity, -Infinity, -Infinity]
 	const { positions } = shape
@@ -551,6 +557,19 @@ export function createKitDraw(renderer: KitRenderer): KitDraw {
 				copy.set(place ?? { x: 0, y: 0, z: 0 })
 				copy.paint(paint ?? {})
 				return copy
+			},
+			reshape(positions, normals) {
+				if (setGone) return
+				if (!own) throw new Error('KitShapeSet.reshape: a shape kept by its key is drawn by others too; make it with `once`')
+				geometry.writePositions(positions)
+				geometry.writeStream('normal', normals)
+				// (the pointer's box is this set's own: written in place, for the copies that hold it)
+				const { min, max } = boxOf({ positions })
+				for (let k = 0; k < 3; k++) [box.min[k], box.max[k]] = [min[k], max[k]]
+				const centre = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2] as const
+				geometry.bounds(centre, Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2, [...min, ...max])
+				// (its shadow has moved with it, though no copy has)
+				copies.touched()
 			},
 			dispose() {
 				if (!sets.delete(copies)) return

@@ -149,7 +149,7 @@ export function fakeStage(members?: Partial<Stage>, options?: TestStageOptions):
 export function fixtureView(over?: Partial<GameView>): GameView;
 
 // @beta
-export type GameTestHandle = Pick<GameClient, 'camera' | 'cellLayers' | 'cinematics' | 'controller' | 'debugTools' | 'debugView' | 'detail' | 'dialog' | 'doodads' | 'firstSeen' | 'floats' | 'foliage' | 'follow' | 'followedId' | 'frozen' | 'fx' | 'hoverEveryFrame' | 'hud' | 'lights' | 'looks' | 'mapDecals' | 'mapEnvironment' | 'mapFx' | 'maxFps' | 'menu' | 'on' | 'outline' | 'pace' | 'picture' | 'pings' | 'playClip' | 'portraits' | 'project' | 'quality' | 'renderScale' | 'renderer' | 'score' | 'screenPass' | 'seeThrough' | 'setDialogLook' | 'settings' | 'sounds' | 'state' | 'stopClip' | 'teamColors' | 'transitionPass' | 'ui' | 'unitHud' | 'view' | 'warm' | 'warmed' | 'wind' | 'words' | 'world'> & {
+export type GameTestHandle = Pick<GameClient, 'camera' | 'cellLayers' | 'cinematics' | 'controller' | 'debugTools' | 'debugView' | 'detail' | 'dialog' | 'doodads' | 'firstSeen' | 'floats' | 'foliage' | 'follow' | 'followedId' | 'frameCounter' | 'frozen' | 'fx' | 'hoverEveryFrame' | 'hud' | 'lights' | 'looks' | 'mapDecals' | 'mapEnvironment' | 'mapFx' | 'maxFps' | 'menu' | 'on' | 'outline' | 'pace' | 'picture' | 'pings' | 'playClip' | 'portraits' | 'project' | 'quality' | 'renderScale' | 'renderer' | 'score' | 'screenPass' | 'seeThrough' | 'setDialogLook' | 'settings' | 'sounds' | 'state' | 'stopClip' | 'teamColors' | 'transitionPass' | 'ui' | 'unitHud' | 'view' | 'warm' | 'warmed' | 'wind' | 'words' | 'world'> & {
     readonly session: LocalSession;
     readonly audio: GameClient['audio'];
     readonly canvas: GameClient['canvas'];

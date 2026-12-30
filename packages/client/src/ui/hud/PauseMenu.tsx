@@ -81,11 +81,11 @@ export function PauseMenuScreen(props: { client: HudClient }) {
 			}
 			class={
 				menu.page() === 'score'
-					? 'max-w-4xl!'
+					? 'data-[scope=dialog]:max-w-4xl'
 					: wide()
-						? 'max-w-3xl!'
+						? 'data-[scope=dialog]:max-w-3xl'
 						: menu.page() === 'keys'
-							? 'max-w-2xl!'
+							? 'data-[scope=dialog]:max-w-2xl'
 							: menu.page() === 'settings'
 								? 'max-w-lg'
 								: 'max-w-sm'

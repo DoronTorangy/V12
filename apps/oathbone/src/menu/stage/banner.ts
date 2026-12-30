@@ -1,9 +1,10 @@
 /**
- * A banner of silk on a stage: a long cloth hung from a crossbar on a pole, in folds, its foot cut to two tails, its
- * hem gold, words in gold on it. It stirs about its bar in the wind. Nothing to press: it is there to be read
+ * A banner of silk on a stage: a long cloth hung by rings from a crossbar on a pole, its foot cut to two tails, its hem
+ * gold, words in gold on it. It is a cloth (`cloth.ts`): it hangs in the folds its weight gives it, the gusts go through it,
+ * and a hand passed over it stirs it. Nothing to press: it is there to be read
  */
+import { Cloth, type Wind } from './cloth'
 import { Mesh } from './mesh'
-import { type Point, Spring } from './motion'
 import { CARVED, DARKWOOD, fontsReady, gild, patchOf, raise, sheet, wood, WRITTEN } from './paint'
 import type { PlateLine } from './plate'
 import type { Parts, Stage } from './stage'
@@ -77,17 +78,6 @@ export async function banner(stage: Stage, { kit }: Parts, def: BannerDef): Prom
 	const picture = await kit.draw.picture(canvas)
 	const [silk, timber] = [patchOf(canvas, 0, 0, wide, tall, 0), patchOf(canvas, 0, tall, wide, 64)]
 
-	// the cloth, from its bar down: folds that deepen to its foot, two tails
-	const cloth = new Mesh().grid(
-		14,
-		18,
-		(u, v) => {
-			const tails = 1 - 0.2 * (1 - Math.abs(u - 0.5) * 2) * Math.max(0, (v - 0.72) / 0.28)
-			return [(u - 0.5) * def.width * (1 - v * 0.04), -v * def.long * tails, -0.03 - Math.sin(u * Math.PI * 5) * 0.07 * v]
-		},
-		(u, v) => [Math.cos(u * Math.PI * 5) * 0.5 * v, 0, -1],
-		silk
-	)
 	const pole = new Mesh()
 	pole.rod([0, 0, 0.09], [0, def.high + 0.5, 0.09], 0.13, timber, 7, 0.75)
 	pole.rod([-def.width / 2 - 0.2, def.high, 0], [def.width / 2 + 0.2, def.high, 0], 0.075, timber, 6)
@@ -95,18 +85,45 @@ export async function banner(stage: Stage, { kit }: Parts, def: BannerDef): Prom
 	const yaw = def.facing + Math.PI
 	const stands = kit.draw.once(pole.done(), { picture, casts: true })
 	stands.add({ x: def.at.x, y: ground, z: def.at.z, yaw })
-	const hangs = kit.draw.once(cloth.done(), { picture, casts: true, bothSides: true })
-	const bar: Point = { x: def.at.x, y: ground + def.high, z: def.at.z }
-	const hung = hangs.add({ ...bar, yaw })
-	const swing = new Spring(0, 14, 0.9)
+	const cloth = new Cloth({
+		width: def.width,
+		long: def.long,
+		columns: 22,
+		rows: 24,
+		foot: (across) => 1 - 0.16 * (1 - Math.abs(across - 0.5) * 2),
+		rings: 8,
+		drawn: 0.93,
+		pole: { behind: 0.09, radius: 0.08 }
+	})
 	const phase = def.at.x * 0.9 + (def.seed ?? 0)
+	/** A breath that comes and goes, and gusts that run along the cloth and down it */
+	const wind: Wind = (x, y, time) => {
+		const swell = 0.5 + 0.5 * Math.sin(time * 0.37 + phase) * Math.sin(time * 0.23 + phase * 1.7)
+		const runs = Math.sin(time * 2.3 - x * 2.1 + y * 1.3 + phase) + 0.6 * Math.sin(time * 3.7 + x * 3.3 + y * 2.2 + phase * 2)
+		return { x: 3 * swell + runs * 1.4, z: -(1.5 + 4.5 * swell) - runs * (1.8 + 3 * swell) }
+	}
+	cloth.settle(2.5, wind)
+	const uvs = cloth.uvs.map((share, i) => (i % 2 ? silk.v + silk.h * share : silk.u + silk.w * share))
+	const { positions, normals, indices } = cloth
+	const hangs = kit.draw.once({ positions, normals, indices, uvs }, { picture, casts: true, bothSides: true })
+	const hung = hangs.add({ x: def.at.x, y: ground + def.high, z: def.at.z, yaw })
+	let hand: { x: number; y: number } | undefined
+	hung.on({
+		move: ({ local }) => {
+			if (hand && !stage.still) {
+				const [x, y] = [local.x - hand.x, local.y - hand.y]
+				const quick = Math.min(Math.hypot(x, y), 0.25)
+				cloth.brush(local, { x: x * 0.05, y: 0, z: quick * 0.07 })
+			}
+			hand = { x: local.x, y: local.y }
+		},
+		leave: () => (hand = undefined)
+	})
 	stage.add({
 		frame(dt) {
 			if (stage.still) return
-			// the wind lifts it from its bar and lets it fall again
-			if (Math.sin(stage.time * 0.23 + phase) > 0.97) swing.kick(0.05)
-			swing.to(0.035 + Math.sin(stage.time * 0.8 + phase) * 0.03, dt)
-			hung.set({ ...bar, yaw, pitch: swing.value })
+			cloth.run(dt, wind)
+			hangs.reshape(positions, normals)
 		},
 		dispose() {
 			stands.dispose()

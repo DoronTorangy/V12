@@ -8,16 +8,12 @@ import type { GameClient } from '@v12-engine/client'
 import type { Shot } from '../stage/camera'
 import { figure, type Habit } from '../stage/figure'
 import { mechanism } from '../stage/mechanism'
-import type { WoodLook } from '../stage/paint'
+import { CHARRED } from '../stage/paint'
 import { plate } from '../stage/plate'
 import { prop } from '../stage/prop'
 import { fingerBoard, signPost } from '../stage/sign'
 import type { Control, Place, Stage } from '../stage/stage'
 import { zone } from '../stage/zone'
-
-/** The camp's timber: pine gone grey and brown in the dust */
-/** Wood the wind and the sun have bleached: what is cut into it stands dark on it */
-const PINE: WoodLook = { light: '#c4b595', dark: '#85745a' }
 
 export type Stand = 'sound' | 'picture' | 'play'
 export const STANDS: Record<Stand, string> = { sound: 'Sound', picture: 'Picture', play: 'Play' }
@@ -32,6 +28,9 @@ interface Setting {
 	range?: [number, number]
 	steps?: readonly { value: string | number | boolean; words: string }[]
 }
+
+/** How much of its stand's row each takes, in cells, and the book */
+const ROOM = { weight: 1.3, bead: 1.9, lever: 1.45, wheel: 1.75, book: 1.6 }
 
 const amount = (id: string, label: string): Setting => ({ id, label, stand: 'sound', kind: 'weight', range: [0, 1] })
 const onOff = [
@@ -59,10 +58,12 @@ export const SETTINGS: readonly Setting[] = [
 		]
 	},
 	{ id: 'screenShake', label: 'Screen shake', stand: 'picture', kind: 'lever', steps: onOff },
-	{ id: 'healthBars', label: 'Health bars', stand: 'picture', kind: 'lever', steps: onOff },
-	{ id: 'hudSize', label: 'Size of the frame', stand: 'picture', kind: 'bead', range: [0.5, 2] },
+	{ id: 'showFps', label: 'Show FPS', stand: 'picture', kind: 'lever', steps: onOff },
+	{ id: 'showFrameTimes', label: 'CPU, GPU ms', stand: 'picture', kind: 'lever', steps: onOff },
+	{ id: 'hudSize', label: 'Panel size', stand: 'picture', kind: 'bead', range: [0.5, 2] },
 	{ id: 'scrollSpeed', label: 'Camera speed', stand: 'play', kind: 'wheel', range: [5, 120] },
-	{ id: 'edgeScroll', label: 'Scroll at the edges', stand: 'play', kind: 'lever', steps: onOff },
+	{ id: 'healthBars', label: 'Health bars', stand: 'play', kind: 'lever', steps: onOff },
+	{ id: 'edgeScroll', label: 'Edge scroll', stand: 'play', kind: 'lever', steps: onOff },
 	{
 		id: 'gameSpeed',
 		label: 'Game speed',
@@ -179,20 +180,19 @@ export const settingsPlace: Place = {
 		const facingAt = (place: { x: number; z: number }) => Math.atan2(eye.x - place.x, eye.z - place.z)
 		for (const stand of Object.keys(STANDS) as Stand[]) {
 			const middle = stage.spot(stand)
-			// (the camera a step towards the stand it looks at)
+			// (the camera a small step towards the stand it looks at)
 			const far = Math.hypot(middle.x - eye.x, middle.z - eye.z)
-			// (less of one towards the sound's: five weights in a row need the room)
-			const step = stand === 'sound' ? 0.2 : 1.2
+			const step = 0.2
 			const near = { x: eye.x + ((middle.x - eye.x) / far) * step, z: eye.z + ((middle.z - eye.z) / far) * step }
-			shots[stand] = { eye: { ...near, h: 1.6 }, look: { ...middle, h: 1.5 }, lens: 41 }
+			shots[stand] = { eye: { ...near, h: 1.6 }, look: { ...middle, h: 1.3 }, lens: stand === 'sound' ? 41 : 44 }
 			const facing = facingAt(middle)
 			// the stand's things in a row across the way the camera looks
 			const across = { x: -Math.cos(facing), z: Math.sin(facing) }
 			const row = SETTINGS.filter((setting) => setting.stand === stand)
-			const apart = stand === 'sound' ? 1.3 : 1.75
-			const count = row.length + (stand === 'play' ? 1 : 0)
+			const rooms = [...row.map((setting) => ROOM[setting.kind]), ...(stand === 'play' ? [ROOM.book] : [])]
+			const wide = (of: readonly number[]) => of.reduce((sum, each) => sum + each, 0)
 			const spot = (index: number) => {
-				const along = (index - (count - 1) / 2) * apart
+				const along = wide(rooms.slice(0, index)) + rooms[index] / 2 - wide(rooms) / 2
 				return { x: middle.x + across.x * along, z: middle.z + across.z * along }
 			}
 			for (const [index, setting] of row.entries()) {
@@ -210,7 +210,7 @@ export const settingsPlace: Place = {
 			}
 			if (stand === 'play') {
 				// the book that holds every setting, and the keys
-				const place = spot(count - 1)
+				const place = spot(row.length)
 				const book = await prop(stage, parts, { model: 'harrowfell/book_stand', at: place, facing: facingAt(place) })
 				if (book) {
 					let leafed = 0
@@ -224,14 +224,17 @@ export const settingsPlace: Place = {
 					})
 					await plate(stage, parts, {
 						says: [
-							{ words: 'Every setting', size: 0.36 },
-							{ words: 'and the keys', size: 0.26, written: true }
+							{ words: 'Every setting', size: 0.4 },
+							{ words: 'and the keys', size: 0.36 }
 						],
-						at: book.point(0, 0.2, 0.55),
+						at: book.point(0, 0.3, 0.75),
 						facing: facingAt(place),
-						lean: 0.95,
-						width: 1.05,
-						height: 0.42,
+						lean: 0.5,
+						width: 1.3,
+						height: 0.62,
+						wood: CHARRED,
+						painted: true,
+						of: touch,
 						chosen: () => touch.lit
 					})
 					stage.add({
@@ -257,13 +260,21 @@ export const settingsPlace: Place = {
 			const [nx, nz] = [eye.x - post.x, eye.z - post.z]
 			const far = Math.hypot(nx, nz)
 			const yaw = Math.atan2(-nx / far, -nz / far)
-			await signPost(stage, parts, { at: post, height: 4, wood: PINE })
+			await signPost(stage, parts, { at: post, height: 4, wood: CHARRED })
 			const ground = stage.ground(post.x, post.z)
 			const pin = (height: number) => ({ x: post.x + (nx / far) * 0.2, y: ground + height, z: post.z + (nz / far) * 0.2 })
-			const board = { yaw, width: 2.3, height: 0.58, wood: PINE }
+			const board = { yaw, width: 2.3, height: 0.62, wood: CHARRED, painted: true }
 			await fingerBoard(stage, parts, { ...board, id: `to-${way.stand}`, words: STANDS[way.stand], pin: pin(3.55), points: way.points })
+			// (behind the sound's beams it hangs as high as the other, or they would hide it)
 			if (back)
-				await fingerBoard(stage, parts, { ...board, id: 'back', words: 'Back', pin: pin(2.85), points: -way.points as 1 | -1, yaw: yaw + 0.06 })
+				await fingerBoard(stage, parts, {
+					...board,
+					id: 'back',
+					words: 'Back',
+					pin: pin(name === 'postSound' ? 3.55 : 2.85),
+					points: -way.points as 1 | -1,
+					yaw: yaw + 0.06
+				})
 		}
 
 		const ram = stage.spot('ram')

@@ -136,10 +136,14 @@ export function capturePointer(element: Element, pointerId: number): void {
 	}
 }
 
-/** The image of a CSS cursor (`url(a.svg) 3 3, auto`) and where on it the pointer points, or what it says when it has none */
+/**
+ * The image of a CSS cursor (`url(a.svg) 3 3, auto`; the first of an `image-set`) and where on it the pointer points, or what
+ * it says when it has none
+ */
 function cursorImage(css: string): { src: string; x: number; y: number } | 'none' | undefined {
-	const found = /url\(\s*(['"]?)(.*?)\1\s*\)\s*(-?\d+(?:\.\d+)?)?\s*(-?\d+(?:\.\d+)?)?/.exec(css)
-	if (found) return { src: found[2], x: Number(found[3] ?? 0), y: Number(found[4] ?? 0) }
+	const found = /url\(\s*(['"]?)(.*?)\1\s*\)/.exec(css)
+	const points = /\)\s*(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s*(?:,|$)/.exec(css)
+	if (found) return { src: found[2], x: Number(points?.[1] ?? 0), y: Number(points?.[2] ?? 0) }
 	return css.trim() === 'none' ? 'none' : undefined
 }
 

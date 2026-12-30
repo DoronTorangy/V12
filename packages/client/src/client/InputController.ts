@@ -175,7 +175,7 @@ export class InputController {
 		if (item !== undefined && controller.pickUp(item, queue)) return
 		// bare ground with something to move on it: the order waits for the button to be let go, so that a drag can turn
 		// the formation the group stands in (`orderDrag`)
-		if (ground && !target && controller.movers) {
+		if (ground && !target && controller.movers && client.view.input?.dragToFace !== false) {
 			this.orderDrag = { from: ground, at, pointerId: e.pointerId, button: e.button, queue, dragging: false, formation }
 			capturePointer(this.canvas, e.pointerId)
 			return

@@ -145,8 +145,7 @@ function soundsOfFolk(id: Folk): EntitySounds {
 		hit,
 		...(role === 'giant' && { foot: id === 'gloomstag' ? 'foot-hoof' : 'foot-giant' }),
 		death: hero ? 'hero-falls' : flying ? 'falls' : (DIES[id] ?? `dies-${race}`),
-		select: hero ? `hero-${race}` : `select-${race}`,
-		order: `order-${race}`
+		select: hero ? `hero-${race}` : `select-${race}`
 	}
 }
 
@@ -375,7 +374,22 @@ export const soundsOfSpell = (ability: string, caster?: string): { gathers?: str
 const AT_ONCE: ReadonlySet<string> = new Set([
 	...Object.values(types).flatMap((sounds) => Object.values(sounds) as string[]),
 	...Object.values(SKINS),
-	...['on-wood', 'hard-blow', 'wing', 'press', 'error', 'alert', 'placed', 'hammering', 'chopping', 'gold', 'lumber', 'quest-given', 'quest-done']
+	...[
+		'on-wood',
+		'hard-blow',
+		'wing',
+		'press',
+		'order-given',
+		'error',
+		'alert',
+		'placed',
+		'hammering',
+		'chopping',
+		'gold',
+		'lumber',
+		'quest-given',
+		'quest-done'
+	]
 ])
 
 /** The looks of the game with their sounds. The map says which land it is by the music it names (`MapEnvironment.music`): `soundscape.ts` */
@@ -397,7 +411,7 @@ export function withSounds(look: GameView): GameView {
 			work: 'hammering',
 			crit: 'hard-blow',
 			levelUp: 'level-up',
-			click: 'press',
+			click: 'order-given',
 			error: 'error',
 			ping: 'ping',
 			alert: 'alert',

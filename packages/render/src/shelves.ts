@@ -15,10 +15,15 @@ const SHELF = 4096
 /** Floats between two changes that are sent along with them, not left out by another write: 16 KB */
 const BETWEEN = 4096
 
-/** @internal A batch's place on a shelf */
+/**
+ * A batch's place on a shelf
+ *
+ * @internal
+ */
 export interface Stretch {
 	/** Its floats on the page, a part of the shelf's: written here, then `touch`ed */
 	readonly data: Float32Array
+	/** The shelf's buffer on the card */
 	readonly buffer: StorageBuffer
 	/** The number of its first copy on the shelf: where its draws begin */
 	readonly first: number
@@ -33,10 +38,18 @@ export interface Stretch {
 	free(): void
 }
 
-/** @internal */
+/**
+ * What a draw reads beside a batch's own copies (`Stretch.beside`)
+ *
+ * @internal
+ */
 export type Beside = Pick<Stretch, 'data' | 'buffer' | 'touch'>
 
-/** @internal */
+/**
+ * The shelves of a renderer
+ *
+ * @internal
+ */
 export interface Shelves {
 	/**
 	 * A place for so many copies of so many floats each, nothing in it. `group`: what is alike in how often it changes is

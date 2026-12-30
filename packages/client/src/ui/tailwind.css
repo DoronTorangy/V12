@@ -647,6 +647,25 @@
 	}
 }
 
+/* the frames a second and the frame's times (`FrameCounter`): over everything, never in the pointer's way */
+@layer components {
+	[data-frame-counter] {
+		position: absolute;
+		top: 0.5rem;
+		left: 50%;
+		z-index: 60;
+		transform: translateX(-50%);
+		padding: 0.15rem 0.6rem;
+		border-radius: var(--vg-radius);
+		background: rgb(0 0 0 / 0.6);
+		color: var(--vg-foreground);
+		font: 600 14px var(--vg-typeface-text);
+		font-variant-numeric: tabular-nums;
+		white-space: pre;
+		pointer-events: none;
+	}
+}
+
 /* slides off as the scene it is in goes, while the next comes in over it (`data-scene-leaving`, the app's): over the
    way it came in, so outside the layers */
 [data-scene-leaving] .vg-leaves {

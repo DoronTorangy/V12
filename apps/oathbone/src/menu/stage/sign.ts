@@ -9,6 +9,7 @@ import { type Point, Spring, placed as at } from './motion'
 import { carve, fontsReady, gild, iron, nail, patchOf, sheet, wood, type WoodLook } from './paint'
 import type { Parts, Pressable, Stage } from './stage'
 import { Touch } from './touch'
+import { hold } from './zone'
 
 export interface FingerBoard {
 	/** Its control's id */
@@ -26,6 +27,8 @@ export interface FingerBoard {
 	wood: WoodLook
 	/** Carved and never to be pressed, a plank nailed across the post by its middle: the place's name over the choices */
 	title?: boolean
+	/** Its words painted on in pale gold and not carved: for dark wood */
+	painted?: boolean
 	/** The lantern whose light falls on it as it is lit */
 	lamp?: Lantern
 }
@@ -51,6 +54,7 @@ export async function fingerBoard(stage: Stage, { kit }: Parts, board: FingerBoa
 		const look = { size: high * (board.title ? 0.6 : 0.52), spacing: high * 0.04, fit: FACE.width - tipPixels - high * (board.title ? 1.3 : 0.95) }
 		// (a name is cut deep and was painted once: what the weather left of the paint, no gold)
 		if (board.title) carve(g, board.words.toUpperCase(), middle, top + high * 0.5, look, 0.42, 5)
+		else if (board.painted) gild(g, board.words.toUpperCase(), middle, top + high * 0.53, look)
 		else carve(g, board.words.toUpperCase(), middle, top + high * 0.53, look, 0.3)
 		if (board.title) {
 			// a beam, bound in iron at both ends
@@ -135,7 +139,15 @@ export async function fingerBoard(stage: Stage, { kit }: Parts, board: FingerBoa
 			swing.kick(-board.points * 1.6)
 		}
 	})
-	if (!board.title) touch.listen(copy)
+	// (a finger's width more than the board, and it hangs still)
+	const held = board.title
+		? undefined
+		: await hold(
+				kit,
+				{ middle: [board.points * (w / 2 - reach), 0, 0], size: [w + 0.06, h + 0.08, thick] },
+				{ x: board.pin.x, y: board.pin.y, z: board.pin.z, yaw: board.yaw, roll: sag }
+			)
+	if (held) touch.listen(held.copy)
 	const middle = (): Point => at(board.pin, board.yaw, 0, swing.value, { x: board.points * (w / 2 - reach), y: 0, z: -thick })
 	const thing: Pressable = {
 		id: board.id,
@@ -164,11 +176,13 @@ export async function fingerBoard(stage: Stage, { kit }: Parts, board: FingerBoa
 				colour: [dim * (1 + warm * 0.16), dim * (1 + warm * 0.12), dim * (1 + warm * 0.04)],
 				glow: [0.05 * warm, 0.03 * warm, 0.01 * warm]
 			})
-			goldCopy.paint({ alpha: board.title ? 0 : warm })
+			// (painted words are as bright in the shade as in the sun)
+			goldCopy.paint({ alpha: board.title ? 0 : board.painted ? 0.8 + 0.2 * warm : warm })
 			if (touch.lit) stage.noticed = thing
 			board.lamp?.want(touch.glow)
 		},
 		dispose() {
+			held?.dispose()
 			set.dispose()
 			picture.dispose()
 			goldSet.dispose()
@@ -295,11 +309,22 @@ export async function wayBack(
 	at: { x: number; z: number },
 	eye: { x: number; z: number },
 	look: WoodLook,
-	words = 'Back'
+	words = 'Back',
+	painted = false
 ): Promise<void> {
 	const [nx, nz] = [eye.x - at.x, eye.z - at.z]
 	const far = Math.hypot(nx, nz)
 	await signPost(stage, parts, { at, height: 1.75, wood: look })
 	const pin = { x: at.x + (nx / far) * 0.2, y: stage.ground(at.x, at.z) + 1.35, z: at.z + (nz / far) * 0.2 }
-	await fingerBoard(stage, parts, { id: 'back', words, pin, yaw: Math.atan2(-nx / far, -nz / far), points: -1, width: 1.5, height: 0.42, wood: look })
+	await fingerBoard(stage, parts, {
+		id: 'back',
+		words,
+		pin,
+		yaw: Math.atan2(-nx / far, -nz / far),
+		points: -1,
+		width: 1.5,
+		height: 0.42,
+		wood: look,
+		painted
+	})
 }

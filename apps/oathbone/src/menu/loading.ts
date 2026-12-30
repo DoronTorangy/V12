@@ -123,8 +123,12 @@ const HANDS: Record<People, Hand> = {
 const STYLE = `
 .sm-load { position: absolute; inset: 0; overflow: hidden; background: #060504; container-type: size; font-family: 'Alegreya', Georgia, serif; }
 .sm-load.lifting { position: fixed; z-index: 60; pointer-events: none; opacity: 0; transition: opacity ${LIFTS}s ease-in; }
-/* (the picture as wide as the screen, one of its pixels a sixteenth of an em: everything on it is placed in its own pixels) */
-.sm-table { position: absolute; left: 50%; top: 50%; width: ${PICTURE.wide / 16}em; height: ${PICTURE.high / 16}em; transform: translate(-50%, -50%); font-size: 0.83334cqw; background: var(--sm-ground) center / 100% 100% no-repeat; }
+/* (the picture as wide as the screen, on a wider screen as high as it and dark wood to either side of it: never cut. One of its pixels a sixteenth of an em: everything on it is placed in its own pixels) */
+.sm-table { position: absolute; left: 50%; top: 50%; width: ${PICTURE.wide / 16}em; height: ${PICTURE.high / 16}em; transform: translate(-50%, -50%); font-size: min(0.83334cqw, 1.4815cqh); background: var(--sm-ground) center / 100% 100% no-repeat; }
+@container (min-aspect-ratio: 17 / 9) { .sm-table { mask: linear-gradient(90deg, transparent, #000 3% 97%, transparent); } }
+/* (the same picture, far out of the lamp's light, for what the table leaves of a wide screen) */
+.sm-round { position: absolute; inset: -4%; background: var(--sm-ground) center / cover no-repeat; filter: blur(14px) brightness(0.3); }
+@container (max-aspect-ratio: 16 / 9) { .sm-round { display: none; } }
 @container (max-aspect-ratio: 16 / 10) { .sm-table { font-size: 0.92cqw; } }
 .sm-map { position: absolute; overflow: visible; }
 .sm-map text { font: 700 25px 'Alegreya', Georgia, serif; letter-spacing: 2.6px; text-transform: uppercase; text-anchor: middle; }
@@ -288,7 +292,8 @@ export function missionLoading(id: string, name: string, line: string): LoadingL
 			root.setAttribute('role', 'status')
 			root.setAttribute('aria-label', `${chapter ? `${over(chapter)}. ` : ''}${title}. ${says.join(' ')}`)
 			const table = el('sm-table')
-			table.style.backgroundImage = `url(/images/ui/loading/${people}.webp)`
+			const round = el('sm-round')
+			for (const each of [table, round]) each.style.backgroundImage = `url(/images/ui/loading/${people}.webp)`
 			const map = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
 			map.setAttribute('class', 'sm-map')
 			map.setAttribute('viewBox', `0 0 ${ACROSS} ${DOWN}`)
@@ -312,7 +317,7 @@ export function missionLoading(id: string, name: string, line: string): LoadingL
 			if (chapter) seal.innerHTML = emblem(chapter.people, hand.ink)
 			writing.append(part, heading, said, seal)
 			table.append(map, writing)
-			root.append(table, el('sm-lamp'), el('sm-shade'))
+			root.append(round, table, el('sm-lamp'), el('sm-shade'))
 			element.append(root)
 			// the people's picture under the story, as large as what the story leaves: never against its lines, at any size of
 			// window, and left out where there is no room. A small file of its own, fetched and decoded beside the rest

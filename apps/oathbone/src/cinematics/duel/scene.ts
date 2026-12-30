@@ -8,6 +8,7 @@ import { game } from '../../game'
 import { PEOPLES } from '../../ids'
 import { maps } from '../../maps'
 import { inTheDark } from '../../menu/stage/curtain'
+import { goBack } from '../back'
 import { ownCast } from '../kit/ownCast'
 import { DUEL, KICKED, PLACE } from '.'
 import { SIDES } from './places'
@@ -33,5 +34,5 @@ export const duelScene = cinematicScene({
 	// (`&alone`: without the armies and the name, to look at the fight: it is there much sooner)
 	params: { t: Number(asked.get('t') ?? 0), alone: asked.has('alone') },
 	loading: inTheDark,
-	then: { scene: { id: 'home' } }
+	then: goBack
 })

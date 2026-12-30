@@ -18,15 +18,27 @@ import {
 	updateUniformBuffer
 } from '@babylonjs/lite'
 
-/** A rectangle of the canvas, in shares of its width and height, from its top left */
+/**
+ * A rectangle of the canvas, in shares of its width and height, from its top left
+ *
+ * @beta
+ */
 export interface Cover {
+	/** Its left edge */
 	x: number
+	/** Its upper edge */
 	y: number
+	/** How wide it is */
 	width: number
+	/** How high it is */
 	height: number
 }
 
-/** The most of them at once: those past it are drawn behind as ever */
+/**
+ * The most of them at once: those past it are drawn behind as ever
+ *
+ * @beta
+ */
 export const COVERS = 8
 
 const SOURCE = /* wgsl */ `

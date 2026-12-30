@@ -4,7 +4,7 @@
  * as the pointer comes and sinks as it is pressed. One whose words change (`says`) is painted again as they do
  */
 import { type KitCopy, loadTurn } from '@v12-engine/client'
-import { Mesh } from './mesh'
+import { Mesh, type Patch } from './mesh'
 import { type Point, Spring } from './motion'
 import {
 	carve,
@@ -24,6 +24,7 @@ import {
 } from './paint'
 import type { Parts, Pressable, Stage } from './stage'
 import { type Stuff, Touch, type TouchOptions } from './touch'
+import { hold } from './zone'
 
 /** A line of a plate: its words, and how tall its letters are as a share of the plate's height */
 export interface PlateLine {
@@ -58,7 +59,7 @@ export interface PlateDef {
 	thick?: number
 	/** What it is of. `air`: nothing, only its words, bright, for what is cut into a made thing's own face (`prop.ts`) */
 	stuff?: 'wood' | 'stone' | 'parchment' | 'air'
-	/** Its words painted on in pale gold and not carved: read from further off */
+	/** Its words painted on in pale gold and not carved, as bright in the shade as in the sun: read from further off */
 	painted?: boolean
 	wood?: WoodLook
 	stone?: StoneLook
@@ -66,6 +67,8 @@ export interface PlateDef {
 	gold?: number
 	/** How it answers a press, where it has an id */
 	touch?: TouchOptions
+	/** Of a thing beside it, whose words it has: it is pressed as that is */
+	of?: Touch
 	/** Asked every frame, for one that is carried along with the view: where it is; nothing while it is not there at all */
 	carried?(): PlatePlace | undefined
 	/** Lit as if the pointer were on it: the one chosen of several */
@@ -107,10 +110,11 @@ export async function plate(stage: Stage, { kit }: Parts, def: PlateDef): Promis
 	const lines = () => (typeof def.says === 'function' ? def.says() : def.says)
 	const key = (said: readonly PlateLine[]) => said.map((line) => line.words).join('\n')
 
-	const paint = (said: readonly PlateLine[]) => {
+	/** The plate as it is painted; or, over one that is `painted`, its words alone */
+	const paint = (said: readonly PlateLine[], alone = false) => {
 		const { canvas, g } = sheet(across, high + edge)
 		const seed = def.seed ?? 11
-		if (stuff === 'air') g.clearRect(0, 0, across, high + edge)
+		if (stuff === 'air' || alone) g.clearRect(0, 0, across, high + edge)
 		else if (stuff === 'wood') wood(g, 0, 0, across, high + edge, { ...(def.wood ?? OAK), planks: def.height > 0.5 ? 3 : 1, seed })
 		else if (stuff === 'stone') stone(g, 0, 0, across, high + edge, { ...(def.stone ?? GREYSTONE), seed })
 		else parchment(g, 0, 0, across, high + edge, seed)
@@ -149,7 +153,32 @@ export async function plate(stage: Stage, { kit }: Parts, def: PlateDef): Promis
 			)
 		else mesh.block([0, 0, thick / 2], [def.width, def.height, thick], face, patchOf(canvas, 0, high, across, edge))
 		const set = kit.draw.once(mesh.done(), { picture, casts: stuff !== 'air', bothSides: stuff === 'parchment', unlit: stuff === 'air' })
-		return { set, picture, copy: set.add(place(0, 0)) as KitCopy }
+		return { set, picture, copy: set.add(place(0, 0)) as KitCopy, words: def.painted && stuff !== 'air' ? await bright(said, face) : undefined }
+	}
+	/** Its words again on a sheet a hair before its face, which no shade falls on */
+	const bright = async (said: readonly PlateLine[], face: Patch) => {
+		const picture = await kit.draw.picture(paint(said, true))
+		const [w, h, off] = [def.width / 2, def.height / 2, -0.004]
+		const mesh = new Mesh().face(
+			[
+				[-w, -h, off],
+				[w, -h, off],
+				[w, h, off],
+				[-w, h, off]
+			],
+			[0, 0, -1],
+			face
+		)
+		const set = kit.draw.once(mesh.done(), { picture, seenThrough: true, unlit: true })
+		const copy: KitCopy = set.add(place(0, 0))
+		copy.paint({ alpha: 0.8 })
+		return { set, picture, copy }
+	}
+	const takeDown = (plate: Awaited<ReturnType<typeof build>>) => {
+		for (const each of [plate, plate.words]) {
+			each?.set.dispose()
+			each?.picture.dispose()
+		}
 	}
 	const yaw = def.facing + Math.PI
 	const place = (lift: number, nod: number) => {
@@ -166,7 +195,10 @@ export async function plate(stage: Stage, { kit }: Parts, def: PlateDef): Promis
 	let making = false
 	const lift = new Spring(0, 140, 14)
 	const touch = def.id ? new Touch(stage, def.id, { stuff: (stuff === 'parchment' ? 'page' : stuff) as Stuff, delay: 0.25, ...def.touch }) : undefined
-	touch?.listen(made.copy)
+	// (it rises and sinks: what the pointer finds stays where it hangs)
+	const hears = touch ?? def.of
+	const held = hears && (await hold(kit, { size: [def.width + 0.04, def.height + 0.04, thick] }, place(0, 0)))
+	if (held) hears.listen(held.copy)
 
 	const thing: Pressable = {
 		id: def.id ?? '',
@@ -174,15 +206,13 @@ export async function plate(stage: Stage, { kit }: Parts, def: PlateDef): Promis
 		press: () => touch?.press(),
 		middle: () => def.carried?.() ?? def.at,
 		frame(dt) {
-			const now = lines()
-			if (!making && key(now) !== key(said)) {
+			const says = lines()
+			if (!making && key(says) !== key(said)) {
 				making = true
-				said = now
-				void build(now).then((next) => {
-					made.set.dispose()
-					made.picture.dispose()
+				said = says
+				void build(says).then((next) => {
+					takeDown(made)
 					made = next
-					touch?.listen(made.copy)
 					making = false
 				})
 			}
@@ -191,7 +221,10 @@ export async function plate(stage: Stage, { kit }: Parts, def: PlateDef): Promis
 			if (stage.still) lift.snap(lit)
 			else lift.to(lit, dt)
 			const sink = touch?.sink ?? 0
-			made.copy.set(place(lift.value * 0.035 - sink * 0.02, lift.value * 0.05))
+			const now = place(lift.value * 0.035 - sink * 0.02, lift.value * 0.05)
+			made.copy.set(now)
+			made.words?.copy.set(now)
+			if (def.carried) held?.copy.set(place(0, 0))
 			const dim = !touch || touch.can ? 1 : 0.68
 			made.copy.paint({
 				colour: [dim * (1 + lit * 0.3), dim * (1 + lit * 0.22), dim * (1 + lit * 0.08)],
@@ -200,8 +233,8 @@ export async function plate(stage: Stage, { kit }: Parts, def: PlateDef): Promis
 			if (touch?.lit) stage.noticed = thing
 		},
 		dispose() {
-			made.set.dispose()
-			made.picture.dispose()
+			held?.dispose()
+			takeDown(made)
 		}
 	}
 	stage.add(thing)

@@ -5,18 +5,22 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<title>Oathbone</title>
 		<link rel="icon" type="image/webp" href="/images/folk/tidesworn.webp" />
-		<style>
-			html,
-			body,
-			#game {
-				height: 100%;
-				background: #07060a;
-				margin: 0;
-			}
-		</style>
+		<link rel="stylesheet" href="/loading.css" />
 	</head>
 	<body>
 		<div id="game"></div>
+		<!-- The loading screen (`src/menu/stage/curtain.ts`): here, so that it is there from the first paint on, before any code is -->
+		<div data-curtain="down" aria-hidden="true">
+			<div class="lands">
+				<img src="/images/loading/1.webp" alt="" /><img src="/images/loading/2.webp" alt="" /><img src="/images/loading/3.webp" alt="" />
+			</div>
+			<img class="name" src="/images/loading/name.webp" alt="" fetchpriority="high" />
+			<div class="forge">
+				<div class="chain"></div>
+				<div class="hot"><div class="chain"></div></div>
+				<div class="front"><i></i><b></b><b></b><b></b><b></b><b></b></div>
+			</div>
+		</div>
 		<script type="module" src="/src/main.ts"></script>
 	</body>
 </html>

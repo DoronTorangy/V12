@@ -1,11 +1,12 @@
 /**
  * The campaign: five missions in order, each its rules (`game/missions/<id>.ts`), its map (`maps/<id>.vgmap.json`) and its cinematics
- * (`cinematics/<id>.ts`). Its heroes carry over by themselves, into the missions that are theirs. Before a mission nobody reads a page: its loading screen says one line, and the
+ * (`cinematics/<id>.ts`). Its heroes carry over by themselves, into the missions that are theirs;
+ * those of another people begin where the last ones ended (`lib/grown.ts`). Before a mission nobody reads a page: its loading screen says one line, and the
  * cinematic says the rest
  */
 import { defineCampaign, type MissionDef } from '@v12-engine/client/app'
 import { game } from './game'
-import { carries, type MissionId, missions } from './game/missions'
+import { carryOn, type MissionId, startMission } from './game/missions'
 import type { Carried } from './game/missions/carried'
 import { maps } from './maps'
 import { missionLoading } from './menu/loading'
@@ -44,6 +45,9 @@ const PAGES: Record<MissionId, Page> = {
 /** For now any mission can be started. False: each opens once the one before it is won */
 const ALL_OPEN = true
 
+/** Every mission of it, in order */
+export const missionIds = Object.keys(PAGES) as MissionId[]
+
 const mission = (id: MissionId): MissionDef<Carried> => ({
 	id,
 	name: PAGES[id].name,
@@ -51,13 +55,10 @@ const mission = (id: MissionId): MissionDef<Carried> => ({
 	heroes: 'placed',
 	...(ALL_OPEN && { unlock: () => true }),
 	map: async () => structuredClone(await maps[id]()),
-	onStart: (world, context) => missions[id].start(world, context),
-	...(carries[id] && { carry: carries[id] }),
+	onStart: (world, context) => startMission(id, world, context),
+	carry: (world, context) => carryOn(id, world, context),
 	loading: missionLoading(id, PAGES[id].name, PAGES[id].line)
 })
-
-/** Every mission of it, in order */
-export const missionIds = Object.keys(PAGES) as MissionId[]
 
 export const campaign = defineCampaign<Carried>({
 	id: 'oathbone',

@@ -1,5 +1,7 @@
 /** What one mission hands on to those after it, besides its heroes: kept with the campaign's progress, so plain data only */
 
+import type { Grown } from '../lib/grown'
+
 /** The families the Drowned Road can save */
 export type Family = 'weir' | 'loft' | 'kiln'
 
@@ -11,4 +13,6 @@ export interface Carried {
 	savedVillages?: Village[]
 	/** From mission I: who came through the gate. Missing where mission II is played by itself: all three did */
 	savedFamilies?: Family[]
+	/** How far the player's heroes had come as each chapter was won, by its id: where those of the next begin (`lib/grown.ts`) */
+	grown?: Record<string, Grown>
 }

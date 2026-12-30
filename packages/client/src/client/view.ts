@@ -1009,6 +1009,11 @@ export interface ViewInput {
 	 * handle; `{ ping }` lets the smart order go, marked as the game says (`null` for no mark)
 	 */
 	onRightClick?: (click: ClickContext) => boolean | void | { ping: PingMode | null }
+	/**
+	 * Whether an order to bare ground, its button held and dragged, turns the way the group will face, with a ring shown
+	 * where each unit would stand. Without it the order goes as the button is pressed, however it is dragged. Yes when left out
+	 */
+	dragToFace?: boolean
 	/** How the player selects: what a box takes, what a double-click adds, the order, which one the card is about, how many at most */
 	selection?: SelectionRules
 	/** Told whenever what is selected changes */
@@ -1492,7 +1497,7 @@ export interface SelectionRules {
 	box?: (inside: EntityView[]) => EntityView[]
 	/** Whether a double-click on one also selects another of the player's (in view or near): the same type within reach, when left out */
 	similar?: (clicked: EntityView, other: EntityView) => boolean
-	/** The order of what is selected: units before buildings, by type, when left out */
+	/** The order of what is selected: heroes first, then the other units, then buildings, by type, when left out */
 	order?: (a: EntityView, b: EntityView) => number
 	/** Which of the selected the card is about, until Tab picks a type. The first, when left out */
 	primary?: (selected: EntityView[]) => EntityView | undefined

@@ -28,7 +28,7 @@ export const CREDITS: readonly (readonly PlateLine[])[] = [
 				{ words: 'The', size: 0.2 },
 				{ words: GAME_NAME.slice(4), size: 0.3 }
 			]
-		: [{ words: GAME_NAME, size: 0.3 }],
+		: [{ words: GAME_NAME, size: 0.44 }],
 	[
 		{ words: 'Made by', size: 0.2, written: true },
 		{ words: 'Doron', size: 0.36 },
@@ -36,11 +36,8 @@ export const CREDITS: readonly (readonly PlateLine[])[] = [
 	],
 	[
 		{ words: 'Made with', size: 0.2, written: true },
-		{ words: 'V12', size: 0.44 },
-		// (her licence, CC BY 4.0, asks for her name in the game; her recordings and what was done to them: `public/CREDITS.md`)
-		{ words: 'The woman’s voice', size: 0.15, written: true },
-		{ words: 'Katarina Rose', size: 0.2 },
-		{ words: 'CC BY 4.0', size: 0.11 }
+		// (whose recordings and pictures are in the game, and under which licence: `public/CREDITS.md`, which is published with it)
+		{ words: 'V12', size: 0.44 }
 	],
 	[
 		{ words: 'Thank you', size: 0.32 },

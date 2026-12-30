@@ -123,6 +123,7 @@ import type { PlayerController } from '#client/client/PlayerController'
 import { type PreloadProgress, type PreloadWhat, preloadCounter, preloadTextures } from '#client/client/preloadFiles'
 import { FX_AMOUNTS, PRESETS, type QualityKnobs, type QualityPreset, SHADOW_MAPS } from '#client/client/quality'
 import { Quality } from '#client/client/qualityClass'
+import { FrameCounter } from './frameCounter'
 import { litePassTimes } from './passTimes'
 import { RaceLooks } from '#client/client/raceLooks'
 import { type ClientRuntime, pageRuntime } from '#client/client/runtime'
@@ -697,6 +698,8 @@ export class LiteGameClient {
 	get fps(): number {
 		return this.framesASecond
 	}
+	/** The frames a second and the frame's times at the top of the screen, for who asks for them (the settings `showFps`, `showFrameTimes`) */
+	readonly frameCounter: FrameCounter
 	private fpsSince = 0
 	private fpsFrames = 0
 	private deltaMs = 16
@@ -1460,6 +1463,7 @@ export class LiteGameClient {
 			}
 
 			this.controller = new Hands(session, this.state, this.ui, this.view, this.keys, this.self)
+			this.frameCounter = this.life.own(new FrameCounter(this.root, renderer, () => this.framesASecond))
 			this.debugTools = new LiteDebugTools(
 				{
 					lite: renderer,
@@ -1779,6 +1783,7 @@ export class LiteGameClient {
 						this.input.refresh()
 						this.clientHud.refresh(frame)
 						this.afterFrame(frame)
+						this.frameCounter.frame(this.deltaMs / 1000)
 					},
 					failed: (failure) => this.failed(failure),
 					frozen: () => this.freezes > 0
@@ -2706,6 +2711,8 @@ export class LiteGameClient {
 		if (!this.resting || this.disposed) return
 		this.resting = false
 		this.audio?.sounds.quiet(false)
+		// (set in another game of the page's meanwhile, a menu behind this one)
+		void this.settings.reread()
 		this.resizeSoon()
 		if (!this.stop_ && this.started) void this.lite.start()
 	}

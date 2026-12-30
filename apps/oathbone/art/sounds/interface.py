@@ -29,6 +29,12 @@ def press(dice):
 	return mixed((wood(dice, 330, 0.018, 0.14), 0, 0.7), (thump(dice, 210, 110, 0.08), 0, 0.5))
 
 
+@sound(takes=3, loud=-25)
+def order_given(dice):
+	"""Somewhere to go, someone to strike: one dry knock of bone on oak, over at once. Heard more than anything else there is"""
+	return mixed((wood(dice, dice.uniform(880, 960), 0.006, 0.05), 0, 0.8), (wood(dice, dice.uniform(420, 450), 0.01, 0.06), 0.004, 0.6), (thump(dice, 240, 140, 0.05), 0, 0.35))
+
+
 @sound(takes=2, loud=-24)
 def back(dice):
 	return mixed((wood(dice, 260, 0.018, 0.14), 0, 0.6), (wood(dice, 205, 0.02, 0.16), 0.075, 0.6))

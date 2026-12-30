@@ -143,6 +143,35 @@ describe('the army and the saved views', () => {
 	})
 })
 
+describe('an order and what is given it', () => {
+	const moves = (sent: readonly { type: string }[]) => sent.filter(({ type }) => type === 'order' || type === 'smart').length
+
+	it('is sent as the button is let go, turned as it was dragged; at once where the view does without', async () => {
+		const press = (type: string, x: number, buttons: number) =>
+			[...document.querySelectorAll('canvas')].at(-1)!.dispatchEvent(new PointerEvent(type, { button: 2, buttons, clientX: x, clientY: 200 }))
+		const { controller, soldier, sent } = await setup()
+		controller.select([soldier.id])
+		press('pointerdown', 300, 2)
+		expect(moves(sent)).toBe(0)
+		press('pointerup', 300, 0)
+		expect(moves(sent)).toBe(1)
+
+		const plain = await setup({ ...plainView, input: { ...plainView.input, dragToFace: false } })
+		plain.controller.select([plain.soldier.id])
+		press('pointerdown', 300, 2)
+		expect(moves(plain.sent)).toBe(1)
+		press('pointermove', 420, 2)
+		press('pointerup', 420, 0)
+		expect(moves(plain.sent)).toBe(1)
+	})
+
+	it('has the heroes first in a group', async () => {
+		const { controller, soldier, worker, hero } = await setup()
+		controller.select([worker.id, soldier.id, hero.id])
+		expect(controller.selection[0]).toBe(hero.id)
+	})
+})
+
 describe('a key in a game', () => {
 	it('is an action’s by where it is, and on the player’s own keys once they chose', async () => {
 		const { controller, keys, key, worker, did } = await setup()

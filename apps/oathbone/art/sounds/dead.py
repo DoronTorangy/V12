@@ -31,16 +31,6 @@ def select_dreadmourn(dice):
 	return small(dice, mixed((low_voice(dice, dice.uniform(62, 78), 0.34, dice.choice(('oh', 'ah'))), 0, 0.8), (bone(dice, dice.uniform(0.8, 1.2)), 0.02, 0.35)))
 
 
-@sound(takes=4, loud=-25)
-def order_dreadmourn(dice):
-	return small(dice, mixed(
-		(low_voice(dice, dice.uniform(74, 90), 0.2, 'eh'), 0, 0.7),
-		(low_voice(dice, dice.uniform(58, 68), 0.3, 'oh'), 0.15, 0.8),
-		(bone(dice, 0.9), 0.14, 0.4),
-		(gristle(dice, 0.2, 90), 0.05, 0.3)
-	))
-
-
 @sound(takes=3, loud=-22)
 def hero_dreadmourn(dice):
 	"""One who takes his time over it"""

@@ -49,6 +49,8 @@ export interface WoodLook {
 export const OAK: WoodLook = { light: '#8a5d38', dark: '#4a2c17' }
 export const DRIFTWOOD: WoodLook = { light: '#9a8d7c', dark: '#544a40' }
 export const PINE: WoodLook = { light: '#b08650', dark: '#6b4522' }
+/** Boards gone black in the smoke of a hall, their grain hardly seen: what is painted on them is read from across it */
+export const CHARRED: WoodLook = { light: '#33271f', dark: '#1d1511' }
 export const DARKWOOD: WoodLook = { light: '#5e4a52', dark: '#2c2030' }
 
 /** Old wood over a rectangle: planks with their grain along them, knots, the dark between two planks, wear at the edges */

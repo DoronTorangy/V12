@@ -366,7 +366,8 @@
 	--m: clamp(13px, min(1.48vh, 0.95vw), 34px);
 	position: relative;
 	gap: 1.1em;
-	width: min(96vw, 66em) !important;
+	isolation: isolate;
+	width: min(96vw, 76em) !important;
 	max-width: none !important;
 	max-height: 96dvh;
 	padding: 9.2em 5.6em 6.6em;
@@ -387,11 +388,25 @@
 	z-index: 1;
 	top: 0;
 	left: 50%;
-	width: 17em;
-	height: 9em;
-	margin-left: -8.5em;
+	width: 12.4em;
+	height: 5em;
+	margin-left: -6.2em;
 	background: var(--ui-board) 50% 0 / 25.1em auto no-repeat;
-	mask: radial-gradient(ellipse 50% 100% at 50% 0, #000 72%, transparent);
+	mask: linear-gradient(90deg, transparent, #000 8% 92%, transparent);
+	pointer-events: none;
+}
+
+/* (inside its frame the wood is black with the smoke of the fire below it: what is read stands on nothing rougher than that) */
+[data-scope='dialog'][data-part='content']:not(:has([data-pause-menu='main']))::after,
+[data-scene='settings'] > .panel::after {
+	content: '';
+	position: absolute;
+	z-index: -1;
+	inset: 6.6em 3.4em 5.2em;
+	background:
+		radial-gradient(ellipse 70% 34% at 50% 103%, color-mix(in srgb, var(--ember, #a8371a) 34%, transparent), transparent),
+		radial-gradient(ellipse 85% 80% at 50% 45%, rgb(17 12 10 / 0.95), rgb(7 5 4 / 0.9));
+	box-shadow: inset 0 0 3em 0.6em rgb(0 0 0 / 0.85);
 	pointer-events: none;
 }
 
@@ -449,15 +464,14 @@
 /* ---- pages: their names down the side, as the menu's own lines */
 
 :is([data-pause-menu], [data-scene='settings']) [data-pages] {
-	grid-template-columns: 12.5em 1fr;
-	gap: 2.2em;
+	grid-template-columns: 14em 1fr;
+	gap: 2.4em;
 }
 
 :is([data-pause-menu], [data-scene='settings']) [data-pages] > [role='tablist'] {
 	gap: 0.35em;
 	padding-right: 1.4em;
-	border-right: 0.12em solid rgb(0 0 0 / 0.55);
-	box-shadow: 0.09em 0 0 rgb(255 240 210 / 0.08);
+	border-right: 0.09em solid rgb(255 226 180 / 0.16);
 }
 
 :is([data-pause-menu], [data-scene='settings']) [data-pages] [data-page] {
@@ -471,13 +485,13 @@
 	box-shadow: none;
 	color: var(--line);
 	font-family: var(--vg-typeface-display);
-	font-size: 1.5em;
+	font-size: 1.8em;
 	font-weight: 700;
 	text-shadow: var(--cut);
 }
 
 :is([data-pause-menu], [data-scene='settings']) [data-keys] [data-pages] [data-page] {
-	font-size: 1.25em;
+	font-size: 1.4em;
 }
 
 :is([data-pause-menu], [data-scene='settings']) [data-pages] [data-page]::before {
@@ -530,11 +544,10 @@
 /* ---- a setting: one large line, its name and what it is set to */
 
 :is([data-pause-menu], [data-scene='settings']) :is([data-setting], [data-action]) {
-	grid-template-columns: 1fr 19em;
-	min-height: 4.3em;
-	padding: 0.5em 0.3em;
-	border-bottom: 0.08em solid rgb(0 0 0 / 0.6);
-	box-shadow: 0 0.08em 0 rgb(255 240 210 / 0.06);
+	grid-template-columns: 1fr 22em;
+	min-height: 4.7em;
+	padding: 0.5em 0.9em;
+	border-bottom: 0.08em solid rgb(255 226 180 / 0.12);
 }
 
 :is([data-pause-menu], [data-scene='settings']) [data-action] {
@@ -544,10 +557,16 @@
 
 :is([data-pause-menu], [data-scene='settings']) :is([data-setting], [data-action]) > span:first-child {
 	font-family: var(--vg-typeface-display);
-	font-size: 1.3em;
+	font-size: 1.62em;
 	font-weight: 600;
+	line-height: 1.15;
 	color: var(--line);
 	text-shadow: var(--cut);
+}
+
+/* (the line the hand is on is lit from its left, as by a brand held to it) */
+:is([data-pause-menu], [data-scene='settings']) :is([data-setting], [data-action]):is(:hover, :focus-within) {
+	background: linear-gradient(90deg, color-mix(in srgb, var(--ember, #a8371a) 42%, transparent), transparent 75%);
 }
 
 :is([data-pause-menu], [data-scene='settings']) [data-setting]:is(:hover, :focus-within) > span:first-child {
@@ -596,9 +615,9 @@
 }
 
 :is([data-pause-menu], [data-scene='settings']) [data-scope='slider'][data-part='root'] > span {
-	width: 3.1em;
+	width: 2.8em;
 	font-family: var(--vg-typeface-display);
-	font-size: 1.15em;
+	font-size: 1.5em;
 	color: var(--line);
 }
 
@@ -640,7 +659,7 @@
 	flex: 1;
 	text-align: center;
 	font-family: var(--vg-typeface-display);
-	font-size: 1.25em;
+	font-size: 1.55em;
 	font-weight: 700;
 	color: var(--line);
 	text-shadow: var(--cut);
@@ -677,7 +696,7 @@
 		inset 0 0.16em 0.3em #000,
 		0 0.08em 0 rgb(255 240 210 / 0.16);
 	color: var(--line);
-	font-size: 1.08em;
+	font-size: 1.3em;
 }
 
 :is([data-pause-menu], [data-scene='settings']) :is([data-slow], [data-graphics-test]) {
@@ -697,7 +716,7 @@
 	background: linear-gradient(rgb(255 240 210 / 0.1), rgb(0 0 0 / 0.35));
 	color: var(--line);
 	font-family: var(--vg-typeface-display);
-	font-size: 1.08em;
+	font-size: 1.25em;
 }
 
 :is([data-pause-menu], [data-scene='settings']) [data-action] :is([data-picking], button[aria-label]:not(:has(kbd))) {
@@ -721,7 +740,7 @@
 	box-shadow: none;
 	color: var(--vg-metal-light);
 	font-family: var(--vg-typeface-display);
-	font-size: 1.2em;
+	font-size: 1.45em;
 	font-weight: 700;
 	border-image: var(--ui-tag) 26 fill / 0.75em / 0 stretch;
 }
@@ -745,21 +764,24 @@
 	text-align: center;
 }
 
-/* what a groove is filled with */
+/* what a groove is filled with, and what glows under the board (`--ember`) */
 [data-theme='brinehold'],
 [data-theme='oak'] {
 	--fill: linear-gradient(90deg, #4a0f0c, #8d2318);
 }
 
 [data-theme='coldforge'] {
+	--ember: #c2470f;
 	--fill: linear-gradient(90deg, #6b1c06, #e0641c);
 }
 
 [data-theme='windhollow'] {
+	--ember: #8a4a1c;
 	--fill: linear-gradient(90deg, #5e1710, #a83a22);
 }
 
 [data-theme='mothveil'] {
+	--ember: #7b5a96;
 	--fill: linear-gradient(90deg, #7d6234, #dcc078);
 }
 
@@ -805,7 +827,8 @@ body > [data-scope='dialog'] *,
 [data-scene='settings'] > .panel {
 	position: relative;
 	font-size: inherit;
-	width: min(96vw, 66em);
+	isolation: isolate;
+	width: min(96vw, 76em);
 	height: var(--high);
 	padding: 13.5em 5.6em 6.6em;
 	border: 0;
@@ -819,11 +842,11 @@ body > [data-scope='dialog'] *,
 	position: absolute;
 	top: 0;
 	left: 50%;
-	width: 17em;
-	height: 9em;
-	margin-left: -8.5em;
+	width: 12.4em;
+	height: 5em;
+	margin-left: -6.2em;
 	background: var(--ui-board) 50% 0 / 25.1em auto no-repeat;
-	mask: radial-gradient(ellipse 50% 100% at 50% 0, #000 72%, transparent);
+	mask: linear-gradient(90deg, transparent, #000 8% 92%, transparent);
 }
 
 [data-scene='settings'] > h1 {
@@ -840,7 +863,7 @@ body > [data-scope='dialog'] *,
 
 [data-scene='settings'] > button {
 	position: absolute;
-	right: calc(50% - 22.3em);
+	right: calc(50% - 27em);
 	bottom: calc(50% - var(--high) / 2 + 5.4em);
 	width: auto;
 }
@@ -865,11 +888,11 @@ body > [data-scope='dialog'] *,
 	display: block;
 	position: absolute;
 	inset: 0 auto auto 50%;
-	width: 223px;
-	height: 118px;
-	margin-left: -111px;
+	width: 162px;
+	height: 66px;
+	margin-left: -81px;
 	background: var(--ui-board) 50% 0 / 329px auto no-repeat;
-	mask: radial-gradient(ellipse 50% 100% at 50% 0, #000 72%, transparent);
+	mask: linear-gradient(90deg, transparent, #000 8% 92%, transparent);
 	border: 0;
 }
 

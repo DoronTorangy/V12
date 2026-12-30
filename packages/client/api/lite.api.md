@@ -4928,7 +4928,7 @@ export function gameById(id: string): LoadedGame | undefined;
 export type GameClient = LiteGameClient;
 
 // @beta
-export interface GameClientApi extends Pick<GameClient, 'abilityTip' | 'applyAnimation' | 'ghost' | 'addLayer' | 'alert' | 'attach' | 'blood' | 'camera' | 'cardSize' | 'cellLayers' | 'cinematics' | 'connection' | 'controller' | 'debrisMost' | 'debug' | 'debugTools' | 'decalsAmount' | 'detail' | 'dialog' | 'doodads' | 'fxAmount' | 'endings' | 'fade' | 'floats' | 'follow' | 'followedId' | 'following' | 'frozen' | 'forHud' | 'frame' | 'freeze' | 'fx' | 'glow' | 'guard' | 'hidden' | 'hitStop' | 'capture' | 'hideHud' | 'hoverOutline' | 'hud' | 'inking' | 'keyboardLock' | 'keys' | 'layers' | 'layout' | 'lights' | 'limits' | 'loadUnits' | 'lockInput' | 'log' | 'logs' | 'lookFrom' | 'on' | 'looks' | 'mapDecals' | 'mapFx' | 'waterfalls' | 'maxFps' | 'menu' | 'minimapPing' | 'onHidden' | 'onStop' | 'outline' | 'pace' | 'peekBars' | 'picture' | 'ping' | 'pings' | 'pingWheel' | 'pins' | 'play' | 'playClip' | 'pointerLock' | 'portraits' | 'preload' | 'quality' | 'recallView' | 'releaseClip' | 'renderer' | 'renderScale' | 'root' | 'runAction' | 'runtime' | 'saves' | 'saveView' | 'sceneShadows' | 'score' | 'screenPass' | 'seeThrough' | 'session' | 'setDialogLook' | 'setEnvironment' | 'setFog' | 'setLighting' | 'settings' | 'showAllBars' | 'sideMarks' | 'skipCinematic' | 'skipLine' | 'stopClip' | 'sounds' | 'speed' | 'state' | 'takeFile' | 'takeHud' | 'team' | 'teamColors' | 'theme' | 'timers' | 'toLastAlert' | 'transitions' | 'ui' | 'unitHud' | 'view' | 'wind' | 'words'> {
+export interface GameClientApi extends Pick<GameClient, 'abilityTip' | 'applyAnimation' | 'ghost' | 'addLayer' | 'alert' | 'attach' | 'blood' | 'camera' | 'cardSize' | 'cellLayers' | 'cinematics' | 'connection' | 'controller' | 'debrisMost' | 'debug' | 'debugTools' | 'decalsAmount' | 'detail' | 'dialog' | 'doodads' | 'fxAmount' | 'endings' | 'fade' | 'floats' | 'follow' | 'followedId' | 'following' | 'frameCounter' | 'frozen' | 'forHud' | 'frame' | 'freeze' | 'fx' | 'glow' | 'guard' | 'hidden' | 'hitStop' | 'capture' | 'hideHud' | 'hoverOutline' | 'hud' | 'inking' | 'keyboardLock' | 'keys' | 'layers' | 'layout' | 'lights' | 'limits' | 'loadUnits' | 'lockInput' | 'log' | 'logs' | 'lookFrom' | 'on' | 'looks' | 'mapDecals' | 'mapFx' | 'waterfalls' | 'maxFps' | 'menu' | 'minimapPing' | 'onHidden' | 'onStop' | 'outline' | 'pace' | 'peekBars' | 'picture' | 'ping' | 'pings' | 'pingWheel' | 'pins' | 'play' | 'playClip' | 'pointerLock' | 'portraits' | 'preload' | 'quality' | 'recallView' | 'releaseClip' | 'renderer' | 'renderScale' | 'root' | 'runAction' | 'runtime' | 'saves' | 'saveView' | 'sceneShadows' | 'score' | 'screenPass' | 'seeThrough' | 'session' | 'setDialogLook' | 'setEnvironment' | 'setFog' | 'setLighting' | 'settings' | 'showAllBars' | 'sideMarks' | 'skipCinematic' | 'skipLine' | 'stopClip' | 'sounds' | 'speed' | 'state' | 'takeFile' | 'takeHud' | 'team' | 'teamColors' | 'theme' | 'timers' | 'toLastAlert' | 'transitions' | 'ui' | 'unitHud' | 'view' | 'wind' | 'words'> {
 }
 
 // @beta
@@ -6128,6 +6128,7 @@ export interface KitShapeSet {
     add(place?: KitPlace, paint?: KitPaint): KitCopy;
     readonly count: number;
     dispose(): void;
+    reshape(positions: Float32Array, normals: Float32Array): void;
 }
 
 // @beta
@@ -6658,6 +6659,7 @@ export class LiteGameClient {
     get fps(): number;
     readonly frame: ClientFrame;
     readonly frameBudget: FrameBudget;
+    readonly frameCounter: FrameCounter;
     freeze(): () => void;
     get frozen(): boolean;
     get fx(): ClientKit['fx'];
@@ -10546,6 +10548,7 @@ export class Settings implements SettingsLike {
     onChange(listener: (id: string, value: SettingValue) => void): () => void;
     readonly pages?: readonly SettingsPage[];
     readonly ready: Promise<void>;
+    reread(): Promise<void>;
     reset(id?: string): void;
     set(id: string, value: SettingValue): void;
     shown(def: SettingDef): boolean;
@@ -12524,6 +12527,7 @@ export interface ViewHud<R extends string = string, M extends string = string> {
 export interface ViewInput {
     beforeSend?: (command: PlayerCommand, client: GameClientApi) => PlayerCommand | PlayerCommand[] | null | undefined;
     cursor?: (mode: Mode, hovered: EntityView | undefined) => string | undefined;
+    dragToFace?: boolean;
     keys?: KeySettings;
     lockKeys?: boolean;
     onKey?: (event: KeyboardEvent, client: GameClientApi) => boolean | void;

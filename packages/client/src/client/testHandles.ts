@@ -25,6 +25,7 @@ export type GameTestHandle = Pick<
 	| 'foliage'
 	| 'follow'
 	| 'followedId'
+	| 'frameCounter'
 	| 'frozen'
 	| 'fx'
 	| 'hoverEveryFrame'

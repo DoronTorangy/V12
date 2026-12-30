@@ -8,6 +8,7 @@ import { game } from '../../game'
 import { PEOPLES } from '../../ids'
 import { maps } from '../../maps'
 import { missionLoading } from '../../menu/loading'
+import { goBack } from '../back'
 import { ownCast } from '../kit/ownCast'
 import { PROLOGUE } from '../prologue'
 import { stage, YEARS } from './land'
@@ -40,5 +41,5 @@ export const prologueScene = cinematicScene({
 		'The Red Centuries',
 		'Before the first chapter. Three peoples live round one plain, and there is not enough of it. The war for it is older than anybody who fights in it.'
 	),
-	then: { scene: { id: 'home' } }
+	then: goBack
 })

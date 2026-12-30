@@ -1,5 +1,5 @@
 """
-A unit answers, picked or sent. No throats: they would have to speak, and nobody here knows their languages. Each race has something it
+A unit answers as it is picked. No throats: they would have to speak, and nobody here knows their languages. Each race has something it
 calls with instead: a conch and a shell, a struck pot and iron, a flute and a skin, a finger on a glass and a wing. A hero answers with the
 first notes of the theme of their people.
 """
@@ -46,23 +46,8 @@ def select_brinehold(dice):
 
 
 @sound(takes=3, loud=-24)
-def order_brinehold(dice):
-	return small(dice, mixed((shell(dice, 0.8), 0, 0.6), (conch(dice, 'D3', 0.2), 0.01, 0.7), (conch(dice, dice.choice(('A3', 'G3')), 0.34), 0.17, 0.8)))
-
-
-@sound(takes=3, loud=-24)
 def select_coldforge(dice):
 	return small(dice, mixed((pot(dice, dice.choice(('D5', 'Eb5', 'C5'))), 0, 0.9), (chain(dice, 0.1, 4), 0.03, 0.25)))
-
-
-@sound(takes=3, loud=-24)
-def order_coldforge(dice, take):
-	return small(dice, mixed(
-		(pot(dice, 'D5'), 0, 0.8),
-		(pot(dice, of(take, 'D5', 'Eb5', 'F5')), 0.11, 0.8),
-		(iron(dice, 587, 0.06, 0.3), 0.11, 0.25),
-		(thump(dice, 170, 90, 0.1), 0.11, 0.4)
-	))
 
 
 @sound(takes=3, loud=-25)
@@ -71,23 +56,8 @@ def select_windhollow(dice, take):
 
 
 @sound(takes=3, loud=-25)
-def order_windhollow(dice, take):
-	return small(dice, mixed(
-		(drum(dice, 150, 0.3, 0.3, 0.7), 0, 0.5),
-		(drum(dice, 190, 0.25, 0.3, 0.7), 0.1, 0.4),
-		(whistle(dice, 'A5', 0.1), 0.01, 0.5),
-		(whistle(dice, of(take, 'D6', 'C6', 'Bb5'), 0.17), 0.12, 0.6)
-	))
-
-
-@sound(takes=3, loud=-25)
 def select_mothveil(dice, take):
 	return small(dice, glass_note(dice, of(take, 'D5', 'A4', 'C5')), 0.3)
-
-
-@sound(takes=3, loud=-25)
-def order_mothveil(dice, take):
-	return small(dice, mixed((glass_note(dice, 'D5', 0.3), 0, 0.8), (glass_note(dice, of(take, 'A4', 'F#4', 'Eb5')), 0.14, 0.9)), 0.3)
 
 
 # ---- heroes: the theme of their people, its first notes

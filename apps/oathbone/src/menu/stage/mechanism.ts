@@ -5,6 +5,7 @@
  * something turned up and down by steps
  */
 import { clamp, ease } from './motion'
+import { CHARRED } from './paint'
 import { plate } from './plate'
 import { prop } from './prop'
 import type { Parts, Stage } from './stage'
@@ -31,8 +32,8 @@ interface Kind {
 	zone: { x: number; y: number; z: number; width: number; height: number }
 	/** Which way the zone is slid for more: up it, across it, or not at all */
 	slides: 'up' | 'across' | 'none'
-	/** Where the tag lies, at its foot */
-	tag: { x: number; z: number }
+	/** Where the tag lies, at its foot, and how wide it is */
+	tag: { x: number; z: number; width: number }
 	stuff: 'wood' | 'iron'
 	/** How quickly the part follows what it is set to */
 	follows: number
@@ -46,25 +47,25 @@ const KINDS = {
 		clip: 'slide',
 		zone: { x: 0.42, y: 1.1, z: 0.1, width: 0.6, height: 1.6 },
 		slides: 'up',
-		tag: { x: 0.3, z: 0.62 },
+		tag: { x: 0.3, z: 0.62, width: 1.12 },
 		stuff: 'iron',
 		follows: 7
 	},
 	bead: {
 		model: 'harrowfell/slider_bead',
 		clip: 'slide',
-		zone: { x: 0, y: 0.62, z: 0.08, width: 1.75, height: 0.5 },
+		zone: { x: 0, y: 0.62, z: 0.08, width: 1.75, height: 0.6 },
 		slides: 'across',
-		tag: { x: 0, z: 0.5 },
+		tag: { x: 0, z: 0.85, width: 1.58 },
 		stuff: 'wood',
 		follows: 9
 	},
 	lever: {
 		model: 'harrowfell/lever',
 		clip: 'pull',
-		zone: { x: 0, y: 0.72, z: 0, width: 0.6, height: 1.15 },
+		zone: { x: 0, y: 0.95, z: 0, width: 0.8, height: 1.75 },
 		slides: 'none',
-		tag: { x: 0, z: 0.5 },
+		tag: { x: 0, z: 0.7, width: 1.2 },
 		stuff: 'iron',
 		follows: 11
 	},
@@ -73,7 +74,7 @@ const KINDS = {
 		clip: 'turn',
 		zone: { x: 0, y: 1.42, z: 0.3, width: 1.5, height: 1.5 },
 		slides: 'across',
-		tag: { x: 0, z: 0.75 },
+		tag: { x: 0, z: 0.75, width: 1.42 },
 		stuff: 'wood',
 		follows: 3,
 		turns: 2
@@ -102,20 +103,21 @@ export async function mechanism(stage: Stage, parts: Parts, kind: keyof typeof K
 				}
 			})
 	})
-	const foot = body.point(made.tag.x, 0.3, made.tag.z)
+	const foot = body.point(made.tag.x, 0.31, made.tag.z)
 	await plate(stage, parts, {
 		says: () => [
-			{ words: def.label, size: 0.38 },
-			{ words: def.shown?.() ?? '', size: 0.34 }
+			{ words: def.label, size: 0.34 },
+			{ words: def.shown?.() ?? '', size: 0.42 }
 		],
 		at: foot,
 		facing: def.facing,
 		lean: 0.45,
-		width: 1.26 * scale,
-		height: 0.6 * scale,
-		// (cut dark into wood the weather bleached: read in any light)
-		wood: { light: '#c4b595', dark: '#85745a' },
-		gold: 0,
+		width: made.tag.width * scale,
+		height: 0.62 * scale,
+		wood: CHARRED,
+		painted: true,
+		// (a weight is slid up and down, which its tag is not)
+		...(made.slides !== 'up' && { of: touch }),
 		chosen: () => touch.lit,
 		seed: def.id.length * 5
 	})

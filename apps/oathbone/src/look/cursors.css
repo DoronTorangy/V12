@@ -1,0 +1,35 @@
+/*
+ * The pointer (`art/ui/cursors.mjs`): a blade of bone, hot where something can be pressed. The first five names are the client's own, what it shows
+ * over the map; the numbers are where on the picture it points
+ */
+
+html:root {
+	--vg-cursor-arrow: image-set(url('/images/ui/cursors/arrow.png') 1x, url('/images/ui/cursors/arrow@2x.png') 2x) 3 3, auto;
+	--vg-cursor-press: image-set(url('/images/ui/cursors/press.png') 1x, url('/images/ui/cursors/press@2x.png') 2x) 3 3, pointer;
+	--vg-cursor-target: image-set(url('/images/ui/cursors/target.png') 1x, url('/images/ui/cursors/target@2x.png') 2x) 22 22, crosshair;
+	--vg-cursor-attack: image-set(url('/images/ui/cursors/attack.png') 1x, url('/images/ui/cursors/attack@2x.png') 2x) 22 22, crosshair;
+	--vg-cursor-spell: image-set(url('/images/ui/cursors/spell.png') 1x, url('/images/ui/cursors/spell@2x.png') 2x) 22 22, crosshair;
+	--vg-cursor-gather: image-set(url('/images/ui/cursors/gather.png') 1x, url('/images/ui/cursors/gather@2x.png') 2x) 22 22, crosshair;
+	--vg-cursor-carry: image-set(url('/images/ui/cursors/carry.png') 1x, url('/images/ui/cursors/carry@2x.png') 2x) 22 22, grabbing;
+	cursor: var(--vg-cursor-arrow);
+}
+
+:is(
+	button,
+	summary,
+	select,
+	label,
+	a[href],
+	[role='tab'],
+	[role='switch'],
+	[role='option'],
+	[data-scope='slider'][data-part='control'],
+	[data-scope='switch'][data-part='control'],
+	[data-scope='select'][data-part='trigger']
+):not(:disabled, [data-disabled], [aria-disabled='true']) {
+	cursor: var(--vg-cursor-press) !important;
+}
+
+canvas[data-cursor='pan'] {
+	cursor: var(--vg-cursor-carry);
+}

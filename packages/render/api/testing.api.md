@@ -15,11 +15,20 @@ import { RenderDraw } from '@babylonjs/lite';
 import { RenderDrawTask } from '@babylonjs/lite';
 import { StorageBuffer } from '@babylonjs/lite';
 
+// @internal
+export type Beside = Pick<Stretch, 'data' | 'buffer' | 'touch'>;
+
+// @internal
+export function createShelves(engine: EngineContext, queue: GPUQueue): Shelves;
+
 // @beta
 export function createTestRenderer(options?: TestRendererOptions): TestRenderer;
 
 // @beta
 export function freeVertices(engine: EngineContext, buffer: StorageBuffer): void;
+
+// @internal
+export function joined(runs: [number, number][], between: number): [number, number][];
 
 // @beta
 export interface Recorded {
@@ -53,6 +62,23 @@ export function rendererSources(): {
     source: string;
     entries: string[];
 }[];
+
+// @internal
+export interface Shelves {
+    readonly count: number;
+    flush(): void;
+    take(copies: number, stride: number, group: string): Stretch;
+}
+
+// @internal
+export interface Stretch {
+    beside(): Beside;
+    readonly buffer: StorageBuffer;
+    readonly data: Float32Array;
+    readonly first: number;
+    free(): void;
+    touch(from: number, to: number): void;
+}
 
 // @beta
 export interface TestBatch extends Batch {

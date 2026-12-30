@@ -1,0 +1,220 @@
+/*
+ * The loading screen: the game's name in iron on its chains, the war dim behind it, and a chain that comes to a glow link by link as
+ * the files come. All that moves on it is moved by `opacity` and `transform` alone, which the browser does by itself while the
+ * page is busy. `--heat` (0 to 1) is how far the chain is hot: `src/menu/stage/curtain.ts` says it
+ */
+html,
+body,
+#game {
+	height: 100%;
+	background: #07060a;
+	margin: 0;
+}
+[data-curtain] {
+	--heat: 0.04;
+	position: fixed;
+	inset: 0;
+	z-index: 60;
+	overflow: hidden;
+	background: #07060a;
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+	user-select: none;
+	/* (once it is gone nothing of it moves unseen) */
+	transition:
+		opacity 700ms ease-in,
+		visibility 0s 700ms;
+}
+[data-curtain='down'] {
+	opacity: 1;
+	visibility: visible;
+	pointer-events: auto;
+	transition: opacity 320ms ease-out;
+}
+
+/* what is behind: three pictures of the war, one giving way to the next, each slowly come nearer to; dark at the edges and where the name hangs */
+[data-curtain] .lands {
+	position: absolute;
+	inset: 0;
+	opacity: 0.42;
+}
+[data-curtain] .lands img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: 50% 30%;
+	opacity: 0;
+	animation: curtain-land 21s linear infinite;
+}
+[data-curtain] .lands img:nth-child(1) {
+	animation-delay: -2s;
+}
+[data-curtain] .lands img:nth-child(2) {
+	animation-delay: 5s;
+}
+[data-curtain] .lands img:nth-child(3) {
+	animation-delay: 12s;
+}
+@keyframes curtain-land {
+	0% {
+		opacity: 0;
+		transform: scale(1.02);
+	}
+	9% {
+		opacity: 1;
+	}
+	33% {
+		opacity: 1;
+	}
+	43% {
+		opacity: 0;
+		transform: scale(1.1);
+	}
+	100% {
+		opacity: 0;
+		transform: scale(1.1);
+	}
+}
+[data-curtain]::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	background:
+		radial-gradient(ellipse 34rem 15rem at 50% 47%, rgb(7 6 10 / 0.72), transparent 100%), linear-gradient(transparent 55%, rgb(7 6 10 / 0.9) 92%),
+		radial-gradient(ellipse 85% 80% at 50% 45%, transparent 35%, #07060a 100%);
+}
+
+/* the name, small, hanging: it sways on its chains */
+[data-curtain] .name {
+	position: absolute;
+	z-index: 2;
+	left: 50%;
+	top: 46%;
+	width: clamp(17rem, 29vh + 9vw, 40rem);
+	aspect-ratio: 1500 / 780;
+	translate: -50% -50%;
+	transform-origin: 50% -30%;
+	animation: curtain-sway 7s ease-in-out infinite alternate;
+}
+@keyframes curtain-sway {
+	from {
+		transform: rotate(-0.7deg);
+	}
+	to {
+		transform: rotate(0.7deg);
+	}
+}
+
+/* the chain that comes to a glow */
+[data-curtain] .forge {
+	--wide: 21rem;
+	position: absolute;
+	z-index: 2;
+	left: 50%;
+	bottom: 11%;
+	width: var(--wide);
+	height: 1.5rem;
+	margin-left: calc(var(--wide) / -2);
+}
+[data-curtain] .chain {
+	position: absolute;
+	inset: 0;
+	/* a link seen from its front and one from its edge, over and over */
+	background: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 24" fill="none"%3E%3Cg stroke="%23000" stroke-width="6.4" stroke-linecap="round"%3E%3Crect x="4" y="5.5" width="25" height="13" rx="6.5"/%3E%3Cpath d="M25 12h17M0 12h8"/%3E%3C/g%3E%3Crect x="4" y="5.5" width="25" height="13" rx="6.5" stroke="%23413e45" stroke-width="4"/%3E%3Cpath d="M7 7.4q3-1.6 9-1.6t10 1.6" stroke="%238c8a94" stroke-width="1.3" stroke-linecap="round"/%3E%3Cpath d="M25 12h17M0 12h8" stroke="%23504c55" stroke-width="4" stroke-linecap="round"/%3E%3Cpath d="M27 10.9h15M0 10.9h6" stroke="%239a97a2" stroke-width="1.1" stroke-linecap="round"/%3E%3C/svg%3E')
+		0 50% / 2.625rem 1.5rem repeat-x;
+}
+/* (the hot one is cut off at the heat: its box goes along, what is in it goes back as far, so that the links stand still) */
+[data-curtain] .hot {
+	position: absolute;
+	inset: -0.6rem 0;
+	overflow: hidden;
+	transform: translateX(calc((var(--heat) - 1) * 100%));
+	transition: transform 600ms ease-out;
+}
+[data-curtain] .hot .chain {
+	inset: 0.6rem 0;
+	transform: translateX(calc((1 - var(--heat)) * 100%));
+	transition: transform 600ms ease-out;
+	background-image: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 24" fill="none"%3E%3Cg stroke="%236a1405" stroke-width="6.4" stroke-linecap="round"%3E%3Crect x="4" y="5.5" width="25" height="13" rx="6.5"/%3E%3Cpath d="M25 12h17M0 12h8"/%3E%3C/g%3E%3Crect x="4" y="5.5" width="25" height="13" rx="6.5" stroke="%23d8480f" stroke-width="4"/%3E%3Crect x="4" y="5.5" width="25" height="13" rx="6.5" stroke="%23ffb04a" stroke-width="1.6"/%3E%3Cpath d="M25 12h17M0 12h8" stroke="%23e2601a" stroke-width="4" stroke-linecap="round"/%3E%3Cpath d="M25 12h17M0 12h8" stroke="%23ffd083" stroke-width="1.6" stroke-linecap="round"/%3E%3C/svg%3E');
+}
+/* where the heat is now: an ember that breathes, sparks off it */
+[data-curtain] .front {
+	position: absolute;
+	inset: 0;
+	transform: translateX(calc(var(--heat) * 100%));
+	transition: transform 600ms ease-out;
+}
+[data-curtain] .front i {
+	position: absolute;
+	left: -4.5rem;
+	top: -3.75rem;
+	width: 9rem;
+	height: 9rem;
+	border-radius: 50%;
+	background: radial-gradient(circle, #ffd08a 0 1.6%, #e2701e 3.4%, rgb(196 66 12 / 0.4) 9%, rgb(120 34 8 / 0.16) 32%, transparent 66%);
+	animation: curtain-ember 1.7s ease-in-out infinite alternate;
+}
+@keyframes curtain-ember {
+	from {
+		opacity: 0.55;
+		transform: scale(0.85);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1.1);
+	}
+}
+[data-curtain] .front b {
+	--x: -1rem;
+	position: absolute;
+	left: -1px;
+	top: 50%;
+	width: 3px;
+	height: 3px;
+	border-radius: 50%;
+	background: #ffb45a;
+	opacity: 0;
+	animation: curtain-spark 1.6s ease-out infinite;
+}
+[data-curtain] .front b:nth-of-type(2) {
+	--x: 1.4rem;
+	animation-duration: 2.1s;
+	animation-delay: 0.5s;
+}
+[data-curtain] .front b:nth-of-type(3) {
+	--x: 0.3rem;
+	animation-duration: 1.3s;
+	animation-delay: 0.9s;
+}
+[data-curtain] .front b:nth-of-type(4) {
+	--x: -2rem;
+	animation-duration: 2.6s;
+	animation-delay: 1.1s;
+}
+[data-curtain] .front b:nth-of-type(5) {
+	--x: 2.3rem;
+	animation-duration: 2.3s;
+	animation-delay: 1.6s;
+}
+@keyframes curtain-spark {
+	0% {
+		opacity: 1;
+		transform: none;
+	}
+	100% {
+		opacity: 0;
+		transform: translate(var(--x), -4.5rem) scale(0.3);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	[data-curtain] * {
+		animation: none !important;
+	}
+	[data-curtain] .lands img:first-child {
+		opacity: 1;
+	}
+}

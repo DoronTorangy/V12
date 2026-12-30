@@ -9,7 +9,10 @@ import { GAME_NAME } from '../name'
 import { chapterOf, LOOK_AHEAD, OFFERED } from './chapters'
 import { showEarlier } from './earlier'
 import { campaignPlace, type CampaignModel, DIFFICULTY_WORDS, settingOut } from './places/campaign'
+import { FILMS_SCENE, pickedFromWall } from '../cinematics/back'
+import { FILMS, type FilmEntry, filmScene } from '../cinematics/films'
 import { creditsPlace } from './places/credits'
+import { filmsPlace } from './places/films'
 import { settingControls, settingsPlace, type Stand, STANDS, turnTo } from './places/settings'
 import { showSaves } from './saves'
 import { type Ahead, type MenuPage, openPage, prepareWorlds } from './stage/page'
@@ -36,7 +39,7 @@ const titleStage = stageOf(title, 'menu-title')
 /** Where each choice of the title goes */
 export interface TitleWays {
 	campaign: SceneRef<any>
-	opening: SceneRef<any>
+	cinematics: SceneRef<any>
 	settings: SceneRef<any>
 	credits: SceneRef<any>
 	/** Every mission the campaign lists: what its place is built from, known before it is opened */
@@ -51,7 +54,7 @@ export function titleScene(ways: TitleWays): Scene {
 	return {
 		id: 'home',
 		name: NAME,
-		names: [ways.campaign, ways.opening, ways.settings, ways.credits, ...TROPHY_PEOPLES.map((people) => trophyRef(people))],
+		names: [ways.campaign, ways.cinematics, ways.settings, ways.credits, ...TROPHY_PEOPLES.map((people) => trophyRef(people))],
 		open(element, context) {
 			const { stage, world } = titleStage
 			const controls: Control[] = CHOICES.map((choice) => ({
@@ -128,6 +131,7 @@ function menusAhead(missions: readonly string[]): Ahead[] {
 		...(campaign ? [campaign] : []),
 		trophiesAhead(chosenTrophy().people),
 		{ ...settingsStage, page: { controls: settingsControls(nowhere, nowhere) } },
+		{ ...filmsStage, page: { controls: filmsControls(nowhere, nowhere) } },
 		{ ...creditsStage, page: { controls: creditsControls(nowhere) } }
 	]
 }
@@ -249,6 +253,40 @@ export function settingsScene(ways: { back: SceneRef<any>; all: SceneRef<any> })
 			const close = openPage(stage, world, element, context, { title: 'Settings', controls })
 			// (Escape is the way back, as from the credits)
 			const leave = (event: KeyboardEvent) => event.key === 'Escape' && context.goTo(ways.back)
+			addEventListener('keydown', leave)
+			return () => {
+				removeEventListener('keydown', leave)
+				close()
+			}
+		}
+	}
+}
+
+const filmsStage = stageOf(filmsPlace, 'menu-films')
+
+const filmsControls = (show: (film: FilmEntry) => void, back: () => void): Control[] => [
+	...FILMS.flatMap((column) => column.films.map((film) => ({ id: film.id, label: `${column.name}: ${film.name}`, run: () => show(film) }))),
+	{ id: 'back', label: 'Back', run: back }
+]
+
+/** Every film of the game on a wall, to be picked (`cinematics`): each is then played live, and comes back here */
+export function filmsScene(back: SceneRef<any>): Scene {
+	return {
+		id: FILMS_SCENE,
+		name: 'Cinematics',
+		names: [back, ...FILMS.flatMap((column) => column.films.map(filmScene))],
+		open(element, context) {
+			const { stage, world } = filmsStage
+			const show = (film: FilmEntry) => {
+				pickedFromWall()
+				context.goTo(filmScene(film))
+			}
+			const close = openPage(stage, world, element, context, {
+				title: 'Cinematics',
+				controls: filmsControls(show, () => context.goTo(back)),
+				frame: 0.6
+			})
+			const leave = (event: KeyboardEvent) => event.key === 'Escape' && context.goTo(back)
 			addEventListener('keydown', leave)
 			return () => {
 				removeEventListener('keydown', leave)

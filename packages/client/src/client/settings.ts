@@ -247,6 +247,24 @@ export const CLIENT_SETTINGS: readonly SettingDef[] = [
 		apply: (client, value) => (client.maxFps = Number(value))
 	},
 	{
+		id: 'showFps',
+		label: 'Show FPS',
+		hint: 'How many frames a second are drawn, at the top of the screen',
+		section: 'view',
+		kind: 'toggle',
+		default: false,
+		apply: (client, on) => (client.frameCounter.fps = on)
+	},
+	{
+		id: 'showFrameTimes',
+		label: 'Show CPU and GPU ms',
+		hint: 'The milliseconds a frame takes of the processor and of the graphics card, beside the frames a second',
+		section: 'view',
+		kind: 'toggle',
+		default: false,
+		apply: (client, on) => (client.frameCounter.times = on)
+	},
+	{
 		id: 'screenShake',
 		label: 'Screen shake',
 		hint: 'The view shakes for what is heavy: a blast, a building coming down',
@@ -683,8 +701,14 @@ export class Settings implements SettingsLike {
 		return !def.hidden && (!def.shown || def.shown(this.client))
 	}
 
-	/** Reads what was kept, and puts it to use over the defaults */
-	private async load(): Promise<void> {
+	/** Reads what is kept again, where another game of the page's may have set it, and puts to use what is not as it was */
+	async reread(): Promise<void> {
+		const before = this.values[0]()
+		await this.load((def, value) => value !== before[def.id])
+	}
+
+	/** Reads what was kept, and puts it to use over the defaults: every setting, or those that are to be */
+	private async load(due?: (def: SettingDef, value: SettingValue) => boolean): Promise<void> {
 		try {
 			this.kept = (await this.store.read(KEY))?.values ?? {}
 		} catch (error) {
@@ -694,7 +718,8 @@ export class Settings implements SettingsLike {
 		const values = { ...this.values[0]() }
 		for (const def of this.list()) if (this.kept[def.id] !== undefined) values[def.id] = this.fit(def, this.kept[def.id])
 		this.values[1](values)
-		this.applyAll()
+		if (!due) this.applyAll()
+		else for (const def of this.defs.values()) if (due(def, values[def.id])) this.applyOne(def, values[def.id])
 	}
 
 	/** Puts every value to use: the client does, once what they act on is there */

@@ -210,11 +210,11 @@ export class Selection {
 			if (adding.length === 1 && current.includes(adding[0])) next = current.filter((id) => id !== adding[0])
 			else next = [...new Set([...current, ...adding])]
 		}
-		// units before buildings, grouped by type, so the card follows the most useful selection. Or as the game orders it
+		// heroes first, units before buildings, grouped by type, so the card follows the most useful selection. Or as the game orders it
 		const rules = this.hands.view.input?.selection
 		const order = (id: number) => {
 			const entity = state.get(id)!
-			return (entity.isUnit ? 0 : 1000) + (entity.def.attacks?.length && entity.isUnit ? 0 : 100)
+			return (entity.def.hero ? -1000 : 0) + (entity.isUnit ? 0 : 1000) + (entity.def.attacks?.length && entity.isUnit ? 0 : 100)
 		}
 		next = next.filter((id) => state.get(id))
 		if (rules?.order) next.sort((a, b) => rules.order!(state.get(a)!, state.get(b)!) || a - b)

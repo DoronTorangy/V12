@@ -38,6 +38,7 @@ export interface GameClientApi extends Pick<
 	| 'follow'
 	| 'followedId'
 	| 'following'
+	| 'frameCounter'
 	| 'frozen'
 	| 'forHud'
 	| 'frame'

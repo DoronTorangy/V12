@@ -53,14 +53,15 @@ export class Touch {
 	listen(copy: KitCopy): void {
 		const { options } = this
 		copy.on({
-			cursor: 'pointer',
+			cursor: 'var(--vg-cursor-press)',
 			enter: () => {
 				this.over = true
 				if (this.can) this.light()
 			},
 			leave: () => {
 				this.over = false
-				this.held = false
+				// (what is slid is held until the button is let go, wherever the hand is by then)
+				if (!options.dragged) this.held = false
 			},
 			down: (hit, event) => {
 				if (!this.can) return

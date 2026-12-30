@@ -31,6 +31,7 @@ const SCRIPTS: Record<string, () => Promise<{ default: () => GameMap }>> = {
 	'menu-campaign': () => import('./menu-campaign'),
 	'menu-campaign-lost': () => import('./menu-campaign-lost'),
 	'menu-settings': () => import('./menu-settings'),
+	'menu-films': () => import('./menu-films'),
 	'menu-credits': () => import('./menu-credits'),
 	'menu-trophy-brinehold': () => import('./menu-trophy-brinehold'),
 	'menu-trophy-coldforge': () => import('./menu-trophy-coldforge'),

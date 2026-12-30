@@ -81,7 +81,8 @@ const look: GameView = presetView({
 		abilities: { looks: spells, styles: { wilds: wildsSpell } },
 		marks: { aim: 'ability', preview: [0.52, 0.58, 0.42] }
 	},
-	input,
+	// (an order goes as the button is pressed: no ring for each of them as the hand moves on)
+	input: { ...input, dragToFace: false },
 	on: [risen],
 	// (a blow is a glint on dark armour, not a white figure: a third of the client's own flash, and shorter)
 	feel: {

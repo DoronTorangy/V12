@@ -150,6 +150,17 @@ export function copyOut(cull: Cull, spheres: Float32Array, i: number, margin: nu
 export function copySpheres(matrices: Float32Array, count: number, centre: Vec3, radius: number, out?: Float32Array): Float32Array;
 
 // @beta
+export interface Cover {
+    height: number;
+    width: number;
+    x: number;
+    y: number;
+}
+
+// @beta
+export const COVERS = 8;
+
+// @beta
 export const createCull: () => Cull;
 
 // @internal
@@ -476,6 +487,9 @@ export interface MistGround {
     top: number;
 }
 
+// @internal
+export function mistInView(area: MistArea, planes: Float32Array): boolean;
+
 // @beta
 export interface MistState {
     areas?: readonly MistArea[];
@@ -703,6 +717,7 @@ export interface Renderer {
     clearColour: readonly [number, number, number];
     readonly cloudMask: DataTexture;
     readonly cloudPicture: DataTexture;
+    covers: readonly Cover[];
     debug: number;
     dispose(): void;
     readonly engine: EngineContext;
@@ -722,7 +737,7 @@ export interface Renderer {
     onError(callback: (error: unknown) => void): () => void;
     onFrame(callback: (deltaMs: number) => void): () => void;
     readonly outlines: Outlines;
-    picture(source: ImageBitmap | ImageData, sampling?: PictureSampling): Promise<Picture>;
+    picture(source: ImageBitmap | ImageData | HTMLCanvasElement | OffscreenCanvas, sampling?: PictureSampling): Promise<Picture>;
     readonly post: {
         readonly settings: PictureSettings;
         reset(): void;

@@ -154,6 +154,20 @@ describe('the pointer kept in the game', () => {
 		expect(lock.cursor.style.transform).toMatch(/^translate\(79\dpx, -?\d+px\)$/)
 	})
 
+	it.each([
+		['one image', 'url("sword.png") 6 3, auto'],
+		['the first of a set for finer screens', 'image-set(url("sword.png") 1x, url("sword@2x.png") 2x) 6 3, auto']
+	])('is drawn with the cursor the game says: %s', async (_, css) => {
+		const { root, left, lock } = game()
+		await lock.lock()
+		const styles = vi
+			.spyOn(window, 'getComputedStyle')
+			.mockImplementation((of) => ({ cursor: of === root || of === left ? css : 'auto' }) as CSSStyleDeclaration)
+		undo.push(() => styles.mockRestore())
+		lock.refresh()
+		expect(lock.cursor.querySelector('img')!.getAttribute('src')).toBe('sword.png')
+	})
+
 	it('stays on what a button was pressed on until it is let go of, and clicks what holds both', async () => {
 		const { root, left, right, lock } = game()
 		root.dispatchEvent(pointer('pointermove', { clientX: 100, clientY: 100 }))
@@ -217,7 +231,10 @@ describe('the pointer kept in the game', () => {
 			return Promise.resolve()
 		})
 		app.requestPointerLock = appAsked as typeof app.requestPointerLock
-		const screens = new PointerLock({ ...({ root: app, stopped: false, view: { hud: undefined }, log: { debug: () => {}, error: () => {} } } as unknown as LockHost), menu: { open: () => false, show: () => {} } })
+		const screens = new PointerLock({
+			...({ root: app, stopped: false, view: { hud: undefined }, log: { debug: () => {}, error: () => {} } } as unknown as LockHost),
+			menu: { open: () => false, show: () => {} }
+		})
 		undo.push(() => screens.dispose())
 		behind.lock.keep = 'always'
 		expect(behind.lock.locked()).toBe(true)

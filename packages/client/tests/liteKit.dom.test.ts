@@ -37,17 +37,40 @@ import { PLAYER, run, testWorld } from './helpers'
 
 /** A renderer as far as the kit asks: what it was asked for, kept */
 function fakeRenderer() {
-	const geometries: { vertices: number; disposed: boolean }[] = []
+	const geometries: { vertices: number; disposed: boolean; positions: Float32Array; normals?: Float32Array; sphere?: [readonly number[], number] }[] =
+		[]
 	const materials: { flags: string; blend: boolean; backFaceCulling: boolean; order: unknown }[] = []
-	const batches: { material: (typeof materials)[number]; matrices: Float32Array; extra: Float32Array; count: number; casts: boolean; touched: number; disposed: boolean }[] = []
+	const batches: {
+		material: (typeof materials)[number]
+		matrices: Float32Array
+		extra: Float32Array
+		count: number
+		casts: boolean
+		touched: number
+		disposed: boolean
+	}[] = []
 	const renderer: KitRenderer = {
 		geometry(data) {
-			const geometry = { vertices: data.positions.length / 3, disposed: false, dispose: () => void (geometry.disposed = true) }
+			const geometry: (typeof geometries)[number] & Record<'writePositions' | 'writeStream' | 'bounds' | 'dispose', (...given: never[]) => void> = {
+				vertices: data.positions.length / 3,
+				disposed: false,
+				positions: data.positions,
+				writePositions: (positions: Float32Array) => void (geometry.positions = positions.slice()),
+				writeStream: (_name: string, normals: Float32Array) => void (geometry.normals = normals.slice()),
+				bounds: (centre: readonly number[], radius: number) => void (geometry.sphere = [centre, radius]),
+				dispose: () => void (geometry.disposed = true)
+			}
 			geometries.push(geometry)
 			return geometry as never
 		},
 		kindMaterial(kind, options) {
-			const material = { kind, flags: options.flags ?? '', blend: !!options.blend, backFaceCulling: options.backFaceCulling ?? true, order: options.order }
+			const material = {
+				kind,
+				flags: options.flags ?? '',
+				blend: !!options.blend,
+				backFaceCulling: options.backFaceCulling ?? true,
+				order: options.order
+			}
 			materials.push(material)
 			return material as never
 		},
@@ -202,13 +225,46 @@ describe("the kit's shapes and copies", () => {
 	it('frees the geometry of a shape of its own with it', () => {
 		const { renderer, geometries, batches } = fakeRenderer()
 		const draw = createKitDraw(renderer)
-		const line = draw.once(strip([{ x: 0, y: 0, z: 0 }, { x: 4, y: 0, z: 0 }, { x: 4, y: 0, z: 3 }], 0.1))
+		const line = draw.once(
+			strip(
+				[
+					{ x: 0, y: 0, z: 0 },
+					{ x: 4, y: 0, z: 0 },
+					{ x: 4, y: 0, z: 3 }
+				],
+				0.1
+			)
+		)
 		line.add()
 		expect(geometries[0].vertices).toBe(6)
 		line.dispose()
 		line.dispose()
 		expect(geometries[0].disposed && batches[0].disposed).toBe(true)
 		expect(draw.stats.sets).toBe(0)
+	})
+
+	it('moves the points of a shape of its own, and what the pointer finds of it with them; never those of a shape others draw too', () => {
+		const { renderer, geometries, batches } = fakeRenderer()
+		const draw = createKitDraw(renderer)
+		const cloth = draw.once(plane({ size: 2 }))
+		cloth.add().on({})
+		const down = (x: number) => ({ origin: { x, y: 0, z: -5 }, direction: { x: 0, y: 0, z: 1 } })
+		expect(draw.pick(down(0))).toBeDefined()
+		expect(draw.pick(down(10))).toBeUndefined()
+		const { normals } = plane({ size: 2 })
+		const moved = plane({ size: 2 }).positions.map((part, i) => (i % 3 ? part : part + 10))
+		const before = batches[0].touched
+		cloth.reshape(moved, normals)
+		expect(geometries[0].positions).toEqual(moved)
+		expect(geometries[0].normals).toEqual(normals)
+		expect(geometries[0].sphere![0]).toEqual([10, 0, 0])
+		draw.flush()
+		expect(batches[0].touched).toBeGreaterThan(before)
+		expect(draw.pick(down(0))).toBeUndefined()
+		expect(draw.pick(down(10))).toBeDefined()
+		expect(() => draw.shape('ring', () => plane({ size: 2 })).reshape(moved, normals)).toThrow('once')
+		cloth.dispose()
+		expect(() => cloth.reshape(moved, normals)).not.toThrow()
 	})
 
 	it("are Babylon's builders' shapes in Babylon's frames", () => {
@@ -223,8 +279,12 @@ describe("the kit's shapes and copies", () => {
 		}
 		// the extents of Babylon's `CreateTorus`, `CreateCylinder` and `CreateDisc` for the same options
 		expect(extent(torus({ diameter: 6, thickness: 0.12, tessellation: 96 }).positions)).toEqual([-3.06, -0.06, -3.06, 3.06, 0.06, 3.06])
-		expect(extent(cylinder({ height: 2.4, diameterTop: 0, diameterBottom: 1.1, tessellation: 8 }).positions)).toEqual([-0.55, -1.2, -0.55, 0.55, 1.2, 0.55])
-		expect(extent(cylinder({ height: 5, diameterTop: 2.6, diameterBottom: 0.8, tessellation: 8 }).positions)).toEqual([-1.3, -2.5, -1.3, 1.3, 2.5, 1.3])
+		expect(extent(cylinder({ height: 2.4, diameterTop: 0, diameterBottom: 1.1, tessellation: 8 }).positions)).toEqual([
+			-0.55, -1.2, -0.55, 0.55, 1.2, 0.55
+		])
+		expect(extent(cylinder({ height: 5, diameterTop: 2.6, diameterBottom: 0.8, tessellation: 8 }).positions)).toEqual([
+			-1.3, -2.5, -1.3, 1.3, 2.5, 1.3
+		])
 		// a wedge: its arc from the x axis on, in the plane of x and y, facing -z
 		const wedge = disc({ radius: 9, arc: 0.2, tessellation: 24 })
 		expect(extent(wedge.positions)).toEqual([0, 0, 0, 9, 8.56, 0])
@@ -247,8 +307,26 @@ describe("the kit's shapes and copies", () => {
 	it('stands a copy where a Babylon node of the same place, turns and size put its mesh', () => {
 		// with each, the world matrix Babylon's node computed (`position`, `rotation` (pitch, yaw, roll), `scaling`)
 		const cases = [
-			{ x: 3, y: 1, z: -2, yaw: 0.7, pitch: Math.PI / 2, roll: 0, scale: [2, 3, 1], theirs: [1.529684, 0, -1.288435, 0, 1.932653, 0, 2.294527, 0, 0, -1, 0, 0, 3, 1, -2, 1] },
-			{ x: 0, y: 0, z: 0, yaw: -1.9, pitch: 0, roll: 0, scale: [1, 1.12, 1], theirs: [-0.32329, 0, 0.9463, 0, 0, 1.12, 0, 0, -0.9463, 0, -0.32329, 0, 0, 0, 0, 1] },
+			{
+				x: 3,
+				y: 1,
+				z: -2,
+				yaw: 0.7,
+				pitch: Math.PI / 2,
+				roll: 0,
+				scale: [2, 3, 1],
+				theirs: [1.529684, 0, -1.288435, 0, 1.932653, 0, 2.294527, 0, 0, -1, 0, 0, 3, 1, -2, 1]
+			},
+			{
+				x: 0,
+				y: 0,
+				z: 0,
+				yaw: -1.9,
+				pitch: 0,
+				roll: 0,
+				scale: [1, 1.12, 1],
+				theirs: [-0.32329, 0, 0.9463, 0, 0, 1.12, 0, 0, -0.9463, 0, -0.32329, 0, 0, 0, 0, 1]
+			},
 			{
 				x: 5,
 				y: 2,
@@ -292,7 +370,10 @@ describe("the hands' marks on the kit", () => {
 		const draw = createKitDraw(renderer)
 		// a ground with room for sixteen, as the client's
 		const laid = new Map<string, GroundRing>()
-		const ground = { set: (name: string, ring: GroundRing | null) => (ring ? (laid.has(name) || laid.size < 16) && (laid.set(name, ring), true) : (laid.delete(name), true)) }
+		const ground = {
+			set: (name: string, ring: GroundRing | null) =>
+				ring ? (laid.has(name) || laid.size < 16) && (laid.set(name, ring), true) : (laid.delete(name), true)
+		}
 		const rings = new LiteSelectionRings({ state, terrain }, ground, draw)
 		const ids = soldiers.map((soldier) => soldier.id)
 		rings.frame(1, ids, [])
@@ -336,7 +417,12 @@ describe("the hands' marks on the kit", () => {
 		const { w, d } = building.footprint!
 		ghost.show(building, { x: 20, z: 20 }, true)
 		expect(ghost.shown).toBe(2)
-		ghost.show(building, { x: 20, z: 20 }, false, Array.from({ length: w * d }, (_, i) => i === 0))
+		ghost.show(
+			building,
+			{ x: 20, z: 20 },
+			false,
+			Array.from({ length: w * d }, (_, i) => i === 0)
+		)
 		expect(ghost.shown).toBe(1 + w * d)
 		ghost.showLine(building, [
 			{ point: { x: 20, z: 20 }, fits: true },
@@ -370,7 +456,8 @@ describe('the layers of cells on the renderer', () => {
 			const part = (name: string) => () =>
 				({
 					lay: (changed?: readonly number[]) => void said.push(`${name} lay ${changed ? [...changed].join(',') : 'all'}`),
-					layState: (changed?: readonly number[], over?: number, seen?: boolean) => void said.push(`${name} state ${changed?.join(',')} ${over} ${seen}`),
+					layState: (changed?: readonly number[], over?: number, seen?: boolean) =>
+						void said.push(`${name} state ${changed?.join(',')} ${over} ${seen}`),
 					frame: (frame: { dt: number; focus: { x: number; z: number }; walkers(): readonly unknown[] }) =>
 						void said.push(`${name} frame ${frame.dt} ${frame.focus.x} ${frame.walkers().length}`),
 					setDetail: (amount: number) => void said.push(`${name} detail ${amount}`),

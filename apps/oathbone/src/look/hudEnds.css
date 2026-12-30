@@ -201,7 +201,7 @@
 	font-weight: 700;
 	line-height: 1.1;
 	text-shadow: 0 1px 0 #000;
-	cursor: pointer;
+	cursor: var(--vg-cursor-press);
 	outline: none;
 	border-image: var(--ui-tag) 26 fill / 0.85em / 0 stretch;
 	transition: filter 110ms ease-out;

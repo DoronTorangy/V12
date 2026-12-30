@@ -113,6 +113,28 @@ export const skies = {
 		lamps: { brightness: 1.3, from: 0, full: 0 },
 		picture: { ...PICTURE, saturation: 0.8 }
 	},
+	/** The films: what is left of a chapel at night, candles before a wall of pictures. Bone and ember in the black */
+	films: {
+		...environments.drowned,
+		...menu,
+		sky: [0.12, 0.09, 0.09],
+		light: {
+			ambient: 0.62,
+			ambientColor: [0.56, 0.5, 0.52],
+			ground: [0.18, 0.13, 0.12],
+			sun: 0.7,
+			sunColor: [0.7, 0.72, 0.86],
+			sunAround: 215,
+			sunUp: 40
+		},
+		fog: { color: [0.05, 0.035, 0.035], start: 9, end: 50 },
+		mist: { ground: { base: 6.6, top: 8, density: 0, color: [0.1, 0.07, 0.07] } },
+		wind: { around: 80, strength: 0.25, gusts: 0.3 },
+		weather: { kind: 'snow', amount: 0.25, size: 0.5, speed: 0.4, color: [0.5, 0.45, 0.44] },
+		horizon: { ...overcast([0.06, 0.05, 0.06], [0.1, 0.07, 0.07], [0.16, 0.09, 0.07]), surf: 0, land: 'grassland' },
+		lamps: { brightness: 1.2, from: 0, full: 0 },
+		picture: { ...PICTURE, exposure: 1.3, vignette: 0.3 }
+	},
 	/** The credits: what Ashka's fire left of the moth wood, ash still falling on it. Pale violet on white */
 	credits: {
 		...environments.mothwood,

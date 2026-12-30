@@ -22,7 +22,19 @@ import type { PlacementLook, PlacementPreview } from '#client/client/PlacementGh
 import type { ModelDef } from '#client/client/looks'
 import type { RingLook } from '#client/client/render/kit'
 import type { WhoseColors } from '#client/client/view'
-import { box, disc, type KitCopy, type KitDraw, type KitLook, type KitPaint, type KitPlace, type KitRgb, type KitShapeSet, plane, torus } from '../kit'
+import {
+	box,
+	disc,
+	type KitCopy,
+	type KitDraw,
+	type KitLook,
+	type KitPaint,
+	type KitPlace,
+	type KitRgb,
+	type KitShapeSet,
+	plane,
+	torus
+} from '../kit'
 
 const RING_OWN: KitRgb = [0.2, 1, 0.25]
 const RING_ENEMY: KitRgb = [1, 0.18, 0.15]
@@ -113,7 +125,9 @@ export class LiteSelectionRings {
 		draw: KitDraw | undefined
 	) {
 		// the client's ring: a torus a unit across, sized a copy; drawn as it is where the ground has no room for it
-		this.pool = new Pool(draw ? draw.shape('selection-ring', () => torus({ diameter: 1, thickness: 0.09, tessellation: 40 }), { unlit: true, capacity: 64 }) : NO_SET)
+		this.pool = new Pool(
+			draw ? draw.shape('selection-ring', () => torus({ diameter: 1, thickness: 0.09, tessellation: 40 }), { unlit: true, capacity: 64 }) : NO_SET
+		)
 	}
 
 	/** How many rings are copies of the torus this frame, the ground having no room for them */
@@ -173,7 +187,7 @@ export class LiteSelectionRings {
 
 /** The set that draws nothing: the rings where there is no kit (a test of the hands) */
 const NO_COPY: KitCopy = { set() {}, paint() {}, remove() {}, on: () => () => {} }
-export const NO_SET: KitShapeSet = { add: () => NO_COPY, count: 0, dispose() {} }
+export const NO_SET: KitShapeSet = { add: () => NO_COPY, count: 0, reshape() {}, dispose() {} }
 
 /** A mark for the player: its colour as it is, seen through, whatever is before it */
 export const MARK: KitLook = { unlit: true, seenThrough: true, bothSides: true, overAll: true }
@@ -204,7 +218,10 @@ export class LiteFormationRings {
 	show(ghosts: readonly { at: Vec2; radius: number }[] | undefined): void {
 		const list = ghosts ?? []
 		for (const { at, radius } of list)
-			this.pool.next({ x: at.x, y: this.terrain.heightAt(at.x, at.z) + FORMATION_LIFT, z: at.z, scale: [radius * 2, 1, radius * 2] }, { colour: this.colour, alpha: 0.9 })
+			this.pool.next(
+				{ x: at.x, y: this.terrain.heightAt(at.x, at.z) + FORMATION_LIFT, z: at.z, scale: [radius * 2, 1, radius * 2] },
+				{ colour: this.colour, alpha: 0.9 }
+			)
 		this.count = list.length
 		this.pool.end()
 	}
@@ -221,7 +238,10 @@ const BLOCKED: KitRgb = [1, 0.2, 0.15]
 export interface GhostModelHost {
 	/** A type's model, where its look has one */
 	modelOf(type: string): ModelDef | undefined
-	prop(model: ModelDef, at: { x: number; z: number }): Promise<{ readonly id: number; place(at: { x: number; z: number }): void; remove(): void } | undefined>
+	prop(
+		model: ModelDef,
+		at: { x: number; z: number }
+	): Promise<{ readonly id: number; place(at: { x: number; z: number }): void; remove(): void } | undefined>
 	/** Its colour laid over it whole */
 	tint(id: number, colour: readonly [number, number, number]): void
 	hide(id: number, hidden: boolean): void
@@ -316,7 +336,9 @@ export class LitePlacementGhost implements PlacementPreview {
 		this.body = new Pool(draw.shape('placement-ghost', () => box({ size: 1 }), { seenThrough: true }))
 		// the ground it takes, a flat box a hair above the ground; and its cells one by one, the colour of each its own
 		this.whole = new Pool(draw.shape('placement-cells', () => box({ size: 1 }), { unlit: true, seenThrough: true }))
-		this.cells = new Pool(draw.shape('placement-cell', () => box({ width: 0.92, height: 0.04, depth: 0.92 }), { unlit: true, seenThrough: true, capacity: 64 }))
+		this.cells = new Pool(
+			draw.shape('placement-cell', () => box({ width: 0.92, height: 0.04, depth: 0.92 }), { unlit: true, seenThrough: true, capacity: 64 })
+		)
 	}
 
 	/** How many shapes it shows now: the building, its ground, its cells */
@@ -359,7 +381,9 @@ export class LitePlacementGhost implements PlacementPreview {
 				// cell by cell: those in the way in the colour of in the way; the rest in the colour of the whole, unless it is
 				// the cells alone that keep it out (then they fit: they are not why)
 				const rest = fits || blocked.some(Boolean)
-				this.lay(blocked.map((cellBlocked, i) => ({ x: site.cellX + (i % fp.w), z: site.cellZ + Math.floor(i / fp.w), blocked: cellBlocked || !rest })))
+				this.lay(
+					blocked.map((cellBlocked, i) => ({ x: site.cellX + (i % fp.w), z: site.cellZ + Math.floor(i / fp.w), blocked: cellBlocked || !rest }))
+				)
 			} else this.whole.next({ x: site.x, y: ground + 0.04, z: site.z, scale: [fp.w, 0.04, fp.d] }, { colour, alpha: 0.35 })
 		}
 		this.done()
@@ -542,7 +566,14 @@ export class LiteAimIndicator {
 		if (area.shape === 'cone') {
 			// the fan opens from the x axis on: turned so that its middle lies the way it points
 			this.fan(area.angle).next(
-				{ x: from.x, y: this.y(from.x, from.z), z: from.z, pitch: QUARTER, yaw: heading - QUARTER + area.angle / 2, scale: [area.length, area.length, 1] },
+				{
+					x: from.x,
+					y: this.y(from.x, from.z),
+					z: from.z,
+					pitch: QUARTER,
+					yaw: heading - QUARTER + area.angle / 2,
+					scale: [area.length, area.length, 1]
+				},
 				this.fill
 			)
 			return

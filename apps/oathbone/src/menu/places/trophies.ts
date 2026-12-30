@@ -994,7 +994,7 @@ export function trophyPlace(people: TrophyLand): TrophyPlace {
 				return { face: faceAt(people, x, y), people: peopleAt(x, y) }
 			}
 			wallCopy.on({
-				cursor: 'pointer',
+				cursor: 'var(--vg-cursor-press)',
 				move: (hit) => {
 					const now = met(hit.local).face
 					if (now && now !== over) stage.sound('hover', 0.6)
@@ -1082,9 +1082,11 @@ export function trophyPlace(people: TrophyLand): TrophyPlace {
 				written.set(trophy.id, made)
 				return made
 			}
+			/** The sheet's middle left of the figure: further off the further one stands from it, or a wide screen shows its edge from before the wall */
+			const sheetAt = (at: { sheetAt: number; sheetWide: number }) => at.sheetAt + (1 - soft(there)) * at.sheetWide * 4
 			const layPage = () => {
 				const at = laid()
-				const middle = from(at.sheetAt, 0)
+				const middle = from(sheetAt(at), 0)
 				const hung = {
 					x: middle.x,
 					y: ground + at.mid + at.d * SHEET_TOP,
@@ -1096,7 +1098,7 @@ export function trophyPlace(people: TrophyLand): TrophyPlace {
 				backingCopy.set(hung)
 				// (over the sheet's foot, for the tags to be read as well; stronger the further off it has to stand)
 				sheetLamp.set({
-					...from(at.sheetAt - at.sheetWide * 0.2, at.d * 0.3),
+					...from(sheetAt(at) - at.sheetWide * 0.2, at.d * 0.3),
 					y: ground + at.mid - at.d * 0.06,
 					range: at.d * 0.8,
 					intensity: 0.75 * clamp((at.d / 5) ** 1.7, 1, 5)
@@ -1138,7 +1140,7 @@ export function trophyPlace(people: TrophyLand): TrophyPlace {
 					carried: () => {
 						if (!page || (tag.says && !tag.says())) return undefined
 						const at = laid()
-						const here = from(at.sheetAt + (0.5 - (tag.from + tag.to) / 2) * wideAt(at), 0.02)
+						const here = from(sheetAt(at) + (0.5 - (tag.from + tag.to) / 2) * wideAt(at), 0.02)
 						return { x: here.x, y: ground + at.mid + at.d * TAG_ROWS[tag.row], z: here.z, facing, scale: at.d / MADE }
 					},
 					facing,

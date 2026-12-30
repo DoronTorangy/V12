@@ -17,7 +17,7 @@ import type { Place } from '../stage/stage'
 /** The menu's choices, from the top board down: its control's id, its words, which way it points */
 export const CHOICES = [
 	{ id: 'campaign', words: 'Campaign', points: 1 },
-	{ id: 'opening', words: 'The Red Centuries', points: -1 },
+	{ id: 'cinematics', words: 'Cinematics', points: -1 },
 	{ id: 'settings', words: 'Settings', points: 1 },
 	{ id: 'trophies', words: 'The Muster', points: 1 },
 	{ id: 'credits', words: 'Credits', points: -1 }

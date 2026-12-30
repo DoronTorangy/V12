@@ -220,7 +220,7 @@ export const hud = {
 	settings: {
 		pages: [
 			{ id: 'sound', label: 'Sound', settings: ['masterVolume', 'musicVolume', 'effectsVolume', 'voiceVolume', 'ambienceVolume'] },
-			{ id: 'picture', label: 'Picture', settings: ['quality', 'blood', 'screenShake', 'healthBars', 'teamColors'] },
+			{ id: 'picture', label: 'Picture', settings: ['quality', 'blood', 'screenShake', 'healthBars', 'teamColors', 'showFps', 'showFrameTimes'] },
 			{ id: 'play', label: 'Play', settings: ['gameSpeed', 'scrollSpeed', 'edgeScroll', 'zoom', 'hints'] },
 			{ id: 'reading', label: 'Reading', settings: ['subtitles', 'textSpeed', 'hudSize', 'motion', 'language'] }
 		]

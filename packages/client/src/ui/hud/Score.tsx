@@ -35,7 +35,7 @@ export function ScoreScreen(props: { client: HudClient }) {
 				</span>
 			}
 			size='xl'
-			class='max-w-4xl!'
+			class='data-[scope=dialog]:max-w-4xl'
 			footer={<Button onClick={() => score.hide()}>{words.text('ui.close')}</Button>}
 		>
 			<ScoreBoard client={props.client} tab={score.shown() || undefined} onTab={(tab) => score.show(tab)} />

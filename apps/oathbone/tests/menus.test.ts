@@ -1,14 +1,19 @@
 import { checkMap, type GameMap } from '@v12-engine/engine'
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { registry } from '../scripts/maps/lib'
 import menuCampaign, { CAMPAIGN } from '../scripts/maps/menu-campaign'
 import menuCredits, { CREDITS } from '../scripts/maps/menu-credits'
+import menuFilms, { FILMS_WALL } from '../scripts/maps/menu-films'
 import menuSettings, { SETTINGS } from '../scripts/maps/menu-settings'
 import menuTitle, { TITLE } from '../scripts/maps/menu-title'
 import { TROPHY, trophyLand } from '../scripts/maps/menu-trophy'
+import { cinematics } from '../src/cinematics'
+import { FILMS } from '../src/cinematics/films'
 import { chapterOf, CHAPTERS, PARTS, PEOPLES } from '../src/menu/chapters'
 import { emblem, over, roadTo, sentences } from '../src/menu/loading'
 import { fallen, landAt, PLACES } from '../src/menu/places/campaign'
+import { Cloth } from '../src/menu/stage/cloth'
 import { Mesh } from '../src/menu/stage/mesh'
 import { Spring } from '../src/menu/stage/motion'
 
@@ -16,6 +21,7 @@ const places: [string, () => GameMap, Record<string, unknown>][] = [
 	['title', menuTitle, TITLE],
 	['campaign', menuCampaign, CAMPAIGN],
 	['settings', menuSettings, SETTINGS],
+	['cinematics', menuFilms, FILMS_WALL],
 	['credits', menuCredits, CREDITS],
 	...(['brinehold', 'coldforge', 'windhollow', 'mothveil', 'dreadmourn'] as const).map((people): [string, () => GameMap, Record<string, unknown>] => [
 		`trophies of the ${people}`,
@@ -54,6 +60,56 @@ describe('a shape of the menus', () => {
 			.done()
 		expect(shape.positions.length / 3).toBe(5 * 4)
 		expect(shape.indices.length / 3).toBe(4 * 3 * 2)
+	})
+})
+
+describe('a cloth', () => {
+	const hung = () => new Cloth({ width: 2, long: 3, columns: 12, rows: 16, rings: 5, drawn: 0.92 })
+	const still = () => ({ x: 0, z: 0 })
+	const point = (cloth: Cloth, column: number, row: number) => [...cloth.positions.slice((row * 13 + column) * 3, (row * 13 + column) * 3 + 3)]
+
+	it('hangs straight down where no wind is, as long as it was woven', () => {
+		const cloth = hung()
+		cloth.settle(6, still)
+		const [, y, z] = point(cloth, 6, 16)
+		expect(y).toBeGreaterThan(-3.2)
+		expect(y).toBeLessThan(-2.7)
+		expect(Math.abs(z)).toBeLessThan(0.2)
+	})
+
+	it('is lifted by a wind on its face, held by its rings, and falls back once that dies down', () => {
+		const cloth = hung()
+		cloth.settle(3, still)
+		const [low, ring] = [point(cloth, 6, 16), point(cloth, 0, 0)]
+		cloth.settle(3, () => ({ x: 0, z: -14 }))
+		const blown = point(cloth, 6, 16)
+		expect(blown[2]).toBeLessThan(-0.8)
+		expect(blown[1]).toBeGreaterThan(low[1] + 0.1)
+		expect(point(cloth, 0, 0)).toEqual(ring)
+		cloth.settle(14, still)
+		expect(Math.abs(point(cloth, 6, 16)[2])).toBeLessThan(0.25)
+	})
+
+	it('moves the same however its frames are cut, and never goes through its pole', () => {
+		const wind = (x: number, _y: number, time: number) => ({ x: 2, z: 12 * Math.sin(time * 2 + x) })
+		const pole = { behind: 0.09, radius: 0.08 }
+		const [a, b] = [0, 1].map(() => new Cloth({ width: 2, long: 3, columns: 12, rows: 16, rings: 5, drawn: 0.92, pole }))
+		for (let i = 0; i < 60; i++) a.run(1 / 60, wind)
+		for (let i = 0; i < 30; i++) b.run(1 / 30, wind)
+		const apart = Math.max(...a.positions.map((part, i) => Math.abs(part - b.positions[i])))
+		expect(apart).toBeLessThan(0.08)
+		for (let i = 0; i < a.positions.length; i += 3) if (Math.abs(a.positions[i]) < 0.02) expect(a.positions[i + 2]).toBeLessThan(0.09)
+	})
+})
+
+describe('the wall of films', () => {
+	const missing = (id: string) => !existsSync(new URL(`../public/images/films/${id}.jpg`, import.meta.url))
+	const films = FILMS.flatMap((column) => column.films)
+
+	it('has every film of the chapters that are built, each once and with its picture', () => {
+		const told = Object.keys(cinematics).filter((id) => /^(causeway|wood|stones|gallowmere)\./.test(id))
+		expect(films.map(({ id }) => id).sort()).toEqual([...told.map((id) => id.replace('.', '-')), 'duel', 'opening'].sort())
+		expect(films.filter(({ id }) => missing(id))).toEqual([])
 	})
 })
 
