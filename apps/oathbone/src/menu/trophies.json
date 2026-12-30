@@ -831,7 +831,7 @@
 	},
 	{
 		"id": "marrowhand",
-		"people": "dreadmarrow",
+		"people": "dreadmourn",
 		"hero": false,
 		"name": "Marrowhand",
 		"about": "It digs for them. Bent under a creel of ribs, full of what it has dug, one hand grown to a spade of bone; two round eyes, and a mouth that was sewn up",
@@ -846,10 +846,10 @@
 	},
 	{
 		"id": "fleshhook",
-		"people": "dreadmarrow",
+		"people": "dreadmourn",
 		"hero": false,
 		"name": "Fleshhook",
-		"about": "The common hand of the Dreadmarrow: no legs and no face to speak of, only arms. It throws a claw out ahead of it, sinks it, and drags the rest of itself after",
+		"about": "The common hand of the Dreadmourn: no legs and no face to speak of, only arms. It throws a claw out ahead of it, sinks it, and drags the rest of itself after",
 		"height": 2.29,
 		"weapons": [],
 		"strengths": ["Stands in the line", "Health 375, armor 1", "Strikes for 14 every 1.3 s", "Knows Gaff"],
@@ -861,7 +861,7 @@
 	},
 	{
 		"id": "spitejaw",
-		"people": "dreadmarrow",
+		"people": "dreadmourn",
 		"hero": false,
 		"name": "Spitejaw",
 		"about": "It has no use for a face: a neck, and a jaw that opens in four. Its own teeth, burning, are what it spits",
@@ -876,7 +876,7 @@
 	},
 	{
 		"id": "liarmouth",
-		"people": "dreadmarrow",
+		"people": "dreadmourn",
 		"hero": false,
 		"name": "Liarmouth",
 		"about": "It has one mouth for you and one for what it means. Behind it stands a fan of long fingers, an eye in the tip of each, and they are all looking",
@@ -891,7 +891,7 @@
 	},
 	{
 		"id": "bonewright",
-		"people": "dreadmarrow",
+		"people": "dreadmourn",
 		"hero": false,
 		"name": "Bonewright",
 		"about": "It mends what the war leaves and sends it back. A yoke of backbone lies over its shoulders, hung with those it has not finished; the needle is for the threading",
@@ -906,7 +906,7 @@
 	},
 	{
 		"id": "goreram",
-		"people": "dreadmarrow",
+		"people": "dreadmourn",
 		"hero": false,
 		"name": "Goreram",
 		"about": "What opens gates for them: a wall of grown bone with two arms under it. What was behind it has long since worn away to smoke",
@@ -921,7 +921,7 @@
 	},
 	{
 		"id": "skinwing",
-		"people": "dreadmarrow",
+		"people": "dreadmourn",
 		"hero": false,
 		"name": "Skinwing",
 		"about": "A skin that was taken off something great and would not lie still. It is stretched between ten long fingers, and flies",
@@ -936,7 +936,7 @@
 	},
 	{
 		"id": "dreadhulk",
-		"people": "dreadmarrow",
+		"people": "dreadmourn",
 		"hero": false,
 		"name": "Dreadhulk",
 		"about": "A gaol that walks. Those it takes are kept behind its ribs, where the fire is; now and then an arm comes out between them",
@@ -951,7 +951,7 @@
 	},
 	{
 		"id": "painchoir",
-		"people": "dreadmarrow",
+		"people": "dreadmourn",
 		"hero": false,
 		"name": "Painchoir",
 		"about": "They were four who would not let go of each other, and were not made to. They have one body now, and one song",
@@ -966,7 +966,7 @@
 	},
 	{
 		"id": "promisebound",
-		"people": "dreadmarrow",
+		"people": "dreadmourn",
 		"hero": false,
 		"name": "Promisebound",
 		"about": "He was promised that his village would live. It does; it does not open its doors to him. The hand that signed is not his any more, and it is still growing",
@@ -981,7 +981,7 @@
 	},
 	{
 		"id": "skarneth",
-		"people": "dreadmarrow",
+		"people": "dreadmourn",
 		"hero": true,
 		"name": "Skarneth",
 		"called": "Skarneth",
@@ -1002,7 +1002,7 @@
 	},
 	{
 		"id": "motherrend",
-		"people": "dreadmarrow",
+		"people": "dreadmourn",
 		"hero": true,
 		"name": "Mother Rend",
 		"called": "Mother Rend",
@@ -1023,7 +1023,7 @@
 	},
 	{
 		"id": "aldrec",
-		"people": "dreadmarrow",
+		"people": "dreadmourn",
 		"hero": true,
 		"name": "Aldrec",
 		"called": "Aldrec",

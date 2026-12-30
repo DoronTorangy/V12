@@ -267,7 +267,7 @@ def arrow_bed(m):
 		spin = np.array(((b, -a, 0), (a, b, 0), (0, 0, 1))) @ np.array(((1, 0, 0), (0, c, -s), (0, s, c))); big = 1.5
 		m.pieces[before:] = [dict(p, p=(p['p'] @ spin.T) * big + np.array((x, y, .46)), **({'n': p['n'] @ spin.T} if p.get('n') is not None else {})) for p in m.pieces[before:]]
 
-# ------------------------------------------------------------------ and what the Coldforge and the Dreadmarrow hold, each in a file of its own
+# ------------------------------------------------------------------ and what the Coldforge and the Dreadmourn hold, each in a file of its own
 import demongear
 makers.update(demongear.makers)
 makers.update(kilngear.makers)

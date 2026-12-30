@@ -70,7 +70,7 @@
  *
  * **Blows** (`film.strike`): the second it *lands*; the swing begins as long before as its clip needs, a shot as long as it flies. Stand them
  * as far apart as they reach (`reachOf(who, whom)`). **Spells** (`film.cast`): an ability's id from `packages/folk` (`heroes.ts`, `races.ts`,
- * `dreadmarrow.ts`), the second it *goes off*; it hits the foes in its way. **Crowds** (`film.fight`): they run to each other,
+ * `dreadmourn.ts`), the second it *goes off*; it hits the foes in its way. **Crowds** (`film.fight`): they run to each other,
  * strike in their own time, and fall as told; have them stand 6 to 10 m apart at its beginning. Owners matter: foes are those of another one.
  *
  * **Nothing stands before a face.** For each shot the kit takes out of the picture what is between its camera and the people it is of, from its first

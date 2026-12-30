@@ -106,7 +106,7 @@ You play **Torrun** and **Ilka**.
 
 ### Film: The first bridge (opening, 75 s)
 
-_Storm, rope bridges over nothing, hides and bones on poles, thousands of bundles in the cliff. Behind Torrun, far down, black sails: the Dreadmarrow land. On the other side of the bridge stands Bram, with forty old warriors and his great stag-headed staff._
+_Storm, rope bridges over nothing, hides and bones on poles, thousands of bundles in the cliff. Behind Torrun, far down, black sails: the Dreadmourn land. On the other side of the bridge stands Bram, with forty old warriors and his great stag-headed staff._
 
 > **BRAM:** That's far enough, boy.
 > **TORRUN:** Uncle. I need what he's holding.
@@ -254,7 +254,7 @@ _She swears it. Behind them, on the hill, unseen by both, two amber lights go ou
 
 ## Chapter 10: The Bone Fortress
 
-**Loading:** _On the place where Lantern Harbor stood, the Dreadmarrow have built something out of it. In its deepest hall lies the fourth Oathbone, which they dug from the ashes of the wood. Two armies go in. They have not forgiven each other anything._
+**Loading:** _On the place where Lantern Harbor stood, the Dreadmourn have built something out of it. In its deepest hall lies the fourth Oathbone, which they dug from the ashes of the wood. Two armies go in. They have not forgiven each other anything._
 
 You play **Orsen** and **Vaela** from the sea, and **Ashka** from below.
 

@@ -15,24 +15,24 @@ Three peoples leave. One stays and dies. The demons win.
 
 ## 2. Names
 
-| What              | Name                                                  |
-| ----------------- | ----------------------------------------------------- |
-| The world         | **Harrowfell**                                        |
-| The sea kingdom   | **Brinehold** (was Saltcrown)                         |
-| The fire people   | **Coldforge** (was Cinderkiln)                        |
-| The nomads        | **Windhollow** (stays)                                |
-| The hidden people | **Mothveil** (stays)                                  |
-| The demons        | **Dreadmarrow**, led by **Skarneth the Promisemaker** |
-| The long war      | the Red Centuries                                     |
-| The raised dead   | the Unburied                                          |
-| The demons' deal  | the Black Accord                                      |
-| The four pieces   | the Oathbones                                         |
-| The portal        | the Last Door                                         |
-| The sacrifice     | the Tithe                                             |
+| What              | Name                                                 |
+| ----------------- | ---------------------------------------------------- |
+| The world         | **Harrowfell**                                       |
+| The sea kingdom   | **Brinehold** (was Saltcrown)                        |
+| The fire people   | **Coldforge** (was Cinderkiln)                       |
+| The nomads        | **Windhollow** (stays)                               |
+| The hidden people | **Mothveil** (stays)                                 |
+| The demons        | **Dreadmourn**, led by **Skarneth the Promisemaker** |
+| The long war      | the Red Centuries                                    |
+| The raised dead   | the Unburied                                         |
+| The demons' deal  | the Black Accord                                     |
+| The four pieces   | the Oathbones                                        |
+| The portal        | the Last Door                                        |
+| The sacrifice     | the Tithe                                            |
 
 ### Buildings
 
-| Role            | Brinehold      | Coldforge      | Windhollow    | Mothveil       | Dreadmarrow        |
+| Role            | Brinehold      | Coldforge      | Windhollow    | Mothveil       | Dreadmourn         |
 | --------------- | -------------- | -------------- | ------------- | -------------- | ------------------ |
 | Hall, tier 1    | Tidehold       | Ashhall        | Hide Hall     | Silk Hollow    | Maw                |
 | Hall, tier 2    | Brinekeep      | Ironhearth     | Storm Hall    | Dusk Court     | Marrowgate         |
@@ -51,7 +51,7 @@ The heroes keep their names (Orsen, Vaela, Harrow, Ashka, Oma, Fusewick, Torrun,
 
 ## 3. The story behind the story
 
-### The Dreadmarrow, the eaters of worlds
+### The Dreadmourn, the eaters of worlds
 
 - **What they are:** what is left when a world has died completely. Nobody alive knows where the first one rose. The oldest Mothveil songs count nine worlds they
   have eaten.
@@ -202,7 +202,7 @@ Snow, rain, harvest, fire. The dead pile up under it. At the end the field is qu
 ### 4. The Black Accord
 
 - **You are** Ashka. The last furnace has gone out, and a stranger has lit it with his hand.
-- **Goals:** _Take Brinehold's border fortress beside the Dreadmarrow._ Break the gate, then the chapel.
+- **Goals:** _Take Brinehold's border fortress beside the Dreadmourn._ Break the gate, then the chapel.
 - **Optional:** let those who surrender leave before the demons reach them.
 - **Teaches:** sieges, tier 3, an ally who frightens you.
 - **The turn:** Skarneth cares only about the chapel, where Brinehold's Oathbone should be. It has been moved to the harbor. For one moment he is not polite.
@@ -424,13 +424,13 @@ These set the voice for the whole game.
 
 **The units stay a little brighter than the ground**, with one strong color each, or big fights turn to mud.
 
-|                 | Color                                           | Rework                                                                            |
-| --------------- | ----------------------------------------------- | --------------------------------------------------------------------------------- |
-| **Brinehold**   | sea green on black iron                         | barnacles, tarnished gold, rotted banners, hooks and chains                       |
-| **Coldforge**   | ember orange on soot                            | cracked clay, furs, dying embers; three states: freezing, corrupted, last stand   |
-| **Windhollow**  | storm yellow on dark hide                       | war paint, bones, names of the dead tied to their gear                            |
-| **Mothveil**    | pale violet on white                            | thinner, stranger, beautiful; spotless at first, scarred later; no cute mushrooms |
-| **Dreadmarrow** | black flesh, burning amber eyes, pale cold fire | horns, claws, wings, smoke for legs; see section 8                                |
+|                | Color                                           | Rework                                                                            |
+| -------------- | ----------------------------------------------- | --------------------------------------------------------------------------------- |
+| **Brinehold**  | sea green on black iron                         | barnacles, tarnished gold, rotted banners, hooks and chains                       |
+| **Coldforge**  | ember orange on soot                            | cracked clay, furs, dying embers; three states: freezing, corrupted, last stand   |
+| **Windhollow** | storm yellow on dark hide                       | war paint, bones, names of the dead tied to their gear                            |
+| **Mothveil**   | pale violet on white                            | thinner, stranger, beautiful; spotless at first, scarred later; no cute mushrooms |
+| **Dreadmourn** | black flesh, burning amber eyes, pale cold fire | horns, claws, wings, smoke for legs; see section 8                                |
 
 - The hanging cloth strip that all races share goes. Each shows its color in its own way.
 - Shapes and animations are kept. What changes is what they are made of, what they wear and what has happened to them.
@@ -440,7 +440,7 @@ These set the voice for the whole game.
 
 - **What you see:** fog rolls in and the light goes. Leaves fall until the trees stand bare. Grass, flowers and bushes turn grey and crumble. The ground cracks
   and turns black, with veins and bones showing through. Water goes dark. Birds and animals are gone, and the wind is the only sound.
-- **It creeps.** It spreads out from every Dreadmarrow building and every place where they raise the dead, slowly enough to watch it come.
+- **It creeps.** It spreads out from every Dreadmourn building and every place where they raise the dead, slowly enough to watch it come.
 - **It matters in play:** on dead ground the Unburied do not rot, and the living heal slower and see less far.
 - **It can be pushed back.** Break the building that feeds it and it stops and draws in. The ground stays scarred: ash and bare trees, no green. Nothing
   grows back before the end of the game.
@@ -468,7 +468,7 @@ Wherever the demons conquer, the player watches a country being destroyed, not a
 - **The Withering follows the front line.** Behind the demons nothing is green, and from the last wall you can see the whole black country you have lost.
 - **Speed is part of it.** Ruins and burning land are measured with a full battle on them before the next map is built.
 
-## 8. The Dreadmarrow
+## 8. The Dreadmourn
 
 ### How they look (from Doron's two references)
 
@@ -516,7 +516,7 @@ Doron asked for this to be built without stopping. So nothing waits for a yes: e
 2. **The base.** The camera, effects, talking, water, fog of war and trees, in V12 or the game where each belongs. The new names everywhere.
 3. **The look test.** Ashka and three Coldforge units in their three states, on one dark, foggy piece of land.
 4. **Chapter 1 whole**, with the prologue: map, look, dialog, cutscenes, mission. This sets the bar for all the others.
-5. **The Dreadmarrow, the Unburied and the Withering.** Skarneth and one common demon first, to set the bar for the others.
+5. **The Dreadmourn, the Unburied and the Withering.** Skarneth and one common demon first, to set the bar for the others.
 6. **Chapters 2 to 6**, with the rework of the other races as each appears.
 7. **Chapters 7 to 12**, with the four new maps.
 8. **The whole game:** balance, difficulty, speed, menus, sound, and every chapter played through from start to end.

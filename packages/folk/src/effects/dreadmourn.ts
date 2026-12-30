@@ -1,5 +1,5 @@
 /**
- * The Dreadmarrow's: black smoke with something in it that looks at you. Amber is what is alive in them (eyes, throats, what is born), the pale cold
+ * The Dreadmourn's: black smoke with something in it that looks at you. Amber is what is alive in them (eyes, throats, what is born), the pale cold
  * fire is what the dead get up by, and both lie on smoke that is darker than any ground, so they are read on black land and on green alike.
  * Skarneth's are written in signs, Mother Rend's are flesh, Aldrec's come up out of a harbour
  */
@@ -986,12 +986,12 @@ const gaze = {
 	}
 } satisfies Record<string, FxDef>
 
-export const dreadmarrowEffects = { ...dead, ...units, ...skarneth, ...motherrend, ...aldrec, ...gaze } satisfies Record<string, FxDef>
+export const dreadmournEffects = { ...dead, ...units, ...skarneth, ...motherrend, ...aldrec, ...gaze } satisfies Record<string, FxDef>
 
 const AMBER = amber.light
 const COLD = cold.light
 const HARBOUR = '#8fd0d8'
-export const dreadmarrowSpells: Record<string, AbilityLook> = {
+export const dreadmournSpells: Record<string, AbilityLook> = {
 	// the units'
 	whisper: spell(AMBER, 'Whisper', { winds: 'voice-gathers', tie: 'voice-goes' }),
 	rouse: spell(COLD, 'Raise', { winds: 'dead-called', stirs: 'dead-listen', cast: 'rouse', on: 'caster' }, BLESSING),

@@ -1,6 +1,6 @@
 /**
  * Chapter 4, "The Black Accord": Ashka of the Coldforge has let a stranger light her furnaces, and pays for it with Gallowmere. She and Oma break
- * into Brinehold's border fortress beside the Dreadmarrow, who are strong, useful, and horrible. This file is the day in its order; the rest has a
+ * into Brinehold's border fortress beside the Dreadmourn, who are strong, useful, and horrible. This file is the day in its order; the rest has a
  * file each: how the fortress falls (`stone.ts`), the ally (`ally.ts`), who is on the walls (`defenders.ts`), those who give up (`people.ts`),
  * the four kilnbacks (`beasts.ts`), Ashka and Oma (`heroes.ts`), what stands here alone (`types.ts`)
  */

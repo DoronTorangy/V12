@@ -1,5 +1,5 @@
 /**
- * How the Dreadmarrow's buildings look: burnt flesh that breathes a thin black smoke, amber that looks out of it and burns in the skulls, and
+ * How the Dreadmourn's buildings look: burnt flesh that breathes a thin black smoke, amber that looks out of it and burns in the skulls, and
  * where the dead are kept warm (the throne, the furnace) a pale fire without any colour, so that it is never taken for the owner's
  */
 import type { AttackLook, FxDef, UnitLook } from '@v12-engine/client'
@@ -25,7 +25,7 @@ const tongues = (size: number, cold = false): FxDef => ({
 	detail: { full: 24, far: 45, least: 0.3 },
 	parts: [cold ? flames(size, ASHEN, 'palefire') : flames(size), ...motes(cold ? '#cfc8ba' : '#ffae3a', 0.2 * size, 4, 0.6).parts!]
 })
-const dreadmarrow = builders({
+const dreadmourn = builders({
 	dust: '#5d525c',
 	chips: '#b9ab93',
 	rising: [1, 0.62, 0.2],
@@ -92,8 +92,8 @@ const GAZE: AttackLook = {
 	launch: 'muzzle-gaze' satisfies EffectName
 }
 
-export const DREADMARROW: Record<string, UnitLook> = {
-	maw: dreadmarrow('maw', {
+export const DREADMOURN: Record<string, UnitLook> = {
+	maw: dreadmourn('maw', {
 		height: 4.1,
 		cells: 4,
 		works: true,
@@ -104,7 +104,7 @@ export const DREADMARROW: Record<string, UnitLook> = {
 			{ fx: manySparks, at: 'ember1', while: 'working' }
 		]
 	}),
-	marrowgate: dreadmarrow('marrowgate', {
+	marrowgate: dreadmourn('marrowgate', {
 		height: 6.5,
 		cells: 4,
 		works: true,
@@ -116,7 +116,7 @@ export const DREADMARROW: Record<string, UnitLook> = {
 			{ fx: manySparks, at: 'ember1', while: 'working' }
 		]
 	}),
-	throneofpromises: dreadmarrow('throneofpromises', {
+	throneofpromises: dreadmourn('throneofpromises', {
 		height: 9.9,
 		cells: 4,
 		works: true,
@@ -129,9 +129,9 @@ export const DREADMARROW: Record<string, UnitLook> = {
 			{ fx: manySparks, at: 'ember1', while: 'working' }
 		]
 	}),
-	corpseheap: dreadmarrow('corpseheap', { height: 3.5, cells: 2, lamps: ['light1'], gives: [{ fx: low, at: 'cold1' }] }),
-	flayingyard: dreadmarrow('flayingyard', { height: 3.8, cells: 3, works: true, lamps: ['light1'], gives: [{ fx: low, at: 'cold1' }] }),
-	vowstone: dreadmarrow('vowstone', {
+	corpseheap: dreadmourn('corpseheap', { height: 3.5, cells: 2, lamps: ['light1'], gives: [{ fx: low, at: 'cold1' }] }),
+	flayingyard: dreadmourn('flayingyard', { height: 3.8, cells: 3, works: true, lamps: ['light1'], gives: [{ fx: low, at: 'cold1' }] }),
+	vowstone: dreadmourn('vowstone', {
 		height: 3.7,
 		cells: 3,
 		works: true,
@@ -142,7 +142,7 @@ export const DREADMARROW: Record<string, UnitLook> = {
 			{ fx: manySparks, at: ['ember1', 'ember2'], while: 'working' }
 		]
 	}),
-	bonemill: dreadmarrow('bonemill', {
+	bonemill: dreadmourn('bonemill', {
 		height: 5.1,
 		cells: 3,
 		works: true,
@@ -152,7 +152,7 @@ export const DREADMARROW: Record<string, UnitLook> = {
 			{ fx: meal, at: 'dust1', while: 'working' }
 		]
 	}),
-	choiroftongues: dreadmarrow('choiroftongues', {
+	choiroftongues: dreadmourn('choiroftongues', {
 		height: 4.3,
 		cells: 3,
 		works: true,
@@ -163,7 +163,7 @@ export const DREADMARROW: Record<string, UnitLook> = {
 			{ fx: manySparks, at: ['voice1', 'voice2', 'voice3'], while: 'working' }
 		]
 	}),
-	stitchingfloor: dreadmarrow('stitchingfloor', {
+	stitchingfloor: dreadmourn('stitchingfloor', {
 		height: 3.6,
 		cells: 3,
 		works: true,
@@ -173,7 +173,7 @@ export const DREADMARROW: Record<string, UnitLook> = {
 			{ fx: sparks, at: 'ember1' }
 		]
 	}),
-	birthingpit: dreadmarrow('birthingpit', {
+	birthingpit: dreadmourn('birthingpit', {
 		height: 4.4,
 		cells: 3,
 		works: true,
@@ -183,7 +183,7 @@ export const DREADMARROW: Record<string, UnitLook> = {
 			{ fx: manySparks, at: 'heart', while: 'working' }
 		]
 	}),
-	gazingskull: dreadmarrow('gazingskull', {
+	gazingskull: dreadmourn('gazingskull', {
 		height: 5.6,
 		cells: 2,
 		lamps: ['light1'],
@@ -191,7 +191,7 @@ export const DREADMARROW: Record<string, UnitLook> = {
 		attack: GAZE,
 		aims: { joint: 'head', pitch: 0.6 }
 	}),
-	gravefurnace: dreadmarrow('gravefurnace', {
+	gravefurnace: dreadmourn('gravefurnace', {
 		height: 4.2,
 		cells: 3,
 		lamps: [pale('light1', 10), pale('light2', 6)],

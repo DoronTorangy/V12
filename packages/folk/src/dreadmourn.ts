@@ -1,5 +1,5 @@
 /**
- * What the Dreadmarrow can do, unit by unit and hero by hero. All of it goes round the bodies on the field: who gets up (`dead/unburied.ts`),
+ * What the Dreadmourn can do, unit by unit and hero by hero. All of it goes round the bodies on the field: who gets up (`dead/unburied.ts`),
  * for how long, and what is done to the living until they lie there too
  *
  * - Skarneth keeps every promise to the letter: a bargain that is fair, a gate that is open, and nobody left lying

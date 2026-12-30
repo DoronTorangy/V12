@@ -1,5 +1,5 @@
 """
-The Unburied: whoever fell near the Dreadmarrow and got up again. The unit's own model gone over, so it follows when its makers work on it again
+The Unburied: whoever fell near the Dreadmourn and got up again. The unit's own model gone over, so it follows when its makers work on it again
 (`states.over`): what it wore is drained, muddied to the knees and torn, its face has fallen in to the skull, and what holds it up shines amber
 out of its eyes and out of the wounds it died of. Added to it: ribs that stand out of its side, the shafts that are still in its back.
 

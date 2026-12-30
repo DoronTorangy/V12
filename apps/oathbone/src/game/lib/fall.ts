@@ -746,7 +746,7 @@ function flee(world: World, going: readonly Going[]): void {
 		const at = placeOfId(world, each.id)
 		if (!at) continue
 		for (const one of world.query({ near: at, radius: RULE.flees.near, kinds: ['unit'] })) {
-			if (!one.alive || one.def.attacks?.length || one.def.race === 'dreadmarrow' || one.def.ignored || one.def.invulnerable || one.orders.length)
+			if (!one.alive || one.def.attacks?.length || one.def.race === 'dreadmourn' || one.def.ignored || one.def.invulnerable || one.orders.length)
 				continue
 			const far = Math.max(away(one.pos, at), 0.1)
 			const point = { x: one.pos.x + ((one.pos.x - at.x) / far) * RULE.flees.far, z: one.pos.z + ((one.pos.z - at.z) / far) * RULE.flees.far }

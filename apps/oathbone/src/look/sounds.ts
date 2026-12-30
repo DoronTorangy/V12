@@ -84,7 +84,7 @@ const BLOWS: Record<Folk, Blow> = {
 	palewing: BLADE,
 	silkreaver: NEEDLE,
 	duskregent: MOON,
-	// Dreadmarrow
+	// Dreadmourn
 	marrowhand: BLADE,
 	fleshhook: CLAW,
 	spitejaw: DREAD,
@@ -128,7 +128,7 @@ const SKINS: Record<Race, string> = {
 	coldforge: 'on-clay',
 	windhollow: 'on-flesh',
 	mothveil: 'on-silk',
-	dreadmarrow: 'on-dead'
+	dreadmourn: 'on-dead'
 }
 
 const isRace = (race: string | undefined): race is Race => !!race && Object.hasOwn(RACES, race)

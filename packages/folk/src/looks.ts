@@ -124,7 +124,7 @@ const WAYS: Record<Folk, Way> = {
 	palewing: { lands: 'cut-moon', trail: MOON },
 	silkreaver: { lands: 'cut-moon', trail: [1, 0.35, 0.5] },
 	duskregent: { flies: 'orb-dream', leaves: 'spark-moon', lands: 'hit-moon' },
-	// Dreadmarrow
+	// Dreadmourn
 	marrowhand: tool,
 	fleshhook: { lands: 'cut-amber', trail: EMBER },
 	spitejaw: { flies: 'orb-bile', leaves: 'spark-bile', lands: 'hit-bile' },
@@ -149,7 +149,7 @@ const BLOOD: Record<Race, BloodLook> = {
 	coldforge: { color: [1, 0.36, 0.04], amount: 14, pool: 0.5, seconds: 10, spray: 'blood-slag' satisfies EffectName },
 	windhollow: { color: [0.52, 0.03, 0.02], amount: 16, pool: 0.6, spray: 'blood-red' satisfies EffectName },
 	mothveil: { color: [0.36, 0.95, 0.3], amount: 16, pool: 0.6, spray: 'blood-moth' satisfies EffectName },
-	dreadmarrow: { color: [0.05, 0.035, 0.03], amount: 16, pool: 0.65, spray: 'blood-dread' satisfies EffectName }
+	dreadmourn: { color: [0.05, 0.035, 0.03], amount: 16, pool: 0.65, spray: 'blood-dread' satisfies EffectName }
 }
 /** Wood, shell and brass: nothing in them to spill */
 const HOLLOW: ReadonlySet<string> = new Set<Folk>(['conchbreaker', 'boltwain'])
@@ -162,7 +162,7 @@ const SKIES: Record<Race, string> = {
 	coldforge: 'var(--ground-coldforge, center / cover no-repeat url("images/icons/lands/coldforge.webp"))',
 	windhollow: 'var(--ground-windhollow, center / cover no-repeat url("images/icons/lands/windhollow.webp"))',
 	mothveil: 'var(--ground-mothveil, center / cover no-repeat url("images/icons/lands/mothveil.webp"))',
-	dreadmarrow: 'var(--ground-dreadmarrow, center / cover no-repeat url("images/icons/lands/dreadmarrow.webp"))'
+	dreadmourn: 'var(--ground-dreadmourn, center / cover no-repeat url("images/icons/lands/dreadmourn.webp"))'
 }
 
 // ---- what comes off them as they die
@@ -173,7 +173,7 @@ const DIES: Record<Race, EffectName> = {
 	coldforge: 'dies-kiln',
 	windhollow: 'dies-wind',
 	mothveil: 'dies-moth',
-	dreadmarrow: 'dies-dread'
+	dreadmourn: 'dies-dread'
 }
 const DIES_ITS_WAY: Partial<Record<Folk, EffectName>> = {
 	clawtide: 'dies-crab',
@@ -252,7 +252,7 @@ const DREAD: Pick<ModelDef, 'glow' | 'material'> = {
 const TEAM = Array.from({ length: 8 }, (_, x): [number, number] => [x, 3])
 
 /** The races whose owner's colour is painted as old as the rest of them (`art/LOOK.md`): what is dirty or burnt under it shows through */
-const WORN: ReadonlySet<string> = new Set(['brinehold', 'coldforge', 'dreadmarrow', 'mothveil', 'windhollow'])
+const WORN: ReadonlySet<string> = new Set(['brinehold', 'coldforge', 'dreadmourn', 'mothveil', 'windhollow'])
 
 /** Those with no hand at all: where their spells gather */
 const HANDLESS: Partial<Record<Folk, string>> = { harborshell: 'head', thunderram: 'head', gloomstag: 'head', krakenarm: 'coil6' }
@@ -295,7 +295,7 @@ function model(id: Folk): ModelDef {
 		},
 		points: { launch: launch(id), edge: edge(id) },
 		team: TEAM,
-		...(made.race === 'dreadmarrow' && DREAD),
+		...(made.race === 'dreadmourn' && DREAD),
 		// (what burns in the cracks of them is painted as light: `art/kiln.py`, `burns`)
 		...(made.race === 'coldforge' && { glow: halo(1) }),
 		// (the drowned light they carry: `drowned_light` in `art/brine.py`)
@@ -414,7 +414,7 @@ const folkLooks = Object.fromEntries(
 	FOLK.map((id): [Folk, UnitLook] => {
 		const [way, made, fights, usual] = [WAYS[id], person(id), FIGHTERS[id], model(id)]
 		const stated = inStates(id, usual)
-		const unburied = stated.looks?.unburied ?? (made.race === 'dreadmarrow' ? undefined : risen(id, usual))
+		const unburied = stated.looks?.unburied ?? (made.race === 'dreadmourn' ? undefined : risen(id, usual))
 		const shot: ShotDef | undefined = fights.shot
 			? { ...(way.model && { model: file(way.model) }), size: way.size, arc: way.arc, spin: way.spin, fx: way.flies, impact: way.lands }
 			: undefined

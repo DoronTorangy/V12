@@ -11,7 +11,7 @@
 		{ "id": 2, "name": "Coldforge", "team": 2, "color": [0.85,0.14,0.12], "start": {"x":76.303,"z":76.303} },
 		{ "id": 3, "name": "Windhollow", "team": 3, "color": [0.1,0.72,0.62], "start": {"x":76.303,"z":15.697} },
 		{ "id": 4, "name": "Mothveil", "team": 4, "color": [0.55,0.2,0.8], "start": {"x":15.697,"z":15.697} },
-		{ "id": 5, "name": "Dreadmarrow", "team": 5, "color": [0.95,0.85,0.15], "start": {"x":46,"z":38.5} },
+		{ "id": 5, "name": "Dreadmourn", "team": 5, "color": [0.95,0.85,0.15], "start": {"x":46,"z":38.5} },
 		{ "id": 6, "name": "Enemy", "team": 6, "color": [0.95,0.55,0.1] }
 	],
 	"doodads": [

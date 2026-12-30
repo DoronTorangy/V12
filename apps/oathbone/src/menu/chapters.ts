@@ -102,14 +102,14 @@ export const CHAPTERS: readonly Chapter[] = [
 		2,
 		'brinehold',
 		'The Bone Fortress',
-		'On the place where Lantern Harbor stood, the Dreadmarrow have built something out of it. In its deepest hall lies the fourth Oathbone, which they dug from the ashes of the wood. Two armies go in. They have not forgiven each other anything.'
+		'On the place where Lantern Harbor stood, the Dreadmourn have built something out of it. In its deepest hall lies the fourth Oathbone, which they dug from the ashes of the wood. Two armies go in. They have not forgiven each other anything.'
 	),
 	chapter(
 		'tithe',
 		3,
 		'mothveil',
 		'The Tithe',
-		'The valley of the Last Door is the last green place in the world. Everybody who is still alive is in it: thirty-one thousand people. The Dreadmarrow are six hours away.'
+		'The valley of the Last Door is the last green place in the world. Everybody who is still alive is in it: thirty-one thousand people. The Dreadmourn are six hours away.'
 	),
 	chapter(
 		'lastfire',

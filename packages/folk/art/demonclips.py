@@ -1,5 +1,5 @@
 """
-How the Dreadmarrow move. The great ones never hurry: a hand held out, a slow turn of the head, a blow like the closing of a book. The common ones
+How the Dreadmourn move. The great ones never hurry: a hand held out, a slow turn of the head, a blow like the closing of a book. The common ones
 have no legs: they haul themselves along by their claws, one after the other, the smoke of them dragging behind (`Creeper`).
 """
 import math

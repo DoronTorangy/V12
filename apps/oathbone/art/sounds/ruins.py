@@ -84,7 +84,7 @@ def falls_mothveil(dice, take):
 
 
 @sound(takes=2, loud=-14.5)
-def falls_dreadmarrow(dice, take):
+def falls_dreadmourn(dice, take):
 	"""It is alive until it is down"""
 	call = of(take, swept(COW_SCREAM, 1.45, 1.2, 0.42, 0.01, 1.2), swept(COW_SCREAM, 17.1, 1.2, 0.46, 0.01, 1.2))
 	return in_room(mixed(

@@ -321,7 +321,7 @@ def hand(c, x, y, size, colour, much=.9, lean=0.0, left=False):
 
 
 def brand(c, x, y, r, much=1.0):
-	"""The mark of the Dreadmarrow, burnt in: a slit between two hooks that close on it"""
+	"""The mark of the Dreadmourn, burnt in: a slit between two hooks that close on it"""
 	for s in (-1, 1):
 		hook = [(x + s * r * a, y + c.down * r * b) for a, b in ((.10, -1.15), (.70, -.72), (.92, .02), (.62, .66), (.20, .90))]
 		scorched(c, hook, r * .30, much)

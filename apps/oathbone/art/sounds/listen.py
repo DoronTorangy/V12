@@ -34,9 +34,9 @@ HEADS = {
 	'ambiences': 'Places: rain, sea, wind, wood, camp',
 	'interface': 'The menu, orders, gold, what the player is told',
 	'answers': 'Answers of the units, and somebody new at the door',
-	'dead': 'The Dreadmarrow: answers, doors, staffs, deaths'
+	'dead': 'The Dreadmourn: answers, doors, staffs, deaths'
 }
-PEOPLE = {'brinehold': 'Brinehold', 'coldforge': 'Coldforge', 'windhollow': 'Windhollow', 'mothveil': 'Mothveil', 'dreadmarrow': 'Dreadmarrow'}
+PEOPLE = {'brinehold': 'Brinehold', 'coldforge': 'Coldforge', 'windhollow': 'Windhollow', 'mothveil': 'Mothveil', 'dreadmourn': 'Dreadmourn'}
 # what an ability sends arrives so many seconds after it goes off, as it does in the game at a middling distance (`<id>-hit` where nothing is said)
 LANDS = {
 	'highwater': [('highwater-hit', 0.4), ('highwater-hit', 0.8)],
@@ -281,7 +281,7 @@ def peoples(was):
 		about = f'{one["unit"]}. {one["says"].split(" Its first level")[0]}'
 		heard.append({**one, 'about': about, 'steps': rows})
 	great = [one for one in heard if one['ultimate']]
-	great.sort(key=lambda one: one['race'] != 'dreadmarrow')
+	great.sort(key=lambda one: one['race'] != 'dreadmourn')
 	own = [{'title': title, 'abilities': [one for one in heard if one['race'] == race and not one['ultimate']]} for race, title in PEOPLE.items()]
 	return [{'title': 'Ultimates', 'abilities': great}, own[-1], *own[:-1]]
 

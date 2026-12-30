@@ -1,10 +1,10 @@
 /** How much of each there is about the dead who get up, for the tests, the descriptions and the balance */
 export const DEAD = {
-	/** How near one of the Dreadmarrow has to stand for a body to stir, and seconds until it does (`soon`: with what the Bone Mill finds out) */
+	/** How near one of the Dreadmourn has to stand for a body to stir, and seconds until it does (`soon`: with what the Bone Mill finds out) */
 	stirs: { reach: 7, after: 3, soon: 1.8 },
 	/** Who of the living stands this near a body keeps it down */
 	held: 1.5,
-	/** Seconds a body lies where the Dreadmarrow are about, and how near they have to be as it falls for that */
+	/** Seconds a body lies where the Dreadmourn are about, and how near they have to be as it falls for that */
 	lies: { seconds: 16, reach: 18 },
 	/** Seconds on the ground before one is up */
 	rises: 2.6,

@@ -138,7 +138,7 @@ export const steward = (race: Race, plan: RacePlan): AiModuleDef =>
 					})
 					want('upgrades', supplyUsed >= 26 ? 1 : 0, FIRST.plot)
 					// (one grave that burns is enough, and not before there is an army to feed it)
-					const own = race === 'dreadmarrow' ? (supplyUsed >= 44 ? 1 : 0) : supplyUsed >= 32 ? Math.min(bases, 2) : 0
+					const own = race === 'dreadmourn' ? (supplyUsed >= 44 ? 1 : 0) : supplyUsed >= 32 ? Math.min(bases, 2) : 0
 					want('own', own, FIRST.plot - 5, { near: race === 'brinehold' ? gate(ai) : undefined })
 					want('magic', tier >= 2 ? 1 : 0, FIRST.plot + 2)
 					want('second', tier >= 2 ? (supplyUsed > 60 ? 2 : 1) : 0, FIRST.plot + 4)

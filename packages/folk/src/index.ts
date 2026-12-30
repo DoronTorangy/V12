@@ -18,7 +18,7 @@ import {
 } from './buildings/index'
 import { campHooks, campWorth } from './camps'
 import { deadBuffs, deadPack, leavesBody } from './dead/unburied'
-import { dreadAbilities, dreadBuffs, dreadEffects, dreadHeroAbilities, dreadHooks } from './dreadmarrow'
+import { dreadAbilities, dreadBuffs, dreadEffects, dreadHeroAbilities, dreadHooks } from './dreadmourn'
 import { effectTypes, heroAbilities as othersHeroAbilities, heroBuffs, heroHooks, setDown } from './heroes'
 import { keyed } from './keys'
 import { growing } from './levels'
@@ -32,7 +32,7 @@ export { brainIdOf, difficulties } from './ai/index'
 export { UNSEEN } from './heroes'
 export { heroesComeWhole, season } from './levels'
 export { RULE } from './races'
-export { DREAD } from './dreadmarrow'
+export { DREAD } from './dreadmourn'
 export { type FolkState, setState, stateOf } from './playerStates'
 export {
 	bodiesLie,

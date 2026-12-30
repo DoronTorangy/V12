@@ -1,4 +1,4 @@
-"""What the Dreadmarrow hold: grown, not made, and none of it quite dead. Its grip at the origin, standing up, a blade's edge to +X, its front to -Y (`gear.py`)"""
+"""What the Dreadmourn hold: grown, not made, and none of it quite dead. Its grip at the origin, standing up, a blade's edge to +X, its front to -Y (`gear.py`)"""
 import math
 
 import numpy as np

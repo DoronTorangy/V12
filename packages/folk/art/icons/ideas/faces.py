@@ -147,7 +147,7 @@ def pit(c, r):
 	c.motes('#ff7a38', 14, .005, .7)
 
 
-LANDS = dict(brinehold=sea, coldforge=kiln, windhollow=steppe, mothveil=wood, dreadmarrow=pit)
+LANDS = dict(brinehold=sea, coldforge=kiln, windhollow=steppe, mothveil=wood, dreadmourn=pit)
 # hard from one side, next to nothing from the other
 # (a little from below as well: half of them wear something with a brim)
 LAMPS = dict(key_=115, rim_=240, other_=38, fill_=12, low_=10, low='#d8c8b4', air=.20)
@@ -179,7 +179,7 @@ def beast(name, race):
 	@icon('faces', name, race, contrast=1.05)
 	def paint(c):
 		LANDS[race](c, np.random.RandomState(len(name) * 31 + int(said['side'] * 10) % 97))
-		one = file(name, people=race if name in KNOWN['folk'] else None, own=said.get('own'), round=race != 'dreadmarrow')
+		one = file(name, people=race if name in KNOWN['folk'] else None, own=said.get('own'), round=race != 'dreadmourn')
 		c.show(shot(one, 'look', ('looksize', said['sees']), (said['side'], said['high']), said['roll'], 85, race, said['off'], lamps={**LAMPS, **said.get('lamps', {})}), air=.5)
 
 

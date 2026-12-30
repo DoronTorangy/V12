@@ -601,7 +601,7 @@ def dies_mothveil(dice, take):
 
 
 @sound(takes=4, loud=-17)
-def dies_dreadmarrow(dice, take):
+def dies_dreadmourn(dice, take):
 	"""What kept it up goes out of it: a breath, and it is bones"""
 	breath = _voice(DYING_BREATHS, of(take, 0.05, 19.65, 2.24, 4.2), 0.6, of(take, 0.7, 0.78, 0.62, 0.7))
 	return in_room(mixed(

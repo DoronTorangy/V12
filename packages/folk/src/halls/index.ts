@@ -2,9 +2,9 @@
 import type { UnitLook } from '@v12-engine/client'
 import { NOBODY } from './nobody'
 import { COLDFORGE } from './coldforge'
-import { DREADMARROW } from './dreadmarrow'
+import { DREADMOURN } from './dreadmourn'
 import { MOTHVEIL } from './mothveil'
 import { BRINEHOLD } from './brinehold'
 import { WINDHOLLOW } from './windhollow'
 
-export const hallLooks: Record<string, UnitLook> = { ...NOBODY, ...BRINEHOLD, ...COLDFORGE, ...WINDHOLLOW, ...MOTHVEIL, ...DREADMARROW }
+export const hallLooks: Record<string, UnitLook> = { ...NOBODY, ...BRINEHOLD, ...COLDFORGE, ...WINDHOLLOW, ...MOTHVEIL, ...DREADMOURN }

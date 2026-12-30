@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SURFACES = ROOT / 'public' / 'textures' / 'surfaces'
 OUT = ROOT / 'public' / 'images' / 'ui'
 
-PEOPLES = ('brinehold', 'coldforge', 'windhollow', 'mothveil', 'dreadmarrow', 'oak')
+PEOPLES = ('brinehold', 'coldforge', 'windhollow', 'mothveil', 'dreadmourn', 'oak')
 
 # ------------------------------------------------------------------ colours
 
@@ -560,7 +560,7 @@ TIMBERS = {
 	'coldforge': ('#120d0b', '#33241b', '#5a4030'),
 	'windhollow': ('#3a332a', '#786c5b', '#aca08a'),
 	'mothveil': ('#100b14', '#2c2030', '#544257'),
-	'dreadmarrow': ('#0e0807', '#2b1713', '#553227'),
+	'dreadmourn': ('#0e0807', '#2b1713', '#553227'),
 	'oak': ('#120d09', '#33261b', '#604a35'),
 }
 
@@ -571,7 +571,7 @@ def board(people, shape, seed=1):
 		return clay(shape, seed)[0]
 	if people == 'windhollow':
 		return hide(shape, seed)
-	if people == 'dreadmarrow':
+	if people == 'dreadmourn':
 		return flesh(shape, seed)
 	if people == 'mothveil':
 		return timber(shape, seed, TIMBERS[people], wet=0.5)
@@ -588,7 +588,7 @@ def sheet_of(people, shape, seed=1):
 		return hide(shape, seed, ('#7a5f42', '#b39570', '#d2ba94'), 420)
 	if people == 'mothveil':
 		return silk(shape, seed, ('#8c8172', '#c0b5a2', '#ddd3c0'), folds=0.5, holes=False)[0]
-	if people == 'dreadmarrow':
+	if people == 'dreadmourn':
 		return hide(shape, seed, ('#5a2c22', '#93604a', '#b98d70'), 380)
 	return paper(shape, seed)
 

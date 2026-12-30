@@ -1,6 +1,6 @@
 /**
  * What each race finds out in its place of upgrades: sharper and harder in three steps each, and two things of its own that make its
- * strength more of itself. What the two change is in `races.ts` (of the Dreadmarrow in `dead/`), which asks `knows` for them
+ * strength more of itself. What the two change is in `races.ts` (of the Dreadmourn in `dead/`), which asks `knows` for them
  */
 import type { Entity, UnitTypeDef, UpgradeDef, World } from '@v12-engine/engine'
 import type { Race } from '../roster'
@@ -46,7 +46,7 @@ export const UPGRADES: Record<Race, Study> = {
 			['moonsilk', 'Moonsilk', 'Magic burns them no worse than anyone']
 		]
 	},
-	dreadmarrow: {
+	dreadmourn: {
 		attack: ['blackhooks', 'Black Hooks'],
 		armor: ['charredhide', 'Charred Hide'],
 		own: [

@@ -1,5 +1,5 @@
 """
-The Dreadmarrow, all of theirs in one place: how they answer, build, strike and fall, how the dead get up, and what their spells do. They are
+The Dreadmourn, all of theirs in one place: how they answer, build, strike and fall, how the dead get up, and what their spells do. They are
 dry where the living are wet and wet where the living are dry: bone, gristle, breath drawn in, voices that go backwards and stop where a
 word would begin. Under all of it lies one note (`note`), more felt than heard. Nothing of theirs rings, but for what they took from others.
 """
@@ -27,12 +27,12 @@ def small(dice, what, wet=0.18):
 # ---- answers
 
 @sound(takes=4, loud=-25)
-def select_dreadmarrow(dice):
+def select_dreadmourn(dice):
 	return small(dice, mixed((low_voice(dice, dice.uniform(62, 78), 0.34, dice.choice(('oh', 'ah'))), 0, 0.8), (bone(dice, dice.uniform(0.8, 1.2)), 0.02, 0.35)))
 
 
 @sound(takes=4, loud=-25)
-def order_dreadmarrow(dice):
+def order_dreadmourn(dice):
 	return small(dice, mixed(
 		(low_voice(dice, dice.uniform(74, 90), 0.2, 'eh'), 0, 0.7),
 		(low_voice(dice, dice.uniform(58, 68), 0.3, 'oh'), 0.15, 0.8),
@@ -42,7 +42,7 @@ def order_dreadmarrow(dice):
 
 
 @sound(takes=3, loud=-22)
-def hero_dreadmarrow(dice):
+def hero_dreadmourn(dice):
 	"""One who takes his time over it"""
 	return in_room(mixed(
 		(low_voice(dice, dice.uniform(46, 52), 0.9, 'oh', 0.8), 0, 0.9),
@@ -53,7 +53,7 @@ def hero_dreadmarrow(dice):
 
 
 @sound(loud=-20)
-def ready_dreadmarrow(dice):
+def ready_dreadmourn(dice):
 	return in_room(mixed(
 		(gristle(dice, 0.45, 60), 0, 0.8),
 		(flesh(dice, 0.9), 0.32, 0.8),
@@ -65,7 +65,7 @@ def ready_dreadmarrow(dice):
 # ---- what they build
 
 @sound(loud=-18.5)
-def built_dreadmarrow(dice):
+def built_dreadmourn(dice):
 	"""The last of it grows together, and draws its first breath"""
 	return in_room(mixed(
 		(gristle(dice, 0.8, 48), 0, 1.0),
@@ -77,7 +77,7 @@ def built_dreadmarrow(dice):
 
 
 @sound(takes=2, loud=-23)
-def door_dreadmarrow(dice):
+def door_dreadmourn(dice):
 	return in_room(mixed(
 		(bone(dice, 2.2), 0, 0.8),
 		(bone(dice, 1.8), 0.09, 0.5),
@@ -87,7 +87,7 @@ def door_dreadmarrow(dice):
 
 
 @sound(loud=-26, loop=True)
-def works_dreadmarrow(dice):
+def works_dreadmourn(dice):
 	"""It breathes, all of it at once; a heart under it; and somebody inside who has not stopped talking"""
 	seconds = 13.0
 	out = np.zeros(steps(seconds))
@@ -149,7 +149,7 @@ def cold_hit(dice):
 # ---- the dead
 
 @sound(loud=-17.5)
-def gathers_dreadmarrow(dice):
+def gathers_dreadmourn(dice):
 	"""All of the mouths draw breath, and the note begins"""
 	return mixed(
 		(unsaid(dice, 1.0, 0.6), 0, 1.0),

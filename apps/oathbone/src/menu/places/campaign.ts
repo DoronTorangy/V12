@@ -70,7 +70,7 @@ export const PLACES: Record<string, { u: number; v: number }> = {
 
 /**
  * The small things that stand on the land: a model made small, where, and while what holds of the chapters won (always,
- * when left out). The harbor's lamp stands until the harbor falls; what the Dreadmarrow build of it stands from then on
+ * when left out). The harbor's lamp stands until the harbor falls; what the Dreadmourn build of it stands from then on
  */
 interface Piece {
 	model: string

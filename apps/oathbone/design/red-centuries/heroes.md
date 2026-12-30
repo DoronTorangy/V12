@@ -16,13 +16,13 @@ Five for each place in the team. Fifteen are the heroes of the campaign; ten wer
 | **Bottom**  | Harrow, Ilka, Cobb, Josk, Grin            |
 | **Support** | Oma, Sylie, Ondrel, Ebbe, Whist           |
 
-| People          | Heroes                                                                            |
-| --------------- | --------------------------------------------------------------------------------- |
-| **Brinehold**   | Orsen, Vaela, Harrow, **Maren** (was Reefpiker), **Ondrel** (was Deepcaller)      |
-| **Coldforge**   | Ashka, Oma, Fusewick, **Cobb** (was Slagbarrel), **Corm** (was Glazewarden)       |
-| **Windhollow**  | Torrun, Ilka, Bram, **Josk** (was Hawkflint), **Ebbe** (was Drumcaller)           |
-| **Mothveil**    | Sylie, Vesh, Malcor, **Liss** (was Veildancer), **Ghesh** (was Thornmantle)       |
-| **Dreadmarrow** | Skarneth, Mother Rend, Aldrec, **Grin** (was Spitejaw), **Whist** (was Liarmouth) |
+| People         | Heroes                                                                            |
+| -------------- | --------------------------------------------------------------------------------- |
+| **Brinehold**  | Orsen, Vaela, Harrow, **Maren** (was Reefpiker), **Ondrel** (was Deepcaller)      |
+| **Coldforge**  | Ashka, Oma, Fusewick, **Cobb** (was Slagbarrel), **Corm** (was Glazewarden)       |
+| **Windhollow** | Torrun, Ilka, Bram, **Josk** (was Hawkflint), **Ebbe** (was Drumcaller)           |
+| **Mothveil**   | Sylie, Vesh, Malcor, **Liss** (was Veildancer), **Ghesh** (was Thornmantle)       |
+| **Dreadmourn** | Skarneth, Mother Rend, Aldrec, **Grin** (was Spitejaw), **Whist** (was Liarmouth) |
 
 ## Top
 

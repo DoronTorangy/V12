@@ -1,8 +1,8 @@
 /**
- * The Unburied: who falls near the Dreadmarrow gets up and fights for them, as what they were. Slower and weaker, with nothing left of
+ * The Unburied: who falls near the Dreadmourn gets up and fights for them, as what they were. Slower and weaker, with nothing left of
  * what they could do, and rotting: they fall for good unless they keep killing, or stand on dead ground.
  *
- * How it goes: a body near one of the Dreadmarrow lies longer than others (`leavesBody`), and stirs after a few seconds, unless one of
+ * How it goes: a body near one of the Dreadmourn lies longer than others (`leavesBody`), and stirs after a few seconds, unless one of
  * the living stands over it. What burnt leaves nothing to raise, and heroes stay down by themselves. One player holds up only so many
  * at once (`grip`); of who is raised by a mission there may be any number:
  *
@@ -71,7 +71,7 @@ interface Lying {
 	facing: number
 	scale: number
 	name?: string
-	/** Seconds one of the Dreadmarrow has stood by with nobody over it */
+	/** Seconds one of the Dreadmourn has stood by with nobody over it */
 	stirs: number
 }
 interface Dead {
@@ -87,7 +87,7 @@ export const dead: Component<Dead> = defineComponent<Dead>({ id: 'folk.dead', de
 /** Whether one is of the Unburied: on the screen as in the rules */
 export const isUnburied = (one: { has(key: typeof unburied): boolean }): boolean => one.has(unburied)
 
-const isDread = (one: Entity) => one.def.race === 'dreadmarrow'
+const isDread = (one: Entity) => one.def.race === 'dreadmourn'
 const supplyOf = (one: { supply?: unknown }) => Number(one.supply ?? 0)
 /** Who can make a body stir: any of them who fights */
 const stirsThem = (one: Entity) => one.alive && one.isUnit && isDread(one) && !one.def.tags?.includes('worker') && !one.def.tags?.includes('called')
@@ -97,8 +97,8 @@ const stirsThem = (one: Entity) => one.alive && one.isUnit && isDread(one) && !o
 /** Whom a mission or the editor took out of the world: they did not die, and leave nothing to get up */
 const takenAway = new WeakSet<Entity>()
 /**
- * What the death of one of the folk leaves (`UnitTypeDef.corpse`): nothing of the Dreadmarrow, who are dead, of who rose once already, and
- * of who was on fire. Where the Dreadmarrow are near it lies long enough for them, elsewhere as long as the game says
+ * What the death of one of the folk leaves (`UnitTypeDef.corpse`): nothing of the Dreadmourn, who are dead, of who rose once already, and
+ * of who was on fire. Where the Dreadmourn are near it lies long enough for them, elsewhere as long as the game says
  */
 export function leavesBody(world: World, one: Entity): boolean | number {
 	if (takenAway.has(one) || isDread(one) || isUnburied(one) || hasBuff(one, 'burning')) return false
@@ -132,7 +132,7 @@ export function gripOf(world: World, player: PlayerId): { held: number; most: nu
 const canRise = (world: World, body: Corpse) => {
 	if (!world.registry.units.has(body.type)) return false
 	const def = world.registry.unit(body.type)
-	return !def.hero && !def.tags?.includes('hero') && !!def.attacks?.length && supplyOf(def) > 0 && def.race !== 'dreadmarrow'
+	return !def.hero && !def.tags?.includes('hero') && !!def.attacks?.length && supplyOf(def) > 0 && def.race !== 'dreadmourn'
 }
 
 // ---- getting up
@@ -214,7 +214,7 @@ const risesInTurn = defineTimer<{ body: EntityId; owner: PlayerId; lasts?: boole
 })
 /**
  * Everybody who lies on a field gets up for a player, from the middle outwards, `over` seconds from the first to the last (4). Heroes only
- * where `heroes` says so. Gives how many. Bodies lie long enough for it where the Dreadmarrow are near, or where `bodiesLie` said so
+ * where `heroes` says so. Gives how many. Bodies lie long enough for it where the Dreadmourn are near, or where `bodiesLie` said so
  */
 export function raiseField(
 	world: World,

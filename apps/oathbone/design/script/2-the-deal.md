@@ -34,7 +34,7 @@ _Ashka looks at the girl. At forty beds. She takes the bone from the wall and ho
 ### Goals
 
 1. **Break the outer wall of Gallowmere.** _It guards Brinehold's border. Behind it the road to Lantern Harbor is open._
-2. **Take the four towers.** _Their fire stops the siege beasts. The Dreadmarrow will not wait for you._
+2. **Take the four towers.** _Their fire stops the siege beasts. The Dreadmourn will not wait for you._
 3. **Reach the chapel.** _Skarneth wants what is kept there. He has not said what it is._
 
 - **Optional: Open the south door.** _Those who have given up can still get out, if you reach the door before your allies do._ (Up to 120 people.)

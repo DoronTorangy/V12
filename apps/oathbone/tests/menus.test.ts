@@ -17,9 +17,11 @@ const places: [string, () => GameMap, Record<string, unknown>][] = [
 	['campaign', menuCampaign, CAMPAIGN],
 	['settings', menuSettings, SETTINGS],
 	['credits', menuCredits, CREDITS],
-	...(['brinehold', 'coldforge', 'windhollow', 'mothveil', 'dreadmarrow'] as const).map(
-		(people): [string, () => GameMap, Record<string, unknown>] => [`trophies of the ${people}`, () => trophyLand(people), TROPHY]
-	)
+	...(['brinehold', 'coldforge', 'windhollow', 'mothveil', 'dreadmourn'] as const).map((people): [string, () => GameMap, Record<string, unknown>] => [
+		`trophies of the ${people}`,
+		() => trophyLand(people),
+		TROPHY
+	])
 ]
 
 describe.each(places)('the map behind the %s menu', (_name, make, spots) => {

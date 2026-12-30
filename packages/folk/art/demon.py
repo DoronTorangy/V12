@@ -1,5 +1,5 @@
 """
-What the Dreadmarrow are made of: black flesh burnt through (`charred`), armour that grew out of it (`grown`), horn, claw and tooth, the skin of a
+What the Dreadmourn are made of: black flesh burnt through (`charred`), armour that grew out of it (`grown`), horn, claw and tooth, the skin of a
 torn wing, the smoke some of them end in and the pale cold fire that stands behind the heads of the great ones. Black is what they are, so three
 things carry them on black ground: what burns inside them (amber), the pale edges of all that is hard, and ash where the sky would fall.
 """

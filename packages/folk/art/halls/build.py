@@ -17,7 +17,7 @@ import bpy
 import kit
 
 # (a file a race; `nobody` has what belongs to no race)
-RACES = ('brinehold', 'coldforge', 'windhollow', 'mothveil', 'dreadmarrow', 'nobody')
+RACES = ('brinehold', 'coldforge', 'windhollow', 'mothveil', 'dreadmourn', 'nobody')
 
 
 def main(wanted):

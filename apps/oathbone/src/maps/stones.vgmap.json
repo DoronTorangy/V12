@@ -12,7 +12,7 @@
 		{ "id": 3, "name": "Brinehold", "team": 2, "color": [0.1,0.5,0.42], "race": "brinehold", "controller": "nobody" },
 		{ "id": 4, "name": "Coldforge", "team": 3, "color": [0.92,0.36,0.1], "race": "coldforge", "controller": "nobody" },
 		{ "id": 5, "name": "Mothveil", "team": 4, "color": [0.68,0.58,0.9], "race": "mothveil", "controller": "nobody" },
-		{ "id": 6, "name": "Dreadmarrow", "team": 5, "color": [0.85,0.5,0.08], "race": "dreadmarrow", "controller": "nobody" }
+		{ "id": 6, "name": "Dreadmourn", "team": 5, "color": [0.85,0.5,0.08], "race": "dreadmourn", "controller": "nobody" }
 	],
 	"regions": [
 		{ "id": 12468, "name": "over-the-ford", "shape": {"kind":"rect","x":150,"z":230,"width":44,"depth":24} },

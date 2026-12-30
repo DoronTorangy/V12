@@ -38,7 +38,7 @@ export const steel: Palette = { deep: '#b8501c', body: '#ff9a3a', light: '#ffd98
 /** The sea where no light comes; the moths' other light */
 export const abyss: Palette = { deep: '#1c1050', body: '#5a4ad8', light: '#b0a0ff', heart: '#f2f0ff' }
 export const dream: Palette = { deep: '#5a1fa0', body: '#e85ab8', light: '#ffb0e0', heart: '#fff2fb' }
-/** The Dreadmarrow's: what looks out of them, the fire the dead get up by, and what a Spitejaw spits. Amber, and never the kilns' orange */
+/** The Dreadmourn's: what looks out of them, the fire the dead get up by, and what a Spitejaw spits. Amber, and never the kilns' orange */
 export const amber: Palette = { deep: '#6a3406', body: '#eda01e', light: '#ffdc8c', heart: '#fff8e4' }
 export const cold: Palette = { deep: '#24407a', body: '#86b4f4', light: '#d6e9ff', heart: '#ffffff' }
 export const bile: Palette = { deep: '#120c10', body: '#4a3a20', light: '#e8b040', heart: '#fff0c0' }

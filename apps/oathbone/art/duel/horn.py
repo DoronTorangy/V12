@@ -22,10 +22,10 @@ from model import Model
 
 
 def horn(size):
-	import dreadmarrow
+	import dreadmourn
 	from dress import said_twice
 	from wounded import horn_of
-	him = said_twice(dreadmarrow.people['skarneth'])
+	him = said_twice(dreadmourn.people['skarneth'])
 	seed = him.shared['great horn']['seed']
 	m = Model('horn', None, size)
 	m.tall = him.tall

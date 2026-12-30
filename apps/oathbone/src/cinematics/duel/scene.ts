@@ -19,7 +19,7 @@ const PEOPLE: GameMap['players'] = [
 	{ id: SIDES.kiln, team: 1, controller: 'nobody', ...PEOPLES.coldforge },
 	{ id: SIDES.wind, team: 1, controller: 'nobody', ...PEOPLES.windhollow },
 	{ id: SIDES.moth, team: 1, controller: 'nobody', ...PEOPLES.mothveil },
-	{ id: SIDES.dread, team: 2, controller: 'nobody', ...PEOPLES.dreadmarrow }
+	{ id: SIDES.dread, team: 2, controller: 'nobody', ...PEOPLES.dreadmourn }
 ]
 
 export const duelScene = cinematicScene({

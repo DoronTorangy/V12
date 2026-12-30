@@ -16,7 +16,7 @@ const state = (race: string | undefined, theirs: (string | undefined)[]) =>
 			playerId: 1,
 			players: new Map([[1, { race }]]),
 			entities: new Map(
-				[...theirs.map((of) => ({ owner: 1, def: { race: of } })), { owner: 2, def: { race: 'dreadmarrow' } }].map(
+				[...theirs.map((of) => ({ owner: 1, def: { race: of } })), { owner: 2, def: { race: 'dreadmourn' } }].map(
 					(entity, id) => [id, entity] as const
 				)
 			)
@@ -31,7 +31,7 @@ describe('the dress of the interface', () => {
 
 	it('is not known before anybody is there, and the dead have none', () => {
 		expect(playedBy(state(undefined, []))).toBeUndefined()
-		expect(playedBy(state('dreadmarrow', []))).toBeUndefined()
+		expect(playedBy(state('dreadmourn', []))).toBeUndefined()
 	})
 
 	it('has every picture its style sheets lay on', () => {

@@ -114,7 +114,7 @@ def mends_mothveil(dice):
 
 
 @sound(takes=3, loud=-23.5)
-def mends_dreadmarrow(dice):
+def mends_dreadmourn(dice):
 	"""Meat that finds its way back"""
 	return mixed((told(backwards(flesh(dice, 1.0)), -18), 0, 0.9), (gristle(dice, 0.4, 70), 0.05, 0.9), (bone(dice, 1.2), 0.42, 0.5))
 

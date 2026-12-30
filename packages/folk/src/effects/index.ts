@@ -4,8 +4,8 @@
  *
  * - `parts.ts`: what an effect is put together from
  * - `elements.ts`: the attacks' (muzzles, orbs, tails, hits) and the blood; `deaths.ts`: what comes off who dies
- * - `bodies.ts`: what comes off the Dreadmarrow all the time
- * - `brinehold.ts`, `coldforge.ts`, `windhollow.ts`, `mothveil.ts`, `dreadmarrow.ts`: each race's abilities and states, hero by hero
+ * - `bodies.ts`: what comes off the Dreadmourn all the time
+ * - `brinehold.ts`, `coldforge.ts`, `windhollow.ts`, `mothveil.ts`, `dreadmourn.ts`: each race's abilities and states, hero by hero
  * - `style.ts`: when each of them is played, and where
  */
 import type { AbilityLook, FxDef } from '@v12-engine/client'
@@ -13,7 +13,7 @@ import { bodies } from './bodies'
 import { coldforgeEffects, coldforgeSpells } from './coldforge'
 import { deaths } from './deaths'
 import { attacks, blood } from './elements'
-import { dreadmarrowEffects, dreadmarrowSpells } from './dreadmarrow'
+import { dreadmournEffects, dreadmournSpells } from './dreadmourn'
 import { mothveilEffects, mothveilSpells } from './mothveil'
 import { brineholdEffects, brineholdSpells } from './brinehold'
 import { windhollowEffects, windhollowSpells } from './windhollow'
@@ -28,7 +28,7 @@ export const effects = {
 	...coldforgeEffects,
 	...windhollowEffects,
 	...mothveilEffects,
-	...dreadmarrowEffects,
+	...dreadmournEffects,
 	...bodies
 } satisfies Record<string, FxDef>
 export type EffectName = keyof typeof effects
@@ -39,7 +39,7 @@ export const spells: Record<string, AbilityLook> = {
 	...coldforgeSpells,
 	...windhollowSpells,
 	...mothveilSpells,
-	...dreadmarrowSpells
+	...dreadmournSpells
 }
 
 /** How many pictures the effects need at once (`GameView.fx.pictures`): the folk's sheets, frame by frame, and the shared ones */

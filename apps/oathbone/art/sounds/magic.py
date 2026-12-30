@@ -4,7 +4,7 @@ it, or under it, the same or another thing gone wrong: backwards, too slow, too 
 
 Each people has its own stuff, so that one hears with eyes shut whose spell it was: the Brinehold hulls that groan, chains and shells; the
 Coldforge bellows, coals, glaze that cracks and steam; the Windhollow hide and rope under strain, real thunder, skins and horns; the
-Mothveil silk, wings, a finger on the rim of a glass, breath; the Dreadmarrow what is wet, bone, breath drawn in, voices backwards, and a
+Mothveil silk, wings, a finger on the rim of a glass, breath; the Dreadmourn what is wet, bone, breath drawn in, voices backwards, and a
 note more felt than heard.
 """
 import numpy as np
@@ -136,7 +136,7 @@ def moths(dice, seconds=1.0, pitch=0.45):
 	return told(mixed((told(dull(small, 7000), -18), 0, 1.0), (told(large, -18), 0, 0.8)), -17)
 
 
-# ---- Dreadmarrow
+# ---- Dreadmourn
 
 def note(dice, seconds=2.0, hz=46, peak=0.3, open_=700):
 	"""The note under all of theirs: one throat, far lower than a throat goes. One feels it before one hears it"""

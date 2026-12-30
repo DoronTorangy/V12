@@ -1,4 +1,4 @@
-/** The Dreadmarrow's Grave Furnace: burns the dead to keep the dead warm. Round it nobody rots (`dead/unburied.ts` asks where they stand), and its own mend */
+/** The Dreadmourn's Grave Furnace: burns the dead to keep the dead warm. Round it nobody rots (`dead/unburied.ts` asks where they stand), and its own mend */
 import type { AbilityDef, BuffDef, UnitTypeDef } from '@v12-engine/engine'
 import { DEAD } from '../dead/rule'
 

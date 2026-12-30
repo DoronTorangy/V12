@@ -16,7 +16,7 @@ import fallen, gear, gravekeepers, muzzle, remains, riders, states, townsfolk, u
 from model import OUT
 from dress import said_twice
 
-RACES = ('brinehold', 'coldforge', 'windhollow', 'mothveil', 'dreadmarrow')
+RACES = ('brinehold', 'coldforge', 'windhollow', 'mothveil', 'dreadmourn')
 BIGGER = 1.14
 SAID = os.path.join(os.environ.get('FOLK_WORK') or tempfile.gettempdir(), 'v12-folk-said')
 

@@ -1,5 +1,5 @@
 """
-The Dreadmarrow: what came through the gates. The great ones (`skarneth`, `dreadhulk`, the heroes) stand, tall and lean and burnt, in armour that grew
+The Dreadmourn: what came through the gates. The great ones (`skarneth`, `dreadhulk`, the heroes) stand, tall and lean and burnt, in armour that grew
 out of them; the common ones have arms, claws and a burning look, and end in smoke. Modelled in clay (`clay.py`), in the stuffs of `demon.py`,
 moved by clips of their own (`demonclips.py`). What they hold is in `demongear.py`. Here is the first of them; the common ones are in
 `dreadbrood.py`, the other great ones and those who serve them in `dreadlords.py`.

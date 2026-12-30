@@ -1,7 +1,7 @@
 """
 The Bone Fortress (chapter 10): it grew out of what was left of Lantern Harbor. In every piece one still sees the city: its sea-grey stone, an arch, a stair,
-a door somebody painted blue. What has grown over it is the Dreadmarrow's: ribs, spines, hides sewn and stretched (their own buildings stand among these:
-`packages/folk/art/halls/dreadmarrow.py`). `<name>`, `_broken`, `_ruin`.
+a door somebody painted blue. What has grown over it is the Dreadmourn's: ribs, spines, hides sewn and stretched (their own buildings stand among these:
+`packages/folk/art/halls/dreadmourn.py`). `<name>`, `_broken`, `_ruin`.
 """
 import math
 import random

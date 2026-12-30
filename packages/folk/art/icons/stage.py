@@ -44,7 +44,7 @@ PEOPLES = dict(
 	coldforge=dict(WORN, owner='#a8532a', dirt='#3a2c26', rust=.35, iron='#1c1a1a', glow=7.0),
 	windhollow=dict(WORN, owner='#b08a3e', dirt='#5a4c3a', rust=.30, iron='#2a2826', glow=5.0),
 	mothveil=dict(WORN, owner='#6a56a8', dirt='#5a5266', rust=.05, iron='#2c2834', glow=6.0),
-	dreadmarrow=dict(WORN, owner='#7a2c22', dirt='#2a2020', rust=.25, iron='#181618', glow=9.0),
+	dreadmourn=dict(WORN, owner='#7a2c22', dirt='#2a2020', rust=.25, iron='#181618', glow=9.0),
 )
 # the lights: the strong one from the upper left, two from behind in the colour of their people, a little from below
 LIGHTS = dict(
@@ -52,7 +52,7 @@ LIGHTS = dict(
 	coldforge=dict(key='#ffd9b0', rim='#ff8a34', other='#ff5a1c', fill='#3a2a28'),
 	windhollow=dict(key='#ffe9c4', rim='#cfe2f0', other='#e8b45a', fill='#3c4248'),
 	mothveil=dict(key='#fff0d6', rim='#b69aff', other='#ffcf80', fill='#352a55'),
-	dreadmarrow=dict(key='#ffe2cc', rim='#ff7a3a', other='#c22a1c', fill='#30242a'),
+	dreadmourn=dict(key='#ffe2cc', rim='#ff7a3a', other='#c22a1c', fill='#30242a'),
 	neutral=dict(key='#ffe8c8', rim='#cfd8e4', other='#c9955a', fill='#34302e'),
 )
 

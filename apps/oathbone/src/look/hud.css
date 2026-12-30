@@ -13,7 +13,7 @@
 	--ground-coldforge: url('/images/ui/coldforge/ground.webp') center / cover;
 	--ground-windhollow: url('/images/ui/windhollow/ground.webp') center / cover;
 	--ground-mothveil: url('/images/ui/mothveil/ground.webp') center / cover;
-	--ground-dreadmarrow: url('/images/ui/dreadmarrow/ground.webp') center / cover;
+	--ground-dreadmourn: url('/images/ui/dreadmourn/ground.webp') center / cover;
 }
 
 [data-theme='oak'] {

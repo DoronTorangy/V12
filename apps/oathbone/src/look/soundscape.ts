@@ -13,7 +13,7 @@ export const AT_WORK: Record<Race, string> = {
 	coldforge: 'works-coldforge',
 	windhollow: 'works-windhollow',
 	mothveil: 'works-mothveil',
-	dreadmarrow: 'works-dreadmarrow'
+	dreadmourn: 'works-dreadmourn'
 }
 /** How far off a building at work is still heard, in cells */
 const WORK_REACH = 17

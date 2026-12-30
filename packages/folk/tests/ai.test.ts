@@ -38,7 +38,7 @@ describe('the computer player', () => {
 			expect(own.filter((one) => one.def.hero)).toHaveLength(1)
 			// (few, for an opening that goes for the hall's second tier first)
 			expect(own.filter((one) => one.isUnit && !one.def.harvester && !one.def.hero).length).toBeGreaterThanOrEqual(3)
-			// (or somebody else's dead, who are the Dreadmarrow's now)
+			// (or somebody else's dead, who are the Dreadmourn's now)
 			expect(own.every((one) => one.def.race === race || isUnburied(one))).toBe(true)
 		},
 		120_000
@@ -194,8 +194,8 @@ describe('the computer player', () => {
 		for (const profile of Object.values(difficulties)) expect(JSON.stringify(profile)).not.toMatch(/vision|reveal|omniscient/)
 	})
 
-	it('of the Dreadmarrow spends the dead before the living: they walk ahead on their own, and are no part of its army', async () => {
-		const world = await alone('dreadmarrow')
+	it('of the Dreadmourn spends the dead before the living: they walk ahead on their own, and are no part of its army', async () => {
+		const world = await alone('dreadmourn')
 		const brain = seat(world, { difficulty: 'hard' })
 		run(world, 5)
 		const home = field().players[0].start!
@@ -215,8 +215,8 @@ describe('the computer player', () => {
 		expect(away()).toBeLessThan(before - 15)
 	}, 120_000)
 
-	it('of the Dreadmarrow strikes from two sides: some go round while the host walks up to them', async () => {
-		const world = await alone('dreadmarrow')
+	it('of the Dreadmourn strikes from two sides: some go round while the host walks up to them', async () => {
+		const world = await alone('dreadmourn')
 		const brain = seat(world, { difficulty: 'hard' })
 		const home = field().players[0].start!
 		for (let i = 0; i < 18; i++)

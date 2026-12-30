@@ -211,7 +211,7 @@ export default function stones(): GameMap {
 		{ id: BRINE, ...PEOPLES.brinehold, race: 'brinehold', team: 2, ...nobody },
 		{ id: FORGE, ...PEOPLES.coldforge, race: 'coldforge', team: 3, ...nobody },
 		{ id: MOTH, ...PEOPLES.mothveil, race: 'mothveil', team: 4, ...nobody },
-		{ id: DEAD, ...PEOPLES.dreadmarrow, race: 'dreadmarrow', team: 5, ...nobody }
+		{ id: DEAD, ...PEOPLES.dreadmourn, race: 'dreadmourn', team: 5, ...nobody }
 	]
 
 	// ---- the land's shape: a wide shallow bowl, the wheel in it, bare hills round everything

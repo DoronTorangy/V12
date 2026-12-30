@@ -44,7 +44,7 @@ exports[`the repository’s map files > read and write back as they are: apps/oa
 
 exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/duel.vgmap.json 1`] = `"a57d0645977ebf40f477a8bcc89e07c263f121854519eec900602fc2f4e7e693"`;
 
-exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/gallowmere.vgmap.json 1`] = `"3872ec760e4848f2d3f4e3a68cdf247d22c40c278e444a20d0f12e6356abab2a"`;
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/gallowmere.vgmap.json 1`] = `"f344a649c1bdc6ed9015ae1e4e85bc1a11560db78d2ffbfea7cfed2ccea866c5"`;
 
 exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/harbor.vgmap.json 1`] = `"a9e19e8695fb1d436ff47fb48c4c7dd23a43dd941b1d42ee4bc1d00ba160decd"`;
 
@@ -64,7 +64,7 @@ exports[`the repository’s map files > read and write back as they are: apps/oa
 
 exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/menu-trophy-coldforge.vgmap.json 1`] = `"a75c5d7d5790aa9409969f379a1074756260d49b2166be1348f68c9a4ea1221c"`;
 
-exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/menu-trophy-dreadmarrow.vgmap.json 1`] = `"1198a399078e002b8ed528aa7178c55a3ab38ab8db6f074a5fd9202ee1eebca6"`;
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/menu-trophy-dreadmourn.vgmap.json 1`] = `"1198a399078e002b8ed528aa7178c55a3ab38ab8db6f074a5fd9202ee1eebca6"`;
 
 exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/menu-trophy-mothveil.vgmap.json 1`] = `"538a3a5040021c80189d5bf3c2cf1de38bbb37d20d26adf18d4de7bd3d3124c1"`;
 
@@ -78,7 +78,7 @@ exports[`the repository’s map files > read and write back as they are: apps/oa
 
 exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/scenery.vgmap.json 1`] = `"796f5a2febfbc55936a3ade4a9a1dd0402f75c275705a3eda99f0dbcf524e315"`;
 
-exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/stones.vgmap.json 1`] = `"ec67ef8c70c678ae92d3df6b9ea8bc343e6432a24ab261f11dea0f4160cde1ed"`;
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/stones.vgmap.json 1`] = `"b1f90d6f1cc2e1594a01cc3c080fd4b049b4102c5a4550142439ac17217b0747"`;
 
 exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/windsteads.vgmap.json 1`] = `"84bfe01ef24043d0b1eecf56b6296aab5912130dc6f370dc2a8f7a79a601456a"`;
 
@@ -86,7 +86,7 @@ exports[`the repository’s map files > read and write back as they are: apps/oa
 
 exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/workshop.vgmap.json 1`] = `"2a330bc984cfab1bcba6828bf16bac3e7bd5b5c76df14aada2925e33559ea319"`;
 
-exports[`the repository’s map files > read and write back as they are: apps/wilds/src/maps/folk.vgmap.json 1`] = `"cd1d4dbe9e8570e11f4d710d95b945bacdc804c071a0d7ec0c2aef1637584f9a"`;
+exports[`the repository’s map files > read and write back as they are: apps/wilds/src/maps/folk.vgmap.json 1`] = `"c71ce9c44951ce3f687df070d35ee2902d958f86ae6d51faa323e69fb18cbc0b"`;
 
 exports[`the repository’s map files > read and write back as they are: apps/wilds/src/maps/glade.vgmap.json 1`] = `"45e0b4a7dac38143162b8a6e8472f828dbabb8a945eda97498f45725ef424a2d"`;
 

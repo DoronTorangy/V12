@@ -1,5 +1,5 @@
 /**
- * What comes off the Dreadmarrow for as long as they are there (`looks.ts` puts it on them, `BODIES`): the smoke the common ones end in, left lying on
+ * What comes off the Dreadmourn for as long as they are there (`looks.ts` puts it on them, `BODIES`): the smoke the common ones end in, left lying on
  * the ground behind them, the cold fire at the heads of the great ones, the harbour that still runs out of Aldrec. A hundred of them may stand on
  * one screen, so each is a few puffs of a picture, and what is not smoke is small
  */

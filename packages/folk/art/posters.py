@@ -53,7 +53,7 @@ PEOPLES = {
 		owner='#1f5a62', key='#ffdfba', rim='#79e0dc', fill='#2a5a66', fog='#2b6a70', back='ribs', air='spray', foot=.30, lights=dict(legs=48, low=80),
 		wet=.7, soaked=.9, drops=1.0, salt=.45, rust=.22, green=.35, bare=.15, iron='#23282a',
 		tone=dict(owner=(.62, 1.1), metal=(.62, .85), cloth=(.33, .55), hide=(.45, .45), hair=(.44, .9), skin=(.60, 1.0), wet=(.42, .8), rest=(.40, .55))),
-	'dreadmarrow': dict(
+	'dreadmourn': dict(
 		cast=[
 			# the Promisemaker: in no hurry. The jaw that is his blade over his shoulder, the other hand open: come and ask
 			dict(who='skarneth', dyed=False, at=(-.05, 0), turn=12, size=1.0, sizes={'head': 1.18}, face=False, hair=False, without=['halo'], pose=dict(

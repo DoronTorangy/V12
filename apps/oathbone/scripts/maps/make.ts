@@ -36,7 +36,7 @@ const SCRIPTS: Record<string, () => Promise<{ default: () => GameMap }>> = {
 	'menu-trophy-coldforge': () => import('./menu-trophy-coldforge'),
 	'menu-trophy-windhollow': () => import('./menu-trophy-windhollow'),
 	'menu-trophy-mothveil': () => import('./menu-trophy-mothveil'),
-	'menu-trophy-dreadmarrow': () => import('./menu-trophy-dreadmarrow')
+	'menu-trophy-dreadmourn': () => import('./menu-trophy-dreadmourn')
 }
 
 const folder = join(import.meta.dirname, '../../src/maps')

@@ -1,5 +1,5 @@
 """
-Parts several of the Dreadmarrow have: burning eyes, hands and claws, the smoke a body ends in, the skin of a wing (`dreadmarrow.py`, `dreadbrood.py`,
+Parts several of the Dreadmourn have: burning eyes, hands and claws, the smoke a body ends in, the skin of a wing (`dreadmourn.py`, `dreadbrood.py`,
 `dreadlords.py`)
 """
 import math

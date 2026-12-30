@@ -1,5 +1,5 @@
 """
-The Dreadmarrow's buildings: nobody built them. Burnt flesh that crept out of the ground, held up by the ribs of what is too big to have a name,
+The Dreadmourn's buildings: nobody built them. Burnt flesh that crept out of the ground, held up by the ribs of what is too big to have a name,
 hide stretched between them and stitched where it tore, horn where it is touched; and in every one a piece of somebody's town it has not finished yet.
 Amber is what looks at you; the pale fire without a colour (the throne's, the furnace's) is what the dead are warmed with.
 

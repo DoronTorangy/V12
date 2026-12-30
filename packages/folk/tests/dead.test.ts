@@ -1,4 +1,4 @@
-/** The Dreadmarrow, and the dead who get up for them: who does, who does not, for how long, and what their heroes make of it */
+/** The Dreadmourn, and the dead who get up for them: who does, who does not, for how long, and what their heroes make of it */
 import { applyBuff, corpses, defineHook, type Entity, type EntityId, hasBuff, loadWorld, saveWorld, type World } from '@v12-engine/engine'
 import { order, run, testWorld } from '@v12-engine/engine/testing'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -26,7 +26,7 @@ function cast(hero: Entity, ability: string, at: { target?: number; point?: { x:
 	order(world, [hero], { type: 'cast', ability, ...at })
 }
 
-describe('who falls near the Dreadmarrow', () => {
+describe('who falls near the Dreadmourn', () => {
 	it('lies a while, gets up as what they were, weaker, with nothing left of what they could do', async () => {
 		await start()
 		const hook = put('fleshhook', 1, 30)

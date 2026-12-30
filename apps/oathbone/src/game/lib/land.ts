@@ -31,7 +31,7 @@ const LAND: Record<Race, { ground: LandTile; patches: LandTile; grows: number; t
 	coldforge: { ground: 'ash', patches: 'warmBasalt', grows: STYLE.dryGrass, thick: 0.12 },
 	windhollow: { ground: 'goldGrass', patches: 'meadow', grows: STYLE.highGrass, thick: 0.75 },
 	mothveil: { ground: 'nightSoil', patches: 'moss', grows: STYLE.glowPlants, thick: 0.4 },
-	dreadmarrow: { ground: 'ash', patches: 'cinder', grows: STYLE.dryGrass, thick: 0 }
+	dreadmourn: { ground: 'ash', patches: 'cinder', grows: STYLE.dryGrass, thick: 0 }
 }
 /** Never painted over */
 const KEPT: readonly LandTile[] = ['planks', 'saltFlags', 'path']

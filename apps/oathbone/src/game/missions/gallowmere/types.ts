@@ -110,7 +110,7 @@ rules.buff({ id: 'nailed', name: 'Nailed down', harmful: true, duration: 1.5, st
 rules.buff({ id: 'gave-up', name: 'Gave up', description: 'Has put down their weapon', duration: Infinity, disarm: true, dispellable: false })
 /** Goes about in the streets, as long as the wall stands */
 rules.buff({ id: 'at-home', name: 'At home', duration: Infinity, invulnerable: true, dispellable: false })
-/** Someone of the player's stands with them: the Dreadmarrow wait until that is over */
+/** Someone of the player's stands with them: the Dreadmourn wait until that is over */
 rules.buff({ id: 'stood-by', name: 'Somebody stands by them', duration: 1.6, stacking: 'refresh', untargetable: true, invulnerable: true })
 /** Has a part to play first */
 rules.buff({ id: 'on-the-wall', name: 'Out of reach', duration: Infinity, invulnerable: true, untargetable: true, root: true, disarm: true })

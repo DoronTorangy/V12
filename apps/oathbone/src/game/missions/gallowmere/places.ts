@@ -2,7 +2,7 @@
  * Where everything of "The Black Accord" is, which its map, its rules and its films all read. Gallowmere stands across the only road north, and
  * one takes it from the south up, behind one wall after another:
  *
- *	camps       Coldforge's right of nothing: the road is between it and the Dreadmarrow, who have pitched theirs in the west
+ *	camps       Coldforge's right of nothing: the road is between it and the Dreadmourn, who have pitched theirs in the west
  *	field       what four hundred years of sieges have left before the wall: trenches, burnt farms, gallows
  *	outer wall  black stone from rock to rock, the gate in its middle, and two places where it was broken before and never mended well
  *	town        four quarters round a crossing, a tower in each
@@ -47,7 +47,7 @@ export const piece = (side: 'w' | 'e', k: number): Vec2 => ({
 })
 export const WEST_END = GATE.x - GATE_HALF - PIECE * PIECES
 export const EAST_END = GATE.x + GATE_HALF + PIECE * PIECES
-/** Where it was broken once and only patched: the Dreadmarrow go in at the west one, the east one is the player's if they find it */
+/** Where it was broken once and only patched: the Dreadmourn go in at the west one, the east one is the player's if they find it */
 export const WEAK = { west: piece('w', 6), east: piece('e', 5) } as const
 export const SOUTH_DOOR = piece('e', 10)
 

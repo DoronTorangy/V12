@@ -5,7 +5,7 @@ size:
 
   blender --background --factory-startup --python packages/folk/art/acting.py -- [tidesworn … | heroes | town | brinehold | all | stale] [dead] [whole] [gather]
 
-- `folk/<id>.acting.glb`: for films. Heroes, townsfolk, the lords of the Dreadmarrow and who has a name in the films (`NAMED`) have every clip; soldiers have what soldiers do in films
+- `folk/<id>.acting.glb`: for films. Heroes, townsfolk, the lords of the Dreadmourn and who has a name in the films (`NAMED`) have every clip; soldiers have what soldiers do in films
   (`SOLDIERS`), since each has a file. `whole`: every clip for whoever is made now. A film switches it on by `acting('<id>')` of `folk/view` (`ModelDef.clipsFile`).
 - `folk/<id>.dead.glb`: those of who has risen from the dead (`acts/dead.py`) alone, small, for play. (`dead`: only these are made.)
 
@@ -42,7 +42,7 @@ from motion import smooth
 
 OUT = os.path.join(HERE, '..', 'public', 'models', 'folk')
 TOLD = os.path.join(HERE, '..', 'src', 'acting.json')
-RACES = ('brinehold', 'coldforge', 'windhollow', 'mothveil', 'dreadmarrow')
+RACES = ('brinehold', 'coldforge', 'windhollow', 'mothveil', 'dreadmourn')
 # what is played with empty hands, and what with what they hold
 EMPTY = (talk, grief, pairs, work, war, small)
 ARMED = (talk, pairs, war)

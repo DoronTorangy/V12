@@ -50,7 +50,7 @@ export const USES: Partial<Record<Folk, string>> = {
 	thornmantle: 'Hard to kill. Its cuts go on bleeding, and more with each',
 	hushweaver: 'Puts a crowd to sleep for 4 seconds. A blow wakes them',
 	gloomstag: 'All of your own near it fade from sight in the middle of a fight',
-	// ---- Dreadmarrow
+	// ---- Dreadmourn
 	marrowhand: 'Gathers and builds, with what is left of others',
 	fleshhook: 'Its hooks slow whoever they catch, and keep them from healing',
 	spitejaw: 'What it spits eats into armor: everyone else hurts them more',

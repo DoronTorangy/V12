@@ -15,5 +15,5 @@ export const PEOPLES = {
 	coldforge: { name: 'Coldforge', color: [0.92, 0.36, 0.1] },
 	windhollow: { name: 'Windhollow', color: [0.86, 0.66, 0.18] },
 	mothveil: { name: 'Mothveil', color: [0.68, 0.58, 0.9] },
-	dreadmarrow: { name: 'Dreadmarrow', color: [0.85, 0.5, 0.08] }
+	dreadmourn: { name: 'Dreadmourn', color: [0.85, 0.5, 0.08] }
 } satisfies Record<string, { name: string; color: [number, number, number] }>

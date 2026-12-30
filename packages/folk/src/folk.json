@@ -914,8 +914,8 @@
 			}
 		},
 		"fleshhook": {
-			"race": "dreadmarrow",
-			"about": "The common hand of the Dreadmarrow: no legs and no face to speak of, only arms. It throws a claw out ahead of it, sinks it, and drags the rest of itself after",
+			"race": "dreadmourn",
+			"about": "The common hand of the Dreadmourn: no legs and no face to speak of, only arms. It throws a claw out ahead of it, sinks it, and drags the rest of itself after",
 			"height": 1.97,
 			"triangles": 12156,
 			"hold": [],
@@ -3236,7 +3236,7 @@
 			}
 		},
 		"skarneth": {
-			"race": "dreadmarrow",
+			"race": "dreadmourn",
 			"about": "Skarneth the Promisemaker: he keeps every bargain to the letter. Tall and burnt, one wing left to him, a pale cold fire behind his head, and never in a hurry",
 			"height": 3.55,
 			"triangles": 24806,
@@ -4013,7 +4013,7 @@
 			}
 		},
 		"aldrec": {
-			"race": "dreadmarrow",
+			"race": "dreadmourn",
 			"about": "Aldrec the Unmourned, who was king of Brinehold and went down with his ships. He was a good king. He does as he is told now, and gives orders to a fleet that sank with him",
 			"height": 2.25,
 			"triangles": 18360,
@@ -4089,7 +4089,7 @@
 			}
 		},
 		"bonewright": {
-			"race": "dreadmarrow",
+			"race": "dreadmourn",
 			"about": "It mends what the war leaves and sends it back. A yoke of backbone lies over its shoulders, hung with those it has not finished; the needle is for the threading",
 			"height": 2.01,
 			"triangles": 11676,
@@ -4144,7 +4144,7 @@
 			}
 		},
 		"dreadhulk": {
-			"race": "dreadmarrow",
+			"race": "dreadmourn",
 			"about": "A gaol that walks. Those it takes are kept behind its ribs, where the fire is; now and then an arm comes out between them",
 			"height": 3.69,
 			"triangles": 19042,
@@ -4217,7 +4217,7 @@
 			}
 		},
 		"goreram": {
-			"race": "dreadmarrow",
+			"race": "dreadmourn",
 			"about": "What opens gates for them: a wall of grown bone with two arms under it. What was behind it has long since worn away to smoke",
 			"height": 2.59,
 			"triangles": 13288,
@@ -4262,7 +4262,7 @@
 			}
 		},
 		"liarmouth": {
-			"race": "dreadmarrow",
+			"race": "dreadmourn",
 			"about": "It has one mouth for you and one for what it means. Behind it stands a fan of long fingers, an eye in the tip of each, and they are all looking",
 			"height": 2.54,
 			"triangles": 12260,
@@ -4319,7 +4319,7 @@
 			}
 		},
 		"marrowhand": {
-			"race": "dreadmarrow",
+			"race": "dreadmourn",
 			"about": "It digs for them. Bent under a creel of ribs, full of what it has dug, one hand grown to a spade of bone; two round eyes, and a mouth that was sewn up",
 			"height": 1.76,
 			"triangles": 12066,
@@ -4369,7 +4369,7 @@
 			}
 		},
 		"motherrend": {
-			"race": "dreadmarrow",
+			"race": "dreadmourn",
 			"about": "Mother Rend. She goes on the ribs of her own skirt, eight of them, and under it hang those who are not born yet. Everyone is her child sooner or later",
 			"height": 3.03,
 			"triangles": 19970,
@@ -4438,7 +4438,7 @@
 			}
 		},
 		"painchoir": {
-			"race": "dreadmarrow",
+			"race": "dreadmourn",
 			"about": "They were four who would not let go of each other, and were not made to. They have one body now, and one song",
 			"height": 1.94,
 			"triangles": 11100,
@@ -4497,7 +4497,7 @@
 			}
 		},
 		"promisebound": {
-			"race": "dreadmarrow",
+			"race": "dreadmourn",
 			"about": "He was promised that his village would live. It does; it does not open its doors to him. The hand that signed is not his any more, and it is still growing",
 			"height": 1.98,
 			"triangles": 11978,
@@ -4561,7 +4561,7 @@
 			}
 		},
 		"rendling": {
-			"race": "dreadmarrow",
+			"race": "dreadmourn",
 			"about": "What Mother Rend takes out of people: a mouth, two hooks, and nothing else yet",
 			"height": 1.05,
 			"triangles": 2708,
@@ -4611,7 +4611,7 @@
 			}
 		},
 		"skinwing": {
-			"race": "dreadmarrow",
+			"race": "dreadmourn",
 			"about": "A skin that was taken off something great and would not lie still. It is stretched between ten long fingers, and flies",
 			"height": 2.71,
 			"triangles": 9888,
@@ -4667,7 +4667,7 @@
 			}
 		},
 		"spitejaw": {
-			"race": "dreadmarrow",
+			"race": "dreadmourn",
 			"about": "It has no use for a face: a neck, and a jaw that opens in four. Its own teeth, burning, are what it spits",
 			"height": 2.0,
 			"triangles": 11550,

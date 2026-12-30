@@ -1,5 +1,5 @@
 """
-The common ones of the Dreadmarrow: arms, claws and a burning look, and where legs would be, smoke. (`dreadmarrow.py` says what they are made of)
+The common ones of the Dreadmourn: arms, claws and a burning look, and where legs would be, smoke. (`dreadmourn.py` says what they are made of)
 """
 import math
 
@@ -44,7 +44,7 @@ def person(make):
 
 @person
 def fleshhook():
-	"""The common hand of the Dreadmarrow: no legs and no face to speak of, only arms. It throws a claw out ahead of it, sinks it, and drags the rest of itself after"""
+	"""The common hand of the Dreadmourn: no legs and no face to speak of, only arms. It throws a claw out ahead of it, sinks it, and drags the rest of itself after"""
 	k = Demon('fleshhook', ankle=.12, shin=.34, thigh=.34, hipwide=.11, waist=.15, belly=.20, chest=.34, neck=.04, head=.30, shoulder=.40, collar=.14, upper=.47, fore=.54, hand=.27, arm=58, stoop=.38, crane=.20, wide=1.2, deep=1.1)
 	r = k.rig
 	hips, spine, chest, neck, head = (k.J(j) for j in ('hips', 'spine', 'chest', 'neck', 'head'))

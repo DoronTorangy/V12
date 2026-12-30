@@ -6,7 +6,7 @@
  * - Windhollow: a first blow after a run that lands much harder; far weaker with fewer than two of the herd near
  * - Mothveil: unseen on the move, a first strike out of it that hurts; frail, and magic hurts them more
  *
- * - Dreadmarrow: who falls near them gets up and fights for them, and rots (`dead/unburied.ts`; what they can do is in `dreadmarrow.ts`)
+ * - Dreadmourn: who falls near them gets up and fights for them, and rots (`dead/unburied.ts`; what they can do is in `dreadmourn.ts`)
  *
  * All but the Coldforge mend by themselves once a fight is over. They go by a unit's own race, not its player's, so a camp of any of them on one map plays as it should
  */

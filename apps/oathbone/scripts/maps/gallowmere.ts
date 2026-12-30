@@ -186,7 +186,7 @@ export default function gallowmere(): GameMap {
 	const nobody = { controller: 'nobody' as const }
 	map.players = [
 		{ ...map.players[0], ...PEOPLES.coldforge, race: 'coldforge', start: CAMP, resources: { gold: 900, lumber: 900 } },
-		{ id: ALLY, ...PEOPLES.dreadmarrow, race: 'dreadmarrow', team: 1, ...nobody },
+		{ id: ALLY, ...PEOPLES.dreadmourn, race: 'dreadmourn', team: 1, ...nobody },
 		{ id: ENEMY, ...PEOPLES.brinehold, race: 'brinehold', team: 2, ...nobody },
 		{ id: RIVAL, name: 'Those who gave up', color: [0.62, 0.6, 0.52], team: 3, ...nobody }
 	]
@@ -198,7 +198,7 @@ export default function gallowmere(): GameMap {
 	theWard(map)
 	theField(map)
 	coldforge(map)
-	dreadmarrow(map)
+	dreadmourn(map)
 	theWayOut(map)
 	growth(map, bare)
 	nursery(map)
@@ -721,7 +721,7 @@ function coldforge(map: GameMap): void {
 }
 
 /** Across the road: no fires, no tents. What they need lies about */
-function dreadmarrow(map: GameMap): void {
+function dreadmourn(map: GameMap): void {
 	const { x, z } = { x: DREAD_CAMP.x - MARGIN, z: DREAD_CAMP.z - MARGIN }
 	put(
 		map,

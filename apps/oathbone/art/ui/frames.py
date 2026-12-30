@@ -380,7 +380,7 @@ def rim_of(people, shape, seed=1, upright=False):
 		return bone(shape, seed, ('#43372a', '#84725a', '#c2b395'), upright)
 	if people == 'mothveil':
 		return timber(shape, seed, ('#0e0914', '#2b1e37', '#574566'), upright, wet=0.4)
-	if people == 'dreadmarrow':
+	if people == 'dreadmourn':
 		return bone(shape, seed, ('#2a1712', '#6b4a3a', '#a98c72'), upright)
 	return iron(shape, seed, 0.4)
 
@@ -390,7 +390,7 @@ DARK = {
 	'coldforge': ('#0f0b0a', '#241a16', '#3e2d25'),
 	'windhollow': ('#17100b', '#2b2018', '#46362a'),
 	'mothveil': ('#0f0b13', '#201826', '#3a2e41'),
-	'dreadmarrow': ('#0e0605', '#260f0d', '#421f1a'),
+	'dreadmourn': ('#0e0605', '#260f0d', '#421f1a'),
 	'oak': ('#0d0a07', '#201810', '#382a1d'),
 }
 
@@ -404,7 +404,7 @@ def face_of(people, shape, seed=1):
 		return hide(shape, seed, dark, 420)
 	if people == 'mothveil':
 		return silk(shape, seed, dark, 0.8, holes=False)[0]
-	if people == 'dreadmarrow':
+	if people == 'dreadmourn':
 		return hide(shape, seed, dark, 300)
 	return planks(shape, seed, 82, dark, wet=0.2, size=620, long=1400)
 
@@ -412,7 +412,7 @@ def face_of(people, shape, seed=1):
 def nailed(people, sheet, spots, radius, z, seed=1):
 	"""What holds it at its corners: nails, toggles of bone, knots"""
 	for k, (px, py) in enumerate(spots):
-		if people in ('windhollow', 'dreadmarrow'):
+		if people in ('windhollow', 'dreadmourn'):
 			turn = 0.7 if k % 2 else -0.7
 			dx, dy = np.cos(turn) * radius * 1.5, np.sin(turn) * radius * 1.5
 			d, _ = line(sheet.shape, [(px - dx, py - dy), (px + dx, py + dy)], radius * 1.1)
@@ -443,7 +443,7 @@ def ring(people, sheet, wide, seed, z=9, wobble=1.5, round_=5, gap=0):
 	high, long = sheet.shape
 	outer = rect(sheet.shape, gap, gap, long - gap, high - gap, round_)
 	inner = rect(sheet.shape, gap + wide, gap + wide, long - gap - wide, high - gap - wide, 2)
-	if people in ('windhollow', 'mothveil', 'dreadmarrow'):
+	if people in ('windhollow', 'mothveil', 'dreadmourn'):
 		for k, (x0, y0, x1, y1) in enumerate(((gap, gap, gap + wide, high - gap), (long - gap - wide, gap, long - gap, high - gap), (gap - 2, gap, long - gap + 2, gap + wide), (gap - 2, high - gap - wide, long - gap + 2, high - gap))):
 			sheet.put(rim_of(people, sheet.shape, seed + k, k < 2), ragged(rect(sheet.shape, x0, y0, x1, y1, wide * 0.4), seed + k, wobble * 1.3, 40), z + (k > 1) * 2, wide * 0.5)
 	else:
@@ -535,7 +535,7 @@ def panel(people):
 	return lit(sheet)
 
 
-LIGHT = {'brinehold': '#9fd6c4', 'coldforge': '#ff8a35', 'windhollow': '#f0d9a0', 'mothveil': '#e9cf8e', 'dreadmarrow': '#ff6a2a', 'oak': '#f0c070'}
+LIGHT = {'brinehold': '#9fd6c4', 'coldforge': '#ff8a35', 'windhollow': '#f0d9a0', 'mothveil': '#e9cf8e', 'dreadmourn': '#ff6a2a', 'oak': '#f0c070'}
 
 
 def tag(people, on=False):
@@ -619,7 +619,7 @@ CLOTHS = {
 	'coldforge': ('#120c0a', '#2f2019', '#59402f'),
 	'windhollow': ('#1a1713', '#38322a', '#645a4b'),
 	'mothveil': ('#1a141e', '#3a303f', '#675a68'),
-	'dreadmarrow': ('#180908', '#3d1a16', '#6b3a30'),
+	'dreadmourn': ('#180908', '#3d1a16', '#6b3a30'),
 	'oak': ('#14100b', '#2f2519', '#5a4a34'),
 }
 
@@ -666,7 +666,7 @@ def ground(people):
 		'coldforge': ('#080504', '#24120c', '#6b2c12'),
 		'windhollow': ('#0b0806', '#2a2119', '#6e5a3c'),
 		'mothveil': ('#08060c', '#1d1628', '#4b3a5e'),
-		'dreadmarrow': ('#070505', '#1c1210', '#4a2018'),
+		'dreadmourn': ('#070505', '#1c1210', '#4a2018'),
 		'oak': ('#080604', '#211912', '#4d3c28'),
 	}[people]
 	smoke = noise((size, size), (150, 60), 71, 6, 0.6) * 0.5 + 0.5

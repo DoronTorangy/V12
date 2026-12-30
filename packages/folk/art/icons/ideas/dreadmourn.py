@@ -1,11 +1,11 @@
-"""Dreadmarrow: what was buried and did not stay. Bone, flesh and coal, lit from below"""
+"""Dreadmourn: what was buried and did not stay. Bone, flesh and coal, lit from below"""
 import numpy as np
 
 from ideas import icon
 from stage import file, gear, moved, shot, thing
 
 DEEP, FAR, COAL, BLOOD, FLASH, COLD, SOUR = '#0a0606', '#4c2620', '#ff6a2a', '#8a0c0a', '#ffb0a0', '#7ca89c', '#c8d040'
-RACE = 'dreadmarrow'
+RACE = 'dreadmourn'
 HELL = ('#2a0606', '#a82a10', '#ff8a28', '#ffe6a0')
 SOIL = dict(of='mud', base='#3a2a22', other='#221814', wet=.2)
 

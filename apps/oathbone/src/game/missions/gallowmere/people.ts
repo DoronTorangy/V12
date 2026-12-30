@@ -1,6 +1,6 @@
 /**
  * Those who have put down their weapons. Out of every quarter whose tower the player takes come people with their hands empty; where the
- * Dreadmarrow were first nobody comes. The Dreadmarrow go after them, and leave alone only whom one of the player's stands beside. The one way out
+ * Dreadmourn were first nobody comes. The Dreadmourn go after them, and leave alone only whom one of the player's stands beside. The one way out
  * is the south door: it is opened from inside, and then they run for it by themselves
  */
 import { applyBuff, hasBuff, type Entity, type Mission, stance, talk, type Vec2, type World } from '@v12-engine/engine'
@@ -42,7 +42,7 @@ export function thePeople(mission: Mission, stone: Stone) {
 		id: 'people',
 		default: () => ({ out: 0, came: TOWNSFOLK * EACH, open: false, held: 0 })
 	})
-	/** Whom each of the Dreadmarrow's hunters is after, by their ids; who has set out for the door */
+	/** Whom each of the Dreadmourn's hunters is after, by their ids; who has set out for the door */
 	const hunts = mission.component<Record<number, number>>({ id: 'hunts', default: () => ({}) })
 	const runs = mission.component<number[]>({ id: 'runs', default: () => [] })
 	const inside = (): Vec2 => ({ x: SOUTH_DOOR.x, z: OUTER_Z + 8 })
@@ -93,7 +93,7 @@ export function thePeople(mission: Mission, stone: Stone) {
 		}
 	})
 
-	/** The Dreadmarrow smell them out, wherever they stand */
+	/** The Dreadmourn smell them out, wherever they stand */
 	const hunt = mission.timer({
 		id: 'hunt',
 		run(world) {

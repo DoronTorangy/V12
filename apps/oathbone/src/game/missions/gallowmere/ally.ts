@@ -1,5 +1,5 @@
 /**
- * The Dreadmarrow, who fight beside the player and are nobody's to command. They wait until somebody has begun, break in at the west, and go from
+ * The Dreadmourn, who fight beside the player and are nobody's to command. They wait until somebody has begun, break in at the west, and go from
  * tower to tower: first those of the west, then whatever still stands. They take no prisoners, whoever falls near them gets up on their side
  * (`folk`'s own rule), and the land they stand on dies. Skarneth walks among them, and does not stay down
  */

@@ -26,7 +26,7 @@ import type { Show } from './trophyShow'
 export const TROPHIES = roll as Trophy[]
 /** The room each takes as it stands (`npm run trophies -w oathbone` measures them) */
 export const SHAPES = shapes as Record<string, Shape>
-export const TROPHY_PEOPLES = ['brinehold', 'coldforge', 'windhollow', 'mothveil', 'dreadmarrow'] as const satisfies readonly TrophyLand[]
+export const TROPHY_PEOPLES = ['brinehold', 'coldforge', 'windhollow', 'mothveil', 'dreadmourn'] as const satisfies readonly TrophyLand[]
 
 /** Each people's name, the one colour of its place (its lamps behind who stands there), and whose colours its figures wear */
 const PEOPLE: Record<TrophyLand, { name: string; colour: [number, number, number]; ink: string; owner: number }> = {
@@ -34,7 +34,7 @@ const PEOPLE: Record<TrophyLand, { name: string; colour: [number, number, number
 	coldforge: { name: 'Coldforge', colour: [1, 0.5, 0.16], ink: '#f09a52', owner: 2 },
 	windhollow: { name: 'Windhollow', colour: [1, 0.82, 0.3], ink: '#e6c668', owner: 3 },
 	mothveil: { name: 'Mothveil', colour: [0.72, 0.6, 1], ink: '#c0aef0', owner: 4 },
-	dreadmarrow: { name: 'Dreadmarrow', colour: [1, 0.3, 0.12], ink: '#d8603a', owner: 0 }
+	dreadmourn: { name: 'Dreadmourn', colour: [1, 0.3, 0.12], ink: '#d8603a', owner: 0 }
 }
 
 /** What a state is called on its tag */
@@ -587,7 +587,7 @@ function standOf(people: TrophyLand): { mesh: Mesh; canvas: HTMLCanvasElement } 
 		stains('rgba(52,86,44,0.5)', 12, 30)
 		cracks(5, 'rgba(8,5,12,0.9)')
 		lid(1.25 * 0.96 - 0.01, 0.356)
-	} else if (people === 'dreadmarrow') {
+	} else if (people === 'dreadmourn') {
 		// dead ground trodden hard: ash, what has dried on it, bone meal in the cracks
 		stone(g, 512, 0, 256, 256, { light: '#3a3030', dark: '#120e0e', seed: 18 })
 		stains('rgba(70,10,8,0.5)', 9, 44)
@@ -698,7 +698,7 @@ const KEY: Record<TrophyLand, [number, number, number]> = {
 	coldforge: [1, 0.86, 0.68],
 	windhollow: [1, 0.92, 0.76],
 	mothveil: [0.86, 0.88, 1],
-	dreadmarrow: [1, 0.84, 0.72]
+	dreadmourn: [1, 0.84, 0.72]
 }
 
 export function trophyPlace(people: TrophyLand): TrophyPlace {
@@ -829,7 +829,7 @@ export function trophyPlace(people: TrophyLand): TrophyPlace {
 			const rockCopy = rock.add({ x: stand.x, y: ground - 0.02, z: stand.z, scale: now.stone })
 			// (the Coldforge's burns from inside: a low ember light at its foot)
 			const glow =
-				people === 'coldforge' || people === 'dreadmarrow'
+				people === 'coldforge' || people === 'dreadmourn'
 					? kit.lamps.add({
 							x: stand.x,
 							y: ground + 0.5,
@@ -901,7 +901,7 @@ export function trophyPlace(people: TrophyLand): TrophyPlace {
 				coldforge: [1.5, 0.8, 0.55],
 				windhollow: [1.7, 1.45, 1],
 				mothveil: [0.95, 0.75, 1.35],
-				dreadmarrow: [2.4, 2.2, 1.9]
+				dreadmourn: [2.4, 2.2, 1.9]
 			}
 			const edge = new Mesh()
 			for (const side of [-1, 1]) {

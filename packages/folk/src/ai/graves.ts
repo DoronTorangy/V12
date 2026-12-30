@@ -1,5 +1,5 @@
 /**
- * What the Dreadmarrow's computer does that no other has to: it spends the dead before the living.
+ * What the Dreadmourn's computer does that no other has to: it spends the dead before the living.
  *
  * - who got up is a squad of its own, ahead of the host: at whoever the host fights, or straight at the enemy when there is nothing else,
  *   because they rot either way. With a Grave Furnace at home they wait there and set out with the host

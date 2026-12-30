@@ -227,7 +227,7 @@ export const trophySkies = {
 		more: { wind: { around: 40, strength: 0.2, gusts: 0.3 }, picture: { ...PICTURE, exposure: 0.95, vignette: 0.42 } }
 	}),
 	/** Dead ground: nothing grows, ash falls, what light there is comes from under it */
-	dreadmarrow: trophy(environments.drowned, {
+	dreadmourn: trophy(environments.drowned, {
 		sky: [0.1, 0.07, 0.07],
 		fog: [0.1, 0.06, 0.05],
 		sun: [1, 0.5, 0.3],

@@ -1,7 +1,7 @@
 /**
  * The preview's maps, made in code and written to `src/maps` (`npm run maps -w wilds`), then the editor's to change:
  *
- * - `folk`: the five races of the app's own `folk`, each in a camp of its own ground: four in the corners, facing the Dreadmarrow in the middle
+ * - `folk`: the five races of the app's own `folk`, each in a camp of its own ground: four in the corners, facing the Dreadmourn in the middle
  * - `glade`: a pond in the middle and a season in each quarter round it: green, autumn, bare and under snow
  * - `models`: every model of the shared art's `wilds` once, in rows by kind
  */
@@ -252,9 +252,9 @@ function folk(): GameMap {
 		},
 		{ race: 'mothveil', side: [-1, -1], tile: 'darkGrass', grass: STYLE.meadow, trees: ['pine_2', 'fir_1', 'fir_2', 'pine_4'] },
 		// (nothing grows round them)
-		{ race: 'dreadmarrow', side: [0, 0], tile: 'rock', grass: 0, trees: ['bare_tree_2', 'bare_tree_4', 'log_1', 'bare_tree_1'] }
+		{ race: 'dreadmourn', side: [0, 0], tile: 'rock', grass: 0, trees: ['bare_tree_2', 'bare_tree_4', 'log_1', 'bare_tree_1'] }
 	] as const
-	const corners = camps.filter((camp) => camp.race !== 'dreadmarrow')
+	const corners = camps.filter((camp) => camp.race !== 'dreadmourn')
 	const dead = camps.at(-1)!
 	eachCell(map, (x, z, cell) => {
 		const near = exactMath.hypot(x - middle, z - middle) < 15 + noise(x, z, 5, 9) * 5
@@ -267,7 +267,7 @@ function folk(): GameMap {
 		const [cx, cz] = [middle + side[0] * AWAY, middle + side[1] * AWAY]
 		map.players[i].name = RACES[race].name
 		// (one of each a step ahead of the next, in a row across the way to the middle)
-		const ahead = race === 'dreadmarrow' ? { x: 0, z: 1 } : { x: -side[0] * Math.SQRT1_2, z: -side[1] * Math.SQRT1_2 }
+		const ahead = race === 'dreadmourn' ? { x: 0, z: 1 } : { x: -side[0] * Math.SQRT1_2, z: -side[1] * Math.SQRT1_2 }
 		const across = { x: ahead.z, z: -ahead.x }
 		// (its flag behind them, not under their feet)
 		map.players[i].start = { x: round(cx - ahead.x * 7.5), z: round(cz - ahead.z * 7.5) }
@@ -295,10 +295,10 @@ function folk(): GameMap {
 			const out = () => 3 + random() * (middle - 5)
 			const round = random() * 6.283
 			const at =
-				race === 'dreadmarrow'
+				race === 'dreadmourn'
 					? { x: middle + exactMath.cos(round) * 15.5, z: middle + exactMath.sin(round) * 15.5 }
 					: { x: middle + side[0] * out(), z: middle + side[1] * out() }
-			if (exactMath.hypot(at.x - cx, at.z - cz) < 11 || (race !== 'dreadmarrow' && exactMath.hypot(at.x - middle, at.z - middle) < 20)) continue
+			if (exactMath.hypot(at.x - cx, at.z - cz) < 11 || (race !== 'dreadmourn' && exactMath.hypot(at.x - middle, at.z - middle) < 20)) continue
 			if (map.doodads.some((other) => exactMath.hypot(other.x - at.x, other.z - at.z) < 3)) continue
 			put(map, trees[n++ % trees.length], at, { yaw: random() * 6.283, scale: 0.85 + random() * 0.3, blocks: 0.4 })
 		}

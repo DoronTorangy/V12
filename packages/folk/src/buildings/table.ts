@@ -62,7 +62,7 @@ export const HALLS: Record<Race, readonly [Plot, Plot, Plot]> = {
 		{ id: 'duskcourt', name: 'Dusk Court', about: 'Opens the Whisper Shrine and the Cocoon Nursery, and the altar calls a second hero.' },
 		{ id: 'palepalace', name: 'Pale Palace', about: 'Opens the Thorncage and Hushweavers, and the altar calls a third hero.' }
 	],
-	dreadmarrow: [
+	dreadmourn: [
 		{ id: 'maw', name: 'Maw', about: 'Trains Marrowhands, takes in gold and lumber, and feeds 12.' },
 		{ id: 'marrowgate', name: 'Marrowgate', about: 'Opens the Choir of Tongues and the Stitching Floor, and the altar calls a second hero.' },
 		{
@@ -230,7 +230,7 @@ export const PLOTS: Record<Race, Record<Exclude<Kind, 'hall'>, Plot>> = {
 			about: 'Every building of its own within 10 fades: enemies see it only from within 4, or while it fights. The lantern itself they see.'
 		}
 	},
-	dreadmarrow: {
+	dreadmourn: {
 		supply: { id: 'corpseheap', name: 'Corpse Heap', about: 'Feeds 10.' },
 		troops: {
 			id: 'flayingyard',

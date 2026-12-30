@@ -28,7 +28,7 @@ import {
 } from '@v12-engine/engine/ai'
 import { FIGHTERS, type Folk, type Race, RACES } from '../roster'
 import { coldforge } from './coldforge'
-import { dreadmarrow } from './dreadmarrow'
+import { dreadmourn } from './dreadmourn'
 import { dodge } from './dodge'
 import { general, TEMPER, type Temper } from './general'
 import { graves } from './graves'
@@ -51,7 +51,7 @@ declare module '@v12-engine/engine/ai' {
 	}
 }
 
-export const PLANS: Record<Race, RacePlan> = { brinehold, coldforge, windhollow, mothveil, dreadmarrow }
+export const PLANS: Record<Race, RacePlan> = { brinehold, coldforge, windhollow, mothveil, dreadmourn }
 export const brainIdOf = (race: Race) => `folk.${race}`
 
 const temperOf = (ai: Brain): Temper => ({ ...TEMPER, ...ai.settings.folk })
@@ -126,7 +126,7 @@ function brainOf(race: Race): DefinedBrain {
 			micro(),
 			dodge(),
 			...(race === 'coldforge' ? [menders()] : []),
-			...(race === 'dreadmarrow' ? [graves()] : [])
+			...(race === 'dreadmourn' ? [graves()] : [])
 		]
 	})
 }

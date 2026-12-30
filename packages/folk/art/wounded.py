@@ -517,7 +517,7 @@ class Cut:
 
 def again(m, cuts):
 	"""Skarneth made once more with cuts pressed into his clay, whole and not one half twice; his paint as it was (each half as it is on him)"""
-	import dreadmarrow
+	import dreadmourn
 	was = Clay.skin
 
 	def skin(clay, paint, triangles=6000, fine=1.0, share=None, **more):
@@ -545,7 +545,7 @@ def again(m, cuts):
 
 	Clay.skin = skin
 	try:
-		made = said_twice(dreadmarrow.people[m.name])
+		made = said_twice(dreadmourn.people[m.name])
 	finally:
 		Clay.skin = was
 	made.clips, made.actor = [], m.actor
@@ -573,7 +573,7 @@ def his_cuts(m, more):
 
 
 def great_horn(rig):
-	"""The line of his left horn (as `dreadmarrow.face` draws it) and how thick it is along it"""
+	"""The line of his left horn (as `dreadmourn.face` draws it) and how thick it is along it"""
 	head = V(*rig['head'])
 	points = [head + V(*p) for p in ((.045, -.005, .245), (.095, .020, .285), (.185, .045, .340), (.245, .050, .450), (.232, .030, .580), (.165, .000, .690), (.105, -.030, .745))]
 	table = [(0, .034 * .8, .034 * .8), (.12, .034, .034), (.5, .034 * .72, .034 * .74), (.82, .034 * .34, .034 * .36), (1, .034 * .03, .034 * .03)]
@@ -907,7 +907,7 @@ if __name__ == '__main__':
 	asked = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 	only = next((a[5:].split(',') for a in asked if a.startswith('only=')), ['wounded', 'hornless'])
 	bpy.ops.wm.read_factory_settings(use_empty=True)
-	for race in ('coldforge', 'dreadmarrow', 'brinehold', 'mothveil'):
+	for race in ('coldforge', 'dreadmourn', 'brinehold', 'mothveil'):
 		for name, make in importlib.import_module(race).people.items():
 			if name not in wounded.WOUNDED or [a for a in asked if '=' not in a] and name not in asked:
 				continue

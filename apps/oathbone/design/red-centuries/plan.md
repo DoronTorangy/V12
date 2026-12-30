@@ -3,9 +3,8 @@
 The plan of the game itself. Nothing in it is built. The heroes are in [heroes.md](heroes.md), the items in [items.md](items.md).
 "The Red Centuries" is what the long war is called in the story; it is a working name for the mode.
 
-**One name to settle first.** The game is **Oathbone** (chosen 30 December). **Dreadmarrow**, the name of the demons, is also a dungeon game on
-Steam: it should change before heroes, icons and voices are made with it in them. In this mode the four bones that are carried home are the oathbones
-of the story, so the game's name is what a match is fought over.
+The game is **Oathbone** and its demons are the **Dreadmourn** (both chosen 30 December). In this mode the four bones that are carried home are the
+oathbones of the story, so the game's name is what a match is fought over.
 
 ## 1. The game in one page
 

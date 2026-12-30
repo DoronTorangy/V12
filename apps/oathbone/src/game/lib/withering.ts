@@ -1,9 +1,9 @@
 /**
- * The Withering: where the Dreadmarrow rule, the land dies. It creeps out of what feeds it, a little every second, in veins that run
+ * The Withering: where the Dreadmourn rule, the land dies. It creeps out of what feeds it, a little every second, in veins that run
  * ahead along the easy ground and round water and cliffs; what it passed is black and bare. Break what feeds it and it stops, draws in to
  * where it came from and leaves a scar: ash, bare trees, nothing green again.
  *
- * **It comes by itself** out of every building of the Dreadmarrow that stands (a Grave Furnace the farthest, then their halls), and a
+ * **It comes by itself** out of every building of the Dreadmourn that stands (a Grave Furnace the farthest, then their halls), and a
  * small patch of it out of every place where several of the dead get up together. A building that stands as the map begins has long been
  * feeding: its land is dead from the first moment. A mission may turn that off: `setWithering(world, { buildings: false })`.
  *
@@ -407,7 +407,7 @@ function spreadFrom(world: World, { id, from, reach, speed = 0.25, grown = 0, pa
 	if (spread.grown > 0) repaint(world, spread, spreads, -1, spread.grown)
 }
 
-/** How fast all of it goes, 1 as it is made; and whether it comes out of the Dreadmarrow's buildings by itself */
+/** How fast all of it goes, 1 as it is made; and whether it comes out of the Dreadmourn's buildings by itself */
 export function setWithering(world: World, { pace, buildings }: { pace?: number; buildings?: boolean }): void {
 	const state = world.state(withering)
 	world.setState(withering, { ...state, pace: pace ?? state.pace, buildings: buildings ?? state.buildings })
@@ -475,14 +475,14 @@ function goes({ passes, clock, grown, speed }: Spread, dt: number): number {
 	return next.along > grown ? grown + ((next.along - grown) * dt) / (next.at - clock + dt) : grown
 }
 
-/** The Dreadmarrow's buildings that stand and feed nothing yet do from now on; where one is gone, it starves */
+/** The Dreadmourn's buildings that stand and feed nothing yet do from now on; where one is gone, it starves */
 function lookAtBuildings(world: World): void {
 	const { spreads, buildings } = world.state(withering)
 	for (const { id, entity, back } of spreads) if (entity !== undefined && back === undefined && !world.entities.get(entity)?.alive) starve(world, id)
 	if (!buildings) return
 	const known = new Set(spreads.map(({ id }) => id))
 	for (const one of world.entities.values()) {
-		if (!one.isBuilding || !one.alive || !one.operational || one.def.race !== 'dreadmarrow') continue
+		if (!one.isBuilding || !one.alive || !one.operational || one.def.race !== 'dreadmourn') continue
 		const id = `building ${one.id}`
 		if (known.has(id)) continue
 		const { feeds } = RULE
@@ -494,7 +494,7 @@ function lookAtBuildings(world: World): void {
 function affect(world: World): void {
 	if (!world.terrain.cells[WITHERING]) return
 	for (const one of world.units.values()) {
-		if (!one.alive || one.def.race === 'dreadmarrow') continue
+		if (!one.alive || one.def.race === 'dreadmourn') continue
 		const on = !one.def.flying && witheringAt(world, one.pos) >= RULE.counts
 		const has = one.buffs.some(({ id }) => id === witheredBuff.id)
 		if (on && !has) applyBuff(world, one, witheredBuff.id)

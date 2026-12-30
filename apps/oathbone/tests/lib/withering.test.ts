@@ -85,7 +85,7 @@ it('stands still at no pace, and starved draws in to a scar that nothing heals',
 	expect(cells(world).filter((value) => value > 0 && deadOf(value) < 0.1).length).toBeLessThan(before * 0.2)
 })
 
-it('comes out of a building of the Dreadmarrow while it stands', async () => {
+it('comes out of a building of the Dreadmourn while it stands', async () => {
 	const world = await worldOf()
 	const furnace = world.spawn('gravefurnace', ENEMY, MIDDLE)
 	play(world, 1)
@@ -101,7 +101,7 @@ it('comes out of a building of the Dreadmarrow while it stands', async () => {
 	expect(witheringSources(world)).toHaveLength(1)
 })
 
-it('dulls the living that stand on it, and not the Dreadmarrow', async () => {
+it('dulls the living that stand on it, and not the Dreadmourn', async () => {
 	const world = await worldOf()
 	wither(world, { id: 'pit', from: MIDDLE, reach: 16, grown: 16 })
 	const alive = world.spawn('shoalguard', PLAYER, MIDDLE)

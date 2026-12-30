@@ -53,8 +53,8 @@ export const RACES = {
 		],
 		heroes: ['palewing', 'silkreaver', 'duskregent']
 	},
-	dreadmarrow: {
-		name: 'Dreadmarrow',
+	dreadmourn: {
+		name: 'Dreadmourn',
 		strength: 'Whoever falls near them gets up and fights for them, whoever they were',
 		constraint:
 			'Who got up rots, unless they keep killing or stand on dead ground; and of who stands guard over their own, or burns them, nobody gets up',
@@ -94,7 +94,7 @@ export interface Person {
 	clips: Record<string, Clip>
 }
 const people = art.folk as unknown as Record<string, Person | undefined>
-/** Whose model one of the Dreadmarrow wears until its own is made (`art/build.py`): as soon as `folk.json` has it, that one is taken */
+/** Whose model one of the Dreadmourn wears until its own is made (`art/build.py`): as soon as `folk.json` has it, that one is taken */
 const STAND_INS: Partial<Record<Folk, Folk>> = {
 	marrowhand: 'silkspinner',
 	fleshhook: 'gloomstitch',
@@ -114,7 +114,7 @@ const STAND_INS: Partial<Record<Folk, Folk>> = {
 /** Whose model one is drawn with: its own */
 export const wearing = (id: Folk): Folk => (people[id] ? id : (STAND_INS[id] ?? id))
 /** What the art says of it, as it was made (`art/build.py`) */
-export const person = (id: Folk): Person => (people[id] ?? { ...people[STAND_INS[id]!]!, race: 'dreadmarrow' }) as Person
+export const person = (id: Folk): Person => (people[id] ?? { ...people[STAND_INS[id]!]!, race: 'dreadmourn' }) as Person
 
 /** What a unit is for: how the tests and the battles tell them apart, and a tag of its type */
 export type Role = 'worker' | 'line' | 'shooter' | 'caster' | 'siege' | 'flyer' | 'giant' | 'hero' | 'called'
@@ -966,7 +966,7 @@ export const FIGHTERS: Record<Folk, Fighter> = {
 		abilities: ['mirrorcourt', 'enthrall', 'eclipse'],
 		clips: SPELL
 	},
-	// ---- Dreadmarrow: whoever falls to them is one more
+	// ---- Dreadmourn: whoever falls to them is one more
 	marrowhand: { role: 'worker', size: 1.05, health: 210, damage: 7, every: 1.4, move: 3.8, cost: [75], supply: 1, clips: ['Melee_1H_Attack_Chop'] },
 	fleshhook: {
 		role: 'line',

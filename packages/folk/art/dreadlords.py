@@ -1,6 +1,6 @@
 """
-The great ones of the Dreadmarrow after the first, and those who serve them on two legs: who raises their dead, who took their bargain, and a king who
-was let sleep for thirty years and no longer. (`dreadmarrow.py` says what they are made of)
+The great ones of the Dreadmourn after the first, and those who serve them on two legs: who raises their dead, who took their bargain, and a king who
+was let sleep for thirty years and no longer. (`dreadmourn.py` says what they are made of)
 """
 import math
 

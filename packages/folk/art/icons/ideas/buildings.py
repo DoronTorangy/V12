@@ -10,7 +10,7 @@ from stage import file, shot, thing
 # deep, the pale sky, the mist at its foot, the light in its windows
 SKIES = dict(
 	brinehold=('#060b0a', '#5c7468', '#5a7066', '#ffc870'), coldforge=('#0d0504', '#7a3c24', '#4c2c22', '#ff7a2a'), windhollow=('#0d0e10', '#807a6c', '#8a7654', '#ffd890'),
-	mothveil=('#0a0716', '#5e4e8c', '#6a5a98', '#ffcf80'), dreadmarrow=('#0a0505', '#6a3026', '#4c2c26', '#ff6a2a'), neutral=('#0b0b0b', '#625c50', '#5a5246', '#ffe0a0')
+	mothveil=('#0a0716', '#5e4e8c', '#6a5a98', '#ffcf80'), dreadmourn=('#0a0505', '#6a3026', '#4c2c26', '#ff6a2a'), neutral=('#0b0b0b', '#625c50', '#5a5246', '#ffe0a0')
 )
 
 
@@ -49,7 +49,7 @@ SEEN = dict(
 		palecradle=(-10, 12, .92, moon, none), poisonloom=(36, 16, .92, none, none), whispershrine=(-28, 10, .92, moon, lamps), cocoonnursery=(20, 16, .92, none, lamps), thorncage=(-36, 12, .92, moon, none),
 		watchingtree=(16, 6, .96, moon, none), blindlantern=(-18, 8, .95, none, lamps)
 	),
-	dreadmarrow=dict(
+	dreadmourn=dict(
 		maw=(24, 14, .92, smoke, none), marrowgate=(-22, 10, .92, none, sparks), throneofpromises=(12, 8, .92, smoke, sparks), corpseheap=(-34, 18, .95, none, none), flayingyard=(32, 20, .92, none, none),
 		vowstone=(-12, 10, .92, none, sparks), bonemill=(36, 14, .92, smoke, none), choiroftongues=(-26, 10, .92, none, none), stitchingfloor=(26, 22, .92, none, none), birthingpit=(-16, 28, .92, none, fire),
 		gazingskull=(18, 6, .95, smoke, none), gravefurnace=(-32, 12, .95, smoke, sparks)

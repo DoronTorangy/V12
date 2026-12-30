@@ -6,7 +6,7 @@
  * - Coldforge (`stoking.ts`): the more workers the faster, by far. A Bellows has a building work faster and burn for it
  * - Windhollow (`packing.ts`): up in no time, and thin. All but the hall pack up and walk
  * - Mothveil (`fading.ts`): spun up by itself, the worker free at once, slow and frail. A Blind Lantern hides what stands round it
- * - Dreadmarrow (`graves.ts`): grown by one worker, and a Grave Furnace makes the ground round it as dead as they are
+ * - Dreadmourn (`graves.ts`): grown by one worker, and a Grave Furnace makes the ground round it as dead as they are
  */
 import { type AbilityDef, type BuffDef, defineHook, type HookDef, type SystemDef, type UnitTypeDef } from '@v12-engine/engine'
 import { type Race, RACES } from '../roster'
@@ -48,7 +48,7 @@ export const WAYS: Record<Race, Way> = {
 	coldforge: { health: 1.1, cost: 1, time: 1.1, armor: 45, how: { buildRate: (builders) => 1 + 0.75 * (builders - 1) } },
 	windhollow: { health: 0.8, cost: 1, time: 0.8, armor: 25, how: {} },
 	mothveil: { health: 0.72, cost: 0.9, time: 1.35, armor: 20, how: { construction: 'self' } },
-	dreadmarrow: { health: 0.95, cost: 1, time: 1.05, armor: 32, how: { buildRate: () => 1 } }
+	dreadmourn: { health: 0.95, cost: 1, time: 1.05, armor: 32, how: { buildRate: () => 1 } }
 }
 
 const nearest = (amount: number, step: number) => Math.round(amount / step) * step

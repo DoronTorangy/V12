@@ -2,7 +2,7 @@
  * The trophies' places (`src/menu/places/trophies.ts`): for each people a small piece of its own land, with a bare round in its
  * middle where one of them stands on a stand to be looked at from all sides. A tide flat in rain for the Brinehold, a kiln
  * yard for the Coldforge, a windy ridge for the Windhollow, a lamp-lit grove for the Mothveil, dead ground for the
- * Dreadmarrow. Each a map of its own, for each has its own weather; small, so that it is there in a moment
+ * Dreadmourn. Each a map of its own, for each has its own weather; small, so that it is there in a moment
  */
 import type { GameMap } from '@v12-engine/engine'
 import { trophySkies } from '../../src/menu/skies'
@@ -92,7 +92,7 @@ const DRESSING: Record<TrophyLand, readonly Dressing[]> = {
 		['harrowfell/moth_sapling_1', -8.2, 6.4, 1.3, 0.7],
 		['harrowfell/fern', 2.4, 3, 1.2, 1.1]
 	],
-	dreadmarrow: [
+	dreadmourn: [
 		['harrowfell/dead_giant', 1, 10.5, 1.2, 2.8, DARK],
 		['harrowfell/spikes', -5.4, 4.2, 1.2, 0.4],
 		['harrowfell/spikes', 6, 5, 1.2, -0.6],
@@ -114,7 +114,7 @@ export function trophyLand(people: TrophyLand): GameMap {
 		description: 'A piece of its own land',
 		played: { width: 40, depth: 44 },
 		margin: 30,
-		tile: ({ brinehold: 'tidalMud', coldforge: 'cinder', windhollow: 'poorGrass', mothveil: 'moss', dreadmarrow: 'ash' } as const)[people],
+		tile: ({ brinehold: 'tidalMud', coldforge: 'cinder', windhollow: 'poorGrass', mothveil: 'moss', dreadmourn: 'ash' } as const)[people],
 		height: 7,
 		environment: trophySkies[people],
 		seats: lands
