@@ -143,6 +143,9 @@ export interface MixerFile {
 
 interface Music {
 	element: HTMLAudioElement
+	/** In a film (`playInto`): what plays the track in the element's place */
+	source?: AudioBufferSourceNode
+	options: MusicOptions
 	tracks: string[]
 	/** The address of each track, whole: music is the same music by these, whoever names it */
 	urls: string[]
@@ -159,6 +162,27 @@ const whole = (url: string) => {
 	}
 }
 
+/** From how loud on the whole mix is held (dB under full), and how hard: a big fight's sounds add up to more than a speaker takes, and would crackle */
+const LIMIT = -3
+const LIMIT_RATIO = 20
+/** What a browser's compressor makes everything louder by (the Web Audio spec's make-up gain), taken off again after it: below the limit nothing changes */
+const MADE_UP = 10 ** ((0.6 * LIMIT * (1 - 1 / LIMIT_RATIO)) / 20)
+
+/** The last of the mix, before the speakers: it lets through what is under the limit as it is, and holds down what is over it */
+function limiter(context: BaseAudioContext, into: AudioNode = context.destination): AudioNode {
+	const hold = context.createDynamicsCompressor()
+	hold.threshold.value = LIMIT
+	hold.knee.value = 0
+	hold.ratio.value = LIMIT_RATIO
+	hold.attack.value = 0.002
+	hold.release.value = 0.15
+	const level = context.createGain()
+	level.gain.value = MADE_UP
+	hold.connect(level)
+	level.connect(into)
+	return hold
+}
+
 /**
  * The sound of a whole app: see the top of this file. Made once for an app (`ClientRuntime.mixer`), or by a `SoundPlayer`
  * given none, for itself alone
@@ -171,7 +195,7 @@ const whole = (url: string) => {
  * @beta
  */
 export class AppMixer {
-	private made?: { context: AudioContext; master: GainNode }
+	private made?: { context: AudioContext; master: GainNode; out: AudioNode }
 	private readonly nodes = new Map<Bus, GainNode>()
 	private readonly mix: AudioMix
 	private readonly labels = new Map<Bus, string>()
@@ -195,6 +219,11 @@ export class AppMixer {
 	private readonly listeners = new Set<() => void>()
 	private readonly unlock = () => this.resume()
 	private held = false
+	/** Playing into a film and not into the speakers (`playInto`) */
+	private filmed = false
+	private gone = false
+	/** Told when what the sound plays into is another context: everything made in the one before is left there (`onContext`) */
+	private readonly contextListeners = new Set<(filmed: boolean) => void>()
 	private readonly storage: KeptStorage
 	/** Whether the player has clicked or pressed a key yet. Until then nothing may play */
 	unlocked: boolean
@@ -215,13 +244,14 @@ export class AppMixer {
 		return this.graph().context
 	}
 
-	private graph(): { context: AudioContext; master: GainNode } {
+	private graph(): { context: AudioContext; master: GainNode; out: AudioNode } {
 		if (this.made) return this.made
 		const context = new AudioContext()
 		const master = context.createGain()
 		master.gain.value = this.mix.masterGain()
-		master.connect(context.destination)
-		this.made = { context, master }
+		const out = limiter(context)
+		master.connect(out)
+		this.made = { context, master, out }
 		if (this.unlocked && !this.held && context.state === 'suspended') void context.resume()
 		return this.made
 	}
@@ -359,14 +389,14 @@ export class AppMixer {
 		const pause = this.paused ? this.pauseSays.lowpass : undefined
 		const frequency = Math.min(pause ?? OPEN, this.current?.lowpass ?? OPEN)
 		if (frequency >= OPEN && !this.filter) return
-		const { context, master } = this.graph()
+		const { context, master, out } = this.graph()
 		if (!this.filter) {
 			this.filter = context.createBiquadFilter()
 			this.filter.type = 'lowpass'
 			this.filter.frequency.value = OPEN
 			master.disconnect()
 			master.connect(this.filter)
-			this.filter.connect(context.destination)
+			this.filter.connect(out)
 		}
 		this.filter.frequency.setTargetAtTime(frequency, context.currentTime, Math.max(seconds / 3, 0.01))
 	}
@@ -439,6 +469,8 @@ export class AppMixer {
 	hold(held: boolean): void {
 		if (this.held === held) return
 		this.held = held
+		// (a film's sound is the film's to hold)
+		if (this.filmed) return
 		if (held) {
 			void this.context.suspend()
 			this.music?.element.pause()
@@ -447,7 +479,7 @@ export class AppMixer {
 
 	/** Wakes the sound, as a click or a key has: what is started while the context wakes up plays once it has */
 	resume(): void {
-		if (this.held) return
+		if (this.held || this.filmed) return
 		this.unlocked = true
 		if (this.made?.context.state === 'suspended') void this.made.context.resume()
 		if (this.music?.element.paused) void this.music.element.play().catch(() => undefined)
@@ -504,7 +536,7 @@ export class AppMixer {
 		this.fadeOut(music, seconds)
 	}
 
-	private startMusic(tracks: readonly string[], urls: string[], options: MusicOptions, fadeIn: number): void {
+	private startMusic(tracks: readonly string[], urls: string[], options: MusicOptions, fadeIn: number, at = { index: 0, seconds: 0 }): void {
 		if (!tracks.length) return
 		const volume = options.volume ?? 1
 		const element = new Audio()
@@ -512,9 +544,11 @@ export class AppMixer {
 		const gain = this.context.createGain()
 		gain.gain.value = fadeIn > 0 ? 0 : volume
 		if (fadeIn > 0) gain.gain.setTargetAtTime(volume, this.context.currentTime, fadeIn / 3)
-		this.context.createMediaElementSource(element).connect(gain).connect(this.node('music'))
-		const music: Music = { element, tracks: [...tracks], urls, index: 0, gain, ...(options.owner && { owner: options.owner }) }
+		gain.connect(this.node('music'))
+		if (!this.filmed) this.context.createMediaElementSource(element).connect(gain)
+		const music: Music = { element, tracks: [...tracks], urls, index: at.index, gain, options, ...(options.owner && { owner: options.owner }) }
 		this.music = music
+		if (this.filmed) return this.playFilmed(music, at.seconds)
 		element.src = options.url ? options.url(tracks[0]!) : tracks[0]!
 		const urlOf = options.url
 		// its own playlist: music that ends after it was replaced (fading out under the next, or none) goes by its own tracks
@@ -547,6 +581,7 @@ export class AppMixer {
 	 */
 	playFile(url: string, options: { bus?: Bus; volume?: number } = {}): MixerFile {
 		const bus = options.bus ?? 'voice'
+		if (this.filmed) return this.playFileFilmed(url, bus, options.volume ?? 1)
 		const element = new Audio(url)
 		const gain = this.context.createGain()
 		gain.gain.value = options.volume ?? 1
@@ -573,6 +608,139 @@ export class AppMixer {
 		return { stop: finish, ended }
 	}
 
+	/**
+	 * Plays into another context instead of the speakers, for a film of the app (`film/filmSound.ts`): the same buses, volumes, duck,
+	 * filter and limiter, made there, ending in `into`. The music goes on in it from where it is, and those attached make their
+	 * own again (`onContext`). What it gives back has it play into the speakers again, everything of theirs as it was left
+	 *
+	 * @internal
+	 */
+	playInto(context: BaseAudioContext, into: AudioNode): () => void {
+		if (this.filmed) throw new Error('A film of this app is being made already')
+		for (const finish of [...this.fades]) finish()
+		const { made, filter, unlocked, music } = this
+		const nodes = new Map(this.nodes)
+		const speaking = this.mix.spoken()
+		const change = (filmed: boolean, next: typeof this.made, from: Map<Bus, GainNode>) => {
+			this.filmed = filmed
+			this.made = next
+			this.nodes.clear()
+			for (const [bus, node] of from) this.nodes.set(bus, node)
+			this.mix.spoken(filmed ? 0 : speaking)
+		}
+		void made?.context.suspend()
+		music?.element.pause()
+		this.music = undefined
+		this.unlocked = true
+		this.filter = undefined
+		const master = context.createGain()
+		master.gain.value = this.mix.masterGain()
+		const out = limiter(context, into)
+		master.connect(out)
+		change(true, { context: context as AudioContext, master, out }, new Map())
+		this.filtered(0)
+		if (music) {
+			this.startMusic(music.tracks, music.urls, { ...music.options, owner: music.owner }, 0, {
+				index: music.index,
+				seconds: music.element.currentTime
+			})
+			// (as loud as it was: a cinematic may have turned it down)
+			this.music!.gain.gain.value = music.gain.gain.value
+		}
+		for (const told of [...this.contextListeners]) told(true)
+		return () => {
+			if (!this.filmed) return
+			for (const finish of [...this.fades]) finish()
+			const played = this.music
+			if (played) letGo(played)
+			this.unlocked = unlocked
+			this.filter = filter
+			change(false, made, nodes)
+			// the music the film ended with: the one from before where that is it, and then where it was left
+			this.music = undefined
+			const same = music && played?.urls.join('\n') === music.urls.join('\n')
+			if (same) this.music = Object.assign(music, { owner: played?.owner })
+			else {
+				if (music) letGo(music)
+				if (played && !this.gone) this.startMusic(played.tracks, played.urls, { ...played.options, owner: played.owner }, 1)
+			}
+			if (this.gone) return void made?.context.close().catch(() => undefined)
+			this.apply()
+			for (const told of [...this.contextListeners]) told(false)
+			if (this.unlocked && !this.held) this.resume()
+		}
+	}
+
+	/**
+	 * Told each time the sound plays into another context (`playInto`), and whether it is a film's: what was made in the one
+	 * before is not heard in it. Gives back what stops it
+	 *
+	 * @internal
+	 */
+	onContext(told: (filmed: boolean) => void): () => void {
+		this.contextListeners.add(told)
+		return () => this.contextListeners.delete(told)
+	}
+
+	/** Music in a film: its file whole, as a context that is not the speakers' takes no `<audio>`; the next track as it ends */
+	private playFilmed(music: Music, from: number): void {
+		const { context } = this
+		music.source?.stop()
+		music.source = undefined
+		const url = music.urls[music.index]!
+		void this.wholeFile(url).then((buffer) => {
+			if (!buffer || this.music !== music || this.context !== context) return
+			const source = context.createBufferSource()
+			source.buffer = buffer
+			source.connect(music.gain)
+			source.onended = () => {
+				if (this.music !== music || music.source !== source) return
+				music.index = (music.index + 1) % music.tracks.length
+				this.playFilmed(music, 0)
+			}
+			source.start(context.currentTime, from % buffer.duration)
+			music.source = source
+		})
+	}
+
+	private playFileFilmed(url: string, bus: Bus, volume: number): MixerFile {
+		const { context } = this
+		const gain = context.createGain()
+		gain.gain.value = volume
+		gain.connect(this.node(bus))
+		const spoken = this.speaks(bus)
+		let source: AudioBufferSourceNode | undefined
+		let end!: () => void
+		const ended = new Promise<void>((resolve) => (end = resolve))
+		let over = false
+		const finish = () => {
+			if (over) return
+			over = true
+			source?.stop()
+			gain.disconnect()
+			if (spoken) this.speak(false)
+			end()
+		}
+		if (spoken) this.speak(true)
+		void this.wholeFile(url).then((buffer) => {
+			if (over) return
+			if (!buffer) return finish()
+			source = context.createBufferSource()
+			source.buffer = buffer
+			source.onended = finish
+			source.connect(gain)
+			source.start(context.currentTime)
+		})
+		return { stop: finish, ended }
+	}
+
+	private wholeFile(url: string): Promise<AudioBuffer | undefined> {
+		return fetch(url)
+			.then((response) => response.arrayBuffer())
+			.then((data) => this.context.decodeAudioData(data))
+			.catch(() => undefined)
+	}
+
 	/** Stops the music and any fades, removes the unlock listeners and closes the audio context */
 	dispose(): void {
 		for (const finish of [...this.fades]) finish()
@@ -581,7 +749,9 @@ export class AppMixer {
 		this.music = undefined
 		this.listeners.clear()
 		// closing a context that is closed already rejects: nothing to say of it
-		void this.made?.context.close().catch(() => undefined)
+		this.gone = true
+		// (a film's is let go of by the film, and the speakers' after it)
+		if (!this.filmed) void this.made?.context.close().catch(() => undefined)
 	}
 
 	/** What a scene set on the mix goes as it goes: its pause, its cinematic's scales, the snapshot it went to, its music */
@@ -594,7 +764,9 @@ export class AppMixer {
 }
 
 /** A music that has played out: stopped and let go of */
-function letGo(music: { element: HTMLAudioElement; gain: GainNode }): void {
+function letGo(music: Pick<Music, 'element' | 'gain' | 'source'>): void {
+	music.source?.stop()
+	music.source = undefined
 	music.element.pause()
 	music.element.src = ''
 	music.gain.disconnect()

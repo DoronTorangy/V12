@@ -3,9 +3,14 @@ export {
 	createKitDraw,
 	KIT_FLOATS,
 	KIT_ORDER,
+	KIT_PICTURED,
 	KIT_SHAPES,
 	type KitCopy,
 	type KitDraw,
+	type KitHit,
+	type KitPicture,
+	type KitPictureSource,
+	type KitPointerHandlers,
 	type KitLook,
 	type KitPaint,
 	type KitPlace,
@@ -22,7 +27,9 @@ export {
 	type LiteFeatureRenderer,
 	LiteFeatures,
 	type LiteRendererFactory,
-	type LiteRenderKit
+	type LiteRenderKit,
+	type KitView
 } from './kit'
+export { KitPointer, type KitRayAt } from './pointer'
 export { LITE_MARKS, LITE_RINGS, LITE_UNITS, type LiteMarksService, type LiteRingsService, LiteServices, liteService, type LiteUnitsService, type Service } from './services'
-export { box, cylinder, disc, type KitShape, merged, type PlacedShape, plane, sphere, strip, torus } from './shapes'
+export { box, cylinder, disc, type KitShape, merged, panel, type PlacedShape, plane, sphere, strip, torus } from './shapes'

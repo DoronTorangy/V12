@@ -63,23 +63,24 @@ The **Material** panel (right rail, [Look panel](/editor/look#materials)) picks 
 
 ### `MaterialDef`
 
-| Field                   | Type                                  | What it does                                                 |
-| ----------------------- | ------------------------------------- | ------------------------------------------------------------ |
-| `color`                 | `[r, g, b]` 0..1                      | Diffuse (standard) or albedo (PBR) colour, times the picture |
-| `emissive`              | `[r, g, b]` 0..1                      | What it shines of itself; glows as `ModelDef.glow` says      |
-| `texture`               | path in `textures/`                   | Its picture in place of the file's                           |
-| `emissiveTexture`       | path in `textures/`                   | A picture of what shines                                     |
-| `normalTexture`         | path in `textures/`                   | A normal map                                                 |
-| `alpha`                 | 0..1                                  | How opaque; under 1 is blended                               |
-| `specular`              | `[r, g, b]` 0..1                      | Highlights, a standard material's                            |
-| `metallic`, `roughness` | 0..1                                  | A PBR material's                                             |
-| `backFaces`             | boolean                               | Both sides drawn and lit                                     |
+| Field                   | Type                | What it does                                                 |
+| ----------------------- | ------------------- | ------------------------------------------------------------ |
+| `color`                 | `[r, g, b]` 0..1    | Diffuse (standard) or albedo (PBR) colour, times the picture |
+| `emissive`              | `[r, g, b]` 0..1    | What it shines of itself; glows as `ModelDef.glow` says      |
+| `texture`               | path in `textures/` | Its picture in place of the file's                           |
+| `emissiveTexture`       | path in `textures/` | A picture of what shines                                     |
+| `normalTexture`         | path in `textures/` | A normal map                                                 |
+| `alpha`                 | 0..1                | How opaque; under 1 is blended                               |
+| `specular`              | `[r, g, b]` 0..1    | Highlights, a standard material's                            |
+| `metallic`, `roughness` | 0..1                | A PBR material's                                             |
+| `backFaces`             | boolean             | Both sides drawn and lit                                     |
 
 ### API
 
-| Name                                            | What it does                                                       |
-| ----------------------------------------------- | ------------------------------------------------------------------ |
-| `ModelDef.material`                             | The look's materials, by the file's names, `'*'` for every one     |
-| `client.renderer.kit.setMaterial(id, name, def \| null)` | One unit's own, over its model's                          |
-| `materialDefOf(model, name)`                    | What a model's look says of a material, `'*'` under the name's own |
-| `EVERY_MATERIAL`                                | `'*'`                                                              |
+| Name                                                     | What it does                                                                                      |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `ModelDef.material`                                      | The look's materials, by the file's names, `'*'` for every one                                    |
+| `ModelDef.fileColours`                                   | `true`: the colour a material multiplies its picture by in the file is drawn too, as scenery's is |
+| `client.renderer.kit.setMaterial(id, name, def \| null)` | One unit's own, over its model's                                                                  |
+| `materialDefOf(model, name)`                             | What a model's look says of a material, `'*'` under the name's own                                |
+| `EVERY_MATERIAL`                                         | `'*'`                                                                                             |

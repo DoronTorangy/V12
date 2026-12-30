@@ -11,7 +11,7 @@ import type { LiteWeatherFactory } from '../lite/fx/weather'
 import type { WeatherLook } from './weather'
 import type { DecalLook } from './mapDecals'
 import type { GroundColoring } from './groundColors'
-import type { GroundTint } from './groundLooks'
+import type { GroundBorders, GroundTint } from './groundLooks'
 import type { CliffShape } from './groundCliffShape'
 import type { CliffStyleDef } from './cliffStyles'
 import type { PlacementLook } from './PlacementGhost'
@@ -23,7 +23,21 @@ import type { GameSettings } from './settings'
 import type { MenuLook } from './screens/menu'
 import type { ScoreLook } from './score'
 import type { Alert, AlertLook } from './game/alerts'
-import type { BloodEvent, BloodLook, DeathEvent, DeathLook, HoverLook, InkLook, ModelDef, ModelLightDef, ModelMaterials, OutlineLook, ViewBurning } from './looks'
+import type {
+	BloodEvent,
+	BloodLook,
+	DeathEvent,
+	DeathLook,
+	HoverLook,
+	InkLook,
+	ModelDef,
+	ModelLightDef,
+	ModelMaterials,
+	OutlineLook,
+	StandOutLook,
+	UnseenLook,
+	ViewBurning
+} from './looks'
 import type { SceneryBatchLook } from './DoodadView'
 import type { SceneryView } from '../lite/scenery/SceneryView'
 import type { ThemeSpec } from './theme'
@@ -41,6 +55,8 @@ import type { FxDef } from './fx/types'
 import type { FxBudget, FxDetail } from '../lite/fx/FxView'
 import type { FrameBudgetLook } from './frameBudget'
 import type { ViewWarm } from './warmLook'
+import type { WitherLook } from './wither'
+import type { SurfacesLook } from '#client/lite/scenery/surfaces'
 import type { DaylightLook, Lighting } from './Daylight'
 import type { WorldLamps } from '../lite/world/lamps'
 import type { ViewLimits } from './limits'
@@ -124,8 +140,11 @@ export interface MarksLook {
 	levelUp?: false | [number, number, number] | ((hero: EntityView, kit: LiteRenderKit) => void)
 	/** Sparks and an edge over areas someone sees for a while: the game's own drawing of them, every frame, in their place */
 	reveal?: false | ((reveals: readonly RevealState[], dt: number, kit: LiteRenderKit) => void)
-	/** The colour of the indicator of where an ability will go, while aiming it: its circle and its line too */
-	aim?: [number, number, number]
+	/**
+	 * The colour of the indicator of where an ability will go, while aiming it: its circle and its line too. `'ability'`
+	 * draws each in the colour of its own look (`AbilityLook.color`)
+	 */
+	aim?: [number, number, number] | 'ability'
 	/** The colour of the circle a brush covers (the editor's, a game's own tool): white when left out */
 	brush?: [number, number, number]
 	/** The colour of the ring under what a selection box being dragged is over: a pale green when left out */
@@ -242,9 +261,11 @@ export interface ViewFiles {
 	/**
 	 * What is loaded before the game starts. `map` (when left out): the models and sounds of the unit types the game starts
 	 * with and of what those make, build or turn into, the rest coming behind the game as it plays, drawn with their parts
-	 * until they are there. `all`: of every unit type. `later` and `GameView.sounds.preload` say first either way
+	 * until they are there. `all`: of every unit type, as for a map with no units on it. A list: of these unit types and no
+	 * more, before the game or behind it, any other as it first shows up: a cinematic's scene that brings its own cast says
+	 * `[]`. `later` and `GameView.sounds.preload` say first either way
 	 */
-	preload?: 'map' | 'all'
+	preload?: 'map' | 'all' | readonly string[]
 }
 
 /**
@@ -304,6 +325,11 @@ export interface ViewUnits<U extends string = string> {
 	merge?: boolean
 	/** The HUD over every unit: its plates, their defaults, the bars, or a system of the game's own (`ViewUnitHud`) */
 	hud?: ViewUnitHud
+	/**
+	 * The colours that tell whose a thing is (`WhoseColors`): the ring under what is selected, the line round what the
+	 * pointer is over, the ring and the light of what an order points at. The client's green, red and yellow when left out
+	 */
+	whose?: WhoseColors
 	/** The ring under a selected entity, decided for each: its colour, its size, none */
 	ring?: (entity: EntityView) => RingLook | undefined
 	/**
@@ -324,9 +350,10 @@ export interface ViewUnits<U extends string = string> {
 	/**
 	 * The outline of what the pointer is over, unit or building, drawn around its silhouette on the screen (`HoverLook`:
 	 * its colour, its width in pixels): one look for all, or decided for each entity (`false` or nothing for none).
-	 * None when left out; `client.hoverOutline` turns it off for a player
+	 * When left out, a fine line in the colour of whose it is, round what can be fought, helped or selected, and round a
+	 * tree or a mine while someone who gathers is selected; `false` none. `client.hoverOutline` turns it off for a player
 	 */
-	hover?: HoverLook | ((entity: EntityView) => HoverLook | false | undefined)
+	hover?: HoverLook | false | ((entity: EntityView) => HoverLook | false | undefined)
 	/**
 	 * The outline of what is selected (`OutlineLook`: a line around its silhouette on the screen, or a glow; its colour,
 	 * width, pulse, whether it is seen through walls), beside or in the place of the ring under it: one look for all, or
@@ -339,6 +366,21 @@ export interface ViewUnits<U extends string = string> {
 	 * ability (`false` or nothing for none: `hover` shows then). Left out, `hover` shows while aiming as at any other time
 	 */
 	target?: OutlineLook | ((entity: EntityView, ability: string) => OutlineLook | false | undefined)
+	/**
+	 * How units fade that their enemies cannot see (`UnseenLook`): how far, how fast, the light on their edges, an effect
+	 * as they go and come back. The client's own when left out; a unit type says otherwise with `UnitLook.unseen`
+	 *
+	 * @beta
+	 */
+	unseen?: UnseenLook
+	/**
+	 * How units are told from a detailed land: as much light on them on every map, an edge of light round them. On every
+	 * model that moves, not on buildings and trees, and off while a cinematic plays, which has light of its own. Drawn as
+	 * they are when left out
+	 *
+	 * @beta
+	 */
+	standOut?: StandOutLook
 	/** How units bleed when the player has blood on (`client.blood`). A unit type says otherwise with `UnitLook.blood` */
 	blood?: BloodLook
 	/**
@@ -445,6 +487,13 @@ export interface ViewFx {
 	 */
 	budget?: Partial<FxBudget>
 	/**
+	 * How many pictures the effects are drawn with at most, every frame of a flipbook one of them: 64 when left out,
+	 * 256 at most. Each takes a third of a megabyte of the graphics card's memory; one past them is drawn as a dot
+	 *
+	 * @beta
+	 */
+	pictures?: number
+	/**
 	 * How many of an effect's particles there are by its distance (`FxDetail`), over the client's (`FX_DETAIL`). In code:
 	 * `client.fx.detail`, and `client.fx.pick` to decide effect by effect
 	 *
@@ -540,6 +589,15 @@ export interface ViewGround {
 	 */
 	textureSize?: number
 	/**
+	 * Which tiles' textures are loaded with a map: `all` of the game's when left out, or those the map is painted with and,
+	 * by their ids, the ones listed (`[]`: none more). For a game of many tiles with large textures, whose maps have a few
+	 * each: every tile left out is a layer less on the card (`textureSize`) and less to load. List the tiles the rules paint
+	 * while a game runs: another one is loaded as it is first painted, its colour alone until then
+	 *
+	 * @beta
+	 */
+	load?: 'all' | readonly string[]
+	/**
 	 * How deep the ground's pictures stand out as it is lit: each tile's normals tilt the ground's, from its file's normal
 	 * map where there is one beside it (`<texture>_n.png`, x right and y up the picture, as most are drawn) or made from
 	 * its height (`heightNormals`, the height tiles blend by: a file's lightness or its `height` picture, a pattern's
@@ -549,6 +607,21 @@ export interface ViewGround {
 	 * @beta
 	 */
 	relief?: number
+	/**
+	 * How the borders between two tiles run (`GroundBorders`): how far they wander from the cells, how ragged they are, and
+	 * whether a border painted in steps is rounded to a line. As they always ran when left out
+	 *
+	 * @beta
+	 */
+	borders?: GroundBorders
+	/**
+	 * How steep a slope that is no cliff is where it begins to be drawn as a wall, and where it is one, in degrees
+	 * (`GroundLooks.steep`): 55 and 70 when left out. A wall's rock is laid along its face, where a tile's picture, laid
+	 * from above, is drawn out in streaks
+	 *
+	 * @beta
+	 */
+	steep?: readonly [from: number, to: number]
 	/**
 	 * A tint over many cells that breaks the repeats of the ground's pictures (`GroundTint`): the ground multiplied by one
 	 * colour where a large, slow noise is low and another where it is high (drier and greener, the client's), patches of
@@ -696,6 +769,23 @@ export interface ViewWorld {
 	 * @beta
 	 */
 	passes?: readonly PicturePassDef[]
+	/**
+	 * Land that dies (`WitherLook`): the layer of the game's cells that says how dead each is, and how it looks: the ground
+	 * it turns to, in veins ahead of the rest, the leaves and the grass going, the mist over it. Nothing dies when left out
+	 *
+	 * @beta
+	 */
+	wither?: WitherLook
+	/**
+	 * What the scenery is made of, seen from close (`SurfacesLook`): pictures that repeat (sawn wood, laid stones, thatch),
+	 * by name, laid over every model whose file says what of it is of which (`_SURFACE`, a guide has how), its colours and
+	 * its relief. One set for all the models of a game: a wall keeps its joints and its grain at a film's distance, and each
+	 * model's own picture may be small. A sample more a pixel of what is laid over, and 1.4 MB a picture on the card.
+	 * Nothing is laid over anything, and nothing made, when left out
+	 *
+	 * @beta
+	 */
+	surfaces?: SurfacesLook
 	/** What every map of the game looks like where the map does not say: its sky, mist, water, light, weather */
 	environment?: MapEnvironment
 	/**
@@ -742,6 +832,50 @@ export interface ViewWorld {
 }
 
 /**
+ * The colours that tell whose a thing is (`GameView.units.whose`): each the client's where left out
+ *
+ * @beta
+ */
+export interface WhoseColors {
+	/** One's own and one's allies': green */
+	own?: Rgb
+	/** An enemy's, and what is attacked: red */
+	enemy?: Rgb
+	/** What is nobody's: yellow */
+	neutral?: Rgb
+}
+
+/**
+ * The mark on the ground where an order was given (`GameView.pings.mark`): what is left out is the client's
+ *
+ * @beta
+ */
+export interface OrderMarkLook {
+	/** What closes on the point: four arrows (`arrows`), a ring (`ring`), or both when left out */
+	style?: 'arrows' | 'ring' | 'both'
+	/** How large it is, 1 the client's: about a cell and a half across as it settles */
+	size?: number
+	/** Seconds from the click until it is gone: 0.5 when left out */
+	lasts?: number
+}
+
+/**
+ * How what an order points at is shown (`GameView.pings.target`): what is left out is the client's
+ *
+ * @beta
+ */
+export interface OrderTargetLook {
+	/** The line round its silhouette: a bold dark ink when left out. `false` none */
+	outline?: OutlineLook | false
+	/** How strongly it lights up in the colour of whose it is (`GameView.units.whose`) as it is clicked, 0 to 1, fading: 0.32 when left out, 0 not at all */
+	light?: number
+	/** The ring pulsing on the ground round it, in the same colour: `false` none */
+	ring?: boolean
+	/** Seconds from the click until it is gone: 0.6 when left out */
+	lasts?: number
+}
+
+/**
  * The pings as the game's view says them (`GameView.pings`): the kinds a player puts on the map for the others, the
  * wheel they are picked from, and the colours of the marks where units are sent
  *
@@ -750,6 +884,16 @@ export interface ViewWorld {
 export interface ViewPings {
 	/** Colours of the marks where the player sends units, by what they were sent to do */
 	orderColors?: Partial<Record<PingMode, Rgb>>
+	/**
+	 * The one mark where the player sends units on the ground (`OrderMarkLook`): arrows and a ring that close on the
+	 * point and are gone in half a second, in the order's colour. The client's when left out; `false` none
+	 */
+	mark?: OrderMarkLook | false
+	/**
+	 * How what an order points at answers, a unit, a building, a tree (`OrderTargetLook`): inked round its silhouette, lit
+	 * up, a ring pulsing under it, for half a second. The client's when left out; `false` none, the ground's `mark` in its place
+	 */
+	target?: OrderTargetLook | false
 	/**
 	 * The pings a player sends (indicators-plan P1): each kind a def of what it says, how it looks and sounds, who hears
 	 * it and where it is on the wheel (`PingDef`). The engine lets only the kinds its rules name go

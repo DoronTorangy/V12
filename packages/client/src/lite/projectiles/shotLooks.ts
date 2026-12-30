@@ -25,3 +25,11 @@ export function attackShotOf(visual: Pick<UnitLook, 'attacks' | 'shot'>, weapon 
 /** An effect of a look in one shape (`ShotFx`): what plays, its knobs, how big */
 export const shotEffect = (effect: ShotFx): { fx: string | FxDef; params?: FxParams; scale?: number } =>
 	typeof effect === 'object' && 'fx' in effect ? effect : { fx: effect }
+
+/** The model files a unit's shots are drawn with, whichever attack sends them and whatever it carries (`ShotDef.model`) */
+export function shotModelsOf(visual: Pick<UnitLook, 'attacks' | 'shot'> | undefined): string[] {
+	const shots = [visual?.shot, ...(visual?.attacks ?? []).map((attack) => attack.shot)]
+	return shots
+		.flatMap((shot) => [shot?.model, ...Object.values(shot?.whileBuff ?? {}).map((changes) => changes.model)])
+		.filter((src) => src !== undefined)
+}

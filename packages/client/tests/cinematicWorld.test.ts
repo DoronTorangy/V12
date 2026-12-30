@@ -7,7 +7,7 @@
  */
 import { nullCinematicStage } from '#client/client/cinematic'
 import { describe, expect, it, vi } from 'vitest'
-import { Cut, readCinematic } from '@v12-engine/client'
+import { Cut, type FxPlay, readCinematic } from '@v12-engine/client'
 import type { MapEnvironment } from '@v12-engine/engine'
 import type { Stage } from '#client/client/cinematic'
 
@@ -19,8 +19,8 @@ function staged(local = true) {
 	let kept: string[] = []
 	const hidden = new Map<number, boolean>()
 	const tints = new Map<number, unknown>()
-	const props: { removed: boolean }[] = []
-	const effects: { stopped: boolean }[] = []
+	const props: { removed: boolean; under: number }[] = []
+	const effects: { stopped: boolean; overFog?: boolean }[] = []
 	const stage = {
 		...nullCinematicStage(),
 		camera: { pose: () => ({ x: 0, z: 0, distance: 20, yaw: 0, pitch: 0.8 }), setPose: () => {}, shake: () => {} },
@@ -40,12 +40,22 @@ function staged(local = true) {
 		hide: (id: number, on: boolean) => void hidden.set(id, on),
 		tint: (id: number, color: unknown) => void tints.set(id, color),
 		prop: async () => {
-			const prop = { removed: false }
+			const prop = { removed: false, under: 0 }
 			props.push(prop)
-			return { root: { position: { x: 0, y: 0, z: 0, set() {} }, rotation: { y: 0 } }, play: () => true, remove: () => void (prop.removed = true) }
+			return {
+				root: { position: { x: 0, y: 0, z: 0, set() {} }, rotation: { y: 0 } },
+				play: () => true,
+				remove: () => void (prop.removed = true),
+				get under() {
+					return prop.under
+				},
+				set under(depth: number) {
+					prop.under = depth
+				}
+			}
 		},
-		fx: () => {
-			const effect = { stopped: false }
+		fx: (_name: string, options: FxPlay) => {
+			const effect = { stopped: false, overFog: options.overFog }
 			effects.push(effect)
 			return { stop: () => void (effect.stopped = true), hold: () => {}, length: Infinity, done: new Promise<void>(() => {}) }
 		}
@@ -112,6 +122,11 @@ describe('the world’s look on the screen', () => {
 		expect(looks[0]).toEqual({ change: { weather: { kind: 'rain', amount: 0.8 } }, seconds: 0.5 })
 		cut.skip()
 		expect(restored).toEqual([0.5])
+		// what a script does once it was skipped (it was loading) changes nothing: nothing would put it back
+		cut.env.apply({ seeThrough: { on: false } }, 0)
+		cut.env.showHour(3)
+		expect(looks).toHaveLength(1)
+		expect(hour()).toBeNull()
 		const lane = staged()
 		void lane.cut
 			.play(
@@ -158,11 +173,22 @@ describe('the HUD, the units, props and effects', () => {
 		expect(warn).toHaveBeenCalled()
 		const prop = await cut.prop('footman', { x: 3, z: 3 }, { clip: 'cheer' })
 		expect(prop).toBeDefined()
+		prop!.under = 2
+		expect(props[0].under).toBe(2)
 		cut.fx('fire', { on: 'gate' })
 		cut.skip()
 		expect(hidden.get(5)).toBe(false)
 		expect(tints.get(5)).toBeNull()
 		expect(props[0].removed).toBe(true)
 		expect(effects[0].stopped).toBe(true)
+	})
+	it('an effect at a spot shows over the fog of war, as a prop does; one on a unit is seen with it', () => {
+		const { cut, effects } = staged()
+		cut.fx('fire', { at: { x: 3, z: 3 } })
+		cut.fx('fire', { on: 'gate' })
+		cut.fx('fire', { at: { x: 3, z: 3 }, overFog: false })
+		void cut.play(readCinematic({ id: 'x', length: 1, lanes: [{ id: 'f', kind: 'fx', items: [{ at: 0, fx: 'fire', where: { x: 0, z: 0 } }] }] }))
+		cut.frame(1 / 60)
+		expect(effects.map(({ overFog }) => overFog)).toEqual([true, false, false, true])
 	})
 })

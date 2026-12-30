@@ -1,12 +1,13 @@
 /**
  * What the views draw, written into the pick index (`lite/picking`: `PickIndex`) so that a ray is answered with no
- * renderer: the scenery's doodads by their models' triangles where they stand, and the buildings by the boxes they
- * are drawn in. Units are not written: a pick finds them by their bodies on the screen (`ScreenPick.entityAt`), from
- * the box the units' view says each is drawn in now.
+ * renderer: the scenery's doodads by their models' triangles where they stand, and the buildings, the trees and the
+ * mines that are entities by the boxes they are drawn in. The units write themselves (`units/picks.ts`). A box here says
+ * only that a ray comes near: whether it is hit, the units' view says by what it draws (`ScreenPick.entityAt`).
  *
  * A doodad is picked by its own model's triangles at its own place whether it is drawn as a copy or merged into a
  * chunk (the chunk's triangles are those, moved there): the model's arrays are shared by every doodad of it, and a
  * chunk's runs (`ranges`) need not be kept on the CPU. A lighter level's triangles are not tried, nor a picture's card.
+ * An open gate is picked by its leaves where they stand once it is open, from when it begins to open.
  */
 import type { CellRect, MapDoodad } from '@v12-engine/engine'
 import type { EntityView, StateChanges } from '#client/client/GameState'
@@ -14,6 +15,7 @@ import type { PickIndex, PickMesh } from '../picking'
 import type { SceneryView } from '../scenery'
 import type { DrawnModel } from '../scenery/models'
 import { placeDoodad } from '../scenery/place'
+import { openShape } from '../scenery/swing'
 
 const MATRIX = new Float32Array(16)
 const IDENTITY = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
@@ -29,7 +31,7 @@ export class SceneryPicks {
 
 	constructor(
 		private readonly index: PickIndex,
-		private readonly scenery: Pick<SceneryView, 'version' | 'all' | 'modelOf'>,
+		private readonly scenery: Pick<SceneryView, 'version' | 'all' | 'modelOf'> & Partial<Pick<SceneryView, 'openedOf'>>,
 		private readonly ground: { heightAt(x: number, z: number): number }
 	) {}
 
@@ -53,7 +55,7 @@ export class SceneryPicks {
 		if (!waiting.size) return
 		for (const [id, doodad] of waiting) {
 			const model = scenery.modelOf(doodad.model)
-			if (model === undefined) continue
+			if (model === undefined || (model && !this.shapeOf(doodad, model))) continue
 			waiting.delete(id)
 			// (a model that could not be read is drawn nowhere: nothing to pick)
 			if (model) this.place(doodad, model)
@@ -65,15 +67,27 @@ export class SceneryPicks {
 		return { placed: this.placed.size, waiting: this.waiting.size }
 	}
 
-	private place(doodad: MapDoodad, model: DrawnModel): void {
-		let shape = this.meshes.get(model)
+	/** What a doodad is tried by: its model, or its model as an open gate stands (nothing while that is on its way) */
+	private shapeOf(doodad: MapDoodad, model: DrawnModel) {
+		const swings = !!(doodad.gate && doodad.open && model.swing)
+		const drawn = swings ? this.scenery.openedOf?.(doodad.model) : model
+		if (!drawn) return undefined
+		let shape = this.meshes.get(drawn)
 		if (!shape) {
-			const [x0, y0, z0] = model.min
-			const [x1, y1, z1] = model.max
-			shape = { box: { min: { x: x0, y: y0, z: z0 }, max: { x: x1, y: y1, z: z1 } }, mesh: model.pieces.map((piece) => ({ positions: piece.positions, indices: piece.indices })) }
-			this.meshes.set(model, shape)
+			const made = swings ? openShape(drawn) : drawn
+			const [x0, y0, z0] = made.min
+			const [x1, y1, z1] = made.max
+			shape = { box: { min: { x: x0, y: y0, z: z0 }, max: { x: x1, y: y1, z: z1 } }, mesh: made.pieces.map((piece) => ({ positions: piece.positions, indices: piece.indices })) }
+			this.meshes.set(drawn, shape)
 		}
-		placeDoodad(doodad, this.ground.heightAt(doodad.x, doodad.z), model.size[1], MATRIX)
+		return { ...shape, swings }
+	}
+
+	private place(doodad: MapDoodad, model: DrawnModel): void {
+		const shape = this.shapeOf(doodad, model)
+		if (!shape) return
+		// (a gate that swings stands where it stood: one with no clip to open by is down in the ground)
+		placeDoodad(doodad, this.ground.heightAt(doodad.x, doodad.z), shape.swings ? 0 : model.size[1], MATRIX)
 		this.index.set('doodad', doodad.id, { matrix: MATRIX, box: shape.box, mesh: shape.mesh })
 		this.placed.set(doodad.id, doodad)
 	}
@@ -111,15 +125,20 @@ function boxMesh(min: readonly number[], max: readonly number[], positions: Floa
 /** What the units' view says of where a thing is drawn (`UnitsView.boxOf`) */
 export type DrawnBoxOf = (id: number) => { min: readonly [number, number, number]; max: readonly [number, number, number] } | undefined
 
+/** One frame in so many a tree not drawn yet is asked for its box */
+const WAITS = 16
+
 /**
- * The buildings in the index, each by the box it is drawn in: what stands in front of a unit under the pointer is
- * the building, and a click on one takes it. A building going up is boxed again each frame (it grows).
- *
- * TODO(models): by its model's triangles once the units' view draws models (a ray through an archway picks what is
- * behind it); the trees and mines that are entities with the statics' view, and their feet (`PickIndex.setFoot`).
+ * What stands in the index, each by the box it is drawn in: a building (the kind `entity`, as the triangles of its box:
+ * the see-through asks those too), a tree or a mine (`resource`). A building going up is boxed again each frame (it grows);
+ * what is not drawn yet is asked again, a few of a forest a frame.
  */
 export class BuildingPicks {
 	private readonly boxed = new Map<number, { entity: EntityView; positions: Float32Array; settled: boolean }>()
+	/** The trees and mines whose box is not taken yet, and how many frames were counted */
+	private readonly waiting = new Set<number>()
+	private readonly resources = new Set<number>()
+	private turn = 0
 
 	constructor(
 		private readonly index: PickIndex,
@@ -133,12 +152,19 @@ export class BuildingPicks {
 	}
 
 	add(entity: EntityView): void {
+		if (entity.isResource && !this.resources.has(entity.id)) {
+			this.resources.add(entity.id)
+			this.waiting.add(entity.id)
+		}
 		if (!entity.isBuilding || this.boxed.has(entity.id)) return
 		this.boxed.set(entity.id, { entity, positions: new Float32Array(24), settled: false })
 	}
 
 	private remove(id: number): void {
 		if (this.boxed.delete(id)) this.index.remove('entity', id)
+		if (!this.resources.delete(id)) return
+		this.waiting.delete(id)
+		this.index.remove('resource', id)
 	}
 
 	/** Once a frame, after the units' view placed what it draws: the boxes not taken yet, and those still growing */
@@ -155,10 +181,20 @@ export class BuildingPicks {
 			})
 			kept.settled = kept.entity.construction === undefined
 		}
+		const turn = this.turn++
+		for (const id of this.waiting) {
+			if ((turn + id) % WAITS) continue
+			const box = this.boxOf(id)
+			if (!box) continue
+			const { min, max } = box
+			this.index.set('resource', id, { matrix: IDENTITY, box: { min: { x: min[0], y: min[1], z: min[2] }, max: { x: max[0], y: max[1], z: max[2] } } })
+			this.waiting.delete(id)
+		}
 	}
 
 	/** The ground changed: every box is taken again at the next frame */
 	groundChanged(): void {
+		for (const id of this.resources) this.waiting.add(id)
 		for (const kept of this.boxed.values()) kept.settled = false
 	}
 
@@ -168,6 +204,10 @@ export class BuildingPicks {
 
 	dispose(): void {
 		for (const id of this.boxed.keys()) this.index.remove('entity', id)
+		for (const id of this.resources) this.index.remove('resource', id)
 		this.boxed.clear()
+		this.resources.clear()
+		this.waiting.clear()
 	}
 }
+

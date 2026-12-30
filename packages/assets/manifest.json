@@ -17283,6 +17283,1498 @@
 					"triangles": 452
 				}
 			}
+		},
+		"wilds": {
+			"name": "Wilds",
+			"description": "V12's own nature: pines, firs, broad and bare trees, green, in autumn and under snow, logs, stumps, bushes, grass, flowers and mushrooms",
+			"credits": [
+				{
+					"files": [
+						"models/wilds/*.glb"
+					],
+					"author": "V12",
+					"licence": "CC0-1.0",
+					"work": "V12 Wilds",
+					"url": "https://github.com/DoronTorangy/V12",
+					"note": "Made by the scripts in packages/assets/art, in Blender"
+				}
+			],
+			"files": {
+				"models/wilds/bare_tree_1.glb": {
+					"kind": "model",
+					"bytes": 125176,
+					"credit": 0,
+					"size": [
+						2.137,
+						4.589,
+						2.535
+					],
+					"triangles": 4402,
+					"levels": [
+						{
+							"file": "models/wilds/bare_tree_1.lod1.glb",
+							"bytes": 101732,
+							"triangles": 3927,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/bare_tree_1.lod2.glb",
+							"bytes": 29856,
+							"triangles": 1141,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/bare_tree_2.glb": {
+					"kind": "model",
+					"bytes": 181708,
+					"credit": 0,
+					"size": [
+						2.416,
+						5.134,
+						2.539
+					],
+					"triangles": 6688,
+					"levels": [
+						{
+							"file": "models/wilds/bare_tree_2.lod1.glb",
+							"bytes": 153156,
+							"triangles": 5950,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/bare_tree_2.lod2.glb",
+							"bytes": 45032,
+							"triangles": 1754,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/bare_tree_3.glb": {
+					"kind": "model",
+					"bytes": 151732,
+					"credit": 0,
+					"size": [
+						3.057,
+						4.528,
+						2.88
+					],
+					"triangles": 5460,
+					"levels": [
+						{
+							"file": "models/wilds/bare_tree_3.lod1.glb",
+							"bytes": 126212,
+							"triangles": 4879,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/bare_tree_3.lod2.glb",
+							"bytes": 36532,
+							"triangles": 1405,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/bare_tree_4.glb": {
+					"kind": "model",
+					"bytes": 99092,
+					"credit": 0,
+					"size": [
+						1.9,
+						3.443,
+						2.773
+					],
+					"triangles": 3308,
+					"levels": [
+						{
+							"file": "models/wilds/bare_tree_4.lod1.glb",
+							"bytes": 77956,
+							"triangles": 2954,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/bare_tree_4.lod2.glb",
+							"bytes": 24044,
+							"triangles": 866,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/bare_tree_snowy_1.glb": {
+					"kind": "model",
+					"bytes": 130488,
+					"credit": 0,
+					"size": [
+						2.176,
+						4.793,
+						2.703
+					],
+					"triangles": 4594,
+					"levels": [
+						{
+							"file": "models/wilds/bare_tree_snowy_1.lod1.glb",
+							"bytes": 107048,
+							"triangles": 4119,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/bare_tree_snowy_1.lod2.glb",
+							"bytes": 35168,
+							"triangles": 1333,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/bare_tree_snowy_2.glb": {
+					"kind": "model",
+					"bytes": 130492,
+					"credit": 0,
+					"size": [
+						2.433,
+						5.136,
+						2.904
+					],
+					"triangles": 4594,
+					"levels": [
+						{
+							"file": "models/wilds/bare_tree_snowy_2.lod1.glb",
+							"bytes": 107048,
+							"triangles": 4119,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/bare_tree_snowy_2.lod2.glb",
+							"bytes": 35164,
+							"triangles": 1333,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/branch_1.glb": {
+					"kind": "model",
+					"bytes": 21888,
+					"credit": 0,
+					"size": [
+						1.474,
+						0.331,
+						1.227
+					],
+					"triangles": 223
+				},
+				"models/wilds/branch_2.glb": {
+					"kind": "model",
+					"bytes": 23640,
+					"credit": 0,
+					"size": [
+						2.132,
+						0.356,
+						1.39
+					],
+					"triangles": 291
+				},
+				"models/wilds/branch_3.glb": {
+					"kind": "model",
+					"bytes": 76856,
+					"credit": 0,
+					"size": [
+						1.697,
+						0.427,
+						1.233
+					],
+					"triangles": 319,
+					"levels": [
+						{
+							"file": "models/wilds/branch_3.lod1.glb",
+							"bytes": 7180,
+							"triangles": 127,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/branch_3.lod2.glb",
+							"bytes": 4972,
+							"triangles": 46,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/bush_1.glb": {
+					"kind": "model",
+					"bytes": 63832,
+					"credit": 0,
+					"size": [
+						1.469,
+						0.835,
+						1.133
+					],
+					"triangles": 372,
+					"levels": [
+						{
+							"file": "models/wilds/bush_1.lod1.glb",
+							"bytes": 6872,
+							"triangles": 138,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/bush_1.lod2.glb",
+							"bytes": 5036,
+							"triangles": 104,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/bush_2.glb": {
+					"kind": "model",
+					"bytes": 60516,
+					"credit": 0,
+					"size": [
+						1.362,
+						0.916,
+						1.027
+					],
+					"triangles": 264,
+					"levels": [
+						{
+							"file": "models/wilds/bush_2.lod1.glb",
+							"bytes": 5272,
+							"triangles": 96,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/bush_2.lod2.glb",
+							"bytes": 3868,
+							"triangles": 70,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/bush_3.glb": {
+					"kind": "model",
+					"bytes": 68200,
+					"credit": 0,
+					"size": [
+						1.883,
+						0.754,
+						1.258
+					],
+					"triangles": 512,
+					"levels": [
+						{
+							"file": "models/wilds/bush_3.lod1.glb",
+							"bytes": 8900,
+							"triangles": 188,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/bush_3.lod2.glb",
+							"bytes": 6416,
+							"triangles": 142,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/bush_autumn_1.glb": {
+					"kind": "model",
+					"bytes": 68768,
+					"credit": 0,
+					"size": [
+						1.466,
+						0.881,
+						1.169
+					],
+					"triangles": 380,
+					"levels": [
+						{
+							"file": "models/wilds/bush_autumn_1.lod1.glb",
+							"bytes": 6988,
+							"triangles": 140,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/bush_autumn_1.lod2.glb",
+							"bytes": 5044,
+							"triangles": 104,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/bush_autumn_2.glb": {
+					"kind": "model",
+					"bytes": 65456,
+					"credit": 0,
+					"size": [
+						1.299,
+						0.888,
+						1.01
+					],
+					"triangles": 272,
+					"levels": [
+						{
+							"file": "models/wilds/bush_autumn_2.lod1.glb",
+							"bytes": 5392,
+							"triangles": 98,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/bush_autumn_2.lod2.glb",
+							"bytes": 3880,
+							"triangles": 70,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/bush_berries.glb": {
+					"kind": "model",
+					"bytes": 96108,
+					"credit": 0,
+					"size": [
+						1.514,
+						0.961,
+						1.198
+					],
+					"triangles": 2112,
+					"levels": [
+						{
+							"file": "models/wilds/bush_berries.lod1.glb",
+							"bytes": 16816,
+							"triangles": 638,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/bush_berries.lod2.glb",
+							"bytes": 15088,
+							"triangles": 606,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/bush_flowers.glb": {
+					"kind": "model",
+					"bytes": 84296,
+					"credit": 0,
+					"size": [
+						1.586,
+						0.918,
+						1.212
+					],
+					"triangles": 1242,
+					"levels": [
+						{
+							"file": "models/wilds/bush_flowers.lod1.glb",
+							"bytes": 16512,
+							"triangles": 448,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/bush_flowers.lod2.glb",
+							"bytes": 14676,
+							"triangles": 414,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/bush_snowy_1.glb": {
+					"kind": "model",
+					"bytes": 69976,
+					"credit": 0,
+					"size": [
+						1.462,
+						0.912,
+						1.146
+					],
+					"triangles": 650,
+					"levels": [
+						{
+							"file": "models/wilds/bush_snowy_1.lod1.glb",
+							"bytes": 10692,
+							"triangles": 290,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/bush_snowy_1.lod2.glb",
+							"bytes": 7668,
+							"triangles": 194,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/fern_1.glb": {
+					"kind": "model",
+					"bytes": 5196,
+					"credit": 0,
+					"size": [
+						1.357,
+						0.312,
+						1.249
+					],
+					"triangles": 112
+				},
+				"models/wilds/fern_2.glb": {
+					"kind": "model",
+					"bytes": 4232,
+					"credit": 0,
+					"size": [
+						0.889,
+						0.255,
+						0.849
+					],
+					"triangles": 84
+				},
+				"models/wilds/fir_1.glb": {
+					"kind": "model",
+					"bytes": 135480,
+					"credit": 0,
+					"size": [
+						2.4,
+						5.062,
+						2.367
+					],
+					"triangles": 2857,
+					"levels": [
+						{
+							"file": "models/wilds/fir_1.lod1.glb",
+							"bytes": 53188,
+							"triangles": 1605,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/fir_1.lod2.glb",
+							"bytes": 15100,
+							"triangles": 328,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/fir_2.glb": {
+					"kind": "model",
+					"bytes": 119344,
+					"credit": 0,
+					"size": [
+						2.347,
+						5.073,
+						2.337
+					],
+					"triangles": 2289,
+					"levels": [
+						{
+							"file": "models/wilds/fir_2.lod1.glb",
+							"bytes": 43084,
+							"triangles": 1291,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/fir_2.lod2.glb",
+							"bytes": 12740,
+							"triangles": 272,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/fir_3.glb": {
+					"kind": "model",
+					"bytes": 127184,
+					"credit": 0,
+					"size": [
+						2.362,
+						4.264,
+						2.387
+					],
+					"triangles": 2565,
+					"levels": [
+						{
+							"file": "models/wilds/fir_3.lod1.glb",
+							"bytes": 48160,
+							"triangles": 1450,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/fir_3.lod2.glb",
+							"bytes": 13764,
+							"triangles": 296,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/fir_4.glb": {
+					"kind": "model",
+					"bytes": 113700,
+					"credit": 0,
+					"size": [
+						2.254,
+						3.264,
+						2.338
+					],
+					"triangles": 2089,
+					"levels": [
+						{
+							"file": "models/wilds/fir_4.lod1.glb",
+							"bytes": 39372,
+							"triangles": 1173,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/fir_4.lod2.glb",
+							"bytes": 12088,
+							"triangles": 256,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/flowers_1.glb": {
+					"kind": "model",
+					"bytes": 17964,
+					"credit": 0,
+					"size": [
+						0.749,
+						0.51,
+						0.705
+					],
+					"triangles": 690,
+					"levels": [
+						{
+							"file": "models/wilds/flowers_1.lod1.glb",
+							"bytes": 10816,
+							"triangles": 276,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/flowers_1.lod2.glb",
+							"bytes": 6240,
+							"triangles": 102,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/flowers_2.glb": {
+					"kind": "model",
+					"bytes": 20952,
+					"credit": 0,
+					"size": [
+						0.678,
+						0.608,
+						0.816
+					],
+					"triangles": 810,
+					"levels": [
+						{
+							"file": "models/wilds/flowers_2.lod1.glb",
+							"bytes": 12500,
+							"triangles": 324,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/flowers_2.lod2.glb",
+							"bytes": 7084,
+							"triangles": 119,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/flowers_3.glb": {
+					"kind": "model",
+					"bytes": 23768,
+					"credit": 0,
+					"size": [
+						0.784,
+						0.4,
+						0.801
+					],
+					"triangles": 945,
+					"levels": [
+						{
+							"file": "models/wilds/flowers_3.lod1.glb",
+							"bytes": 13796,
+							"triangles": 376,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/flowers_3.lod2.glb",
+							"bytes": 7740,
+							"triangles": 139,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/grass_1.glb": {
+					"kind": "model",
+					"bytes": 6428,
+					"credit": 0,
+					"size": [
+						0.663,
+						0.515,
+						0.643
+					],
+					"triangles": 320,
+					"levels": [
+						{
+							"file": "models/wilds/grass_1.lod1.glb",
+							"bytes": 3872,
+							"triangles": 120,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/grass_1.lod2.glb",
+							"bytes": 2640,
+							"triangles": 48,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/grass_2.glb": {
+					"kind": "model",
+					"bytes": 8352,
+					"credit": 0,
+					"size": [
+						0.886,
+						0.838,
+						0.906
+					],
+					"triangles": 440,
+					"levels": [
+						{
+							"file": "models/wilds/grass_2.lod1.glb",
+							"bytes": 4928,
+							"triangles": 176,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/grass_2.lod2.glb",
+							"bytes": 2940,
+							"triangles": 62,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/grass_3.glb": {
+					"kind": "model",
+					"bytes": 12192,
+					"credit": 0,
+					"size": [
+						1.189,
+						0.428,
+						1.096
+					],
+					"triangles": 680,
+					"levels": [
+						{
+							"file": "models/wilds/grass_3.lod1.glb",
+							"bytes": 6804,
+							"triangles": 262,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/grass_3.lod2.glb",
+							"bytes": 3852,
+							"triangles": 94,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/grass_dry_1.glb": {
+					"kind": "model",
+					"bytes": 3004,
+					"credit": 0,
+					"size": [
+						0.664,
+						0.554,
+						0.546
+					],
+					"triangles": 96
+				},
+				"models/wilds/grass_dry_2.glb": {
+					"kind": "model",
+					"bytes": 3432,
+					"credit": 0,
+					"size": [
+						0.851,
+						0.455,
+						0.748
+					],
+					"triangles": 120
+				},
+				"models/wilds/grass_dry_3.glb": {
+					"kind": "model",
+					"bytes": 2792,
+					"credit": 0,
+					"size": [
+						0.702,
+						0.725,
+						0.622
+					],
+					"triangles": 84
+				},
+				"models/wilds/log_1.glb": {
+					"kind": "model",
+					"bytes": 24160,
+					"credit": 0,
+					"size": [
+						2.115,
+						0.862,
+						0.682
+					],
+					"triangles": 373,
+					"levels": [
+						{
+							"file": "models/wilds/log_1.lod1.glb",
+							"bytes": 5740,
+							"triangles": 146,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/log_1.lod2.glb",
+							"bytes": 3896,
+							"triangles": 55,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/log_2.glb": {
+					"kind": "model",
+					"bytes": 45160,
+					"credit": 0,
+					"size": [
+						2.366,
+						0.988,
+						0.986
+					],
+					"triangles": 1276,
+					"levels": [
+						{
+							"file": "models/wilds/log_2.lod1.glb",
+							"bytes": 16864,
+							"triangles": 505,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/log_2.lod2.glb",
+							"bytes": 10460,
+							"triangles": 187,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/log_3.glb": {
+					"kind": "model",
+					"bytes": 22036,
+					"credit": 0,
+					"size": [
+						1.819,
+						0.441,
+						0.596
+					],
+					"triangles": 265
+				},
+				"models/wilds/log_pile_1.glb": {
+					"kind": "model",
+					"bytes": 62512,
+					"credit": 0,
+					"size": [
+						1.999,
+						1.143,
+						1.809
+					],
+					"triangles": 2328,
+					"levels": [
+						{
+							"file": "models/wilds/log_pile_1.lod1.glb",
+							"bytes": 23700,
+							"triangles": 930,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/log_pile_1.lod2.glb",
+							"bytes": 12828,
+							"triangles": 347,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/log_pile_snowy.glb": {
+					"kind": "model",
+					"bytes": 81268,
+					"credit": 0,
+					"size": [
+						2.054,
+						1.226,
+						1.809
+					],
+					"triangles": 3336,
+					"levels": [
+						{
+							"file": "models/wilds/log_pile_snowy.lod1.glb",
+							"bytes": 32444,
+							"triangles": 1333,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/log_pile_snowy.lod2.glb",
+							"bytes": 17124,
+							"triangles": 498,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/log_snowy.glb": {
+					"kind": "model",
+					"bytes": 28584,
+					"credit": 0,
+					"size": [
+						2.223,
+						0.656,
+						0.757
+					],
+					"triangles": 589,
+					"levels": [
+						{
+							"file": "models/wilds/log_snowy.lod1.glb",
+							"bytes": 7956,
+							"triangles": 234,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/log_snowy.lod2.glb",
+							"bytes": 5236,
+							"triangles": 86,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/mushroom_giant.glb": {
+					"kind": "model",
+					"bytes": 20844,
+					"credit": 0,
+					"size": [
+						1.265,
+						1.73,
+						1.555
+					],
+					"triangles": 964,
+					"levels": [
+						{
+							"file": "models/wilds/mushroom_giant.lod1.glb",
+							"bytes": 10644,
+							"triangles": 385,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/mushroom_giant.lod2.glb",
+							"bytes": 6120,
+							"triangles": 142,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/mushrooms_1.glb": {
+					"kind": "model",
+					"bytes": 17120,
+					"credit": 0,
+					"size": [
+						0.546,
+						0.448,
+						0.505
+					],
+					"triangles": 723,
+					"levels": [
+						{
+							"file": "models/wilds/mushrooms_1.lod1.glb",
+							"bytes": 9320,
+							"triangles": 287,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/mushrooms_1.lod2.glb",
+							"bytes": 5808,
+							"triangles": 106,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/mushrooms_2.glb": {
+					"kind": "model",
+					"bytes": 26712,
+					"credit": 0,
+					"size": [
+						0.436,
+						0.37,
+						0.534
+					],
+					"triangles": 1219,
+					"levels": [
+						{
+							"file": "models/wilds/mushrooms_2.lod1.glb",
+							"bytes": 14040,
+							"triangles": 486,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/mushrooms_2.lod2.glb",
+							"bytes": 7996,
+							"triangles": 180,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/oak_1.glb": {
+					"kind": "model",
+					"bytes": 111936,
+					"credit": 0,
+					"size": [
+						2.608,
+						4.531,
+						2.653
+					],
+					"triangles": 1470,
+					"levels": [
+						{
+							"file": "models/wilds/oak_1.lod1.glb",
+							"bytes": 23872,
+							"triangles": 567,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/oak_1.lod2.glb",
+							"bytes": 15924,
+							"triangles": 395,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/oak_2.glb": {
+					"kind": "model",
+					"bytes": 112812,
+					"credit": 0,
+					"size": [
+						2.84,
+						4.847,
+						2.828
+					],
+					"triangles": 1508,
+					"levels": [
+						{
+							"file": "models/wilds/oak_2.lod1.glb",
+							"bytes": 24616,
+							"triangles": 599,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/oak_2.lod2.glb",
+							"bytes": 16928,
+							"triangles": 430,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/oak_3.glb": {
+					"kind": "model",
+					"bytes": 110616,
+					"credit": 0,
+					"size": [
+						2.609,
+						3.795,
+						2.276
+					],
+					"triangles": 1430,
+					"levels": [
+						{
+							"file": "models/wilds/oak_3.lod1.glb",
+							"bytes": 23336,
+							"triangles": 557,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/oak_3.lod2.glb",
+							"bytes": 15924,
+							"triangles": 395,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/oak_4.glb": {
+					"kind": "model",
+					"bytes": 108764,
+					"credit": 0,
+					"size": [
+						1.921,
+						4.732,
+						2.207
+					],
+					"triangles": 1374,
+					"levels": [
+						{
+							"file": "models/wilds/oak_4.lod1.glb",
+							"bytes": 22572,
+							"triangles": 543,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/oak_4.lod2.glb",
+							"bytes": 15812,
+							"triangles": 393,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/oak_autumn_1.glb": {
+					"kind": "model",
+					"bytes": 116076,
+					"credit": 0,
+					"size": [
+						2.599,
+						4.525,
+						2.507
+					],
+					"triangles": 1454,
+					"levels": [
+						{
+							"file": "models/wilds/oak_autumn_1.lod1.glb",
+							"bytes": 23664,
+							"triangles": 563,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/oak_autumn_1.lod2.glb",
+							"bytes": 16148,
+							"triangles": 399,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/oak_autumn_2.glb": {
+					"kind": "model",
+					"bytes": 119864,
+					"credit": 0,
+					"size": [
+						2.779,
+						4.891,
+						2.541
+					],
+					"triangles": 1580,
+					"levels": [
+						{
+							"file": "models/wilds/oak_autumn_2.lod1.glb",
+							"bytes": 25600,
+							"triangles": 617,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/oak_autumn_2.lod2.glb",
+							"bytes": 17584,
+							"triangles": 442,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/oak_autumn_3.glb": {
+					"kind": "model",
+					"bytes": 111588,
+					"credit": 0,
+					"size": [
+						2.966,
+						3.889,
+						2.703
+					],
+					"triangles": 1318,
+					"levels": [
+						{
+							"file": "models/wilds/oak_autumn_3.lod1.glb",
+							"bytes": 21828,
+							"triangles": 529,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/oak_autumn_3.lod2.glb",
+							"bytes": 14952,
+							"triangles": 377,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/pine_1.glb": {
+					"kind": "model",
+					"bytes": 110324,
+					"credit": 0,
+					"size": [
+						2.637,
+						4.689,
+						2.684
+					],
+					"triangles": 2050,
+					"levels": [
+						{
+							"file": "models/wilds/pine_1.lod1.glb",
+							"bytes": 35944,
+							"triangles": 1051,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/pine_1.lod2.glb",
+							"bytes": 14852,
+							"triangles": 329,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/pine_2.glb": {
+					"kind": "model",
+					"bytes": 110324,
+					"credit": 0,
+					"size": [
+						2.437,
+						5.422,
+						2.549
+					],
+					"triangles": 2050,
+					"levels": [
+						{
+							"file": "models/wilds/pine_2.lod1.glb",
+							"bytes": 35948,
+							"triangles": 1051,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/pine_2.lod2.glb",
+							"bytes": 14856,
+							"triangles": 329,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/pine_3.glb": {
+					"kind": "model",
+					"bytes": 96648,
+					"credit": 0,
+					"size": [
+						2.595,
+						3.964,
+						2.751
+					],
+					"triangles": 1570,
+					"levels": [
+						{
+							"file": "models/wilds/pine_3.lod1.glb",
+							"bytes": 28028,
+							"triangles": 811,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/pine_3.lod2.glb",
+							"bytes": 12336,
+							"triangles": 269,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/pine_4.glb": {
+					"kind": "model",
+					"bytes": 110324,
+					"credit": 0,
+					"size": [
+						2.188,
+						5.005,
+						2.3
+					],
+					"triangles": 2050,
+					"levels": [
+						{
+							"file": "models/wilds/pine_4.lod1.glb",
+							"bytes": 35944,
+							"triangles": 1051,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/pine_4.lod2.glb",
+							"bytes": 14856,
+							"triangles": 329,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/pine_autumn_1.glb": {
+					"kind": "model",
+					"bytes": 113608,
+					"credit": 0,
+					"size": [
+						2.843,
+						4.687,
+						2.767
+					],
+					"triangles": 2050,
+					"levels": [
+						{
+							"file": "models/wilds/pine_autumn_1.lod1.glb",
+							"bytes": 35956,
+							"triangles": 1051,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/pine_autumn_1.lod2.glb",
+							"bytes": 14864,
+							"triangles": 329,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/pine_autumn_2.glb": {
+					"kind": "model",
+					"bytes": 110400,
+					"credit": 0,
+					"size": [
+						2.53,
+						5.326,
+						2.606
+					],
+					"triangles": 1938,
+					"levels": [
+						{
+							"file": "models/wilds/pine_autumn_2.lod1.glb",
+							"bytes": 34092,
+							"triangles": 995,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/pine_autumn_2.lod2.glb",
+							"bytes": 13676,
+							"triangles": 301,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/pine_autumn_3.glb": {
+					"kind": "model",
+					"bytes": 99016,
+					"credit": 0,
+					"size": [
+						2.596,
+						3.961,
+						2.468
+					],
+					"triangles": 1538,
+					"levels": [
+						{
+							"file": "models/wilds/pine_autumn_3.lod1.glb",
+							"bytes": 27508,
+							"triangles": 795,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/pine_autumn_3.lod2.glb",
+							"bytes": 12008,
+							"triangles": 261,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/pine_snowy_1.glb": {
+					"kind": "model",
+					"bytes": 147156,
+					"credit": 0,
+					"size": [
+						2.653,
+						4.694,
+						2.702
+					],
+					"triangles": 3106,
+					"levels": [
+						{
+							"file": "models/wilds/pine_snowy_1.lod1.glb",
+							"bytes": 54412,
+							"triangles": 1579,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/pine_snowy_1.lod2.glb",
+							"bytes": 26984,
+							"triangles": 593,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/pine_snowy_2.glb": {
+					"kind": "model",
+					"bytes": 147164,
+					"credit": 0,
+					"size": [
+						2.592,
+						5.437,
+						2.544
+					],
+					"triangles": 3106,
+					"levels": [
+						{
+							"file": "models/wilds/pine_snowy_2.lod1.glb",
+							"bytes": 54416,
+							"triangles": 1579,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/pine_snowy_2.lod2.glb",
+							"bytes": 26988,
+							"triangles": 593,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/pine_snowy_3.glb": {
+					"kind": "model",
+					"bytes": 126636,
+					"credit": 0,
+					"size": [
+						2.74,
+						3.865,
+						2.586
+					],
+					"triangles": 2386,
+					"levels": [
+						{
+							"file": "models/wilds/pine_snowy_3.lod1.glb",
+							"bytes": 42532,
+							"triangles": 1219,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/pine_snowy_3.lod2.glb",
+							"bytes": 21944,
+							"triangles": 473,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/reeds_1.glb": {
+					"kind": "model",
+					"bytes": 10888,
+					"credit": 0,
+					"size": [
+						0.859,
+						1.51,
+						0.899
+					],
+					"triangles": 496,
+					"levels": [
+						{
+							"file": "models/wilds/reeds_1.lod1.glb",
+							"bytes": 6144,
+							"triangles": 196,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/reeds_1.lod2.glb",
+							"bytes": 3668,
+							"triangles": 72,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/reeds_2.glb": {
+					"kind": "model",
+					"bytes": 15228,
+					"credit": 0,
+					"size": [
+						1.285,
+						1.744,
+						1.197
+					],
+					"triangles": 744,
+					"levels": [
+						{
+							"file": "models/wilds/reeds_2.lod1.glb",
+							"bytes": 8244,
+							"triangles": 296,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/reeds_2.lod2.glb",
+							"bytes": 4516,
+							"triangles": 110,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/stump_1.glb": {
+					"kind": "model",
+					"bytes": 21904,
+					"credit": 0,
+					"size": [
+						1.293,
+						0.642,
+						1.327
+					],
+					"triangles": 285
+				},
+				"models/wilds/stump_2.glb": {
+					"kind": "model",
+					"bytes": 31496,
+					"credit": 0,
+					"size": [
+						1.543,
+						1.417,
+						1.65
+					],
+					"triangles": 611,
+					"levels": [
+						{
+							"file": "models/wilds/stump_2.lod1.glb",
+							"bytes": 9960,
+							"triangles": 241,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/stump_2.lod2.glb",
+							"bytes": 6820,
+							"triangles": 86,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/stump_axe.glb": {
+					"kind": "model",
+					"bytes": 23572,
+					"credit": 0,
+					"size": [
+						1.489,
+						1.177,
+						1.486
+					],
+					"triangles": 317,
+					"levels": [
+						{
+							"file": "models/wilds/stump_axe.lod1.glb",
+							"bytes": 5536,
+							"triangles": 125,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/stump_axe.lod2.glb",
+							"bytes": 3356,
+							"triangles": 46,
+							"ratio": 0.15
+						}
+					]
+				},
+				"models/wilds/stump_snowy.glb": {
+					"kind": "model",
+					"bytes": 24308,
+					"credit": 0,
+					"size": [
+						1.379,
+						0.828,
+						1.448
+					],
+					"triangles": 369,
+					"levels": [
+						{
+							"file": "models/wilds/stump_snowy.lod1.glb",
+							"bytes": 5868,
+							"triangles": 145,
+							"ratio": 0.4
+						},
+						{
+							"file": "models/wilds/stump_snowy.lod2.glb",
+							"bytes": 4144,
+							"triangles": 51,
+							"ratio": 0.15
+						}
+					]
+				}
+			}
 		}
 	}
 }

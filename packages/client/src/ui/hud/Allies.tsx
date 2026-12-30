@@ -1,10 +1,10 @@
 import { createSignal, Show } from 'solid-js'
 import type { HudClient } from '#client/client/hudClient'
 import { Button, Checkbox, NumberField, Popover } from '#client/ui/kit/index'
-import { ResourceChip } from '#client/ui/ResourceChip.tsx'
 import { SquareButton } from './pieces/Buttons'
 import { Key } from '@solid-primitives/keyed'
 import { useWords } from '#client/ui/words'
+import { ResourcePicture } from './pieces/ResourcePicture'
 
 /** How much is given when nothing else was typed */
 const AMOUNT = 100
@@ -58,7 +58,7 @@ export function Allies(props: { client: HudClient }) {
 										const named = () => words.name('resource', resource().id, resource().name).toLowerCase()
 										return (
 											<div class='flex items-center gap-1.5'>
-												<ResourceChip chip={resource().chip} />
+												<ResourcePicture id={resource().id} chip={resource().chip} />
 												<NumberField
 													value={amount()}
 													min={1}

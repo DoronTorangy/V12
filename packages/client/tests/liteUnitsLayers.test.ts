@@ -20,7 +20,7 @@ import { UnitsView } from '#client/lite/units/UnitsView'
 import { PLAYER, testWorld } from './helpers'
 import { art, type KeptBatch, keptRenderer } from './liteUnitsStage'
 
-const style = (at: number): Outline => ({ colour: [1, 1, 1], width: 2, through: false, glow: false, at, remove() {} })
+const style = (at: number): Outline => ({ colour: [1, 1, 1], width: 2, through: false, glow: false, behind: false, at, remove() {} })
 const GOLD = style(0)
 const WHITE = style(1)
 
@@ -290,6 +290,22 @@ describe('what a model glows with', () => {
 		const day = [...glowing[0].glow!]
 		view.night = 1
 		expect(glowing[0].glow!.map((value) => +value.toFixed(4))).toEqual(day.map((value) => +(value * 2).toFixed(4)))
+	})
+
+	it('is put out with its picture of where it shines, where its look says it shines black', async () => {
+		const flagsOf = async (material?: ModelDef['material']) => {
+			const model: ModelDef = { src: 'weapons/devils_sword.glb', scale: 1, ...(material && { material }) }
+			const { world, view, tick, kept } = await stage({ soldier: { ...PARTS, model } })
+			world.spawn('soldier', PLAYER, { x: 24, z: 24 })
+			tick()
+			await view.prepare([model])
+			tick()
+			const drawn = kept.batches.filter((batch) => !batch.gone && batch.count > 0 && batch.material.kind === UNIT_MODEL)
+			expect(drawn.length).toBeGreaterThan(0)
+			return { shining: drawn.some((batch) => batch.material.flags.includes('shine')), glowing: drawn.some((batch) => batch.glow) }
+		}
+		expect(await flagsOf()).toEqual({ shining: true, glowing: true })
+		expect(await flagsOf({ '*': { emissive: [0, 0, 0] } })).toEqual({ shining: false, glowing: false })
 	})
 })
 

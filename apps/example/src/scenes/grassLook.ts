@@ -13,7 +13,7 @@ export const sandboxGrassLook: FoliageLook = {
 		[GRASS_STYLE.meadow]: presetFoliage.meadow,
 		[GRASS_STYLE.tallGrass]: { ...presetFoliage.tallGrass, walked: { flatten: 0.8, recover: 20 } },
 		[GRASS_STYLE.dryField]: presetFoliage.dryGrass,
-		[GRASS_STYLE.thicket]: { draw: 'models', models: [{ src: 'forest/bush_common_flowers.glb' }], density: 1, height: 1.2 },
+		[GRASS_STYLE.thicket]: { draw: 'models', models: [{ src: 'wilds/bush_flowers.glb', scale: 0.65 }], density: 1, height: 1.2 },
 		[GRASS_STYLE.wheat]: presetFoliage.wheat
 	}
 }

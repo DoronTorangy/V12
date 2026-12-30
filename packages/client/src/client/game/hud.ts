@@ -1,5 +1,5 @@
 import { orderLines, WAYPOINTS_COLOR } from './orderLines'
-import { type DayCycle, isNight } from '@v12-engine/engine'
+import { type CellRect, type DayCycle, isNight } from '@v12-engine/engine'
 import type { DialogLook } from '../dialog'
 import type { GameClient } from '../GameClient'
 import type { GameClientApi } from '../clientApi'
@@ -20,6 +20,7 @@ import {
 	type HudPortraits,
 	type GameView
 } from '../view'
+import type { EntityView } from '../GameState'
 import type { UnitLooks } from '../looks'
 import { FrameList } from '../frameList'
 import type { ScreenLine } from '../Overlay'
@@ -165,6 +166,8 @@ export interface ClientHudParts {
 	projectTo: ProjectTo
 	/** Where the eye is, for what a plate shows by its distance */
 	eye: () => { x: number; y: number; z: number } | undefined
+	/** Units fading as their enemies cannot see them: their plates fade with them (`UnitHudLayer`) */
+	unseen?: { leaving(): readonly EntityView[]; share(id: number): number }
 	/** The routes the debug tools draw, projected onto the screen @internal */
 	screen: { projectLines(lines: RouteLine[]): ScreenLine[] }
 	/** The player's hands: what the pointer is over, the selection box, the bars shown for everyone */
@@ -249,7 +252,8 @@ export class ClientHud implements HudApi {
 			bars: view.units.hud?.bars,
 			measure: (font, text) => this.overlay.measure(font, text),
 			layer,
-			icons: view.hud?.icons
+			icons: view.hud?.icons,
+			unseen: pieces.unseen
 		})
 		this.plateSystem = view.units.hud?.system?.({
 			state,
@@ -523,6 +527,11 @@ export class ClientHud implements HudApi {
 			minimap.dispose()
 			if (this.minimapView === minimap) this.minimapView = undefined
 		}
+	}
+
+	/** This part of the ground was reshaped: the minimap paints it again */
+	groundChanged(area: CellRect): void {
+		this.minimapView?.groundChanged(area)
 	}
 
 	// ---- the frame

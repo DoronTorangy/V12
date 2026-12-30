@@ -97,7 +97,7 @@ export const waveHeld = defineListener({
 })
 ```
 
-`setGate(world, 'gate', open)` shuts and opens the gate for every screen. `world.fx` fires an effect everyone who sees the place sees, in replays too. The view adds a camera shake with a `viewListener` on `waveComing`.
+`setGate(world, 'gate', open)` shuts and opens the gate for every screen. The model's clip `open` plays as it does; a model with none goes down into the ground. `world.fx` fires an effect everyone who sees the place sees, in replays too. The view adds a camera shake with a `viewListener` on `waveComing`.
 
 ## Add a Waves panel to the editor
 

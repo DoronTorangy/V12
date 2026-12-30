@@ -29,6 +29,7 @@ The engine and the client have no art of their own. A game takes what it wants f
 | `dungeon`       | Halls of stone to build: walls, floors, arches, columns, chests, torches, treasure                               | 2.1 MB  |
 | `props`         | What fills a house, a shop or a forge: furniture, barrels, crates, books, candles, potions, banners              | 15.4 MB |
 | `resources`     | Gold, silver, copper and iron as nuggets and bars, wood, planks, stone, bricks, cloth, fuel, parts               | 2.6 MB  |
+| `wilds`         | V12's own nature: pines, firs, oaks and bare trees, green, in autumn and under snow, logs, bushes, grass         | 5.7 MB  |
 | `forest`        | Common, pine, dead and twisted trees, bushes, flowers, grass, mushrooms, rocks and paths                         | 9.1 MB  |
 | `trees`         | Oaks, pines, columnar trees, swiggly trees and willows                                                           | 1.7 MB  |
 
@@ -40,7 +41,7 @@ A group is laid out as a game's own folder is (`models/`), and a game names its 
 its path in `models/`. The index gives each by a name in code, typed, so that a name that is not there is an error:
 
 ```ts
-import { characters, forest, gear } from '@v12-engine/assets'
+import { characters, forest, gear, wilds } from '@v12-engine/assets'
 
 const view: GameView = {
 	units: {
@@ -48,7 +49,7 @@ const view: GameView = {
 	},
 	ground: {
 		tiles: { grass: { color: [0.33, 0.52, 0.2], pattern: 'grass' } },
-		doodads: [forest.models.commonTree1, forest.models.rockMedium1]
+		doodads: [wilds.models.oak1, forest.models.rockMedium1]
 	}
 }
 ```
@@ -75,6 +76,10 @@ The packs the developer gave, made smaller and the package's size by `scripts/pa
   Lousberg, CC0), and Quaternius's Universal Animation Library mannequin (CC0). `animations`: those clips, all of them.
 - `dungeon-kit`, `skeleton-gear`: KayKit Dungeon Pack 1.0, KayKit Skeletons 1.1, CC0.
 - `gear`, `weapon-bits`, `resources`: KayKit Adventurers 2.0, Fantasy Weapons Bits 1.0, Resource Bits 1.0, CC0.
+- `wilds`: V12's own, made in Blender by the scripts in `art/` (`art/build.py`), CC0. The apps and the starters use these;
+  `trees` and `forest` stay for reference, `forest`'s rocks still in use. Each material is one colour (`leaves`, `bark`, `snow`…)
+  times a near white picture (`art/paint.py`), so a look recolours one by its name:
+  `material: { leaves: { color: [0.9, 0.5, 0.7] }, bark: { color: [0.3, 0.25, 0.3] } }`.
 - `trees`: the Stylized Trees pack, FBX made GLB once (by a script on Babylon.js's FBX loader, gone with Babylon: in git's history); its licence is not in the pack (credited CC0
   as the developer gave it, to be checked).
 
@@ -143,9 +148,9 @@ serves, or beside the model.
 
 | Script                                   | What it does                                                                 |
 | ---------------------------------------- | ---------------------------------------------------------------------------- |
-| `npm run index -w @v12-engine/assets`           | Writes `manifest.json`, `index.js`, `index.d.ts` and each `CREDITS.md` again |
-| `npm run check -w @v12-engine/assets`           | Writes nothing; fails where something is wrong or not written as it is now   |
-| `npm run add -w @v12-engine/assets`             | Takes a file into a group, checked and credited (above)                      |
+| `npm run index -w @v12-engine/assets`    | Writes `manifest.json`, `index.js`, `index.d.ts` and each `CREDITS.md` again |
+| `npm run check -w @v12-engine/assets`    | Writes nothing; fails where something is wrong or not written as it is now   |
+| `npm run add -w @v12-engine/assets`      | Takes a file into a group, checked and credited (above)                      |
 | `npm run lod -- <files or folders>`      | Makes the lighter levels of models beside them (above)                       |
 | `node packages/assets/scripts/packs.mjs` | Makes every group again from the packs as they came (how, in it)             |
 

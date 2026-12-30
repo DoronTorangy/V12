@@ -207,7 +207,14 @@ describe('pictureZones.test.ts: the map check of picture zones', () => {
 		}
 		const problems = checkMap(map, registry, LOOK_RULES)
 		expect(problems.map((problem) => problem.rule)).toEqual(
-			expect.arrayContaining(['picture-zone-region', 'picture-zone-blend', 'picture-zone-range', 'picture-zone-fog', 'picture-zone-light', 'picture-zone-id'])
+			expect.arrayContaining([
+				'picture-zone-region',
+				'picture-zone-blend',
+				'picture-zone-range',
+				'picture-zone-fog',
+				'picture-zone-light',
+				'picture-zone-id'
+			])
 		)
 		const ranged = problems.filter((problem) => problem.rule === 'picture-zone-range')
 		expect(ranged).toHaveLength(2)
@@ -233,7 +240,12 @@ describe('occlusion.test.ts: the ambient occlusion on the renderer', () => {
 	it('samples the hemisphere as the old client did', () => {
 		const hemisphere = pictureFunction<(samples: number) => number[]>('hemisphere')
 		// Babylon's `ThinSSAO2PostProcess._sampleSphere` at sixteen samples, to seven places
-		const theirs = [0,0,1,-0.3216018,0,0.946875,0,0.4485654,0.89375,0,-0.5416176,0.840625,0.4358003,0.4358003,0.7875,-0.4799445,-0.4799445,0.734375,-0.5176381,0.5176381,0.68125,0.5502086,-0.5502086,0.628125,0.7558752,0.3130938,0.575,-0.7880895,-0.3264374,0.521875,-0.3380361,0.8160913,0.46875,0.3480644,-0.8403018,0.415625,0.3566547,0.8610407,0.3625,-0.363909,-0.8785541,0.309375,-0.8930317,0.3699058,0.25625,0.9046192,-0.3747056,0.203125]
+		const theirs = [
+			0, 0, 1, -0.3216018, 0, 0.946875, 0, 0.4485654, 0.89375, 0, -0.5416176, 0.840625, 0.4358003, 0.4358003, 0.7875, -0.4799445, -0.4799445,
+			0.734375, -0.5176381, 0.5176381, 0.68125, 0.5502086, -0.5502086, 0.628125, 0.7558752, 0.3130938, 0.575, -0.7880895, -0.3264374, 0.521875,
+			-0.3380361, 0.8160913, 0.46875, 0.3480644, -0.8403018, 0.415625, 0.3566547, 0.8610407, 0.3625, -0.363909, -0.8785541, 0.309375, -0.8930317,
+			0.3699058, 0.25625, 0.9046192, -0.3747056, 0.203125
+		]
 		// (four floats a sample here, as the uniforms' vec4f; Babylon's three)
 		const ours = hemisphere(16).filter((_, i) => i % 4 !== 3)
 		expect(ours).toHaveLength(theirs.length)
@@ -265,10 +277,11 @@ describe('taaShader.test.ts: what the temporal blend’s velocity layer takes', 
 		// an opaque one that moves is drawn there: the renderer keeps its last frame's matrices
 		const opaque = renderer.batch(geometry, renderer.material({}), placed.slice(), 1, { moving: true })
 		expect(opaque.previous).toBeDefined()
-		// one that blends is not, moving or asked for by name: what is behind it keeps the velocity of what it shows
+		// one that blends is not, though it moves: what is behind it keeps the velocity of what it shows
 		const glass = renderer.material({ alpha: 'blend', opacity: 0.5 })
 		expect(renderer.batch(geometry, glass, placed.slice(), 1, { moving: true }).previous).toBeUndefined()
-		expect(renderer.batch(geometry, glass, placed.slice(), 1, { moving: true, velocity: true }).previous).toBeUndefined()
+		// asked for by name it is: water covers what is under it, and its waves have a velocity of their own
+		expect(renderer.batch(geometry, glass, placed.slice(), 1, { moving: true, velocity: true }).previous).toBeDefined()
 	})
 })
 
@@ -330,7 +343,7 @@ describe('transitionArmed.test.ts: the transition while a cinematic plays', () =
 	it('a cut is no transition: nothing drawn over the picture', () => {
 		const { stages, pass, asked } = transitions()
 		pass.armed = true
-		pass.begin(pass.registry.get('cut') ?? { id: 'cut', builtIn: 'cut' } as never)
+		pass.begin(pass.registry.get('cut') ?? ({ id: 'cut', builtIn: 'cut' } as never))
 		pass.frame()
 		expect(stages.transition).toBeUndefined()
 		expect(asked).toEqual([])
@@ -484,7 +497,10 @@ describe('picturePasses.test.ts: a game’s own passes on the renderer’s chain
 		// an object with no WGSL given made, a maker that answers one, a def whose maker answers nothing
 		passes.add({ name: 'babylon', isReady: () => true } as never, { name: 'post process' })
 		passes.add((() => Promise.resolve({ name: 'sepia' })) as never, { name: 'sepia' })
-		passes.addDefs([{ make: (() => undefined) as never, name: 'node' }, { wgsl: SHADE, name: 'own' }])
+		passes.addDefs([
+			{ make: (() => undefined) as never, name: 'node' },
+			{ wgsl: SHADE, name: 'own' }
+		])
 		await settle()
 		expect(errors.map((each) => each.name)).toEqual(['broken', 'post process', 'node', 'sepia'])
 		expect(errors.slice(1).every((each) => /a pass over the picture is WGSL/.test(String((each.error as Error).message)))).toBe(true)

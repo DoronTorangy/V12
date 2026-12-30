@@ -1,3 +1,4 @@
+import { Pages } from './Pages'
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js'
 import { type ActionDef, type Actions, type Binding, isHeldKey, pressed } from '#client/client/actions'
 import { ACTION_GROUPS } from '#client/client/gameActions'
@@ -26,6 +27,8 @@ export function KeysList<C>(props: {
 	when?: Record<string, string>
 	/** Which actions are listed, where not all are: those of any use in the game (`actionApplies`) */
 	applies?: (def: ActionDef<C>) => boolean
+	/** One group of them at a time, their names down the side, where the settings are on pages too (`GameSettings.pages`) */
+	paged?: boolean
 	/** Which actions are listed after the rest, in their order (those that count in one place alone: they are asked first, but used last) */
 	last?: (def: ActionDef<C>) => boolean
 }) {
@@ -95,26 +98,36 @@ export function KeysList<C>(props: {
 		})
 	})
 
+	const rows = (defs: () => ActionDef<C>[]) => (
+		<For each={defs()}>
+			{(def) => <ActionRow keys={keys} def={def} when={props.when} picking={picking() === def.id} pick={(on) => setPicking(on ? def.id : null)} />}
+		</For>
+	)
+	const named = (group: string) => words.textOr(`action.group.${group}`, ACTION_GROUPS[group] ?? group)
+	const all = () => (
+		<div class='scroll-thin grid max-h-[50vh] gap-4 overflow-y-auto pe-1'>
+			<For each={groups()} fallback={<Text kind='note'>{words.text('ui.keys.nothing')}</Text>}>
+				{(group) => (
+					<section class='grid gap-1.5' data-group={group.group}>
+						<Text kind='heading'>{named(group.group)}</Text>
+						{rows(() => group.defs)}
+					</section>
+				)}
+			</For>
+		</div>
+	)
 	return (
-		<div class='grid gap-3' data-keys>
+		<div class='grid gap-3' data-keys={props.paged ? 'pages' : ''}>
 			<div class='grid gap-1'>
 				<SearchField size='sm' placeholder={words.text('ui.keys.find')} aria-label={words.text('ui.keys.find')} value={find()} onValue={setFind} />
 				<Text kind='note'>{words.text('ui.keys.note')}</Text>
 			</div>
-			<div class='scroll-thin grid max-h-[50vh] gap-4 overflow-y-auto pe-1'>
-				<For each={groups()} fallback={<Text kind='note'>{words.text('ui.keys.nothing')}</Text>}>
-					{(group) => (
-						<section class='grid gap-1.5' data-group={group.group}>
-							<Text kind='heading'>{words.textOr(`action.group.${group.group}`, ACTION_GROUPS[group.group] ?? group.group)}</Text>
-							<For each={group.defs}>
-								{(def) => (
-									<ActionRow keys={keys} def={def} when={props.when} picking={picking() === def.id} pick={(on) => setPicking(on ? def.id : null)} />
-								)}
-							</For>
-						</section>
-					)}
-				</For>
-			</div>
+			{/* (one looked for is looked for in every group) */}
+			<Show when={props.paged && !find().trim()} fallback={all()}>
+				<Pages pages={groups().map(({ group, defs }) => ({ id: group, label: named(group), defs }))} label={words.text('ui.menu.keys')}>
+					{(page) => rows(() => page().defs)}
+				</Pages>
+			</Show>
 			<div class='flex justify-end'>
 				<Button size='sm' variant='ghost' disabled={!keys.changed()} onClick={() => keys.reset()}>
 					{words.text('ui.keys.reset')}

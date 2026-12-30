@@ -427,3 +427,17 @@ describe('what the HUD describes, by feature (design review U12)', () => {
 		expect(hudWords([{ orders: { move: 'Marching' } }]).orders).toMatchObject({ move: 'Marching', attack: 'Attacking' })
 	})
 })
+
+describe('the objectives on the HUD', () => {
+	it('say how far one that counts is, from 0 to 1 and as so many of so many', async () => {
+		const { world, controller, ui, session, state } = await setup()
+		world.objectives.add(PLAYER, { id: 'wagons', text: 'Save the wagons', required: true }, { progress: { value: 3, max: 8 } })
+		world.objectives.add(PLAYER, { id: 'hold', text: 'Hold', required: false })
+		state.apply(session.snapshot())
+		controller.sync()
+		const [wagons, hold] = ui.objectives()
+		expect(wagons).toMatchObject({ id: 'wagons', required: true, status: 'open', progress: 3 / 8, count: { value: 3, max: 8 } })
+		expect(hold.count).toBeUndefined()
+	})
+})
+

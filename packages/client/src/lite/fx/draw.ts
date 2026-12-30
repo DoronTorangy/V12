@@ -30,7 +30,8 @@ struct Particle {
 	@location(2) angle: f32,
 	@location(3) colour: vec4f,
 	@location(4) way: vec3f,
-	// the layer of its picture (ten bits), how it faces (two), 1 where it is added
+	// the layer of its picture (ten bits), how it faces (two), 1 where it is added, 1 where it is eaten away as it fades,
+	// how much nearer to the eye it is tested (eight, in sixteenths of a cell)
 	@location(5) word: u32,
 }
 struct Out {
@@ -73,6 +74,14 @@ fn frameOf(yaxis: vec3f, c: vec3f) -> vec3f {
 	}
 	var out: Out;
 	out.clip = frame.viewProjection * vec4f(at, 1.0);
+	let front = f32((particle.word >> 14u) & 255u) / 16.0;
+	if (front > 0.0) {
+		// (its place on the screen stays, only its depth is that of a place nearer to the eye)
+		let toEye = frame.eye.xyz - at;
+		let far = length(toEye);
+		let nearer = frame.viewProjection * vec4f(at + toEye / far * min(front, far * 0.8), 1.0);
+		out.clip.z = nearer.z / nearer.w * out.clip.w;
+	}
 	// (a layer's first line of texels is its picture's top; half a texel in from its edges, where the sampler would
 	// bring in the other side)
 	out.uv = vec2f(offset.x, 1.0 - offset.y) * ${((size - 1) / size).toFixed(6)} + ${(0.5 / size).toFixed(6)};
@@ -82,7 +91,12 @@ fn frameOf(yaxis: vec3f, c: vec3f) -> vec3f {
 }
 @fragment fn fragmentMain(in: Out) -> @location(0) vec4f {
 	let texel = textureSample(sheets, repeatSampler, in.uv, i32(in.word & 1023u));
-	let base = texel * in.colour;
+	var base = texel * in.colour;
+	if ((in.word & 8192u) != 0u) {
+		// the faint parts of its picture first, what is left as strong as it was
+		let gone = (1.0 - in.colour.a) * 1.25;
+		base.a = smoothstep(0.0, 0.3, texel.a) * smoothstep(gone - 0.25, gone, texel.a);
+	}
 	${
 		multiply
 			? /* wgsl */ `

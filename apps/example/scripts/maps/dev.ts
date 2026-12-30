@@ -242,7 +242,7 @@ const dev: MapScript = (editor) => {
 		const x = 10 + hashOf(i, 1, 21) * 46
 		const z = 106 + hashOf(i, 2, 21) * 42
 		if (!inside(hillsLow, { x, z }) || Math.hypot(x - 29, z - 100) < 6) continue
-		doodad(`forest/pine_${1 + (i % 5)}.glb`, { x, z }, { scale: 1 + hashOf(i, 3, 21) * 0.5, radius: 0.6 })
+		doodad(`wilds/pine_${1 + (i % 4)}.glb`, { x, z }, { scale: 0.85 + hashOf(i, 3, 21) * 0.42, radius: 0.6 })
 	}
 	for (let i = 0; i < 10; i++) {
 		const x = 12 + hashOf(i, 4, 22) * 44
@@ -354,7 +354,7 @@ const dev: MapScript = (editor) => {
 	cells('grass', rect(MEADOW.x + 6, MEADOW.z - 10, MEADOW.x + 14, MEADOW.z + 2), 3)
 	cells('grass', circle(MEADOW.x + 2, MEADOW.z + 7, 2.5), 4)
 	cells('bush', circle(MEADOW.x - 16, MEADOW.z - 6, 3.5), 1)
-	for (let i = 0; i < 14; i++) doodad(`forest/flower_${i % 2 ? 3 : 4}_group.glb`, { x: MEADOW.x - 8 + hashOf(i, 1, 31) * 14, z: MEADOW.z - 4 + hashOf(i, 2, 31) * 12 })
+	for (let i = 0; i < 14; i++) doodad(`wilds/flowers_${i % 2 ? 1 : 2}.glb`, { x: MEADOW.x - 8 + hashOf(i, 1, 31) * 14, z: MEADOW.z - 4 + hashOf(i, 2, 31) * 12 })
 	region('meadow', circle(MEADOW.x, MEADOW.z, 14))
 	point('tallGrass', { x: MEADOW.x - 3, z: MEADOW.z - 5 })
 	point('dryField', { x: MEADOW.x + 10, z: MEADOW.z - 4 })
@@ -371,7 +371,7 @@ const dev: MapScript = (editor) => {
 		doodad('props/lantern_wall.glb', spot, { scale: 1.6 })
 		lights.push({ id: id(), name: 'lantern', x: spot.x, z: spot.z, height: 1.4, color: [0.55, 0.85, 1], intensity: 1.8, range: 6, flicker: { amount: 0.2, speed: 0.6 }, halo: 0.35, when: 'always' })
 	}
-	for (let i = 0; i < 8; i++) doodad(`forest/dead_tree_${1 + (i % 5)}.glb`, { x: HOLLOW.x - 10 + hashOf(i, 1, 41) * 20, z: HOLLOW.z - 10 + hashOf(i, 2, 41) * 20 }, { radius: 0.5 })
+	for (let i = 0; i < 8; i++) doodad(`wilds/bare_tree_${1 + (i % 4)}.glb`, { x: HOLLOW.x - 10 + hashOf(i, 1, 41) * 20, z: HOLLOW.z - 10 + hashOf(i, 2, 41) * 20 }, { radius: 0.5 })
 	camera('hollow', HOLLOW, 30)
 
 	// ---- the middle: a capture point in a ring of runes under spot lights, creeps by it
@@ -396,7 +396,7 @@ const dev: MapScript = (editor) => {
 	for (let i = 0; i < 18; i++) {
 		const a = hashOf(i, 1, 51) * Math.PI * 2
 		const r = 15 + hashOf(i, 2, 51) * 8
-		doodad(`forest/twisted_tree_${1 + (i % 5)}.glb`, { x: GRAVES.x + Math.cos(a) * r, z: GRAVES.z + Math.sin(a) * r }, { radius: 0.5, tint: [0.75, 0.8, 0.7] })
+		doodad(`wilds/oak_autumn_${1 + (i % 3)}.glb`, { x: GRAVES.x + Math.cos(a) * r, z: GRAVES.z + Math.sin(a) * r }, { scale: 1.8, radius: 0.5, tint: [0.75, 0.8, 0.7] })
 	}
 	const gravesZone = circle(GRAVES.x, GRAVES.z, 20)
 	region('graves', gravesZone)
@@ -440,7 +440,7 @@ const dev: MapScript = (editor) => {
 			{ x: 2 + hashOf(i, 1, 71) * 3, z: SIZE - along }
 		][side]
 		if (map.water[at(Math.min(SIZE - 1, spot.x), Math.min(SIZE - 1, spot.z))]) continue
-		doodad(`forest/pine_${1 + (i % 5)}.glb`, spot, { scale: 1.2 + hashOf(i, 2, 71) * 0.6 })
+		doodad(`wilds/pine_${1 + (i % 4)}.glb`, spot, { scale: 1 + hashOf(i, 2, 71) * 0.5 })
 	}
 
 	// ---- the look: a calm late afternoon going to night, a breeze, clouds in patches over the hills, mist and rain in

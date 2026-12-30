@@ -59,6 +59,8 @@ export interface Rig {
 	inverseBind: Float32Array
 	/** What the nodes at the top stand under: the mirror into the left-handed world */
 	base: Float32Array
+	/** The nodes with nothing in them that hang from these and move no skin (an empty where smoke comes from), by name: what each hangs from, and its place under that, by columns */
+	empties?: ReadonlyMap<string, { node: number; place: number[] }>
 }
 
 /**
@@ -360,7 +362,7 @@ export class ClipPlayer {
 	goToFrame(frame: number): this {
 		if (!this.isStarted) return this
 		this.masterFrame = frame
-		this.write()
+		this.skeleton.written(() => this.write())
 		return this
 	}
 
@@ -531,6 +533,14 @@ export class Skeleton {
 	stopped(player: ClipPlayer): void {
 		const at = this.playing.indexOf(player)
 		if (at >= 0) this.playing.splice(at, 1)
+	}
+
+	/** @internal A clip writes its pose between two frames (`ClipPlayer.goToFrame`): under a game's turns of the bones, not over them */
+	written(write: () => void): void {
+		const { clipPose, pose } = this
+		if (clipPose) pose.set(clipPose)
+		write()
+		clipPose?.set(pose)
 	}
 
 	/** A frame: every player that plays goes on by `dt` seconds and writes the pose, in their order */

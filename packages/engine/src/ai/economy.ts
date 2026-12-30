@@ -116,6 +116,11 @@ export interface EconomyOptions {
 	 * mine with only as many as it serves would gather less. 1 when left out
 	 */
 	builders?: number
+	/**
+	 * How important the price of a worker is to the purse (`Purse`): as the soldiers' when left out, so that whatever saves
+	 * up goes before it. Over that of a hero or a hall, the workers that will pay for them come first
+	 */
+	workersPriority?: number
 	/** Halls to have past the first, each by a mine nobody has a hall at: the seat's `expansions`, else none */
 	expansions?: number
 	/**
@@ -310,11 +315,12 @@ export class Economy implements AiArea {
 			const serves: EconomyBase['serves'] = {}
 			// the money: the mines with a hall of its own by them, at this base; or, where the money is gathered at what
 			// stands on a mine, those with one of its own on them
-			const served = mines.filter((each) =>
-				toppers
-					? toppers.some((top) => top.x === each.x && top.z === each.z && base.buildings.has(top.id))
-					: halls.some((hall) => distSq(hall, each) < reach && base.buildings.has(hall.id))
-			)
+			const served = mines.filter((each) => {
+				if (toppers) return toppers.some((top) => top.x === each.x && top.z === each.z && base.buildings.has(top.id))
+				// (of two halls by one mine, the nearer)
+				const hall = halls.nearest(each)
+				return !!hall && distSq(hall, each) < reach && base.buildings.has(hall.id)
+			})
 			deposits[money] = served
 			serves[money] = served.reduce((sum, each) => sum + this.serving(each, base), 0)
 			if (material !== undefined) {
@@ -339,6 +345,8 @@ export class Economy implements AiArea {
 		// who works where: each harvesting worker at the base nearest where it walks to (the mine, or the hall it brings
 		// what it carries to: either is its base's; one sent to another base counts there on its way), else where it is,
 		// on what it carries (or what it walks to)
+		// (a tower that stands far out is a base with nothing to bring anything to: nobody works there)
+		const staffed = bases.filter(({ base }) => !!view.def(base.centre).dropOff)
 		if (worker) {
 			for (const unit of view.mine.ofType(worker.id)) {
 				if (unit.own?.order !== 'harvest') continue
@@ -346,7 +354,7 @@ export class Economy implements AiArea {
 				const at = unit.own.goal ?? unit
 				let best: EconomyBase | undefined
 				let bestDistance = Infinity
-				for (const each of bases) {
+				for (const each of staffed.length ? staffed : bases) {
 					const d = distSq(each.base.at, at)
 					if (d < bestDistance) {
 						bestDistance = d
@@ -446,6 +454,7 @@ export class Economy implements AiArea {
 		this.assign()
 		this.rebalance()
 		this.toMaterial()
+		this.toMoney()
 		this.lumberjacks()
 		this.toppers()
 		if (options.trainWorkers ?? true) this.train()
@@ -519,6 +528,24 @@ export class Economy implements AiArea {
 		ai.send({ type: 'order', entities: [from.id], order: { type: 'harvest', target: tree.id } })
 		moved[from.id] = ai.tick
 		ai.decide(`moves a worker from ${money} to ${material} at home`, { kind: 'economy' })
+	}
+
+	/** The other way: home with more on the other resource than it wants any more, and short on the money. One a think, carrying nothing */
+	private toMoney(): void {
+		const { ai, material, money } = this
+		const home = this.bases()[0]
+		if (material === undefined || !home || !home.deposits[money]?.length) return
+		const cutting = home.working[material] ?? []
+		if (cutting.length <= (home.wants[material] ?? 0) || (home.wants[money] ?? 0) <= (home.working[money]?.length ?? 0)) return
+		const mine = nearestOf(home.deposits[money]!, home.base.at)!
+		// (one on its way to the mine, or waiting by it for its turn, counts as cutting until it brings the first gold home)
+		const there = (unit: EntityState) => [unit, unit.own?.goal].some((at) => !!at && distSq(at, mine) < 16)
+		const from = cutting
+			.map((id) => ai.view.byId(id)!)
+			.find((unit) => !unit.own?.hidden && !snapshotOf(unit, gathering)?.carrying && !this.busy(unit) && !there(unit))
+		if (!from) return
+		ai.send({ type: 'order', entities: [from.id], order: { type: 'harvest', target: mine.id } })
+		ai.decide(`moves a worker from ${material} to ${money} at home`, { kind: 'economy' })
 	}
 
 	/** Whether it has run at all: by the module, or the melee player's turn */
@@ -812,7 +839,7 @@ export class Economy implements AiArea {
 		ready.sort((a, b) => shortAt(b) - shortAt(a))
 		for (const at of ready) {
 			if (have >= want) return
-			if (!ai.plans.production.train(at, worker)) return
+			if (!ai.plans.production.train(at, worker, this.options.workersPriority)) return
 			have++
 			this.trained++
 		}
@@ -917,14 +944,17 @@ function nearestOf(entities: readonly EntityState[], to: Vec2): EntityState | un
  * @beta
  */
 export const economy = (options: EconomyOptions = {}): AiModuleDef =>
-	defineModule({ id: 'economy', make: (ai: Brain): AiModule => {
-		ai.area(Economy).configure(options)
-		return {
-			id: 'economy',
-			phase: 'plan',
-			think: () => ai.area(Economy).think()
+	defineModule({
+		id: 'economy',
+		make: (ai: Brain): AiModule => {
+			ai.area(Economy).configure(options)
+			return {
+				id: 'economy',
+				phase: 'plan',
+				think: () => ai.area(Economy).think()
+			}
 		}
-	} })
+	})
 
 declare module './area' {
 	interface AreaMemories {

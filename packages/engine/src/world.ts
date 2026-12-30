@@ -47,7 +47,7 @@ import type { SidePaths } from './navigation/sidePaths'
 import type { Navigation } from './navigation/navigation'
 import { Player, type PlayerInit, type SpentOn } from './player'
 import type { Registry, System } from './registry'
-import { hasGroundSpeeds, slowsOnFoot, stopsOnFoot } from './groundSpeed'
+import { groundSpeedOn, hasGroundSpeeds, slowsOnFoot, stopsOnFoot } from './groundSpeed'
 import type { RuleSettings } from './rules'
 import { Scheduler } from './scheduler'
 import { Score } from './score'
@@ -58,11 +58,12 @@ import { Rng } from './rng'
 import { settleRaces } from './races'
 import { tunableChanged, tunings } from './tunables'
 import { type DataKind, type DataValues, definitionChanged, definitionIn, mergeValues, redefineIn, redefinitions } from './gameData'
+import { SightStops } from './sightStops'
 import { SpatialIndex } from './spatial'
 import { type GroundItem } from './items'
 import { statsOf } from './stats'
 import type { Terrain } from './terrain'
-import { applyTerrainPatch, type GroundBase, type TerrainPatch } from './ground'
+import { applyTerrainPatch, type GroundBase, onlyPaints, type TerrainPatch } from './ground'
 import { type AreaDef, type AreaShape, Areas } from './areas'
 import { queryWorld, type WorldQuery } from './query'
 import { Dialog, type SaidLine } from './dialog'
@@ -1116,6 +1117,16 @@ export class World {
 		this.fog.exploredFromStart = !!this.settings.fog?.startExplored
 		for (const team of teams) this.fog.addTeam(team)
 		this.spatial = new SpatialIndex(this.terrain.width, this.terrain.depth)
+		const { sightStops, sightGap } = this.settings.fog
+		if (sightStops) {
+			const stops = (this.fog.stops = new SightStops(this.terrain, sightStops, sightGap))
+			this.spatial.onStatic = ({ def, rect }, stands) => {
+				if (!def.fellable) return
+				const x = Math.floor(rect.x - rect.hw)
+				const z = Math.floor(rect.z - rect.hd)
+				stops.tree({ x, z, width: Math.ceil(rect.x + rect.hw) - x, depth: Math.ceil(rect.z + rect.hd) - z }, stands)
+			}
+		}
 		// last: what makes a system may look at the world
 		this.scheduler = new Scheduler(options.systems(this))
 		this.areas = new Areas(this, options.areas ?? [])
@@ -1532,6 +1543,7 @@ export class World {
 		if (!changed.length) return changed
 		// what each team that does not see a cell knew of it, for it to be told as it comes into sight (RV7)
 		rememberUnseenCells(this, layer, changed, was, value)
+		this.fog.stops?.layerChanged(layer, changed)
 		const { over } = options
 		this.events.emit(cellsChanged, { layer, cells: changed, value, ...(over !== undefined && over > 0 && { over }) })
 		return changed
@@ -1543,17 +1555,32 @@ export class World {
 	 * played (`debug.ground`, EQ10). What the rules go by follows: who sees whom from the levels, where can be built, and
 	 * the ways, cut again of the ground as it is now (`Navigation.reshape`: on this thread, every machine the same; only
 	 * the tiles of the ways the patch reaches, a few milliseconds for a field, where the ground is still cut on the same
-	 * grid, else all of them, which is not for nothing on a big map). What stands on it stays where it is. Every player
-	 * is told (a `ground` event), and saves keep it. Throws where the patch does not fit the ground (`terrainPatchProblem`)
+	 * grid, else all of them, which is not for nothing on a big map). A patch that only paints leaves where one can walk
+	 * as it was: the ways weigh the cells again whose tile is walked at another speed now, and no more. What stands on it
+	 * stays where it is. Every player is told (a `ground` event), and saves keep it. Throws where the patch does not fit
+	 * the ground (`terrainPatchProblem`)
 	 *
 	 * @beta
 	 */
 	reshapeGround(patch: TerrainPatch): void {
-		applyTerrainPatch(this.terrain, patch)
-		this.fog.levelsChanged()
+		const { terrain } = this
+		const { x, z, width, depth } = patch
+		const speedOf = (cell: number) => groundSpeedOn(this.registry, terrain, cell % terrain.width, Math.floor(cell / terrain.width))
+		const painted = onlyPaints(terrain, patch) ? cellsIn(terrain, { kind: 'rect', x: x + width / 2, z: z + depth / 2, width, depth }) : undefined
+		const before = painted?.map(speedOf)
+		applyTerrainPatch(terrain, patch)
+		if (painted && before) {
+			// one walks where one did: only what another speed changes of the ways is weighed again
+			const slowed = painted.filter((cell, i) => speedOf(cell) !== before[i])
+			this.nav.groundChanged?.(slowed)
+			this.sidePaths?.groundChanged(slowed)
+			this.events.emit(groundReshaped, { patch })
+			return
+		}
+		this.fog.levelsChanged({ x, z, width, depth })
 		this.grid.groundChanged(patch)
 		// the part that changed: only what it reaches cut again, where the navigation can
-		const area = { x: patch.x, z: patch.z, width: patch.width, depth: patch.depth }
+		const area = { x, z, width, depth }
 		this.nav.reshape?.(area)
 		this.sidePaths?.reshape(area)
 		this.events.emit(groundReshaped, { patch })

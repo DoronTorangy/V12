@@ -92,4 +92,23 @@ describe('a trail on the renderer (fxTrail.test.ts)', () => {
 		expect(first.trail).toEqual({ width: 0.3, time: 0.75 })
 		expect(second.trail).toEqual({ time: 1 })
 	})
+
+	it('goes round in a curve where the frames show only corners, and straight on in one piece each', () => {
+		const pieces = (turns: number) => {
+			const { fx } = system()
+			const def: FxDef = { parts: [{ orbit: { radius: 2, turns }, trail: { width: 0.2, taper: false, time: 0.2 } }] }
+			const middles: number[] = []
+			const trails = fx.trails as unknown as { piece(a: Float32Array, from: number, b: Float32Array, to: number, ...rest: unknown[]): void }
+			fx.play(def, { at: { x: 0, z: 0 } })
+			for (let frame = 0; frame < 60; frame++) fx.update(1 / 60)
+			trails.piece = (a, from, b, to) => void middles.push(Math.hypot((a[from] + b[to]) / 2, (a[from + 2] + b[to + 2]) / 2))
+			fx.update(1 / 60)
+			return middles.filter((far) => far > 0.5)
+		}
+		// four turns a second: 24 degrees a frame, whose chords would come 4 cm inside the circle
+		const swung = pieces(4)
+		expect(swung.length).toBeGreaterThan(20)
+		for (const far of swung.slice(3, -6)) expect(Math.abs(far - 2)).toBeLessThan(0.03)
+		expect(pieces(0.25).length).toBeLessThan(16)
+	})
 })

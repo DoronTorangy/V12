@@ -61,8 +61,8 @@ export function place(map: GameMap, model: string, at: Vec2, options: { yaw?: nu
 	map.doodads.push(doodad)
 }
 
-/** The trees of the shared art the woods are made of: pines and columnar trees, an oak now and then */
-const TREES = ['trees/pine_1.glb', 'trees/pine_3.glb', 'trees/columnar_1.glb', 'trees/pine_4.glb', 'trees/columnar_2.glb', 'trees/oak_5.glb']
+/** The trees of the shared art the woods are made of: pines, an oak now and then */
+const TREES = ['wilds/pine_1.glb', 'wilds/pine_2.glb', 'wilds/pine_3.glb', 'wilds/pine_4.glb', 'wilds/oak_4.glb']
 
 /** Trees, as scenery, on the cells `where` says, about one in `every` of them, each kind and size and turn its own */
 export function wood(map: GameMap, where: Where, every: number, seed: number): void {
@@ -71,7 +71,7 @@ export function wood(map: GameMap, where: Where, every: number, seed: number): v
 		const z = Math.floor(cell / map.width) + 0.5
 		if (hash(x, z, seed) * every >= 1) return
 		const kind = TREES[Math.floor(hash(z, x, seed + 1) * TREES.length)]
-		const scale = (kind.includes('oak') ? 0.6 : 1) * (0.8 + hash(x, z, seed + 2) * 0.45)
+		const scale = 0.82 * (0.8 + hash(x, z, seed + 2) * 0.45)
 		place(
 			map,
 			kind,

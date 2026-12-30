@@ -250,7 +250,13 @@ export class LiteEditorDrawing {
 					visualOf: visuals && ((entity) => visuals[entity.def.id]),
 					// the trees and the mines drawn with the units, as the game draws them (`unitsOptionsOf`): no view of statics is
 					// on this path, so a resource left out is drawn by nothing (what the scatter brush put down never showed)
-					unitsOptions: { resources: true },
+					// (the units with their models, and those at the game's levels, as in play: without the files they stood as the shapes
+					// a unit is drawn from until its model is there)
+					unitsOptions: {
+						assets: { modelUrl: (src) => host.assets.modelUrl(src), levelsOf: (src) => host.assets.levelsOf(src) },
+						aspect: () => (canvas.height ? canvas.width / canvas.height : 1),
+						resources: true
+					},
 					fx: () => ({
 						frame: (dt, alpha) => fxSlot?.frame(dt, alpha),
 						groundChanged: (area) => fxSlot?.groundChanged?.(area),

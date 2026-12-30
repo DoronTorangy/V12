@@ -1,5 +1,5 @@
 import type { CellLayerDef } from './cellLayers'
-import { regionCinematic } from './cinematics'
+import { playedAtStart, regionCinematic } from './cinematics'
 import type { GameFileDef } from './gameFiles'
 import { toldBuffOff, toldBuffOn } from './abilities/buffs'
 import { toldCast, toldCastCancelled, toldChannelEnded, toldChannelStarted, toldWindup } from './abilities/castTold'
@@ -124,7 +124,7 @@ import { abilitySystem } from './systems/abilities'
 import { combatSystem } from './systems/combat'
 import { constructionSystem } from './systems/construction'
 import { supplySystem } from './systems/economy'
-import { fogSystem } from './systems/fog'
+import { fogSystem, lookAheadSystem } from './systems/fog'
 import { lifeSystem } from './systems/life'
 import { formSystem } from './forms'
 import { movementSystem } from './systems/movement'
@@ -728,7 +728,7 @@ export function assembleGame(game: Rules): AssembledGame {
 		hooks: [...from((pack) => pack.hooks).filter((hook) => !withoutHooks.has(hook.id)), ...(game.hooks ?? [])],
 		listeners: [...from((pack) => pack.listeners), ...(game.listeners ?? [])],
 		effects: [...from((pack) => pack.effects), ...(game.effects ?? [])],
-		timers: [...from((pack) => pack.timers), ...(game.timers ?? [])],
+		timers: [playedAtStart, ...from((pack) => pack.timers), ...(game.timers ?? [])],
 		components: [...from((pack) => pack.components), ...(game.components ?? [])],
 		events: [...from((pack) => pack.events), ...(game.events ?? [])],
 		statFields: from((pack) => pack.statFields),
@@ -1217,6 +1217,8 @@ function systemsOf(world: World, assembly: AssembledGame): System[] {
 	}
 	// what each side learns of the buildings in its way, right after the fog says what it sees
 	if (game.paths === 'seen') systems.splice(systems.findIndex((system) => system.name === 'fog') + 1, 0, sideKnowledgeSystem)
+	// where looks stop at woods: what who is on the move will see, worked out between the fog's updates
+	if (world.registry.settings.fog.sightStops && systems.includes(fogSystem) && !without.has(lookAheadSystem.name)) systems.push(lookAheadSystem)
 	// the score's gauges and timeline, in a game that counts
 	if (world.registry.score) systems.push(scoreSystem(world))
 	if (assembly.victory !== null) systems.push(make(assembly.victory ?? lastTeamStanding))

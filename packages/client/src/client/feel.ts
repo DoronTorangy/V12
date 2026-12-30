@@ -27,8 +27,9 @@ export interface FlashFeel {
 }
 
 /**
- * How the struck reacts to a heavy hit (`FeelLook.reaction`): a short flinch clip on its upper body while it does nothing
- * else, a nudge away from the blow while it does (a swing is never cut by it)
+ * How the struck reacts to a heavy hit (`FeelLook.reaction`): a short flinch clip on its upper body, a nudge away from the
+ * blow where it cannot. Nothing waits for a flinch: one is played only while the unit does nothing else or its own blow
+ * has landed already, and its next swing takes over from it, on time and blended
  *
  * @beta
  */
@@ -41,6 +42,10 @@ export interface ReactionFeel {
 	heavy?: number
 	/** Whether a critical strike always counts as heavy: yes when left out */
 	crits?: boolean
+	/** The whole body flinches where the unit stands, not its upper body alone (which it still is as it walks): no when left out */
+	whole?: boolean
+	/** Seconds between two reactions of a unit at least, so that one set upon by many does not only twitch: 0 when left out */
+	every?: number
 }
 
 /**
@@ -157,7 +162,7 @@ export interface FeelLook {
  */
 export interface Feel {
 	flash?: Required<Omit<FlashFeel, 'crit'>> & { crit: Required<NonNullable<FlashFeel['crit']>> }
-	reaction?: { clip: string | false; nudge: number; heavy: number; crits: boolean }
+	reaction?: { clip: string | false; nudge: number; heavy: number; crits: boolean; whole: boolean; every: number }
 	hitStop?: Required<HitStopFeel>
 	trails?: { color: Rgb | 'team'; width: number; seconds: number; at: string; offset?: [number, number, number]; alpha: number; melee: boolean; near: number; most: number }
 	crit?: Omit<EmphasisFeel, 'shake' | 'volume' | 'who'> & { shake: number; volume: number; who: 'all' | 'heroes' | 'mine' }
@@ -189,7 +194,7 @@ export function resolveFeel(look: FeelLook | false | undefined): Feel {
 	}
 	if (given.reaction !== false) {
 		const reaction = given.reaction ?? {}
-		out.reaction = { clip: reaction.clip ?? FLINCH, nudge: reaction.nudge ?? 0.12, heavy: reaction.heavy ?? 0.08, crits: reaction.crits ?? true }
+		out.reaction = { clip: reaction.clip ?? FLINCH, nudge: reaction.nudge ?? 0.12, heavy: reaction.heavy ?? 0.08, crits: reaction.crits ?? true, whole: reaction.whole ?? false, every: reaction.every ?? 0 }
 	}
 	if (given.hitStop !== false) {
 		const stop = given.hitStop ?? {}

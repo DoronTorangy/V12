@@ -88,6 +88,7 @@ import { RevealState } from '@v12-engine/engine';
 import { Rules } from '@v12-engine/engine';
 import { SaveHeader } from '@v12-engine/engine';
 import { SaveRefusal } from '@v12-engine/engine';
+import { SceneryChange } from '@v12-engine/engine';
 import { ScoreLineState } from '@v12-engine/engine';
 import type { ScoreStatDef } from '@v12-engine/engine';
 import { ScoreState } from '@v12-engine/engine';
@@ -109,6 +110,7 @@ import { Uniforms } from '@v12-engine/render';
 import { UnitTypeDef } from '@v12-engine/engine';
 import { Vec2 } from '@v12-engine/engine';
 import { WindGust } from '@v12-engine/engine';
+import type { WitherState } from '@v12-engine/render';
 import { WorldSave } from '@v12-engine/engine';
 import type { WorldWorkerLike } from '@v12-engine/engine';
 
@@ -399,6 +401,7 @@ export function KeysList<C>(props: {
     keys: Actions<C>;
     when?: Record<string, string>;
     applies?: (def: ActionDef<C>) => boolean;
+    paged?: boolean;
     last?: (def: ActionDef<C>) => boolean;
 }): JSX;
 
@@ -621,6 +624,30 @@ export interface StatRow {
 export function Status(props: {
     client: HudClient;
 }): JSX;
+
+// @beta
+export function TipCard(props: TipCardProps): JSX.Element;
+
+// @beta
+export interface TipCardProps {
+    children?: JSX.Element;
+    class?: string;
+    facts?: readonly TipFact[];
+    glyph?: string;
+    hotkey?: string;
+    icon?: string;
+    kind?: JSX.Element;
+    name: string;
+    notes?: readonly string[];
+}
+
+// @beta
+export interface TipFact {
+    class?: string;
+    glyph?: string;
+    picture?: JSX.Element;
+    text: JSX.Element;
+}
 
 // @beta
 export function Title(props: {

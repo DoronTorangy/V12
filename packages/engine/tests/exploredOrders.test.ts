@@ -29,6 +29,24 @@ describe('an order on what an explored map shows', () => {
 		world.dispose()
 	})
 
+	it('stands where the rules have it known from the start (`startKnown`) once its ground was seen, not before', async () => {
+		const world = await testWorld({ ...fixtureGame(), settings: { fog: { startKnown: true } } }, { size: 96 })
+		world.fog.exploreFromStart(false)
+		const worker = world.spawn('worker', PLAYER, { x: 10, z: 10 })
+		const tree = world.spawn('tree', 0, { x: 80, z: 80 })
+		const harvest = () => {
+			world.issue({ type: 'order', player: PLAYER, entities: [worker.id], order: { type: 'harvest', target: tree.id } })
+			world.step()
+			return worker.currentOrder?.type
+		}
+		world.step()
+		expect(harvest()).not.toBe('harvest')
+		// (a computer's side told the land, as a mission does: it never looked at the tree)
+		world.fog.exploreAll(world.player(PLAYER).team)
+		expect(harvest()).toBe('harvest')
+		world.dispose()
+	})
+
 	it('drops it for a tree out of sight on a map not explored', async () => {
 		const world = await testWorld(fixtureGame(), { size: 96 })
 		world.fog.exploreFromStart(false)

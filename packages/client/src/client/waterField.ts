@@ -16,18 +16,31 @@ const SLOPE_FLOWING = 0.05
 /** How wide water is, across, at most, to flow along its banks as a river rather than break on them, in cells */
 export const RIVER_WIDTH = 7
 
-/** The heights the field is worked out from: a `Terrain`'s */
+/**
+ * The heights the field is worked out from: a `Terrain`'s
+ *
+ * @beta
+ */
 export interface WaterGround {
+	/** How many vertices it has across, west to east */
 	readonly vertsX: number
+	/** How many it has north to south */
 	readonly vertsZ: number
-	/** The ground's height and the water's surface, a vertex each, row by row */
+	/** The ground's height, a vertex each, row by row */
 	readonly heights: ArrayLike<number>
+	/** The water's surface, the same way */
 	readonly waterHeights: ArrayLike<number>
 }
 
-/** The field: a number and a direction for every vertex, row by row */
+/**
+ * The field: a number and a direction for every vertex, row by row
+ *
+ * @beta
+ */
 export interface ShoreField {
+	/** How many vertices it has across, west to east */
 	readonly vertsX: number
+	/** How many it has north to south */
 	readonly vertsZ: number
 	/** How far from the shore, in cells: up to `SHORE_REACH` in the water, down to `-SHORE_BELOW` on land */
 	readonly distance: Float32Array
@@ -38,11 +51,19 @@ export interface ShoreField {
 /** A vertex is in the water where the water's surface is over the ground there */
 const wetAt = (ground: WaterGround, v: number) => ground.waterHeights[v] > ground.heights[v]
 
-/** The vertices a change touched: those `x0` up to `x1` and `z0` up to `z1` (the ends not included) */
+/**
+ * The vertices a change touched: those `x0` up to `x1` and `z0` up to `z1` (the ends not included)
+ *
+ * @beta
+ */
 export interface FieldArea {
+	/** Its west edge */
 	x0: number
+	/** Its north edge */
 	z0: number
+	/** Its east edge */
 	x1: number
+	/** Its south edge */
 	z1: number
 }
 
@@ -59,8 +80,28 @@ interface ReadBox {
  * size) in place. A vertex is touched as far as the field reaches round the change (a river's banks a little further);
  * what it is worked out from reaches as far again, so a part gives the very numbers the whole would. Gives back the
  * vertices it wrote
+ *
+ * @beta
  */
 export function bakeShoreField(ground: WaterGround, field?: ShoreField, area?: FieldArea): { field: ShoreField; area: FieldArea } {
+	const work = bakingShoreField(ground, field, area)
+	for (;;) {
+		const { done, value } = work.next()
+		if (done) return value
+	}
+}
+
+/**
+ * The same a step at a time (`bakeShoreField`), for a game whose water rises while it is played: a step a frame. The field
+ * is written in the last step, at once
+ *
+ * @beta
+ */
+export function* bakingShoreField(
+	ground: WaterGround,
+	field?: ShoreField,
+	area?: FieldArea
+): Generator<void, { field: ShoreField; area: FieldArea }, void> {
 	const { vertsX, vertsZ } = ground
 	const whole = !field || field.vertsX !== vertsX || field.vertsZ !== vertsZ || !area
 	const out: ShoreField =
@@ -83,8 +124,11 @@ export function bakeShoreField(ground: WaterGround, field?: ShoreField, area?: F
 		for (let x = 0; x < box.width; x++) wet[z * box.width + x] = wetAt(ground, (z + box.z0) * vertsX + x + box.x0) ? 1 : 0
 	// in the water, the way to the nearest dry vertex; on land, to the nearest wet one
 	const toDry = nearest(wet, box.width, box.height, 0)
+	yield
 	const toWet = nearest(wet, box.width, box.height, 1)
+	yield
 	const flow = flowOf(ground, wet, toDry, box, whole ? undefined : out.flow)
+	yield
 	for (let z = write.z0; z < write.z1; z++) {
 		for (let x = write.x0; x < write.x1; x++) {
 			const local = (z - box.z0) * box.width + x - box.x0

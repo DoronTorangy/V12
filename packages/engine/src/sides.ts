@@ -24,10 +24,26 @@ const NONE: readonly number[] = []
 export class Sides {
 	constructor(private readonly world: World) {}
 
-	/** Whether everyone on a team is out */
+	/**
+	 * Whether a seat has nobody at it: the map leaves it so (`controller: 'nobody'`) and no computer took it. What it owns
+	 * stands on its team's side, and it neither sees a film nor keeps its team in the game
+	 */
+	unplayed(player: PlayerId): boolean {
+		return this.world.map.player(player)?.controller === 'nobody' && !this.world.computers.list().includes(player)
+	}
+
+	/** Whether everyone who plays on a team is out: a seat nobody plays does not keep it in */
 	teamDefeated(team: number): boolean {
-		for (const player of this.world.players.values()) if (player.team === team && !player.neutral && !player.defeated) return false
-		return true
+		let out = 0
+		let unplayed = 0
+		for (const player of this.world.players.values()) {
+			if (player.team !== team || player.neutral) continue
+			if (player.defeated) out++
+			else if (this.unplayed(player.id)) unplayed++
+			else return false
+		}
+		// (a team all of whose seats are left empty has lost nothing)
+		return out > 0 || unplayed === 0
 	}
 
 	/**

@@ -18,7 +18,7 @@ import { animationFilesOf, modelKey } from '#client/lite/units/models'
 import { boxChanged, PICK_SLACK, UnitPicks } from '#client/lite/units/picks'
 import { pointInto, pointOn } from '#client/lite/units/points'
 import { paletteInto, POSE_FLOATS, posedWorlds, sampleInto, Skeleton } from '#client/lite/units/skeleton'
-import { lightness, teamCells, teamPainted } from '#client/lite/units/team'
+import { byTeamCell, lightness, teamCells, teamPainted } from '#client/lite/units/team'
 import { UnitsView } from '#client/lite/units/UnitsView'
 import { PLAYER, testWorld } from './helpers'
 import { art, keptRenderer } from './liteUnitsStage'
@@ -64,7 +64,13 @@ describe('an animation file on a model', () => {
 	it('knows an animation file by its path, and the files a model’s look names', () => {
 		expect(isAnimationFile('animations/walk.anim.glb')).toBe(true)
 		expect(isAnimationFile('characters/rig_medium_clips.glb')).toBe(false)
-		const def: ModelDef = { src: 'a.glb', scale: 1, animations: { walk: 'animations/walk.anim.glb', idle: 'Idle_A' }, casts: { bolt: 'animations/bolt.anim.glb', quiet: '' }, animationFiles: { 'animations/wave.anim.glb': { bones: { a: 'b' } } } }
+		const def: ModelDef = {
+			src: 'a.glb',
+			scale: 1,
+			animations: { walk: 'animations/walk.anim.glb', idle: 'Idle_A' },
+			casts: { bolt: 'animations/bolt.anim.glb', quiet: '' },
+			animationFiles: { 'animations/wave.anim.glb': { bones: { a: 'b' } } }
+		}
 		expect(animationFilesOf(def)).toEqual(['animations/walk.anim.glb', 'animations/bolt.anim.glb', 'animations/wave.anim.glb'])
 		expect(modelKey(def)).not.toBe(modelKey({ ...def, animationFiles: undefined }))
 	})
@@ -87,7 +93,8 @@ describe('an animation file on a model', () => {
 			const size = track.path === 1 ? 4 : 3
 			const step = Math.max(1, Math.floor(frames.length / 4))
 			const picked = []
-			for (let i = 0; i < frames.length; i += step) picked.push([Math.round(frames[i] * 1e3) / 1e3, ...round(track.values.subarray(i * size, i * size + size))])
+			for (let i = 0; i < frames.length; i += step)
+				picked.push([Math.round(frames[i] * 1e3) / 1e3, ...round(track.values.subarray(i * size, i * size + size))])
 			return { bone: rig.names[track.node], path: track.path, constant: !!track.constant, picked }
 		})
 		expect({ from: Math.round(ours.from * 1e3) / 1e3, to: Math.round(ours.to * 1e3) / 1e3, keys }).toMatchSnapshot()
@@ -127,7 +134,9 @@ describe('the clips the example’s units share', () => {
 	const boneClips = art('characters/models/characters/rig_medium_skeleton_clips.glb')
 
 	it('lays one file of clips on every model of the rig by its nodes’ names: the same keys, each on its own nodes', () => {
-		const models = ['knight', 'barbarian', 'mage', 'ranger', 'rogue', 'skeleton_minion'].map((name) => parseSkinnedGlb(art(`characters/models/characters/${name}.glb`)))
+		const models = ['knight', 'barbarian', 'mage', 'ranger', 'rogue', 'skeleton_minion'].map((name) =>
+			parseSkinnedGlb(art(`characters/models/characters/${name}.glb`))
+		)
 		const laid = models.map((model) => clipsOnto(rigClips, model.rig))
 		for (let i = 0; i < models.length; i++) {
 			expect(models[i].clipFiles[0]).toBe('rig_medium_clips.glb')
@@ -198,21 +207,41 @@ describe('the owner’s colour in the cells of a model’s picture', () => {
 		for (let x = 0; x < width; x++) {
 			const cell = Math.floor(y / 4) * 8 + Math.floor(x / 4)
 			const shade = 1 - (y % 4) * 0.2 - (x % 4) * 0.03
-			pixels.set([((cell * 37) % 200) + 40, ((cell * 91) % 180) + 60, ((cell * 53) % 220) + 30].map((value) => Math.round(value * shade)).concat(255), (y * width + x) * 4)
+			pixels.set(
+				[((cell * 37) % 200) + 40, ((cell * 91) % 180) + 60, ((cell * 53) % 220) + 30].map((value) => Math.round(value * shade)).concat(255),
+				(y * width + x) * 4
+			)
 		}
-	const cells: [number, number][] = [[0, 1], [2, 2], [7, 3], [3, 0]]
+	const cells: [number, number][] = [
+		[0, 1],
+		[2, 2],
+		[7, 3],
+		[3, 0]
+	]
 
 	it('paints every texel as the picture’s paint does, for any owner, with a tint and without', () => {
 		for (const tint of [undefined, [0.6, 0.8, 0.5] as [number, number, number]]) {
 			const means = teamCells(pixels, width, height, cells, tint)
 			expect(means.filter((mean) => mean > 0).length).toBe(cells.length)
-			for (const team of [[0.9, 0.15, 0.1], [0.1, 0.3, 0.95], [1, 1, 1], [0.2, 0.7, 0.3]] as [number, number, number][]) {
+			for (const team of [
+				[0.9, 0.15, 0.1],
+				[0.1, 0.3, 0.95],
+				[1, 1, 1],
+				[0.2, 0.7, 0.3]
+			] as [number, number, number][]) {
 				const painted = clientPaint(pixels, width, height, cells, team, tint)
 				let worst = 0
 				for (let y = 0; y < height; y++)
 					for (let x = 0; x < width; x++) {
 						const i = (y * width + x) * 4
-						const ours = teamPainted([pixels[i] / 255, pixels[i + 1] / 255, pixels[i + 2] / 255], (x + 0.5) / width, (y + 0.5) / height, means, team, tint)
+						const ours = teamPainted(
+							[pixels[i] / 255, pixels[i + 1] / 255, pixels[i + 2] / 255],
+							(x + 0.5) / width,
+							(y + 0.5) / height,
+							means,
+							team,
+							tint
+						)
 						for (let c = 0; c < 3; c++) worst = Math.max(worst, Math.abs(ours[c] * 255 - painted[i + c]))
 					}
 				// (within the rounding of a byte; with a tint, of the byte the client rounds the tinted texel to before it paints)
@@ -223,7 +252,8 @@ describe('the owner’s colour in the cells of a model’s picture', () => {
 
 	it('keeps a cell that is not the owner’s as it is, and a painted cell as light and dark as it was', () => {
 		const means = teamCells(pixels, width, height, cells)
-		const at = (x: number, y: number) => [pixels[(y * width + x) * 4] / 255, pixels[(y * width + x) * 4 + 1] / 255, pixels[(y * width + x) * 4 + 2] / 255] as [number, number, number]
+		const at = (x: number, y: number) =>
+			[pixels[(y * width + x) * 4] / 255, pixels[(y * width + x) * 4 + 1] / 255, pixels[(y * width + x) * 4 + 2] / 255] as [number, number, number]
 		// cell (5, 1) keeps its own colours
 		expect(teamPainted(at(21, 5), 21.5 / width, 5.5 / height, means, [1, 0, 0])).toEqual(at(21, 5))
 		// in cell (0, 1) the top row is lighter than the bottom, in the owner's colour and no other
@@ -234,14 +264,50 @@ describe('the owner’s colour in the cells of a model’s picture', () => {
 		expect(top[2] / top[0]).toBeCloseTo(4, 5)
 		// the mean of a painted cell's lightness is the colour's own
 		let sum = 0
-		for (let y = 4; y < 8; y++) for (let x = 0; x < 4; x++) sum += lightness(...teamPainted(at(x, y), (x + 0.5) / width, (y + 0.5) / height, means, [0.1, 0.2, 0.4]))
+		for (let y = 4; y < 8; y++)
+			for (let x = 0; x < 4; x++) sum += lightness(...teamPainted(at(x, y), (x + 0.5) / width, (y + 0.5) / height, means, [0.1, 0.2, 0.4]))
 		expect(sum / 16).toBeCloseTo(lightness(0.1, 0.2, 0.4), 5)
+	})
+
+	it('lets what is under a worn colour show: a third of what is grey, all of what has a colour of its own', () => {
+		const means = new Float32Array(32).fill(0.5)
+		const worn = (texel: [number, number, number], much: number) => teamPainted(texel, 0.1, 0.1, means, [0.9, 0.3, 0.1], undefined, much)
+		// (as before where nothing is said of it)
+		worn([0.5, 0.5, 0.5], 0).forEach((each, i) => expect(each).toBeCloseTo([0.9, 0.3, 0.1][i], 6))
+		expect(worn([0.6, 0.3, 0.1], 1)).toEqual([0.6, 0.3, 0.1])
+		// (its middle is no longer made the colour pure: dull cloth stays dull)
+		for (const [i, mean] of teamCells(pixels, width, height, cells, undefined, 1).entries())
+			expect(mean).toBeCloseTo(teamCells(pixels, width, height, cells)[i] > 0 ? 0.66 : 0, 5)
+		const [r, g, b] = worn([0.5, 0.5, 0.5], 1)
+		expect([r, g, b].map((each, i) => (each - [0.9, 0.3, 0.1][i]) / (0.5 - [0.9, 0.3, 0.1][i])).every((share) => Math.abs(share - 0.34) < 1e-6)).toBe(
+			true
+		)
+	})
+
+	it('parts the triangles of a model that breaks by the cell each is painted from, with its mean', () => {
+		const means = teamCells(pixels, width, height, cells)
+		// three triangles: two of cell (0, 1), and between them one of cell (5, 1), which keeps its own colours
+		const inCell = (cx: number, cy: number) => [cx + 0.2, cy + 0.2, cx + 0.8, cy + 0.2, cx + 0.5, cy + 0.8].map((at, i) => at / (i % 2 ? 4 : 8))
+		const triangles = {
+			positions: Float32Array.from({ length: 27 }, (_, i) => i),
+			uvs: new Float32Array([...inCell(0, 1), ...inCell(5, 1), ...inCell(0, 1)])
+		}
+		const [dyed, plain, ...more] = byTeamCell(triangles, means)
+		expect(more).toEqual([])
+		expect(dyed.mean).toBe(means[8])
+		expect([...dyed.triangles.positions]).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 18, 19, 20, 21, 22, 23, 24, 25, 26])
+		expect(plain.mean).toBeUndefined()
+		expect([...plain.triangles.positions]).toEqual([9, 10, 11, 12, 13, 14, 15, 16, 17])
+		expect(byTeamCell(triangles, undefined)).toEqual([{ triangles }])
 	})
 
 	it('is of the model: another colour is no other model, other cells are', () => {
 		const def: ModelDef = { src: 'characters/knight.glb', scale: 1, team: [[0, 1]] }
 		expect(modelKey(def)).not.toBe(modelKey({ ...def, team: [[2, 2]] }))
 		expect(modelKey(def)).not.toBe(modelKey({ ...def, team: undefined }))
+		// (what it holds painted too: another model than the same held as it is)
+		const hold = { src: 'gear/shield.glb', at: 'handslot.l' }
+		expect(modelKey({ ...def, hold: [hold] })).not.toBe(modelKey({ ...def, hold: [{ ...hold, team: [[1, 3]] }] }))
 	})
 })
 
@@ -294,7 +360,13 @@ describe('the places on a model by name', () => {
 			expect(out.z).toBeCloseTo(worlds[node + 14] * 0.7 + 9, 4)
 		}
 		// a point the look declares on a node, a way off it: turned with the node
-		const def = { points: { tip: { at: 'handslot.r', offset: [0, 0.5, 0] as [number, number, number] }, feet: {}, over: { offset: [0, 2, 0] as [number, number, number] } } }
+		const def = {
+			points: {
+				tip: { at: 'handslot.r', offset: [0, 0.5, 0] as [number, number, number] },
+				feet: {},
+				over: { offset: [0, 2, 0] as [number, number, number] }
+			}
+		}
 		pointInto(pointOn(rig, def, 'tip')!, row, 0, model, out)
 		const hand = rig.names.indexOf('handslot.r') * 16
 		const tip = [0, 1, 2].map((axis) => worlds[hand + 4 + axis] * 0.5 + worlds[hand + 12 + axis])
@@ -304,7 +376,9 @@ describe('the places on a model by name', () => {
 		expect([out.x, out.y, out.z].map((value, axis) => value - (tip[axis] * 0.7 + [5, 1, 9][axis])).every((off) => Math.abs(off) < 1e-4)).toBe(true)
 		pointInto(pointOn(rig, def, 'tip', [0, 0.25, 0])!, row, 0, model, out)
 		const further = [0, 1, 2].map((axis) => worlds[hand + 4 + axis] * 0.75 + worlds[hand + 12 + axis])
-		expect([out.x, out.y, out.z].map((value, axis) => value - (further[axis] * 0.7 + [5, 1, 9][axis])).every((off) => Math.abs(off) < 1e-4)).toBe(true)
+		expect([out.x, out.y, out.z].map((value, axis) => value - (further[axis] * 0.7 + [5, 1, 9][axis])).every((off) => Math.abs(off) < 1e-4)).toBe(
+			true
+		)
 		// on no node: on the model itself; a name that is neither a point nor a node is no place
 		pointInto(pointOn(rig, def, 'over')!, row, 0, model, out)
 		expect([out.x, out.y, out.z]).toEqual([5, expect.closeTo(2.4, 5), 9])
@@ -366,7 +440,15 @@ async function stage(looks: Record<string, UnitVisual>, options: Partial<Constru
 	const state = new GameState(world.registry, PLAYER, world.player(PLAYER).team)
 	state.apply(session.snapshot())
 	const kept = keptRenderer()
-	const view = new UnitsView(kept.renderer, { ground: session.terrain, state, visualOf: (entity) => looks[entity.def.id], assets: { modelUrl: (src) => src }, aspect: () => 1.5, baked: false, ...options })
+	const view = new UnitsView(kept.renderer, {
+		ground: session.terrain,
+		state,
+		visualOf: (entity) => looks[entity.def.id],
+		assets: { modelUrl: (src) => src },
+		aspect: () => 1.5,
+		baked: false,
+		...options
+	})
 	const tick = (dt = 1 / 20) => {
 		for (const taken of session.update(dt)) view.sync(state.apply(taken))
 		view.frame(session.alpha, dt)
@@ -374,17 +456,34 @@ async function stage(looks: Record<string, UnitVisual>, options: Partial<Constru
 	const settle = async () => {
 		for (let i = 0; i < 20; i++) await new Promise((resolve) => setTimeout(resolve, 0))
 	}
-	const stats = () => view.stats as { rows: number; models: { batches: number; copies: number }; bodies: { skeletons: number; copies: number }; marks: { flags: number; markers: number }; parts: { copies: number } }
+	const stats = () =>
+		view.stats as {
+			rows: number
+			models: { batches: number; copies: number }
+			bodies: { skeletons: number; copies: number }
+			marks: { flags: number; markers: number }
+			parts: { copies: number }
+		}
 	return { world, session, state, view, kept, tick, settle, stats }
 }
 
 describe('the units’ view: owners, levels, the cap on skeletons, marks', () => {
 	it('draws every owner’s units of a model from the same batches, each copy carrying its owner’s colour', async () => {
-		const team: ModelDef = { ...KNIGHT, team: [[0, 1], [2, 2]] }
+		const team: ModelDef = {
+			...KNIGHT,
+			team: [
+				[0, 1],
+				[2, 2]
+			]
+		}
 		const { world, view, tick, kept, state } = await stage({ soldier: { ...PARTS, model: team } })
 		const mine = world.spawn('soldier', PLAYER, { x: 22, z: 22 })
 		const theirs = world.spawn('soldier', 2, { x: 24, z: 22 })
-		;(view as unknown as { models: { pixelsOf: unknown } }).models.pixelsOf = async () => ({ data: new Uint8Array(32 * 16 * 4).fill(128), width: 32, height: 16 })
+		;(view as unknown as { models: { pixelsOf: unknown } }).models.pixelsOf = async () => ({
+			data: new Uint8Array(32 * 16 * 4).fill(128),
+			width: 32,
+			height: 16
+		})
 		tick()
 		await view.prepare([team])
 		tick()
@@ -396,7 +495,9 @@ describe('the units’ view: owners, levels, the cap on skeletons, marks', () =>
 		const floats = drawn[0].extra!.length / (drawn[0].matrices.length / 16)
 		expect(floats).toBe(16)
 		const colours = [0, 1].map((copy) => Array.from(drawn[0].extra!.subarray(copy * floats + 12, copy * floats + 15)))
-		expect(colours.map((colour) => colour.map((value) => +value.toFixed(4)))).toEqual([mine, theirs].map((unit) => state.player(unit.owner).color.map((value) => +value.toFixed(4))))
+		expect(colours.map((colour) => colour.map((value) => +value.toFixed(4)))).toEqual(
+			[mine, theirs].map((unit) => state.player(unit.owner).color.map((value) => +value.toFixed(4)))
+		)
 		expect(colours[0]).not.toEqual(colours[1])
 	})
 
@@ -460,7 +561,12 @@ describe('the units’ view: owners, levels, the cap on skeletons, marks', () =>
 		let selected = 0
 		const { world, session, tick, stats, kept } = await stage(
 			{ soldier: PARTS, barracks: { ...PARTS, height: 3 } },
-			{ selected: (id) => id === selected, rallyFlag: { scale: 2 }, buffMarker: {}, buffColour: (buff) => (buff === 'guarded' ? [0.2, 0.9, 0.4] : undefined) }
+			{
+				selected: (id) => id === selected,
+				rallyFlag: { scale: 2 },
+				buffMarker: {},
+				buffColour: (buff) => (buff === 'guarded' ? [0.2, 0.9, 0.4] : undefined)
+			}
 		)
 		const barracks = world.spawn('barracks', PLAYER, { x: 20, z: 20 })
 		const soldier = world.spawn('soldier', PLAYER, { x: 26, z: 26 })

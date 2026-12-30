@@ -1,10 +1,10 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`the repository’s map files > read and write back as they are: apps/desktop/src/maps/fort.vgmap.json 1`] = `"1c86f024583706f91719d3b6378cb0d58a88316e2fece7da1622ac9e56c7ba0a"`;
+exports[`the repository’s map files > read and write back as they are: apps/desktop/src/maps/fort.vgmap.json 1`] = `"aa33e722e6557ee28c730e1c2215f37189c4c5f8ed574f13759d72f4f05bc5e3"`;
 
-exports[`the repository’s map files > read and write back as they are: apps/desktop/src/maps/homestead.vgmap.json 1`] = `"345e355b4cfcfbf29e2d27fddda96beca0ee0fe642158ef0da54ef706cf94100"`;
+exports[`the repository’s map files > read and write back as they are: apps/desktop/src/maps/homestead.vgmap.json 1`] = `"85993facfe2dad592192ef00b147f640d4c93a929be099458403760486418e55"`;
 
-exports[`the repository’s map files > read and write back as they are: apps/desktop/src/maps/pass.vgmap.json 1`] = `"94fb04a8a6c76b5006fed81d50c3a876897c61d63d52cd7907b87c69a722ce55"`;
+exports[`the repository’s map files > read and write back as they are: apps/desktop/src/maps/pass.vgmap.json 1`] = `"1015e23f357019c1a7efc9e18d1751cf7eecaa741d43cea1ec19bf4cebffb088"`;
 
 exports[`the repository’s map files > read and write back as they are: apps/example/src/games/melee/maps/bay.vgmap.json 1`] = `"3b5b3bbc34f85c9baf0f4265efbd61d672a1fac5682577798482d0bac6f38e21"`;
 
@@ -16,7 +16,7 @@ exports[`the repository’s map files > read and write back as they are: apps/ex
 
 exports[`the repository’s map files > read and write back as they are: apps/example/src/games/melee/maps/cine2.vgmap.json 1`] = `"df3d765e9be87670ea21279b062be22d710ec140fd223a8b16c12ed43fb765de"`;
 
-exports[`the repository’s map files > read and write back as they are: apps/example/src/games/melee/maps/dev.vgmap.json 1`] = `"f07e7e280160dd9c49783ecd70a14b2a30934010b554cc6ece9f627588d374e5"`;
+exports[`the repository’s map files > read and write back as they are: apps/example/src/games/melee/maps/dev.vgmap.json 1`] = `"22ae076bdccacde7f92fb5f47fdc6eed176a38ba8dca83c092fddbc926354986"`;
 
 exports[`the repository’s map files > read and write back as they are: apps/example/src/games/melee/maps/grass-stuff.vgmap.json 1`] = `"f0611d822490b134044b56ea02c6314c64a45e15a4fa445b375a37df75d8d4f3"`;
 
@@ -34,11 +34,69 @@ exports[`the repository’s map files > read and write back as they are: apps/ga
 
 exports[`the repository’s map files > read and write back as they are: apps/gallery/src/maps/new-map.vgmap.json 1`] = `"1f4aec3749c11dbce9288e902699475ec32621913dd585f330830ae92961a8d0"`;
 
-exports[`the repository’s map files > read and write back as they are: packages/create/starters/campaign/src/maps/fort.vgmap.json 1`] = `"18e96a11bb503c3790ed5c13b728b43dba72eed2b45f9190e274d60e8af816be"`;
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/blight.vgmap.json 1`] = `"b3df8685da576b106346f2ca9df77f4784e0e1494e98790ea5056362edf8885d"`;
 
-exports[`the repository’s map files > read and write back as they are: packages/create/starters/campaign/src/maps/homestead.vgmap.json 1`] = `"f639e6b68545b610e8f1254757c7e32d42a3a5997cbf399fa49e656a3db5a34b"`;
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/causeway.vgmap.json 1`] = `"430446d3458ad6f3f460363b9e0a89d0231463fe0157a82e26eccf9fc46d05fe"`;
 
-exports[`the repository’s map files > read and write back as they are: packages/create/starters/campaign/src/maps/pass.vgmap.json 1`] = `"e9394d09c248c8cecebd17a578312f31dcdc745f4fab3be647b809977f01c2ae"`;
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/coldmountain.vgmap.json 1`] = `"ef0d4a8ae7773784d55ac14ee6188eea33c1bedee54235162358446ad9a8adf5"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/drowned.vgmap.json 1`] = `"8f4157a619bd13d2e546f720e067723273f1d7b60fdb9ebdc8ec61ef5d8c4f5a"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/duel.vgmap.json 1`] = `"a57d0645977ebf40f477a8bcc89e07c263f121854519eec900602fc2f4e7e693"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/gallowmere.vgmap.json 1`] = `"3872ec760e4848f2d3f4e3a68cdf247d22c40c278e444a20d0f12e6356abab2a"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/harbor.vgmap.json 1`] = `"a9e19e8695fb1d436ff47fb48c4c7dd23a43dd941b1d42ee4bc1d00ba160decd"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/meeting.vgmap.json 1`] = `"fe338703aaea934bdc50d3ebac137aa8f3ada185464943c423e03cbde1b0922f"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/menu-campaign.vgmap.json 1`] = `"2cfe3ea2863f04bf0a70f4e97734f8a9df8a4a8a1ca63b0231dc4d0bb54147bb"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/menu-campaign-lost.vgmap.json 1`] = `"65cfba665fb4b49af80e35b77697afaddb43a56a63fc19c74610d135aadf2634"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/menu-credits.vgmap.json 1`] = `"84e4f712e7f330dd142f3f66047a01c843a1cd07300a6a0138d82f9421328da6"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/menu-settings.vgmap.json 1`] = `"2d2cb4018fb4d9b9d0f06543f794e607579f268bcfa445573922549ab25c5e85"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/menu-title.vgmap.json 1`] = `"e8ad099d43ffddbe304c210226df2fde2a5651ab70a1a977f683f7bfaca06749"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/menu-trophy-brinehold.vgmap.json 1`] = `"86e42d4d17dc818fc19335a8fe3edfb50c655abb62fbf0d87c3547308ef52208"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/menu-trophy-coldforge.vgmap.json 1`] = `"a75c5d7d5790aa9409969f379a1074756260d49b2166be1348f68c9a4ea1221c"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/menu-trophy-dreadmarrow.vgmap.json 1`] = `"1198a399078e002b8ed528aa7178c55a3ab38ab8db6f074a5fd9202ee1eebca6"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/menu-trophy-mothveil.vgmap.json 1`] = `"538a3a5040021c80189d5bf3c2cf1de38bbb37d20d26adf18d4de7bd3d3124c1"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/menu-trophy-windhollow.vgmap.json 1`] = `"62ea5b625ee711a13b8d65e5e7a7c2bd6135cee1b543e9a5a2b943839ad490a6"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/mothwood.vgmap.json 1`] = `"fda766735c6e7ba0b31878c073c75ceff8aea04ad41a21d801e595b322b0e9d6"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/prologue.vgmap.json 1`] = `"929faf026228fef80ea0627e12fb7ed58ebde8ffb0fa09e2b51cdc93370b053b"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/proving.vgmap.json 1`] = `"42b42fa29591b6c471d936245a1cabbc4821618e09823862e0a782602b22881f"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/scenery.vgmap.json 1`] = `"796f5a2febfbc55936a3ade4a9a1dd0402f75c275705a3eda99f0dbcf524e315"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/stones.vgmap.json 1`] = `"ec67ef8c70c678ae92d3df6b9ea8bc343e6432a24ab261f11dea0f4160cde1ed"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/windsteads.vgmap.json 1`] = `"84bfe01ef24043d0b1eecf56b6296aab5912130dc6f370dc2a8f7a79a601456a"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/wood.vgmap.json 1`] = `"fe0699fdbfc4a3bbe9fc7295c533206e3517ae6ebc53c15e0a5b66396fff806b"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/workshop.vgmap.json 1`] = `"2a330bc984cfab1bcba6828bf16bac3e7bd5b5c76df14aada2925e33559ea319"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/wilds/src/maps/folk.vgmap.json 1`] = `"cd1d4dbe9e8570e11f4d710d95b945bacdc804c071a0d7ec0c2aef1637584f9a"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/wilds/src/maps/glade.vgmap.json 1`] = `"45e0b4a7dac38143162b8a6e8472f828dbabb8a945eda97498f45725ef424a2d"`;
+
+exports[`the repository’s map files > read and write back as they are: apps/wilds/src/maps/models.vgmap.json 1`] = `"d251bf1b485626b8d795b05ff05f8afde60dde2cfd9085d35e300ab09bb0c673"`;
+
+exports[`the repository’s map files > read and write back as they are: packages/create/starters/campaign/src/maps/fort.vgmap.json 1`] = `"4ff99e4935726cc13d042a19e2b20dbcc38f8850b3dc0cd8e94efb4bf9db8a71"`;
+
+exports[`the repository’s map files > read and write back as they are: packages/create/starters/campaign/src/maps/homestead.vgmap.json 1`] = `"ab8273242eb1d56af0cc354597dc2b5529a1a816b3d456223055abcda1856f71"`;
+
+exports[`the repository’s map files > read and write back as they are: packages/create/starters/campaign/src/maps/pass.vgmap.json 1`] = `"44fba31c7af4482e00fe50126b9775d1f7b2ae96092552ccb893a673eca6650f"`;
 
 exports[`the repository’s map files > read and write back as they are: packages/create/starters/melee/src/maps/bay.vgmap.json 1`] = `"dbb668bca32c492909bfbcd4522fb2c00266a168d2c4c97ec7fe6abddc62a830"`;
 

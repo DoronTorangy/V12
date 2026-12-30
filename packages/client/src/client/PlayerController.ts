@@ -39,6 +39,7 @@ export type PlayerController = Pick<
 	| 'hotkey'
 	| 'hover'
 	| 'hovered'
+	| 'indicated'
 	| 'indicator'
 	| 'learn'
 	| 'mode'

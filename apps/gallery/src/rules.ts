@@ -35,7 +35,7 @@ export const game = createGame({
 	 * (`presetGenerator(...).passes`, or a `MapGenerator` of its own: `terrainPass`, `scatterPass`…)
 	 */
 	generator: presetGenerator({
-		trees: ['forest/common_tree_1.glb', 'forest/common_tree_2.glb', 'forest/pine_1.glb', 'forest/pine_2.glb'],
+		trees: ['wilds/oak_1.glb', 'wilds/oak_2.glb', 'wilds/pine_1.glb', 'wilds/pine_2.glb'],
 		rocks: ['forest/rock_medium_1.glb', 'forest/rock_medium_2.glb', 'forest/rock_medium_3.glb'],
 		treeScale: { scale: 1, vary: 0.2 }
 	}),

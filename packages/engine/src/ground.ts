@@ -426,6 +426,26 @@ export function terrainPatchProblem(terrain: Terrain, patch: TerrainPatch): stri
 }
 
 /**
+ * Whether a patch (`TerrainPatch`) does nothing to a ground but paint it: its heights, cliffs, water, what is kept off it
+ * and its layers of cells are the ground's own already. Where one can walk is then as it was
+ *
+ * @internal
+ */
+export function onlyPaints(terrain: Terrain, patch: TerrainPatch): boolean {
+	const { x, z, width } = patch
+	const same = (ground: ArrayLike<number> | undefined, across: number, layer: number[], columns: number) =>
+		layer.every((value, i) => value === (ground?.[(z + Math.floor(i / columns)) * across + x + (i % columns)] ?? 0))
+	return (
+		same(terrain.levels, terrain.width, patch.levels, width) &&
+		same(terrain.water, terrain.width, patch.water, width) &&
+		same(terrain.blocked, terrain.width, patch.blocked, width) &&
+		same(terrain.heights, terrain.vertsX, patch.heights, width + 1) &&
+		same(terrain.waterHeights, terrain.vertsX, patch.waterHeights, width + 1) &&
+		Object.entries(patch.cells ?? {}).every(([id, values]) => same(terrain.cells[id], terrain.width, values, width))
+	)
+}
+
+/**
  * Puts a patch (`TerrainPatch`) in a ground, in place: its heights, water, paint and levels, and the game's layers of
  * cells (a layer the patch has that the ground has not is made). Nothing else: what the rules make of the ground is
  * `World.reshapeGround`'s. Throws where it does not fit (`terrainPatchProblem`)

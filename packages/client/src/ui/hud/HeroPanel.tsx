@@ -1,7 +1,6 @@
 import { createSignal, For, Index, type JSX, onCleanup, Show } from 'solid-js'
 import type { HudClient } from '#client/client/hudClient'
 import type { AbilitySlot, HeroPanelInfo, ItemSlot, SummonSlot } from '#client/client/ui'
-import { ResourceChip } from '#client/ui/ResourceChip.tsx'
 import { cn } from '#client/ui/kit/cn'
 import { AbilityTooltip } from './AbilityTooltip'
 import { Bar } from './pieces/Bar'
@@ -14,20 +13,19 @@ import { frame } from './pieces/looks'
 import { Ring } from './pieces/Ring'
 import { Slot } from './pieces/Slot'
 import { StatGrid } from './pieces/StatGrid'
+import { TipCard } from './pieces/TipCard'
 import { onHudEvent } from './use'
 import { Key } from '@solid-primitives/keyed'
 import { Button } from '#client/ui/kit/index'
 import { formatNumber } from '#client/client/formatNumber'
 import { useWords } from '#client/ui/words'
+import { ResourcePicture } from './pieces/ResourcePicture'
 
 /**
  * Where a panel of the console's middle stands (the hero's, what is selected): over the bottom, in the room between
  * the minimap and the card, no wider than 800 and centred in it where it is wider (in the corners)
  */
 export const MIDDLE = 'absolute bottom-3 start-(--vg-hud-middle-start) end-(--vg-hud-middle-end) mx-auto max-w-[800px]'
-
-const tipTitle = 'block font-display text-[16px] leading-[normal] font-bold text-accent'
-const tipNote = 'block text-[13px] text-muted-foreground'
 
 /** Milliseconds an ability's key glows once it comes off its cooldown */
 const READY_MS = 700
@@ -286,7 +284,7 @@ function Inventory(props: { client: HudClient; hero: HeroPanelInfo }) {
 					data-tip-key={(props.hero.shop && shopKey()) || undefined}
 					onClick={() => controller.toggleShop()}
 				>
-					<ResourceChip chip={props.hero.money.chip} />
+					<ResourcePicture id={props.hero.money.id} chip={props.hero.money.chip} />
 					{props.hero.money.text ?? props.hero.money.amount}
 				</Button>
 			</div>
@@ -325,11 +323,9 @@ function Item(props: { client: HudClient; item: ItemSlot; index: number }) {
 			seconds={props.item.seconds}
 			size='sm'
 			tip={() => (
-				<>
-					<strong class={tipTitle}>{props.item.name}</strong>
+				<TipCard name={props.item.name} icon={props.item.icon} notes={[words.text(props.item.usable ? 'ui.hero.item.use' : 'ui.hero.item.drop')]}>
 					{props.item.description}
-					<span class={tipNote}>{words.text(props.item.usable ? 'ui.hero.item.use' : 'ui.hero.item.drop')}</span>
-				</>
+				</TipCard>
 			)}
 			onPress={(event) => controller.useItem(props.item.id, event.shiftKey)}
 			onAlt={() => controller.startDrop(props.item.id)}

@@ -598,6 +598,8 @@ export interface SettingsLike {
 	reset(id?: string): void
 	/** Whether the settings screen lists a setting: not `hidden`, and, while a game runs, its `shown` says so for it */
 	shown(def: SettingDef): boolean
+	/** The pages the game lays them out on (`GameSettings.pages`): one list by section when left out */
+	readonly pages?: readonly SettingsPage[]
 }
 
 /**
@@ -645,6 +647,8 @@ export function fitSetting(def: SettingDef, value: unknown): SettingValue {
  * @beta
  */
 export class Settings implements SettingsLike {
+	/** The pages the game lays them out on (`GameSettings.pages`): one list by section when left out */
+	readonly pages?: readonly SettingsPage[]
 	private readonly defs = new Map<string, SettingDef>()
 	private readonly values = createSignal<Record<string, SettingValue>>({})
 	private readonly listeners = new Set<(id: string, value: SettingValue) => void>()
@@ -667,6 +671,7 @@ export class Settings implements SettingsLike {
 		const ordered = settingDefs(game, languages)
 		for (const def of ordered) this.defs.set(def.id, def)
 		this.list = () => ordered
+		if (game?.pages?.length) this.pages = game.pages
 		const values: Record<string, SettingValue> = {}
 		for (const def of ordered) values[def.id] = this.fit(def, def.initial?.(client) ?? def.default)
 		this.values[1](values)
@@ -766,11 +771,30 @@ export class Settings implements SettingsLike {
 }
 
 /**
+ * A page of the settings screen, as a game lays it out (`GameSettings.pages`)
+ *
+ * @beta
+ */
+export interface SettingsPage {
+	/** Its id: what the player's language words it by (`setting.page.<id>`) */
+	id: string
+	/** What it is called, in a word: its id when left out */
+	label?: string
+	/** The ids of its settings, in order. One the game has not, or that is not shown now, is left out */
+	settings: readonly string[]
+}
+
+/**
  * What a game says of the settings (`GameView.hud.settings`)
  *
  * @beta
  */
 export interface GameSettings {
+	/**
+	 * The settings on pages, one shown at a time, in this order: the few that players look for, sorted as they think of
+	 * them. What is on none of them goes on a last page, "More". One long list by section when left out
+	 */
+	pages?: readonly SettingsPage[]
 	/** Settings of the game's own, after the client's */
 	add?: SettingDef[]
 	/** The client's it leaves out, by id: a game with no blood, or a view that does not scroll */
@@ -788,6 +812,8 @@ export interface GameSettings {
  * @beta
  */
 export class StoredSettings implements SettingsLike {
+	/** The pages the game lays them out on (`GameSettings.pages`): one list by section when left out */
+	readonly pages?: readonly SettingsPage[]
 	private readonly defs = new Map<string, SettingDef>()
 	private readonly values = createSignal<Record<string, SettingValue>>({})
 	/** Every setting there is, in order: the client's, then the game's own */
@@ -806,6 +832,7 @@ export class StoredSettings implements SettingsLike {
 		const ordered = settingDefs(game, languages)
 		for (const def of ordered) this.defs.set(def.id, def)
 		this.list = () => ordered
+		if (game?.pages?.length) this.pages = game.pages
 		const values: Record<string, SettingValue> = {}
 		for (const def of ordered) values[def.id] = def.default
 		this.values[1](values)

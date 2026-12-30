@@ -1,10 +1,12 @@
-import { playTileset, type Vec2 } from '@v12-engine/engine'
+import { type CellRect, playTileset, type Vec2 } from '@v12-engine/engine'
 import type { GameClientApi } from './clientApi'
+import type { FogDrawn } from './FogRenderer'
 import type { GameClient } from './GameClient'
 import type { EntityView } from './GameState'
 import type { RouteLine } from './debug/PathDebug'
 import { groundPicture } from './mapPicture'
 import { tileColors, layMapTiles } from './groundColors'
+import { paintWither } from './wither'
 import { capturePointer } from './locks'
 import { markPath } from './Overlay'
 
@@ -36,6 +38,8 @@ const RESOURCE = '#ffd23c'
 const SELECTED = '#ffffff'
 /** Seconds a ping on the map lasts */
 const PING_TIME = 3
+/** Milliseconds between two paintings of the land as it dies: it goes slowly */
+const WITHER_EVERY = 500
 /**
  * Where a map is on a square minimap `size` pixels a side: as big as its longer side lets it, the same scale both ways,
  * in the middle of the other (RV28: a map wider than deep is not squashed)
@@ -222,7 +226,9 @@ function sameCorners(a: readonly Vec2[], b: readonly Vec2[]): boolean {
 }
 
 /** What the minimap uses of its client: what a game's `draw` is given, the pings on it and the view's corners */
-type MinimapHost = GameClientApi & Pick<GameClient, 'mapPings' | 'viewCorners' | 'inputLocked'>
+type MinimapHost = GameClientApi &
+	Pick<GameClient, 'mapPings' | 'viewCorners' | 'inputLocked'> &
+	Partial<Pick<GameClient, 'fogDrawn' | 'witherDrawn'>>
 
 /**
  * Overview of the whole map: terrain, fog, everything the player can see and the
@@ -233,10 +239,14 @@ export class Minimap {
 	private terrain: HTMLCanvasElement
 	/** The resolution the picture of the ground was drawn at: drawn again when the game asks for another */
 	private resolution: number
+	/** The parts of the ground reshaped since the picture was last painted (`World.reshapeGround`), in cells */
+	private reshaped: CellRect[] = []
 	private readonly fog: HTMLCanvasElement
 	private readonly fogContext: CanvasRenderingContext2D
 	private fogImage: ImageData
 	private fogVersion = -1
+	/** The fog with its shroud as last written (`FogDrawn.moved`), 0 where there was none */
+	private shrouded = 0
 	/** The ground as it lies on the minimap: scaled once, again only when the minimap's size or the part shown changes */
 	private readonly ground: HTMLCanvasElement
 	private readonly groundContext: CanvasRenderingContext2D
@@ -246,6 +256,8 @@ export class Minimap {
 	/** All that lies under the view: the ground, the dots, the fog, the camps. Put together when one of them changed */
 	private readonly under: HTMLCanvasElement
 	private readonly underContext: CanvasRenderingContext2D
+	/** The land that has died, a pixel a cell, where the game has such: as last painted (`WitherDrawn.moved`), and when */
+	private wither?: { picture: HTMLCanvasElement; image: ImageData; moved: number; at: number }
 	/** What the pictures above were laid for: anything else lays them again */
 	private laid = ''
 	/** The camps still shown when last put together */
@@ -324,6 +336,16 @@ export class Minimap {
 	 * the slope where it is, so that hills read as hills and, with more than a pixel a cell, their sides are smooth
 	 */
 	private drawTerrain(resolution: number): HTMLCanvasElement {
+		const { width, depth } = this.client.session.terrain
+		const canvas = document.createElement('canvas')
+		canvas.width = width * resolution
+		canvas.height = depth * resolution
+		this.paintTerrain(canvas, resolution, { x: 0, z: 0, width, depth })
+		return canvas
+	}
+
+	/** The part of the picture of the ground over these cells, as the ground is now */
+	private paintTerrain(canvas: HTMLCanvasElement, resolution: number, area: CellRect): void {
 		const { session } = this.client
 		const { terrain } = session
 		const colors = tileColors(
@@ -335,15 +357,30 @@ export class Minimap {
 		const picture = groundPicture(terrain, colors, {
 			resolution,
 			relief: true,
+			area,
 			ground: this.client.view.ground?.colors,
 			water: session.environment?.water
 		})
-		const canvas = document.createElement('canvas')
-		canvas.width = picture.width
-		canvas.height = picture.height
-		const context = canvas.getContext('2d')!
-		context.putImageData(new ImageData(new Uint8ClampedArray(picture.pixels), picture.width, picture.height), 0, 0)
-		return canvas
+		const image = new ImageData(new Uint8ClampedArray(picture.pixels), picture.width, picture.height)
+		// the far side of the map is at the top
+		canvas.getContext('2d')!.putImageData(image, area.x * resolution, (terrain.depth - area.z - area.depth) * resolution)
+	}
+
+	/** This part of the ground was reshaped: painted again with the next drawing */
+	groundChanged(area: CellRect): void {
+		this.reshaped.push(area)
+	}
+
+	/** Paints the parts of the ground reshaped since again, a cell wider: the light on a cell is by the slope to the next */
+	private repaintReshaped(): void {
+		const { width, depth } = this.client.session.terrain
+		for (const part of this.reshaped) {
+			const [x, z] = [Math.max(part.x - 1, 0), Math.max(part.z - 1, 0)]
+			const [right, far] = [Math.min(part.x + part.width + 1, width), Math.min(part.z + part.depth + 1, depth)]
+			this.paintTerrain(this.terrain, this.resolution, { x, z, width: right - x, depth: far - z })
+		}
+		this.reshaped = []
+		this.laid = ''
 	}
 
 	/**
@@ -351,8 +388,16 @@ export class Minimap {
 	 * cells nearest it, so the edge of what is seen is soft, as it is on the ground. Looked at as the fog's version moves
 	 * (a third of the ticks), written only where a cell changed; with the fog lifted, cleared once. Whether it changed
 	 */
-	private updateFog(): boolean {
+	private updateFog(due: boolean): boolean {
 		const fog = this.client.session.fog()
+		const drawn = fog.revealed ? undefined : this.client.fogDrawn
+		if (drawn) return due && this.updateShroud(drawn, fog.width, fog.depth)
+		if (this.shrouded) {
+			// (without it from now on: all of it again)
+			this.shrouded = 0
+			this.fogVersion = -1
+			this.fogImage.data.fill(0)
+		}
 		if (this.fogVersion === fog.version) return false
 		this.fogVersion = fog.version
 		if (fog.revealed && this.fogClear) return false
@@ -386,6 +431,35 @@ export class Minimap {
 		this.fogClear = fog.revealed
 		if (last < 0) return false
 		this.fogContext.putImageData(this.fogImage, 0, 0, 0, first, width, last - first + 1)
+		return true
+	}
+
+	/**
+	 * The fog with its shroud, as the world draws it (`FogDrawn`): the same soft edges, opening and closing at the same
+	 * pace, the same dark. As often as the dots; whether it changed
+	 */
+	private updateShroud(drawn: FogDrawn, width: number, depth: number): boolean {
+		if (this.shrouded === drawn.moved || drawn.bytes.length !== width * depth) return false
+		this.shrouded = drawn.moved
+		this.fogClear = false
+		if (this.fog.width !== width || this.fog.height !== depth) {
+			this.fog.width = width
+			this.fog.height = depth
+			this.fogImage = this.fogContext.createImageData(width, depth)
+		}
+		const { data } = this.fogImage
+		const { bytes, explored, unexplored } = drawn
+		for (let z = 0, cell = 0; z < depth; z++) {
+			let at = (depth - 1 - z) * width * 4
+			for (let x = 0; x < width; x++, cell++, at += 4) {
+				const bright = bytes[cell] / 255
+				// how much of it was never seen, and what of the rest is not seen now
+				const never = Math.min(Math.max((explored - bright) / Math.max(explored - unexplored, 0.01), 0), 1)
+				const past = Math.min((1 - bright) / Math.max(1 - explored, 0.01), 1)
+				data[at + 3] = Math.max(never, past * (1 - explored)) * 255
+			}
+		}
+		this.fogContext.putImageData(this.fogImage, 0, 0)
 		return true
 	}
 
@@ -445,7 +519,7 @@ export class Minimap {
 	// ---- drawing
 
 	/**
-	 * Paints what changed: the ground once, the fog when a cell of it changed, the dots every `dotsEvery`, each kept on
+	 * Paints what changed: the ground once and where it was reshaped, the fog when a cell of it changed, the dots every `dotsEvery`, each kept on
 	 * a picture of its own and put together under the view when one of them changed. On a frame where that did not
 	 * happen and the view stands the canvas is left as it is, unless something of the game's or a ping or a route is
 	 * drawn over it. The game's layers on the ground or with the units are put together with the dots, as often as they are
@@ -466,8 +540,10 @@ export class Minimap {
 		if (resolution !== this.resolution) {
 			this.resolution = resolution
 			this.terrain = this.drawTerrain(resolution)
+			this.reshaped = []
 			this.laid = ''
 		}
+		if (this.reshaped.length) this.repaintReshaped()
 		const shown = this.placement(size)
 		const smoothed = look.smooth !== false
 		const laid = `${size} ${resolution} ${look.terrain !== false} ${smoothed} ${shown.x} ${shown.z} ${shown.width} ${shown.depth}`
@@ -484,13 +560,14 @@ export class Minimap {
 			this.dotsAt = now
 			this.drawDots(size, look)
 		}
-		const fogChanged = this.updateFog()
+		const witherChanged = this.updateWither(now)
+		const fogChanged = this.updateFog(dots)
 		if (relaid || fogChanged) this.layFog(size, shown)
 
 		let camps = 0
 		for (const camp of client.session.camps()) if (!camp.cleared) camps++
 		const { layers } = look
-		const composed = relaid || dots || fogChanged || camps !== this.campsLaid
+		const composed = relaid || dots || fogChanged || witherChanged || camps !== this.campsLaid
 		if (composed) {
 			this.campsLaid = camps
 			this.compose(size, look, shown, now)
@@ -514,6 +591,26 @@ export class Minimap {
 		c.clip()
 		this.drawOver(size, look, routes, now, corners)
 		c.restore()
+	}
+
+	/** The picture of dead land (`WitherLook.map`), painted again twice a second while the land dies. Whether it changed */
+	private updateWither(now: number): boolean {
+		const drawn = this.client.witherDrawn
+		if (!drawn) return false
+		const { width, depth } = this.client.session.terrain
+		if (!this.wither) {
+			const picture = document.createElement('canvas')
+			picture.width = width
+			picture.height = depth
+			this.wither = { picture, image: new ImageData(width, depth), moved: 0, at: -Infinity }
+		}
+		const { wither } = this
+		if (wither.moved === drawn.moved || now - wither.at < WITHER_EVERY) return false
+		wither.moved = drawn.moved
+		wither.at = now
+		paintWither(drawn, width, depth, wither.image.data)
+		wither.picture.getContext('2d')!.putImageData(wither.image, 0, 0)
+		return true
 	}
 
 	/** The ground on its picture at the minimap's size, or a dark field where the game or the player left it out; dark beside a map longer one way (RV28) */
@@ -554,6 +651,7 @@ export class Minimap {
 		c.imageSmoothingEnabled = look.smooth !== false
 		c.imageSmoothingQuality = 'high'
 		c.drawImage(this.ground, 0, 0)
+		if (this.wither && look.terrain !== false) this.part(c, this.wither.picture, shown)
 		const frame = look.layers ? this.frameOf(size, now) : undefined
 		this.drawLayers(c, look, 'ground', frame)
 		// what is drawn on it kept to the part shown: a dot past the bounds is not drawn beside them
@@ -661,12 +759,14 @@ export class Minimap {
 		}
 	}
 
-	/** The camps: part of the map, they show through the fog, until they are known to be empty */
+	/** The camps: part of the map, they show through the fog (not through its shroud), until they are known to be empty */
 	private drawCamps(size: number): void {
 		const { client, underContext: c } = this
 		const { toX: px, toY: pz } = this.placement(size)
+		// (a shroud hides what was never seen, the camps too)
+		const fog = client.fogDrawn && client.session.fog()
 		for (const camp of client.session.camps()) {
-			if (camp.cleared) continue
+			if (camp.cleared || (fog && !fog.explored[Math.floor(camp.z) * fog.width + Math.floor(camp.x)])) continue
 			c.beginPath()
 			c.arc(px(camp.x), pz(camp.z), Math.max(size / 55, 3), 0, Math.PI * 2)
 			c.fillStyle = camp.level <= 3 ? '#57d94f' : camp.level <= 7 ? '#f0a531' : '#e2412f'

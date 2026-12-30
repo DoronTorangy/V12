@@ -718,6 +718,7 @@ export class BuildPlan {
     next(type: string): TechStep | undefined;
     onItsWay(type: string): number;
     path(type: string): TechPath;
+    promised(): readonly PromisedSite[];
     report(): BuildPlanReport;
     restore(memory: unknown): boolean;
     save(): BuildPlanMemory;
@@ -734,6 +735,7 @@ export class BuildPlan {
 // @beta
 export interface BuildPlanMemory {
     added?: number;
+    promised?: PromisedSite[];
     saving?: string;
     v: 1;
     wants: {
@@ -1044,6 +1046,10 @@ export type DefendData = {
 // @beta
 export type DefendMemory = {
     foe?: number;
+    past?: Record<string, {
+        health: number;
+        hurt?: number;
+    }>;
 };
 
 // @public
@@ -1147,6 +1153,7 @@ export interface EconomyOptions {
     workers?: number;
     workersFlee?: boolean;
     workersPer?: WorkersPer;
+    workersPriority?: number;
 }
 
 // @beta
@@ -1834,7 +1841,7 @@ export const meleeHeroes: (options?: MeleeHeroesOptions) => AiModuleDef;
 
 // @beta
 export interface MeleeHeroesOptions {
-    most?: number;
+    most?: number | ((ai: Brain) => number);
     priority?: number;
     secondFrom?: number;
 }
@@ -1927,6 +1934,7 @@ export interface MicroMemory {
         target: number;
         since: number;
     }>;
+    stays?: Record<string, true>;
     v: 1;
 }
 
@@ -1934,6 +1942,7 @@ export interface MicroMemory {
 export interface MicroOptions {
     buyItems?: boolean;
     focusEvery?: number;
+    focusReach?: number;
     heroes?: HeroPlan[] | ((ai: Brain, candidates: readonly UnitTypeDef[]) => UnitTypeDef | string | undefined);
     heroesFlee?: number | false;
     hireUnits?: boolean;
@@ -2201,6 +2210,7 @@ export class ProductionPlan {
     configure(options: ProductionPlanOptions): void;
     nextResearch(): UpgradeDef | undefined;
     queued(type: string): number;
+    refused(type: string): boolean;
     report(): ProductionPlanReport;
     research(building: EntityState, upgrade: UpgradeDef, spare?: number, priority?: number): boolean;
     researchable(upgrade: UpgradeDef): boolean;
@@ -2246,6 +2256,14 @@ export interface ProductionPlanReport {
     status: string;
     trained: string[];
     wants: string[];
+}
+
+// @beta
+export interface PromisedSite {
+    at: Vec2;
+    builder: number;
+    since: number;
+    type: string;
 }
 
 // @beta
@@ -2787,6 +2805,7 @@ export interface TaskState<D extends object = TaskData, M extends object = TaskM
     phaseSince: number;
     sent?: number;
     since: number;
+    waited?: Vec2;
 }
 
 // @internal

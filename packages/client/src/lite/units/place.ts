@@ -64,6 +64,18 @@ export function composeInto(
 	out[at + 15] = 1
 }
 
+const SPUN = new Float32Array(16)
+const TURNED = new Float32Array(9)
+
+/** A matrix made by `composeInto` turned further about its own axes before it: yaw round its up, pitch round its side, roll round its length */
+export function turnInto(out: Float32Array, at: number, yaw: number, pitch: number, roll: number): void {
+	composeInto(SPUN, 0, 0, 0, 0, yaw, pitch, roll, 1, 1, 1)
+	for (let row = 0; row < 3; row++)
+		for (let axis = 0; axis < 3; axis++)
+			TURNED[row * 3 + axis] = SPUN[row * 4] * out[at + axis] + SPUN[row * 4 + 1] * out[at + 4 + axis] + SPUN[row * 4 + 2] * out[at + 8 + axis]
+	for (let row = 0; row < 3; row++) for (let axis = 0; axis < 3; axis++) out[at + row * 4 + axis] = TURNED[row * 3 + axis]
+}
+
 /** A placement's matrix */
 export function placementInto(out: Float32Array, at: number, place: Placement): void {
 	composeInto(out, at, place.x, place.y, place.z, place.yaw, place.pitch, place.roll, place.sx, place.sy, place.sz)

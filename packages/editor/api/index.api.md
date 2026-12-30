@@ -2027,6 +2027,8 @@ export function createCinematicModel(editor: CinematicModelHost, panel: EditorPa
     stopToIn: () => void;
     speedBy: (step: number) => void;
     playInGame: () => void;
+    exportVideo: () => Promise<void>;
+    exporting: Accessor<boolean>;
     markerTimes: () => number[];
     zoomTo: (next: number, around?: number) => void;
     fit: () => void;

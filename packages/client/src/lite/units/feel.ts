@@ -5,13 +5,14 @@
  *
  * - **A hit**: the game's hook first (`Feel.on`; `true` is the client doing none of its own), then, on what is drawn,
  *   the attack's own looks where it strikes (`AttackLook.impact` on the struck, `launch` where it was swung from, for
- *   an attack that shoots nothing), the flash (`UnitsView`'s), a flinch on a heavy hit (the reaction's clip on the
- *   upper body of one drawn with its own skeleton that does nothing else) or a nudge away from the blow, and the
- *   hit-stop: the attacker and the struck held still on the screen for a moment on a critical strike, a kill or a
+ *   an attack that shoots nothing), the flash (`UnitsView`'s), a flinch on a heavy hit (the reaction's clip, of one
+ *   that does nothing else or whose own blow has landed: its next swing takes over from it) or a nudge away from the
+ *   blow, and the hit-stop: the attacker and the struck held still on the screen for a moment on a critical strike, a kill or a
  *   heavy hit, times the player's setting (`client.hitStop`).
  * - **A critical strike**: the swing under way goes on as its attack's crit clip (`AttackLook.crit`), a shot that just
  *   left with one does the same for its shooter; a shake, a sound and words over the struck (`Feel.crit`) for whom
  *   they are said to. A killing blow the same by `Feel.kill`.
+ * - **Blood**: a hit's and a death's, as the game and the type say (`blood.ts`).
  * - **A swing**: a streak behind a melee swing about its blow (`Feel.trails`, `AttackLook.trail`), on the effects'
  *   trails (`fx/marks.ts`' `SwingStreaks`), where it is near enough the camera.
  *
@@ -28,6 +29,8 @@ import { SwingStreaks } from '../fx/marks'
 import type { Rgb } from '../maths'
 import { shotEffect } from '../projectiles/shotLooks'
 import { attackLookOf } from './attackLooks'
+import { Bleeding, type GameBlood } from './blood'
+import type { CastEffect } from './castEffects'
 import type { UnitRecord } from './UnitsView'
 
 /** What the feel plays outside the units, the client's (each left out plays nothing) */
@@ -38,12 +41,16 @@ export interface UnitFeelHost {
 	sound?(name: string, at: { x: number; z: number }, volume?: number): void
 	/** Puts words up over an entity (`client.floats.show`, of the kind `feel`) */
 	float?(def: FloatDef | string, on: EntityView): void
-	/** Plays an effect (the effects': `client.fx.play`) */
-	fx?(effect: string | FxDef, options: FxPlay): void
+	/** Plays an effect (the effects': `client.fx.play`): what it gives stops it, for what plays only as long as a cast (`castEffects.ts`) */
+	fx?(effect: string | FxDef, options: FxPlay): CastEffect | void
 	/** The effects' trails, the swings' streaks are drawn on: none draws none */
 	trails?(): FxTrails | undefined
 	/** How much of the hit-stop the player wants, 0 none to 1 all (`client.hitStop`): 1 when left out */
 	hitStop?(): number
+	/** How the game's units bleed (`GameView.units.blood`, `bloodFor`) */
+	blood?: GameBlood
+	/** Whether the player has blood on (`client.blood`): yes when left out */
+	bleeds?(): boolean
 	/** What the game's hook is given as its kit (`FeelHit.kit`) */
 	kit?(): unknown
 }
@@ -67,12 +74,19 @@ export class LiteUnitFeel {
 	private streaks?: SwingStreaks
 	/** The shots seen leave: a critical one makes its shooter's swing go on as its crit clip */
 	private readonly shots = new Set<number>()
+	private readonly bleeding?: Bleeding
+	/** Seconds drawn so far, and when each last reacted to a blow (`ReactionFeel.every`) */
+	private time = 0
+	private readonly reacted = new WeakMap<UnitRecord, number>()
 
 	constructor(
 		private readonly feel: Feel,
 		private readonly units: UnitFeelUnits,
 		private readonly host: UnitFeelHost = {}
-	) {}
+	) {
+		const { fx } = host
+		if (fx) this.bleeding = new Bleeding((effect, options) => fx(effect, options), host.blood)
+	}
 
 	/** How many streaks are drawn now */
 	get streaking(): number {
@@ -89,7 +103,22 @@ export class LiteUnitFeel {
 				if (record) this.swung(record, event.weapon ?? 0)
 			} else if (event.type === 'damage') this.hit(event, deaths?.get(event.id))
 		}
+		if (this.bleeding && this.host.bleeds?.() !== false) this.bleed(changes, deaths)
 		this.critShots()
+	}
+
+	/** The blood of the snapshot's hits and deaths, of what is drawn: one that dies of a blow bleeds of its death alone */
+	private bleed(changes: StateChanges, deaths: Map<number, DeathEvent> | undefined): void {
+		for (const event of changes.events) {
+			if (event.type !== 'damage' || deaths?.has(event.id)) continue
+			const record = this.units.record(event.id)
+			if (!record?.visible) continue
+			this.bleeding!.hit(record.entity, record.visual, record.place, event, event.source === undefined ? undefined : this.units.state.entities.get(event.source)?.pos)
+		}
+		for (const event of deaths?.values() ?? []) {
+			const record = this.units.record(event.id)
+			if (record?.visible) this.bleeding!.death(record.entity, record.visual, record.place, event)
+		}
 	}
 
 	/** A swing begun: a streak behind it, about its blow, where its attack is melee and the feel draws streaks */
@@ -207,14 +236,13 @@ export class LiteUnitFeel {
 		for (const record of records) record?.body?.animator.hold(scaled)
 	}
 
-	/** The struck flinches (a clip on its upper body, while it does nothing else) or is nudged away from the blow */
+	/** The struck flinches (a clip, while it does nothing else or once its own blow has landed) or is nudged away from the blow */
 	private react(record: UnitRecord, target: EntityView, source: EntityView | undefined, reaction: NonNullable<Feel['reaction']>): void {
-		const body = record.body
-		const animator = body?.kind === 'skeleton' && 'acting' in body.animator ? body.animator : undefined
-		if (reaction.clip && animator && !animator.acting && !animator.holding && animator.find(reaction.clip)) {
-			animator.playClip(reaction.clip, { mask: 'upper' })
-			return
+		if (reaction.every > 0) {
+			if (this.time - (this.reacted.get(record) ?? -Infinity) < reaction.every) return
+			this.reacted.set(record, this.time)
 		}
+		if (reaction.clip && record.body?.animator.flinch(reaction.clip, reaction.whole)) return
 		if (!(reaction.nudge > 0) || !source) return
 		const dx = target.pos.x - source.pos.x
 		const dz = target.pos.z - source.pos.z
@@ -244,6 +272,7 @@ export class LiteUnitFeel {
 
 	/** Every frame: the streaks follow their points */
 	frame(dt: number): void {
+		this.time += dt
 		this.streaks?.frame(dt)
 	}
 
@@ -251,5 +280,6 @@ export class LiteUnitFeel {
 		this.streaks?.dispose()
 		this.streaks = undefined
 		this.shots.clear()
+		this.bleeding?.dispose()
 	}
 }

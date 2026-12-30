@@ -131,7 +131,7 @@ Each kind has a label, mark or picture, colour, sound, effect, seconds, audience
 
 ### Marks on the ground (`GameView.fx.marks`)
 
-The rings of an impact and of a hero levelling up, `false` for none, or your own drawing; `reveal` for revealed areas; `aim` for the aim indicator's colour.
+The rings of an impact and of a hero levelling up, `false` for none, or your own drawing; `reveal` for revealed areas; `aim` for the aim indicator's colour, or `'ability'` for each ability's own (`AbilityLook.color`).
 
 ### Layers, bottom to top (`client.layers`)
 

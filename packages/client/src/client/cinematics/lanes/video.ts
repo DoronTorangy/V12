@@ -1,4 +1,5 @@
 import {
+	filming,
 	type Clip,
 	type Cut,
 	type CutMediaSound,
@@ -856,9 +857,12 @@ export function playVideo(cut: Cut, clip: VideoClip, from: number): CutVideo | u
 		place(seconds)
 		const want = fileTime(seconds)
 		const speed = (clip.rate ?? 1) * clock.rate
-		if (clock.paused || clock.held || speed <= 0) {
+		// (in a film of the page its own clock does not run: put on each of its frames in turn, which the next frame waits for)
+		if (clock.paused || clock.held || speed <= 0 || filming.now) {
 			if (!element.paused) element.pause()
-			if (Math.abs(element.currentTime - want) > FRAME) element.currentTime = want
+			if (Math.abs(element.currentTime - want) <= (filming.now ? 1e-3 : FRAME)) return
+			element.currentTime = want
+			filming.now?.wait(new Promise((there) => element.addEventListener('seeked', there, { once: true })))
 			return
 		}
 		element.playbackRate = clamp(speed, 1 / 16, 16)

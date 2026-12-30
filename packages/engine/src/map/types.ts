@@ -402,8 +402,8 @@ export interface MapDoodad {
 	 */
 	batch?: boolean
 	/**
-	 * This one's lights otherwise than its model's (`GameView.ground.scenery`): put out (`on: false`), another colour, brighter,
-	 * further. Laid over every light its model gives
+	 * This one's lights otherwise than its model's (`GameView.ground.scenery`): put out (`on: false`: what shines in its
+	 * model, a lit window, is dark then too), another colour, brighter, further. Laid over every light its model gives
 	 */
 	light?: MapDoodadLight
 	/**

@@ -32,11 +32,11 @@ import {
 const sceneCanvas = (client: GameClientApi): HTMLCanvasElement | undefined =>
 	(client as GameClientApi & { layers?: { scene: HTMLCanvasElement } }).layers?.scene
 
-const TREES = ['common_tree_1', 'common_tree_2', 'common_tree_3', 'common_tree_5', 'pine_1', 'pine_2', 'pine_3', 'pine_5']
+const TREES = ['oak_1', 'oak_2', 'oak_3', 'oak_4', 'pine_1', 'pine_2', 'pine_3', 'pine_4']
 
 const tree: UnitLook = {
 	height: 3,
-	looks: Object.fromEntries(TREES.map((name) => [name, { src: `forest/${name}.glb`, scale: 0.8 }])),
+	looks: Object.fromEntries(TREES.map((name) => [name, { src: `wilds/${name}.glb`, scale: 0.68, fileColours: true }])),
 	mix: TREES,
 	vary: { scale: 0.25, lean: 0.06 },
 	shapes: [

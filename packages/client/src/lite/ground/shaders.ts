@@ -5,11 +5,11 @@
  * standard material lit them (the sky's light by how a point faces, the sun's through its shadows, the two clamped;
  * for the water Blinn-Phong highlights of both) with the renderer's `sunlit` for the shadows.
  *
- * What the ground samples, of the sixteen textures WebGPU lets a stage have: the frame's six (three cascades, the fog
- * of war, the clouds' picture and mask) and eight of its own (`GROUND_BINDINGS`): fourteen. The tiles, the water and
+ * What the ground samples, of the sixteen textures WebGPU lets a stage have: the frame's (three cascades, the fog
+ * of war, the clouds' picture and mask, the withering's field: seven) and eight of its own (`GROUND_BINDINGS`): fifteen. The tiles, the water and
  * the walls of cliffs are the red, green and blue of one texture a cell (`groundCells`); the paints' masks the four
  * channels of one (`groundPaintMasks`); their pictures the layers of one array (`groundPaintPictures`). The water
- * samples the frame's six and three of its own: nine.
+ * samples the frame's and three of its own: ten.
  *
  * Colours are lit as stored (gamma space) and the scene's fog laid so; then `worldSpace` turns them into the space the
  * picture's passes work in (linear where the look processes the picture), and the rings, the sky in the water, the
@@ -63,11 +63,11 @@ struct Ground {
 	groundShown: vec4f,
 	// the unpainted ground's layer, 1 where it is drawn as it is, 1 with borders, the water's index in their table
 	groundLayout: vec4f,
-	// how much of the tint, 1 / the cells a patch of it is across
+	// how much of the tint, 1 / the cells a patch of it is across; how ragged the tiles' borders are, 1 where rounded
 	groundTint: vec4f,
 	groundTintLow: vec4f,
 	groundTintHigh: vec4f,
-	// the layer of the first of the looks painted on walls
+	// the layer of the first of the looks painted on walls; from which angle a slope turns to a wall, and where it is one
 	groundCliffLooks: vec4f,
 	// the rings: where (x, z), radius, width; then their colours and how much shows
 	groundRings: array<vec4f, ${GROUND_RINGS_MAX * 2}>,
@@ -138,6 +138,19 @@ fn groundCliffTop(bits: i32) -> vec2f {
 	}
 	return sign(to);
 }
+// the tile a cell is painted with, as it is seen from a point of the cell \`own\`: a cliff's wall seen from its top is
+// the top's ground, which keeps its paint to the edge
+fn groundTileAt(cell: vec2i, own: vec2i) -> f32 {
+	let texel = textureLoad(groundCells, cell, 0);
+	let wall = i32(texel.b * 255.0 + 0.5) & 15;
+	if (wall > 0) {
+		let toTop = groundCliffTop(wall);
+		if (dot(vec2f(own - cell), toTop) > 0.0) {
+			return floor(textureLoad(groundCells, vec2i(clamp(vec2f(cell) + toTop, vec2f(0.0), uniforms.groundInfo.xy - 1.0)), 0).r * 255.0 + 0.5);
+		}
+	}
+	return floor(texel.r * 255.0 + 0.5);
+}
 `
 
 /** The GroundTiles plugin's part of the fragment: the tiles blended by height, their borders, the walls of cliffs, the
@@ -146,7 +159,14 @@ const groundTiles = (cliff: boolean): string => /* wgsl */ `
 	{
 		let place = in.world.xz;
 		let wobble = vec2f(groundNoise(place * 0.55), groundNoise(place * 0.55 + 19.7)) - 0.5;
-		let f = place + wobble * uniforms.groundInfo.w - 0.5;
+		// (and in small tatters on top, GroundBorders.ragged: hills on hills, so no one size of them shows)
+		var tatters = vec2f(0.0);
+		if (uniforms.groundTint.z > 0.0) {
+			let large = vec2f(groundNoise(place * 2.3 + 3.1), groundNoise(place * 2.3 + 41.3));
+			let small = vec2f(groundNoise(place * 5.1 + 11.9), groundNoise(place * 5.1 + 67.7));
+			tatters = (large + 0.5 * small - 0.75) * uniforms.groundTint.z;
+		}
+		let f = place + wobble * uniforms.groundInfo.w + tatters - 0.5;
 		let corner = floor(f);
 		let t = fract(f);
 		let uv = place / uniforms.groundInfo.z;
@@ -185,18 +205,48 @@ ${
 		var depths = vec4f(0.0);
 		var tiles = array<f32, 4>(0.0, 0.0, 0.0, 0.0);
 		var weights = array<f32, 4>(0.0, 0.0, 0.0, 0.0);
-		for (var k = 0; k < 4; k++) {
-			let o = vec2f(f32(k % 2), f32(k / 2));
-			let cell = vec2i(clamp(corner + o, vec2f(0.0), uniforms.groundInfo.xy - 1.0));
-			var tile = floor(textureLoad(groundCells, cell, 0).r * 255.0 + 0.5);
-			// a cliff's wall seen from its top is the top's ground: the top keeps its paint to the edge
-			let wall = i32(textureLoad(groundCells, cell, 0).b * 255.0 + 0.5) & 15;
-			if (wall > 0) {
-				let toTop = groundCliffTop(wall);
-				if (dot(vec2f(own - cell), toTop) > 0.0) {
-					tile = floor(textureLoad(groundCells, vec2i(clamp(vec2f(cell) + toTop, vec2f(0.0), uniforms.groundInfo.xy - 1.0)), 0).r * 255.0 + 0.5);
+		// the cells whose tiles meet here and how much of each: the four around the point; or, with rounded borders
+		// (GroundBorders.round), the first four tiles of the nine around it, each with all of its cells' share
+		var cells = array<vec2i, 4>(vec2i(0), vec2i(0), vec2i(0), vec2i(0));
+		var found = 0;
+		if (uniforms.groundTint.w > 0.5) {
+			let middle = floor(f + 0.5);
+			let d = f - middle;
+			let across = array<vec2f, 3>(0.5 * (0.5 - d) * (0.5 - d), 0.75 - d * d, 0.5 * (0.5 + d) * (0.5 + d));
+			for (var k = 0; k < 9; k++) {
+				// (the middle first, then its sides, then its corners: the ones with the largest shares)
+				let o = array<vec2i, 9>(vec2i(1, 1), vec2i(0, 1), vec2i(2, 1), vec2i(1, 0), vec2i(1, 2), vec2i(0, 0), vec2i(2, 0), vec2i(0, 2), vec2i(2, 2))[k];
+				let cell = vec2i(clamp(middle + vec2f(o) - 1.0, vec2f(0.0), uniforms.groundInfo.xy - 1.0));
+				let tile = groundTileAt(cell, own);
+				var slot = 0;
+				while (slot < found && tiles[slot] != tile) { slot++; }
+				if (slot > 3) { continue; }
+				if (slot == found) {
+					tiles[slot] = tile;
+					cells[slot] = cell;
+					found++;
 				}
+				weights[slot] += across[o.x].x * across[o.y].y;
 			}
+		} else {
+			found = 4;
+			for (var k = 0; k < 4; k++) {
+				let o = vec2f(f32(k % 2), f32(k / 2));
+				cells[k] = vec2i(clamp(corner + o, vec2f(0.0), uniforms.groundInfo.xy - 1.0));
+				tiles[k] = groundTileAt(cells[k], own);
+				weights[k] = select(1.0 - t.x, t.x, o.x > 0.5) * select(1.0 - t.y, t.y, o.y > 0.5);
+			}
+		}
+		for (var k = 0; k < 4; k++) {
+			if (k >= found) {
+				// (nothing here: under whatever there is)
+				heights[k] = -2.0;
+				tiles[k] = -2.0;
+				taken[k] = -2.0;
+				continue;
+			}
+			let cell = cells[k];
+			let tile = tiles[k];
 			var color = vec4f(0.0);
 			var depth = 0.0;
 			var tilt = vec2f(0.0);
@@ -235,14 +285,12 @@ ${
 			taken[k] = tile;
 			alphas[k] = color.a;
 			tilts[k] = tilt;
-			let weight = select(1.0 - t.x, t.x, o.x > 0.5) * select(1.0 - t.y, t.y, o.y > 0.5);
 			colors[k] = color.rgb;
 			// how high it stands here: its picture's height, raised the nearer its cell is
-			heights[k] = color.a + weight;
+			heights[k] = color.a + weights[k];
 			depths[k] = depth;
 			// to the borders, water is water whatever is painted under it
 			tiles[k] = select(tile, uniforms.groundLayout.w, textureLoad(groundCells, cell, 0).g > 0.0);
-			weights[k] = weight;
 		}
 		// blended by height (heightBlend): what is within the depth of the highest shows, the higher the more
 		let nearness = vec4f(weights[0], weights[1], weights[2], weights[3]);
@@ -315,7 +363,7 @@ ${
 		let across = cross(dwx, dwy);
 		let face = abs(across) / max(length(across), 1e-12);
 		// a slope that is no cliff keeps its paint, unless it is as steep as a wall
-		let slopeRock = select(smoothstep(0.96, 1.22, acos(clamp(normal.y, 0.0, 1.0))), 0.0, bits > 0);
+		let slopeRock = select(smoothstep(uniforms.groundCliffLooks.y, uniforms.groundCliffLooks.z, acos(clamp(normal.y, 0.0, 1.0))), 0.0, bits > 0);
 		var lit = blended;
 		if (bits > 0 || slopeRock > 0.0) {
 			// whose walls these are: the tile on the top's (the cell the corners on the top lean to), a slope's own tile's
@@ -428,6 +476,68 @@ const GROUND_PAINT = /* wgsl */ `
 	}
 `
 
+/**
+ * Where the land dies (the frame's `witherAt`, `GameView.world.wither`): dead ground laid over the living. It comes in
+ * veins that run ahead of the rest, thicken and close, so that the front is a net of black lines with living ground in
+ * its meshes; what is about to die is already the colour of dying grass; dead ground nothing feeds is ash. A line
+ * along the veins' edges glows where it still feeds (`witherGlow`, added after the light). On a wall the picture would
+ * smear, so a wall is drained alone.
+ */
+const GROUND_WITHER = /* wgsl */ `
+	var witherGlow = vec3f(0.0);
+	let wither = witherAt(in.world.xz);
+	if (wither.r > 0.004) {
+		let at = in.world.xz;
+		// veins: the ridges of a noise, bent by a slower one, a coarse net and a fine
+		let bent = at + (vec2f(groundNoise(at * 0.31 + 3.0), groundNoise(at * 0.31 + 41.0)) - 0.5) * 7.0 + (vec2f(groundNoise(at * 1.1), groundNoise(at * 1.1 + 23.0)) - 0.5) * 1.6;
+		let coarse = 1.0 - abs(2.0 * groundNoise(bent * 0.27) - 1.0);
+		let fine = 1.0 - abs(2.0 * groundNoise(bent * 0.83 + 9.0) - 1.0);
+		let first = max(pow(coarse, 5.0), pow(fine, 7.0) * 0.72) * 0.72 + groundNoise(at * 0.21 + 5.0) * 0.28;
+		let level = smoothstep(0.35, 0.7, normalW.y);
+		var dead = baseColor.rgb;
+		var deadTilt = vec2f(0.0);
+		var high = 0.5;
+		let layers = world.wither.ground.xy;
+		if (layers.x >= 0.0) {
+			let repeat = groundRepeat(layers.x);
+			let texel = textureSampleGrad(groundLayers, repeatSampler, repeat * at, i32(layers.x), repeat * paintDx, repeat * paintDy);
+			dead = texel.rgb;
+			high = texel.a;
+			if (uniforms.groundShown.z > 0.0) {
+				deadTilt = groundTilt(textureSampleGrad(groundNormals, repeatSampler, repeat * at, i32(layers.x), repeat * paintDx, repeat * paintDy).rgb, repeat);
+			}
+			let cold = smoothstep(0.35, 0.65, 1.0 - wither.g + (groundNoise(at * 0.4 + 13.0) - 0.5) * 0.5) * step(0.0, layers.y);
+			if (cold > 0.0) {
+				let ashRepeat = groundRepeat(layers.y);
+				let ash = textureSampleGrad(groundLayers, repeatSampler, ashRepeat * at, i32(layers.y), ashRepeat * paintDx, ashRepeat * paintDy);
+				dead = mix(dead, ash.rgb, cold);
+				high = mix(high, ash.a, cold);
+			}
+		}
+		// each place dies once the field passes its own threshold: the veins' lowest, the dead ground's cracks before its lumps
+		let own = clamp(1.0 - first + (high - 0.5) * 0.36, 0.03, 1.0);
+		let come = wither.r * 1.16;
+		let share = smoothstep(own - 0.02, own + 0.14, come);
+		// (what is about to: the grass's colour gone out of it)
+		let soon = smoothstep(0.0, 0.34, wither.r);
+		let grey = dot(baseColor.rgb, vec3f(0.3, 0.59, 0.11));
+		let dying = mix(baseColor.rgb, grey * 2.0 * world.wither.leaf.rgb, soon * 0.75) * (1.0 - 0.35 * soon);
+		let wall = witherDrain(dying, wither.r) * mix(1.0, 0.7, wither.r);
+		baseColor = vec4f(mix(wall, mix(dying, dead, share), level), baseColor.a);
+		normalW = normalize(normalW + vec3f(deadTilt.x, 0.0, deadTilt.y) * uniforms.groundShown.z * share * level);
+		// the front's edge, alight as embers under a crust are: a thin line hot where it has just come, and behind it only the
+		// cracks of the dead ground, deep red, breathing slowly along the veins
+		let line = smoothstep(own - 0.03, own + 0.01, come) * (1.0 - smoothstep(own + 0.015, own + 0.06, come));
+		let rim = smoothstep(own - 0.02, own + 0.06, come) * (1.0 - smoothstep(own + 0.08, own + 0.45, come));
+		let crack = 1.0 - smoothstep(0.22, 0.46, high);
+		let breath = 0.3 + 0.7 * smoothstep(0.35, 0.8, groundNoise(at * 0.35 + vec2f(world.wither.on.y * 0.35, -world.wither.on.y * 0.21)));
+		// (embers in ash: most of a vein is under a grey crust, and only grains of it are open and bright)
+		let coals = smoothstep(0.42, 0.78, groundNoise(at * 5.5) * 0.6 + groundNoise(at * 1.7 + 4.0) * 0.4);
+		let ember = world.wither.edge.rgb * mix(world.wither.edge.rgb, vec3f(1.0), 0.18) * vec3f(0.8, 0.6, 0.55);
+		witherGlow = (world.wither.edge.rgb * line * (0.25 + 0.75 * crack) * (0.3 + 0.9 * coals) + ember * rim * crack * (0.2 + 0.8 * coals)) * (world.wither.edge.a * breath * wither.g * level * (1.0 - smoothstep(0.85, 1.0, wither.r)));
+	}
+`
+
 const GROUND_RINGS = /* wgsl */ `
 	if (uniforms.groundShown.w > 0.5) {
 		let ringAt = in.world.xz;
@@ -496,6 +606,7 @@ struct Out {
 	let paintDy = dpdy(in.world.xz);
 	${groundTiles(cliff)}
 	${GROUND_PAINT}
+	${GROUND_WITHER}
 	// the light: the sky's by how the ground faces, the sun's as much as its shadows leave (their fade at their far
 	// end is in sunlit), the two clamped, as Babylon's standard material has them. No highlight: the ground has none
 	let hemi = mix(frame.groundColour.rgb, frame.skyColour.rgb, dot(normalW, frame.skyWay.xyz) * 0.5 + 0.5);
@@ -504,7 +615,7 @@ struct Out {
 		sun *= sunlit(in.world, in.depth);
 	}
 	// the lamps' light after the clamp (lampLight.ts: (clamp(hemi + sun) + lamps) * baseColor)
-	var color = vec4f((clamp(hemi + frame.sunColour.rgb * sun, vec3f(0.0), vec3f(1.0)) + lamps(in.world, normalW)) * baseColor.rgb, 1.0);
+	var color = vec4f((clamp(hemi + frame.sunColour.rgb * sun, vec3f(0.0), vec3f(1.0)) + lamps(in.world, normalW)) * baseColor.rgb + witherGlow, 1.0);
 	// the world's terms in the client's order (worldOver's, with the rings in their place: after the scene's fog,
 	// before the clouds' shadows, so as bright at night as by day)
 	let hazeShare = worldHazeShare(distance(in.world, frame.eye.xyz));
@@ -615,7 +726,7 @@ struct Water {
 	waterSkyLight: vec4f,
 }
 @group(1) @binding(0) var<uniform> uniforms: Water;
-// the ripples' picture
+// the ripples' picture: how steep they are (red, green), a foam's lace (blue)
 @group(1) @binding(1) var waterPicture: texture_2d<f32>;
 // the ground's height, a texel a vertex of the terrain
 @group(1) @binding(2) var waterGround: texture_2d<f32>;
@@ -631,6 +742,8 @@ fn waterGroundHeight(p: vec2f) -> f32 {
 	return mix(mix(waterGroundAt(c), waterGroundAt(c + vec2i(1, 0)), f.x), mix(waterGroundAt(c + vec2i(0, 1)), waterGroundAt(c + vec2i(1, 1)), f.x), f.y);
 }
 ${waves ? WATER_WAVES : ''}
+// how steep the ripples are at their steepest
+const RIPPLE_SLOPE = 0.3;
 struct In {
 	@location(0) position: vec3f,
 	@location(1) normal: vec3f,
@@ -658,10 +771,17 @@ struct Out {
 }
 @fragment fn fragmentMain(in: Out) -> @location(0) vec4f {
 	// (read before a pixel may be left out: its smaller sizes are picked by how the place changes across pixels)
-	var baseColor = vec4f(textureSample(waterPicture, repeatSampler, in.uv).rgb, 1.0);
+	// small waves at two sizes, the second turned: by whole numbers, so that neither jumps where the flow begins again
+	let ripple = textureSample(waterPicture, repeatSampler, in.uv);
+	let ripple2 = textureSample(waterPicture, repeatSampler, vec2f(2.0 * in.uv.x + in.uv.y, 2.0 * in.uv.y - in.uv.x));
+	let steep = ripple.rg * 2.0 - 1.0;
+	let steep2 = ripple2.rg * 2.0 - 1.0;
+	let waterSlope = (steep + vec2f(2.0 * steep2.x - steep2.y, steep2.x + 2.0 * steep2.y) * 0.36) * RIPPLE_SLOPE;
+	let waterLace = smoothstep(0.15, 0.7, ripple.b * 0.6 + ripple2.b * 0.4);
+	var baseColor = vec4f(vec3f(0.92 + waterSlope.x * 0.5 - waterSlope.y * 0.35), 1.0);
 	let waterDepth = in.world.y - waterGroundHeight(in.world.xz);
-	${waves ? 'let waterWaveHere = waterWave(in.world.xz, waterDepth);' : ''}
-	let waterFoam = 1.0 - smoothstep(0.0, 0.05, waterDepth);
+	${waves ? 'var waterWaveHere = waterWave(in.world.xz, waterDepth);\n\twaterWaveHere.y *= 0.5 + 0.65 * waterLace;' : ''}
+	let waterFoam = (1.0 - smoothstep(0.0, 0.05, waterDepth)) * (0.55 + 0.6 * waterLace);
 	var alpha = uniforms.waterLook.z;
 	alpha = mix(alpha * smoothstep(0.0, uniforms.waterInfo.w, waterDepth), 0.5, waterFoam * 0.25);
 	${waves ? '// as soft at the bank as the water is\n\talpha = mix(alpha, 1.0, waterWaveHere.y * 0.85 * waterWaveHere.z);' : ''}
@@ -674,7 +794,7 @@ struct Out {
 	${waves ? '// a crest a little lighter, its foam where it breaks\n\tbaseColor = vec4f(mix(baseColor.rgb * (1.0 + waterWaveHere.x * 0.8), uniforms.waterFoamColor.rgb, waterWaveHere.y), baseColor.a);' : ''}
 	// the light: the sky's and the sun's, clamped (no shadow falls on the water), and the highlight of each
 	// (Blinn-Phong, power 48, in the water's colour of highlights)
-	let normalW = normalize(in.normal);
+	let normalW = normalize(in.normal - vec3f(waterSlope.x, 0.0, waterSlope.y));
 	let viewDirectionW = normalize(frame.eye.xyz - in.world);
 	let hemi = mix(frame.groundColour.rgb, frame.skyColour.rgb, dot(normalW, frame.skyWay.xyz) * 0.5 + 0.5);
 	let sun = max(dot(normalW, -frame.sunWay.xyz), 0.0);
@@ -691,6 +811,9 @@ struct Out {
 	// seen from low over it, it mirrors the sky
 	let waterFresnel = pow(1.0 - clamp(dot(normalW, viewDirectionW), 0.0, 1.0), 3.0) * smoothstep(0.0, uniforms.waterInfo.w, waterDepth);
 	color = vec4f(mix(color.rgb, uniforms.waterSky.rgb, waterFresnel * 0.6), mix(color.a, 1.0, waterFresnel));
+	// where the land has died so has the water: black, and hardly a sky in it
+	let waterDead = smoothstep(0.15, 0.9, witherAt(in.world.xz).r);
+	color = vec4f(mix(color.rgb, witherDrain(color.rgb, 1.0) * vec3f(0.3, 0.29, 0.31), waterDead), mix(color.a, max(color.a, 0.92 * smoothstep(0.0, uniforms.waterInfo.w, waterDepth)), waterDead));
 	color = vec4f(worldCloud(color.rgb, in.world.xz, hazeShare), color.a);
 	color = vec4f(worldMist(color.rgb, in.world), color.a);
 	color = vec4f(worldFogOfWar(color.rgb, in.world.xz), color.a);

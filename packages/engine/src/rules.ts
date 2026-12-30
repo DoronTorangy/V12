@@ -82,8 +82,27 @@ export interface FogSettings {
 	 * says otherwise (`MapDef.explored`). No when left out
 	 */
 	startExplored?: boolean
+	/**
+	 * What stands on the map and belongs to no player (as `startExplored` has it) known from the start, the ground itself
+	 * not: the screen draws it where a film shows the land, and in what the fog leaves to be guessed, so a wood does not
+	 * grow as it comes into sight. The player is told of none of it: it cannot be picked before its ground was seen, nor is
+	 * it on the minimap under the fog. No when left out
+	 */
+	startKnown?: boolean
 	/** How ground never seen is drawn: `black` (when left out), or `dim` as explored ground is */
 	mask?: 'black' | 'dim'
+	/**
+	 * What a look stops at besides cliffs, so that a path through a wood is lit as a path and what lies behind the trees stays dark:
+	 * `trees` (what can be felled, `UnitTypeDef.fellable`); `blocked`, those and all scenery one cannot walk through
+	 * (`MapDoodad.blocks: 'walk'`, and cells shut by hand); or `{ layer }`, the trees and the cells of a layer of the game's
+	 * (`CellLayerDef`), for a game that says itself what is tall. The first of what stands in the way is seen, not past it. Only where
+	 * it stands close together (`sightGap`): a tree on its own hides nothing. Flyers, and who stands a level higher, see over it, and so
+	 * does what is revealed (`World.reveal`); a tree that falls opens the view. On one level, who sees is seen as far as both look.
+	 * Attacks, searches for a target and the computer players go by it, as by all the fog. Nothing stops a look when left out
+	 */
+	sightStops?: 'trees' | 'blocked' | { layer: string }
+	/** How far apart, in cells, trees stand and still make one wood nobody looks through (`sightStops`): 3 when left out */
+	sightGap?: number
 }
 
 /**
@@ -502,7 +521,15 @@ export const defaultSettings: Readonly<RuleSettings> = Object.freeze({
 		turnRate: 12,
 		together: false
 	},
-	fog: { nightSight: 0.6, explored: undefined, startExplored: undefined, mask: undefined },
+	fog: {
+		nightSight: 0.6,
+		explored: undefined,
+		startExplored: undefined,
+		startKnown: undefined,
+		mask: undefined,
+		sightStops: undefined,
+		sightGap: undefined
+	},
 	talk: {
 		pings: {
 			most: 4,

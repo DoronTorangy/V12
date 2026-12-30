@@ -10,11 +10,12 @@ import type { Renderer } from '@v12-engine/render'
 import { type SceneryAssets, SceneryModels } from '../scenery/models'
 import { RetiringBatches } from '../scenery/retiring'
 import { Copies } from '../units/copies'
-import { composeInto } from '../units/place'
+import { composeInto, turnInto } from '../units/place'
 
 /** A copy of a shot's model: each of its pieces at one place */
 export interface ShotModelCopy {
-	set(x: number, y: number, z: number, yaw: number, pitch: number, scale: number): void
+	/** At a place, pointing a way, as big as said; `spun`: how far it has turned over from there (`ShotDef.spin`), in radians */
+	set(x: number, y: number, z: number, yaw: number, pitch: number, scale: number, spun?: { whirl: number; tumble: number; roll: number }): void
 	remove(): void
 }
 
@@ -22,6 +23,8 @@ export interface ShotModelCopy {
 export interface ShotModelsApi {
 	/** A copy of a model, once its file is there: nothing until then (it is asked for), or where it cannot be read */
 	add(src: string): ShotModelCopy | undefined
+	/** Has these files read before the first shot of each, so that it does not fly as the ball. Resolves once they are, read or not */
+	prepare?(sources: Iterable<string>): Promise<void>
 	/** Once a frame, after every copy is placed */
 	flush(): void
 	dispose(): void
@@ -36,7 +39,9 @@ export class ShotModels implements ShotModelsApi {
 
 	constructor(
 		private readonly renderer: Renderer,
-		assets: Pick<SceneryAssets, 'modelUrl'>
+		assets: Pick<SceneryAssets, 'modelUrl'>,
+		/** Whether their copies cast shadows: what lies on the ground does, a shot in the air does not */
+		private readonly castsShadows = false
 	) {
 		this.models = new SceneryModels(renderer, { modelUrl: (src) => assets.modelUrl(src), levelsOf: () => undefined })
 	}
@@ -50,7 +55,8 @@ export class ShotModels implements ShotModelsApi {
 				return undefined
 			}
 			batches = model.pieces.map(
-				(piece) => new Copies(this.renderer, piece.geometry, piece.look.material(false), 8, { castsShadows: false, moving: true, velocity: false })
+				(piece) =>
+					new Copies(this.renderer, piece.geometry, piece.look.material(false), 8, { castsShadows: this.castsShadows, moving: true, velocity: false })
 			)
 			this.batches.set(src, batches)
 		}
@@ -66,11 +72,13 @@ export class ShotModels implements ShotModelsApi {
 		})
 		let gone = false
 		return {
-			set(x, y, z, yaw, pitch, scale) {
+			set(x, y, z, yaw, pitch, scale, spun) {
 				if (gone) return
 				for (let i = 0; i < pieces.length; i++) {
 					const copies = pieces[i]
-					composeInto(copies.matrices, copies.place(handles[i]) * 16, x, y, z, yaw, pitch, 0, scale, scale, scale)
+					const at = copies.place(handles[i]) * 16
+					composeInto(copies.matrices, at, x, y, z, yaw, pitch, 0, scale, scale, scale)
+					if (spun) turnInto(copies.matrices, at, spun.whirl, spun.tumble, spun.roll)
 					copies.touched()
 				}
 			},
@@ -80,6 +88,10 @@ export class ShotModels implements ShotModelsApi {
 				for (let i = 0; i < pieces.length; i++) pieces[i].remove(handles[i])
 			}
 		}
+	}
+
+	async prepare(sources: Iterable<string>): Promise<void> {
+		await Promise.all([...new Set(sources)].map((src) => (this.models.missing(src) ? undefined : this.models.load(src).catch(() => undefined))))
 	}
 
 	/**

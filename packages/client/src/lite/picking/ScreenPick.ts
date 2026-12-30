@@ -4,27 +4,26 @@
  * on `CameraMaths` for the rays and the points and on a `PickIndex` for what a ray hits.
  *
  * What is under the pointer, in order (`entityAt`):
- * 1. a unit by its body: where the units' view keeps them in the index (`PickIndex`'s kind `unit`), the box each is
- *    drawn in now, posed, turned as it stands, the one the ray goes into first; where it does not (nobody writes
- *    them), by its body on the screen as the client's does it, from what the world says of it (`drawnBox`, `spanOf`:
- *    the box along the world's axes, or its capsule while it has none), the nearest the camera of those under the
- *    pointer. Unless what is not a unit stands in front of it by its triangles (a building), which is then what is
- *    under the pointer;
- * 2. what the ray hits by its triangles, but not a unit that is drawn posed (its triangles are where it was made);
- * 3. through a model's holes, a tree's or a mine's foot before the ground;
+ * 1. a unit or a building **as it is drawn**: of all whose box the ray comes near (`PickIndex.through`), the one whose
+ *    triangles, in the pose they are drawn in now, the ray hits first (`PickWorld.meshHit`, the units' view's). So a unit
+ *    behind another is picked through the gap between the arm and the body of the one in front, and what a hand holds is
+ *    its unit. A building seen through now gives way to a unit;
+ * 2. where the ray hits none of them, the unit, then the building, whose silhouette it passes nearest, within a few
+ *    pixels (`SLACK`): a small unit far away is a few pixels itself. Not one behind a building that is hit;
+ * 3. a tree or a mine, by its triangles and with the same slack, as high as a crown begins (`CROWN`): the ground is
+ *    clicked through the leaves;
  * 4. what stands within a third of a cell of the ground point: small things are hard to hit exactly.
  *
- * What it needs of the game's state it is given (`PickWorld`), as `ScreenSpace` asked them of `GameState` and
- * `EntityRenderer`; of the units' view it needs nothing where that writes its units into the index.
+ * What has no triangles to try (no model yet, a world that draws none: `meshHit` says so) is hit by its box, or, where
+ * the units are not in the index at all, by its body on the screen as the old client's was (`drawnBox`, `spanOf`).
  *
- * What differs from the client's with the units in the index: a unit's box is its own, turned with it, not the box
- * along the world's axes round it, so the corners of that larger box are no longer the unit; and a click is on a
- * unit where the ray goes into its box, with no four pixels' slack round it (the box is a little larger than the
- * pose instead: the body's margin, and the index's).
+ * What it needs of the game's state it is given (`PickWorld`), as `ScreenSpace` asked them of `GameState` and
+ * `EntityRenderer`. Every click, order, target, tooltip and the pointer's line ask here: one answer for all.
  */
 import { distanceToEdge, type Placed, type Terrain, type Vec2 } from '@v12-engine/engine'
 import { bodyHit, type DrawnBox } from '#client/client/game/bodies'
 import type { ScreenRect } from '#client/client/Overlay'
+import type { PickRay } from '#client/client/pickBox'
 import type { CameraMaths } from '../camera/CameraMaths'
 import { viewCorners } from '../camera/ground'
 import type { PickHit, PickIndex, PickKind } from './PickIndex'
@@ -55,7 +54,32 @@ export interface PickWorld<E extends PickEntity = PickEntity> {
 	drawnBox?(id: number): DrawnBox | undefined
 	/** Height of the middle of an entity above the ground (`middleOf`) */
 	middleOf(id: number): number
+	/** Whether the player knows nothing of it yet, though the screen does (`FogSettings.startKnown`): no pick finds it */
+	unknown?(entity: E): boolean
+	/**
+	 * What of an entity as it is drawn now, posed, a ray hits, or how far off its nearest edge is within `slack` (for each
+	 * unit along the ray): false where it has no triangles to try. And how much farther than its box anything of it may
+	 * reach, in cells (`UnitsView.meshHit`, `meshReach`)
+	 */
+	meshHit?(id: number, ray: PickRay, slack: number, out: PickedMesh): boolean
+	meshReach?(id: number): number
+	/** Whether a thing is seen through now, for a unit behind it: a pick goes through it to the unit */
+	seenThrough?(id: number): boolean
 }
+
+/** What a ray finds of an entity's triangles (`units/drawnMesh.ts`: `MeshHit`) */
+export interface PickedMesh {
+	/** How far along the ray it is hit: -1 where it is not */
+	distance: number
+	/** Not hit: how far off the ray its nearest edge is for each unit along it, and how far along that is */
+	off: number
+	along: number
+}
+
+/** How many pixels off its silhouette a click still takes a thing */
+const SLACK = 5
+/** How high above the ground a tree is picked by what is drawn of it, in cells: its trunk, a mine's timbers, not a crown over the ground behind */
+const CROWN = 2.5
 
 /** How near the ground point an entity's edge is for a click beside it to take it, in cells, and an item's middle */
 const BESIDE = 0.35
@@ -68,6 +92,19 @@ const BOX_SLACK = 6
 const ENTITIES: readonly PickKind[] = ['entity']
 const ITEMS: readonly PickKind[] = ['item']
 const NO_SPAN = { bottom: 0, top: 0 }
+
+/** The kinds of the index that are entities, as a pick goes through them */
+type Drawn = 'unit' | 'entity' | 'resource'
+
+/** The nearest of a kind a ray hits, and the one it passes nearest beside */
+interface Found {
+	hit?: number
+	distance: number
+	near?: number
+	off: number
+	along: number
+}
+const noneFound = (): Found => ({ hit: undefined, distance: Infinity, near: undefined, off: Infinity, along: 0 })
 
 export class ScreenPick<E extends PickEntity = PickEntity> {
 	/** The units as a pick under the pointer goes through them: kept from pick to pick, filled in place */
@@ -116,11 +153,77 @@ export class ScreenPick<E extends PickEntity = PickEntity> {
 		return undefined
 	}
 
+	/** What a pick found so far, of units, of buildings and of trees and mines: hit, and only passed near */
+	private readonly found: Record<Drawn, Found> = { unit: noneFound(), entity: noneFound(), resource: noneFound() }
+	private readonly mesh: PickedMesh = { distance: -1, off: Infinity, along: 0 }
+	/** What is being tried, and how wide the slack is, for each unit along the ray */
+	private trying: Drawn = 'unit'
+	private slack = 0
+	private readonly reach = (id: number): number => this.world.meshReach?.(id) ?? 0
+	private readonly tryOne = (id: number, boxed: number): void => {
+		const { world, mesh, maths } = this
+		const entity = world.get(id)
+		if (!entity || entity.hidden || world.unknown?.(entity)) return
+		const found = this.found[this.trying]
+		if (!world.meshHit!(id, maths.ray, this.slack, mesh)) {
+			// (nothing to try: its box is what there is of it)
+			mesh.distance = boxed
+			mesh.off = Infinity
+		}
+		if (this.trying === 'resource') {
+			const along = mesh.distance >= 0 ? mesh.distance : mesh.along
+			const y = maths.ray.origin.y + maths.ray.direction.y * along
+			if (y - this.terrain.heightAt(entity.pos.x, entity.pos.z) > CROWN) return
+		}
+		if (mesh.distance >= 0) {
+			if (mesh.distance >= found.distance) return
+			found.distance = mesh.distance
+			found.hit = id
+		} else if (mesh.off < found.off) {
+			found.off = mesh.off
+			found.along = mesh.along
+			found.near = id
+		}
+	}
+
+	private tryAll(kind: Drawn): Found {
+		const found = this.found[kind]
+		found.hit = found.near = undefined
+		found.distance = found.off = Infinity
+		this.trying = kind
+		this.index.through(this.maths.ray, kind, this.slack, this.reach, this.tryOne)
+		return found
+	}
+
+	/** What is under a point of the view by what is drawn of it: the first three of the rules */
+	private drawnAt(x: number, y: number): number | undefined {
+		const { maths, world } = this
+		maths.rayTo(x, y, maths.ray)
+		// (a pixel, for each unit along the ray)
+		const lens = maths.projection
+		this.slack = (SLACK * 2) / ((lens[5] || 1) * maths.height)
+		if (lens[15] !== 0) this.slack /= Math.max(Math.abs(maths.eye.y), 1)
+		const unit = this.tryAll('unit')
+		const building = this.tryAll('entity')
+		const through = (id: number | undefined) => id !== undefined && !!world.seenThrough?.(id)
+		if (unit.hit !== undefined && (unit.distance <= building.distance || through(building.hit))) return unit.hit
+		if (unit.near !== undefined && unit.hit === undefined && (unit.along <= building.distance || through(building.hit))) return unit.near
+		if (building.hit !== undefined) return building.hit
+		if (building.near !== undefined) return building.near
+		const resource = this.tryAll('resource')
+		return resource.hit ?? resource.near
+	}
+
 	/** Entity under a point of the view */
 	entityAt(x: number, y: number): E | undefined {
 		const { world, terrain } = this
+		if (world.meshHit) {
+			const id = this.drawnAt(x, y)
+			return id === undefined ? this.besideAt(x, y) : world.get(id)
+		}
 		const hit = this.hitAt(x, y, ENTITIES)
-		const picked = hit ? world.get(hit.id) : undefined
+		const found = hit ? world.get(hit.id) : undefined
+		const picked = found && !world.unknown?.(found) ? found : undefined
 		const indexed = this.index.count('unit') > 0
 		if (indexed) {
 			// a unit by the box it is drawn in now, turned as it stands: the one the ray goes into first (the ray is the
@@ -128,7 +231,7 @@ export class ScreenPick<E extends PickEntity = PickEntity> {
 			const unit = this.index.boxHit(this.maths.ray, 'unit', Infinity, this.notSeen)
 			if (unit) {
 				// what is not a unit and stands in front of it, by its triangles, is what is under the pointer: a building
-				if (picked && !picked.hidden && !picked.isUnit && hit && hit.distance < unit.distance) return picked
+				if (picked && !picked.hidden && !picked.isUnit && hit && hit.distance < unit.distance && !world.seenThrough?.(picked.id)) return picked
 				return world.get(unit.id)
 			}
 			if (picked && !picked.hidden && !(picked.isUnit && this.index.has('unit', picked.id))) return picked
@@ -159,11 +262,17 @@ export class ScreenPick<E extends PickEntity = PickEntity> {
 		if (body) {
 			// what is not a unit and stands in front of it, by its triangles, is what is under the pointer: a building
 			const front = picked && !picked.hidden && !picked.isUnit && hit ? this.projectDeep(hit.point.x, hit.point.y, hit.point.z) : null
-			return front && front.z < body.depth ? picked : body.body.entity
+			return front && front.z < body.depth && !world.seenThrough?.(picked!.id) ? picked : body.body.entity
 		}
 		// (not a unit drawn posed outside the box it is drawn in: what the triangles hit of it is where it was made)
 		if (!indexed && picked && !picked.hidden && !(picked.isUnit && world.drawnBox?.(picked.id))) return picked
 
+		return this.besideAt(x, y)
+	}
+
+	/** What stands at the ground under a point of the view, or right beside it */
+	private besideAt(x: number, y: number): E | undefined {
+		const { world, terrain } = this
 		// the ray through a model's holes (a tree's leaves cut out of their cards): the box a tree or a mine is drawn in,
 		// before the ground where the ray meets it (`groundAt` leaves the ray in the maths)
 		const ground = this.groundAt(x, y)
@@ -177,7 +286,7 @@ export class ScreenPick<E extends PickEntity = PickEntity> {
 		let best: E | undefined
 		let bestDistance = BESIDE
 		for (const entity of world.entities()) {
-			if (entity.hidden) continue
+			if (entity.hidden || world.unknown?.(entity)) continue
 			const distance = distanceToEdge(ground, entity)
 			if (distance < bestDistance) {
 				bestDistance = distance
@@ -196,7 +305,7 @@ export class ScreenPick<E extends PickEntity = PickEntity> {
 	/** What a foot's pick passes over: what is gone, hidden, or a unit */
 	private readonly notStatic = (id: number): boolean => {
 		const entity = this.world.get(id)
-		return !entity || entity.hidden || entity.isUnit
+		return !entity || entity.hidden || entity.isUnit || !!this.world.unknown?.(entity)
 	}
 
 	/**

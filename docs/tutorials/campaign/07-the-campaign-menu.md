@@ -79,7 +79,7 @@ The menu offers a **Difficulty** (`difficulties` to change them), passed to each
 
 ## Carry the hero, and more
 
-The hero carries over by itself: type, name, level, experience, abilities and items, placed where the next map's hero of the same name or type stands (or at the start, or `heroesAt`).
+The hero carries over by itself: type, name, level, experience, abilities and items, placed where the next map's hero of the same name or type stands (or at the start, or `heroesAt`). A mission about someone else says `heroes: 'placed'`: only the heroes its map has come into it, the others wait for a mission of theirs.
 
 Anything else is your own data (`RoadData`): survivors, the caravan, the answer at the gate.
 

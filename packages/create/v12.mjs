@@ -5,6 +5,7 @@
  *   v12 map check [map …] | picture <map> <out.png> | picture [folder] --all | diff <before> <after> <out.png> | diff <before> <after> --text | run <script.ts> <map>
  *                | merge <base> <ours> <theirs> | generate <game> <name> [--generator id] [--seed N] …
  *   v12 save diff <a> <b>
+ *   v12 film <page> [cinematic] --out film.mp4 [--size 1920x1080] [--fps 60] [--from s] [--until s] …
  *
  * The project is read as its page reads it, through its own Vite, so its game (`src/game.ts`: every game made there,
  * `createGame`) and a script for `map run` are TypeScript with nothing built first. Its maps are in `src/maps`
@@ -58,6 +59,44 @@ async function map(project) {
 	}
 }
 
+/**
+ * `v12 film`: a cinematic made into a video, in a browser opened for it (the editor package's `filmCommand`). A page
+ * given without an address is one of this project's, on its own dev server
+ */
+async function film(project) {
+	const require = createRequire(join(project, 'package.json'))
+	const found = (name, missing) => {
+		try {
+			return pathToFileURL(require.resolve(name)).href
+		} catch {
+			throw new Error(missing)
+		}
+	}
+	const { filmCommand } = await import(
+		found(
+			'@v12-engine/editor/film-command',
+			"v12 film is the map editor's: this project has none, or one from before it. npm install @v12-engine/editor"
+		)
+	)
+	// asked how it is used, it says so with no browser
+	const asks = !args.length || args[0] === 'help' || args.includes('--help')
+	const playwright = asks ? undefined : await import(found('playwright', 'v12 film opens Chrome with playwright: npm install -D playwright'))
+	const chromium = playwright?.chromium ?? playwright?.default.chromium
+	return filmCommand(args, {
+		chromium,
+		async serve() {
+			const { createServer } = await import(
+				found('vite', 'v12 film starts the dev server of this project, and Vite is not there: give the address of its page')
+			)
+			const server = await createServer({ root: project, server: { hmr: false, watch: null }, logLevel: 'error' })
+			await server.listen()
+			const address = server.resolvedUrls?.local[0]
+			if (!address) throw new Error('The dev server of this project gave no address')
+			return { address, close: () => server.close() }
+		}
+	})
+}
+
 /** A save as a file keeps it: what `encodeSave` writes, or something that holds that text as its `save` (a saved game, a scenario) */
 function saveIn(engine, path) {
 	const text = readFileSync(path, 'utf8')
@@ -99,9 +138,11 @@ try {
 	if (process.env.INIT_CWD) process.chdir(process.env.INIT_CWD)
 	if (command === 'map') process.exitCode = await map(project)
 	else if (command === 'save') process.exitCode = await save(project)
+	else if (command === 'film') process.exitCode = await film(project)
 	else {
 		console.log('v12 map …: the maps of this project from the command line (v12 map help)')
 		console.log('v12 save diff <a> <b>: where two saves of a game first differ')
+		console.log('v12 film <page> [cinematic] --out film.mp4: a cinematic made into a video (v12 film help)')
 		process.exitCode = command ? 1 : 0
 	}
 } catch (error) {

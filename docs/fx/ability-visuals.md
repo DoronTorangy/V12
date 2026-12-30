@@ -171,4 +171,4 @@ Without a style of its own, the client draws (loaded when the first ability is s
 
 ### Shots of attacks
 
-A unit's attack shot (`ShotDef`) can carry an effect as it flies (`fx: 'fireball'`, in place of the ball when it names no model) and land with another (`impact`, or what its effect's `impact` knob names; `false` for none). `shotFor` decides both per shot; `draw` draws it your own way.
+A unit's attack shot (`ShotDef`) can carry an effect as it flies (`fx: 'fireball'`, in place of the ball when it names no model) and land with another (`impact`, or what its effect's `impact` knob names; `false` for none). `shotFor` decides both per shot; `draw` draws it your own way. How a shot points, rises and spins: [Shoot something](/fx/attacks-and-casts#shoot-something).

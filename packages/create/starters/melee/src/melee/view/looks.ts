@@ -35,7 +35,7 @@ const GOLD: [number, number, number] = [1, 0.8, 0.2]
 const DARK: [number, number, number] = [0.2, 0.19, 0.2]
 
 // The units, the buildings and the trees are of the shared art (@v12-engine/assets): KayKit's adventurers with their
-// gear, Quaternius's buildings and trees, CC0. Each unit is drawn as its parts while its model loads
+// gear, Quaternius's buildings, CC0, and V12's own trees. Each unit is drawn as its parts while its model loads
 
 /** A character of the shared art, its clips KayKit's (the client's names for them by default) */
 const character = (name: string, scale: number, own: Partial<ModelDef> = {}): ModelDef => ({ src: `characters/${name}.glb`, scale, ...own })
@@ -43,19 +43,18 @@ const character = (name: string, scale: number, own: Partial<ModelDef> = {}): Mo
 const hold = (name: string, hand: 'l' | 'r' = 'r') => ({ src: `gear/${name}.glb`, at: `handslot.${hand}` })
 
 /**
- * The trees of the Stylized Trees pack a tree of the map is drawn as: its kinds by number (`001`…`200`) go around
- * them. Of the shared art's trees, the ones of a few hundred triangles to a thousand: a map has a forest of them,
- * drawn again for every shadow
+ * V12's own trees (the shared art's `wilds`) a tree of the map is drawn as: its kinds by number (`001`…`200`) go around
+ * them, drawn at their lighter levels as they are further away (`world.detail` of the view)
  */
-const FOREST = ['oak_5', 'pine_5', 'columnar_1', 'columnar_2', 'columnar_5', 'pine_4']
+const FOREST = ['oak_1', 'pine_1', 'oak_4', 'pine_2', 'pine_3', 'pine_4']
 
 /** The kinds of tree, by number */
 const TREE_LOOKS: Record<string, ModelDef> = Object.fromEntries(
 	Array.from({ length: 200 }, (_, i) => {
 		const look = String(i + 1).padStart(3, '0')
 		const kind = FOREST[i % FOREST.length]
-		// about 4 tall: the oaks were made bigger than the rest
-		return [look, { src: `trees/${kind}.glb`, scale: kind.startsWith('oak') ? 0.6 : 1 }]
+		// about 4 tall
+		return [look, { src: `wilds/${kind}.glb`, scale: 0.82, fileColours: true }]
 	})
 )
 /** The trees a map gets that does not say which kind: one of each tree of the pack */
@@ -584,7 +583,7 @@ export const looks: UnitLooks = {
 	},
 	tree: {
 		height: 3,
-		// 200 kinds by number, as the maps say them, drawn as the Stylized Trees' oaks, pines and a columnar tree
+		// 200 kinds by number, as the maps say them, drawn as V12's own oaks and pines
 		looks: TREE_LOOKS,
 		mix: TREE_MIX,
 		vary: { scale: 0.25, lean: 0.07 },

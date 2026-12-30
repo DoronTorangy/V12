@@ -32,6 +32,7 @@ import {
 	type MapRegion,
 	playTileset,
 	type Registry,
+	type SceneryChange,
 	type Terrain,
 	type Vec2,
 	type WindGust
@@ -57,11 +58,14 @@ import type { SceneWind, WindNow } from '#client/client/wind'
 import { CameraMaths, farthestGround, type RtsCamera, ShadowFit, viewCornersTo } from '../camera'
 import { groundLooks, type GroundPaintSurface, GroundView, withMapCliff } from '../ground'
 import { PickIndex, ScreenPick } from '../picking'
+import { FallingScenery } from '../scenery/falls'
 import { type SceneryAssets, type SceneryModelLook, type SceneryOptions, SceneryView } from '../scenery'
 import { type UnitsOptions, UnitsView, type UnitVisual } from '../units'
 import { SEE_HOLE_FLOATS, SeeThrough } from '../units/seeThrough'
+import { lightness } from '../units/team'
 import { LiteDaylight } from './daylight'
 import { type EnvironmentPart, LiteEnvironment } from './environment'
+import type { FogBrightness, FogDrawn } from '#client/client/FogRenderer'
 import { beyondOf, beyondShapeOf, fogBrightnessOf, FogField } from './FogField'
 import { LiteGlow } from './glow'
 import { LampHalos } from './halos'
@@ -70,8 +74,18 @@ import { LitePicture } from './picture'
 import { LitePicturePasses } from './picturePasses'
 import { BuildingPicks, type DrawnBoxOf, SceneryPicks } from './picks'
 import { seeThroughHost } from './seeThrough'
+import { type ClearedGrass, type StandingTree, WorldSight } from './sight'
+import { WitherView } from './WitherView'
 
 /** Nobody walks about: the layers of cells of a world without a game */
+/** How much of its colours ground seen once has lost under a shroud, where the view does not say (`FogShroud.drain`) */
+const DRAIN = 0.7
+/** How bright the murk over ground never seen is, where the view does not say (`FogShroud.murk`) */
+const MURK = 0.1
+/** Scenery that blocks farther about it than this, in cells, hides its own middle from who looks at it */
+const WHOLE = 1
+/** Seconds between two looks at which houses there are */
+const WHOLE_EVERY = 0.3
 const NOBODY: readonly CellWalker[] = []
 /** Nothing selected: a world without a game's controller */
 const NONE_SELECTED: ReadonlySet<number> = new Set()
@@ -96,6 +110,10 @@ export interface UnitsSlot {
 	groundChanged?(area?: CellRect): void
 	/** Model files changed on disk: what is drawn with them drawn again */
 	reloadModels?(models: readonly string[]): void | Promise<void>
+	/** Whether a film has the camera */
+	film?: boolean
+	/** How much light falls on what faces the sun, 1 a colour as it is painted: told as the hour or the map changes it */
+	landLight?: number
 	dispose(): void
 }
 
@@ -109,7 +127,7 @@ export interface LayersSlot {
 	layCells(cells: readonly number[]): void
 	/** What stands on the ground came and went: the grass keeps off under the buildings among it */
 	standing(added: readonly CellStanding[], removed: readonly CellStanding[]): void
-	frame(dt: number, focus: Vec2, walkers: () => readonly CellWalker[], wind: WindNow): void
+	frame(dt: number, focus: Vec2, walkers: () => readonly CellWalker[], wind: WindNow, cleared?: readonly ClearedGrass[]): void
 	dispose(): void
 }
 
@@ -190,6 +208,9 @@ export interface LiteWorldOptions {
 	log?: Logger
 }
 
+/** How bright a light is, whatever its colour */
+const lightOf = (colour: ArrayLike<number>): number => lightness(colour[0], colour[1], colour[2])
+
 /**
  * The world as it is drawn on this renderer, without a game: the client's `WorldView` with its surface, its parts made
  * in its order from a map and a game's view (see the top of this file)
@@ -229,8 +250,21 @@ export class LiteWorldView {
 	readonly sceneShadows: LiteSceneShadows
 	/** Those selected now, for a see-through of `who: 'selected'`: the caller's (a game's controller), none until said */
 	selected: () => ReadonlySet<number> = () => NONE_SELECTED
+	/** The ground under the pointer, where it is over the world: who has the pointer says */
+	pointed: () => { x: number; z: number } | undefined = () => undefined
+	/** A film has the camera (`film`) */
+	private filming = false
 	/** The fog of war: every kind of material reads it; what it hides is hidden by each view */
 	readonly fog: FogField
+	/** The scenery whose houses and rocks the fog takes whole, as last gone through (`SceneryView.version`) */
+	private wholeOf = -1
+	/** Seconds since */
+	private wholeSince = 0
+	private readonly stopsLooks: boolean
+	/** How it is drawn, as last said (`setFog`) */
+	private fogLook: FogBrightness = {}
+	/** The land that dies, where the game says a layer of its cells is that (`GameView.world.wither`) */
+	readonly wither?: WitherView
 	/** Draws the ground: the tiles, cliffs, borders and water */
 	readonly terrainView: GroundView
 	/** What the map says it looks like beyond its ground */
@@ -249,6 +283,8 @@ export class LiteWorldView {
 	readonly maths = new CameraMaths()
 	/** What a ray can hit, written by the views' data: the scenery, the buildings */
 	readonly picks = new PickIndex()
+	/** What stands in a cinematic's way, asked and taken out before a shot (`Stage.sight`) */
+	readonly sight: WorldSight
 	/** What is under a point of the view, what a box of it holds (`ScreenSpace`'s rules) */
 	readonly screen: ScreenPick<EntityView>
 	/** Who walks about on the ground, as the layers of cells ask: a game's units; nobody in a world without a game */
@@ -349,13 +385,32 @@ export class LiteWorldView {
 			// 7. the fog of war
 			const fog = (this.fog = new FogField(options.fog, renderer.fogOfWar))
 			this.own(() => fog.dispose())
-			fog.setBrightness({ ...fogBrightnessOf(registry.settings.fog), ...view.world?.fog })
+			this.stopsLooks = !!registry.settings.fog?.sightStops
+			this.setFog({ ...fogBrightnessOf(registry.settings.fog), ...view.world?.fog })
 			// 8. the ground
-			const terrainView = (this.terrainView = new GroundView(renderer, terrain, this.groundLooks(environment, options.tileset), options.works))
+			const terrainView = (this.terrainView = new GroundView(
+				renderer,
+				terrain,
+				this.groundLooks(environment, options.tileset),
+				options.works,
+				this.groundLoad()
+			))
 			terrainView.log = log
 			this.own(() => terrainView.dispose())
 			// (beyond the bounds of play: the fog's, dim and fading into the dark or the mist, not the ground's)
 			terrainView.darkensBeyond = false
+			// (and the land that dies: every kind reads its field through the renderer's world)
+			if (view.world?.wither) {
+				const wither = (this.wither = new WitherView(
+					view.world.wither,
+					terrain,
+					renderer.witherField,
+					() => this.tileset,
+					() => this.doodads
+				))
+				renderer.world.wither = wither.state
+				this.own(() => (renderer.world.wither = undefined))
+			}
 
 			// 9. what the map says it looks like: its mist, sun, light, water, clouds' shadows and lights
 			this.environment = new LiteEnvironment(renderer, this.daylight, terrainView, {
@@ -409,7 +464,17 @@ export class LiteWorldView {
 			const units = (this.units = options.units
 				? options.units(context)
 				: options.visualOf &&
-					new UnitsView(renderer, { lamps: this.lights, holes: holes.resource, ...options.unitsOptions, ground: terrain, state, visualOf: options.visualOf, picks: this.picks }))
+					new UnitsView(renderer, {
+						lamps: this.lights,
+						holes: holes.resource,
+						surfaces: view.world?.surfaces,
+						...options.unitsOptions,
+						ground: terrain,
+						state,
+						visualOf: options.visualOf,
+						picks: this.picks,
+						unknown: (entity) => !!this.fogLook.shroud && this.unknown(entity)
+					}))
 			if (units) {
 				this.own(() => units.dispose())
 				const { boxOf } = units
@@ -429,7 +494,8 @@ export class LiteWorldView {
 							units,
 							() => this.selected(),
 							() => this.doodads,
-							holes
+							holes,
+							{ away: () => (this.filming ? undefined : this.camera.distance), pointer: () => (this.filming ? undefined : this.pointed()) }
 						)
 					)
 					this.seeThrough.sync({ added: [...state.entities.values()], removed: [] })
@@ -454,12 +520,17 @@ export class LiteWorldView {
 					lights: { lamps: this.lights, of: sceneryLightsOf(view) },
 					detail: this.detailLook,
 					shadows: { small: shadows.small, near: shadows.near, smallFade: shadows.smallFade },
+					wind: this.environment.wind,
 					holes: holes.resource,
+					surfaces: view.world?.surfaces,
+					drain: view.world?.wither?.drain,
 					log
 				}))
 				this.own(() => doodads.dispose())
+				this.own(() => this.falls?.dispose())
 				// a doodad playing a clip drawn on a skeleton of its own, a prop of the units' view (`SceneryView.play`)
-				if (units instanceof UnitsView) doodads.props = { prop: (model, at, how) => units.prop(model, at, how) }
+				if (units instanceof UnitsView)
+					doodads.props = { prop: (model, at, how) => units.prop(model, at, how), seeThrough: (id, share, hole) => units.seeThrough(id, share, hole) }
 				// the game's batching in code: given the view, as the client's `DoodadView` (`batching`, `batches`, `recheck`)
 				const batching = view.world?.sceneryBatching
 				if (typeof batching === 'function') this.own(batching(doodads as never) ?? undefined)
@@ -473,11 +544,18 @@ export class LiteWorldView {
 
 			// what is under the pointer, by the client's rules on what the views wrote
 			const boxOf = units?.boxOf && ((id: number) => units.boxOf!(id))
+			this.sight = new WorldSight(terrain, this.picks, this.seeThrough, () => this.standingTrees(state))
 			this.screen = new ScreenPick<EntityView>(this.picks, this.maths, terrain, {
 				entities: () => state.entities.values(),
 				get: (id) => state.entities.get(id),
 				items: () => state.items,
 				mayCommand: (entity) => state.mayCommand(entity),
+				unknown: (entity) => this.unknown(entity),
+				seenThrough: (id) => this.seeThrough.through(id),
+				...(units instanceof UnitsView && {
+					meshHit: (id, ray, slack, out) => units.meshHit(id, ray, slack, out),
+					meshReach: (id) => units.meshReach(id)
+				}),
 				spanOf: (id) => {
 					const box = boxOf?.(id)
 					const entity = state.entities.get(id)
@@ -533,7 +611,10 @@ export class LiteWorldView {
 	 * What the ground is drawn with: the game's tiles, then the map's own, in the order its world is painted with, and the
 	 * game's borders with the map's over them. For `terrainView.setLooks`, as the map's looks change
 	 */
-	groundLooks(environment: MapEnvironment | undefined, tileset: readonly string[] = playTileset(this.registry.tileIds, environment)): ReturnType<typeof groundLooks> {
+	groundLooks(
+		environment: MapEnvironment | undefined,
+		tileset: readonly string[] = playTileset(this.registry.tileIds, environment)
+	): ReturnType<typeof groundLooks> {
 		this.tileset = tileset
 		const { view } = this
 		return groundLooks(this.registry, {
@@ -547,6 +628,8 @@ export class LiteWorldView {
 			natural: view.ground?.colors,
 			textureSize: view.ground?.textureSize,
 			relief: view.ground?.relief,
+			borders: view.ground?.borders,
+			steep: view.ground?.steep,
 			tint: view.ground?.tint,
 			cliffShape: cliffShapeOver(view.ground?.cliffShape, environment?.cliff?.shape),
 			cliffStyles: view.ground?.cliffStyles,
@@ -555,10 +638,51 @@ export class LiteWorldView {
 		})
 	}
 
+	/** The tiles whose textures are loaded painted or not (`GameView.ground.load`), by their index in the paint: nothing for all of them */
+	private groundLoad(): number[] | undefined {
+		const load = this.view.ground?.load ?? 'all'
+		return load === 'all' ? undefined : load.map((id) => this.tileset.indexOf(id) + 1).filter((tile) => tile > 0)
+	}
+
 	/** The scenery of the map as it is now: what is not in `doodads` goes, what is new or changed comes */
 	setDoodads(doodads: readonly MapDoodad[]): void {
-		this.doodads?.set(doodads)
+		this.doodads?.set(this.wither ? this.wither.stand(doodads) : doodads)
 	}
+
+	/**
+	 * The scenery changed by the rules while the game runs (`sceneryChanged`): what goes comes down as it says
+	 * (`FallingScenery`), what comes stands there at once
+	 */
+	changeScenery(change: SceneryChange): void {
+		const { doodads, wither } = this
+		if (!doodads) return
+		const goes = (id: number) => {
+			const had = doodads.get(id)
+			const model = had && doodads.modelOf(had.model)
+			if (had && model && change.falls) {
+				this.falls ??= new FallingScenery(this.renderer, this.terrain)
+				if (this.debrisMost !== undefined) this.falls.most = this.debrisMost * 2
+				this.falls.fall(had, model, change.falls)
+			}
+			const dead = wither?.take(id)
+			if (dead !== undefined) doodads.remove(dead)
+		}
+		for (const id of change.remove ?? []) {
+			goes(id)
+			doodads.remove(id)
+		}
+		for (const doodad of change.put ?? []) {
+			goes(doodad.id)
+			const drawn = wither ? wither.put(doodad) : [doodad]
+			if (!drawn.some(({ id }) => id === doodad.id)) doodads.remove(doodad.id)
+			for (const each of drawn) doodads.add(each)
+		}
+	}
+
+	/** What comes down of the scenery, made the first time something does */
+	private falls?: FallingScenery
+	/** Pieces of debris at most, by the quality (`GameClientApi.debrisMost`): the scenery's own number when nothing says. 0 and nothing breaks */
+	debrisMost?: number
 
 	/** Resolves once what the world draws with is there: the ground's textures, the scenery's models and pictures */
 	async prepare(): Promise<void> {
@@ -574,7 +698,12 @@ export class LiteWorldView {
 		for (const path of changed.models) this.assets.changed('models', path)
 		for (const path of changed.textures) this.assets.changed('textures', path)
 		// the units', the scenery's, the shots' and the items' models read anew, and what is drawn with them drawn again
-		if (changed.models.length) await Promise.all([this.units?.reloadModels?.(changed.models), this.doodads?.reload(changed.models), ...this.reloaders.map((reload) => reload(changed.models))])
+		if (changed.models.length)
+			await Promise.all([
+				this.units?.reloadModels?.(changed.models),
+				this.doodads?.reload(changed.models),
+				...this.reloaders.map((reload) => reload(changed.models))
+			])
 		if (changed.textures.length) this.terrainView.setLooks(this.groundLooks(ground.environment, ground.tileset))
 	}
 
@@ -627,6 +756,7 @@ export class LiteWorldView {
 		if (this.lit === daylight.version) return
 		this.lit = daylight.version
 		daylight.writeTo(renderer.sun, renderer.sky)
+		if (this.units) this.units.landLight = lightOf(renderer.sun.colour) + lightOf(renderer.sky.colour)
 		// the water's highlights take the lights' brightness, white (Babylon's `specular` times `intensity`)
 		const { waterLight } = this.terrainView
 		waterLight.sun[0] = waterLight.sun[1] = waterLight.sun[2] = daylight.sun.intensity
@@ -636,7 +766,10 @@ export class LiteWorldView {
 	/** The picture's look at the hour, the map's as it is and the zones the camera looks into (after the environment's frame) */
 	framePicture(): void {
 		const map = this.environment.current
-		this.picture.frame(map.picture, this.environment.zones.looks, nightOf(this.daylight.level, map.lamps), { daylight: this.daylight.level, hour: this.daylight.hour })
+		this.picture.frame(map.picture, this.environment.zones.looks, nightOf(this.daylight.level, map.lamps), {
+			daylight: this.daylight.level,
+			hour: this.daylight.hour
+		})
 		if (this.passes.passes.length) this.passes.frame()
 	}
 
@@ -649,6 +782,7 @@ export class LiteWorldView {
 		this.layers?.layArea(area ?? 'all')
 		this.measure(this.terrain)
 		this.environment.groundChanged(area)
+		this.wither?.measure(area)
 		this.doodads?.groundChanged(area)
 		this.sceneryPicks?.groundChanged(area)
 		this.units?.groundChanged?.(area)
@@ -717,7 +851,8 @@ export class LiteWorldView {
 		this.environment.overview = camera.overview
 		// TODO(slot): the levels of detail's own frame (`detail.overview`, `detail.frame`)
 		t = times.lap('detail', t, 'world')
-		this.doodads?.frame()
+		this.doodads?.frame(dt)
+		this.falls?.frame(dt)
 		t = times.lap('doodads', t, 'world')
 		const { layers } = this
 		if (layers) {
@@ -725,7 +860,7 @@ export class LiteWorldView {
 				layers.layCells(this.blocksPending)
 				this.blocksPending = []
 			}
-			if (!layers.empty) layers.frame(dt, camera.focus, () => this.walkers(alpha), this.environment.windNow)
+			if (!layers.empty) layers.frame(dt, camera.focus, () => this.walkers(alpha), this.environment.windNow, this.sight.grass)
 		}
 		t = times.lap('layers', t, 'world')
 		this.sounds?.()?.frame()
@@ -733,7 +868,10 @@ export class LiteWorldView {
 		this.environment.frame(camera.focus, terrain.heightAt(camera.focus.x, camera.focus.z), dt)
 		this.framePicture()
 		t = times.lap('environment', t, 'world')
+		this.takeWhole(dt)
 		this.fog.update(dt)
+		if (this.renderer.world.fogMurk) this.renderer.world.fogMurk.time += dt
+		this.wither?.frame(dt, this.daylight.level, camera.focus)
 		t = times.lap('fog', t, 'world')
 		this.units?.frame(alpha, dt)
 		this.fx?.frame(dt, alpha)
@@ -745,6 +883,70 @@ export class LiteWorldView {
 		// what stands in the way of the units to see, faded as it comes and goes
 		this.seeThrough.frame(dt)
 		times.lap('seeThrough', t, 'world')
+	}
+
+	/** The game's trees and mines as they are drawn, for a cinematic's looks past them (`sight`) */
+	private *standingTrees(state: GameState): Iterable<StandingTree> {
+		for (const entity of state.entities.values()) {
+			if (!entity.isResource || entity.hidden) continue
+			const box = this.units?.boxOf?.(entity.id)
+			if (!box) continue
+			const { min, max } = box
+			yield {
+				id: entity.id,
+				x: (min[0] + max[0]) / 2,
+				z: (min[2] + max[2]) / 2,
+				radius: (max[0] - min[0] + max[2] - min[2]) / 4,
+				base: min[1],
+				top: max[1]
+			}
+		}
+	}
+
+	/** How the fog of war is drawn from now on: how bright, how soft its edges are, the dark over what was never seen */
+	setFog(look: FogBrightness): void {
+		this.fogLook = look
+		this.fog.setBrightness(look)
+		const shroud = look.shroud ? { drain: DRAIN, murk: MURK, ...(typeof look.shroud === 'object' && look.shroud) } : undefined
+		// (nothing sticks up out of the dark: what stands on land never seen comes up as it opens)
+		const { explored, unexplored } = this.fog.brightness
+		this.renderer.world.fogDrain = shroud && { drain: shroud.drain, brightness: explored }
+		this.renderer.world.fogMurk = shroud && { brightness: shroud.murk, time: this.renderer.world.fogMurk?.time ?? 0 }
+		this.renderer.world.fogHides = shroud ? unexplored + Math.max(explored - unexplored, 0) * 0.12 : undefined
+	}
+
+	/** Houses and great rocks are seen whole (`FogField.setWhole`), where the rules have looks stop at them: gone through again as scenery comes and goes */
+	private takeWhole(dt: number): void {
+		const { doodads } = this
+		this.wholeSince += dt
+		// (a town on fire changes every frame, and a map has thousands of things: a few times a second is soon enough)
+		if (!doodads || this.wholeOf === doodads.version || !this.stopsLooks || (this.wholeOf >= 0 && this.wholeSince < WHOLE_EVERY)) return
+		this.wholeOf = doodads.version
+		this.wholeSince = 0
+		this.fog.setWhole(
+			doodads.all.filter(({ radius, blocks }) => !!radius && radius > WHOLE && blocks === 'walk') as (MapDoodad & { radius: number })[]
+		)
+	}
+
+	/** Whether the player knows nothing yet of what stands there (`FogSettings.startKnown`): its ground was never seen */
+	private unknown(entity: EntityView): boolean {
+		return !entity.isUnit && !entity.inSight && !this.fogAt(entity.pos.x, entity.pos.z, 'explored')
+	}
+
+	/** The fog as it is drawn now, for the map's picture to be the same: nothing where there is no shroud, or it is lifted */
+	get fogDrawn(): FogDrawn | undefined {
+		const { fog } = this
+		return this.fogLook.shroud && !fog.lifted ? { bytes: fog.bytes, moved: fog.moved, ...fog.brightness } : undefined
+	}
+
+	/**
+	 * A film is on, or over: the land shown as if all of it were seen for as long, where the view asks for it
+	 * (`FogBrightness.liftedInFilms`). What the player knows is not touched
+	 */
+	set film(on: boolean) {
+		this.filming = on
+		this.fog.lifted = on && !!this.fogLook.liftedInFilms
+		if (this.units) this.units.film = on
 	}
 
 	/** Cells under a doodad that blocks, put down or taken away: the layers laid again under it, once a frame */

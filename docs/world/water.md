@@ -65,6 +65,52 @@ const environment: MapEnvironment = { water: { falls }, waterfalls: [spring] }
 
 Falls are found by themselves over cliffs, down ramps, and where the water's surface steps down by more than `least`. `WATER_FALLS` holds the defaults (no sound).
 
+### Draw the water yourself
+
+A game can draw its water in [a sky of its own](/world/lighting#a-sky-of-your-own-gameview-world-sky-liteskyfactory). Make the client's clear, and work out the shore and the current with `bakeShoreField`:
+
+```ts no-check
+import { bakeShoreField } from '@v12-engine/client'
+
+const clear = { opacity: 0, shore: 1000, waves: { on: false } } // MapEnvironment.water: the client's is not seen
+const { field } = bakeShoreField(terrain) // all of the map
+field.distance // a vertex each: cells to the shore, up to 24; under 0 on land
+field.flow // two a vertex: the way it flows, as long as it is fast
+bakeShoreField(terrain, field, { x0, z0, x1, z1 }) // again, where the ground or the water changed
+```
+
+Where water rises while the game is played, `bakingShoreField` is the same as a generator: take a step of it a frame.
+
+Waterfalls are drawn all the same.
+
+The parts a sea is made of are the client's too:
+
+```ts no-check
+import { ripplePicture, RIPPLE_SIZE, RIPPLES_WGSL, Swell, SWELL_FLOATS, SWELL_TRAINS, swellWgsl } from '@v12-engine/client'
+
+// the swell: seven trains of waves that run through each other
+const swell = new Swell()
+swell.set({ height: 1.2, length: 20, sharp: 0.85 }, 60) // in cells; 60: the way the wind blows (`MapWind.around`)
+swell.frame(dt) // each frame
+swell.write(uniforms.data, 16) // `SWELL_FLOATS` numbers for your shader: `swell: array<vec4f, SWELL_TRAINS * 2>`
+boat.y = level + swell.heightAt(x, z) // the same waves, for what floats
+
+// small waves and foam: a picture to be read at two or more sizes at once
+const ripples = await renderer.texture({ width: RIPPLE_SIZE, height: RIPPLE_SIZE, format: 'rgba8unorm', mips: true })
+ripples.write(ripplePicture())
+ripples.mips()
+
+const shader = `
+${swellWgsl('sea.swell')} // swellAt(at, share): how far the water is moved, how steep it is, how near to breaking
+${RIPPLES_WGSL} // ripplesAt(picture, at, size, turn, level): its slopes, a foam's lace, bubbles`
+```
+
+- **How deep one looks into it**: `renderer.behind()` gives a texture of how far what stands behind each pixel is, along the view in cells. Bind it with `textureBinding(name, n, { sampleType: 'unfilterable-float' })` and read it with `textureLoad` at the pixel. A material that blends can read it: foam round a rock, a hull that goes under. It costs one copy of the depth a frame, from the first time it is asked for.
+- **Sharp in motion**: a batch of a material that blends has no velocity unless it is made with `velocity: true` and its kind has a `velocity` layer. Give water one where it covers what is under it, or the smoothing over time smears it.
+- **Lower quality**: a sky's view may have `setDetail(amount)`, called with the effects' share of the quality, 0 to 1.
+
+Oathbone's water is `apps/oathbone/src/look/horizon/`: a sea with breakers, spray, a flood and dead water.
+
 ### List the waterfalls
 
 `client.waterfalls.list` gives each `Waterfall` as drawn: its lip's middle, the way it falls, its width, top and foot heights, how far out it lands, and the id of the hand-placed one it is.
@@ -81,15 +127,15 @@ Falls are found by themselves over cliffs, down ramps, and where the water's sur
 
 ### `WaterLook` (`MapEnvironment.water`)
 
-| Field     | What                                                                   | Default           |
-| --------- | ---------------------------------------------------------------------- | ----------------- |
-| `shallow` | colour of the shallows                                                 | a pale blue-green |
-| `deep`    | colour of deep water                                                   | a dark blue       |
-| `opacity` | how much of what is under it shows, 0 (clear) to 1                     | 0.78              |
-| `flow`    | ripple speed, cells a second                                           | 0.25              |
-| `shore`   | depth until it is fully thick, a soft edge                             | 0.4               |
-| `waves`   | `WaterWaves`                                                           | `WATER_WAVES`     |
-| `falls`   | `WaterFalls`                                                           | `WATER_FALLS`     |
+| Field     | What                                               | Default           |
+| --------- | -------------------------------------------------- | ----------------- |
+| `shallow` | colour of the shallows                             | a pale blue-green |
+| `deep`    | colour of deep water                               | a dark blue       |
+| `opacity` | how much of what is under it shows, 0 (clear) to 1 | 0.78              |
+| `flow`    | ripple speed, cells a second                       | 0.25              |
+| `shore`   | depth until it is fully thick, a soft edge         | 0.4               |
+| `waves`   | `WaterWaves`                                       | `WATER_WAVES`     |
+| `falls`   | `WaterFalls`                                       | `WATER_FALLS`     |
 
 Order: the map's, then the game's `GameView.world.environment.water`, then the client's.
 

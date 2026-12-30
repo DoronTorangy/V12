@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { BoneHandle } from '#client/lite/units/bones'
-import { POSE_FLOATS, type Rig, Skeleton } from '#client/lite/units/skeleton'
+import { CLIP_FPS, LINEAR, POSE_FLOATS, type Rig, Skeleton, TRANSLATION } from '#client/lite/units/skeleton'
 
 /** A pose of a node: its place, no turn, its size 1 */
 const rest = (x: number, y: number, z: number) => [x, y, z, 0, 0, 0, 1, 1, 1, 1]
@@ -43,6 +43,17 @@ describe('bones turned after the clips on lite', () => {
 		near(bones.worldOf(bones.find('hand')), 4, 1, 0)
 	})
 
+	it('says which way a node’s own axes point, through the mirror and the turns', () => {
+		const skeleton = new Skeleton(rig())
+		const bones = new BoneHandle(skeleton, UNIT)
+		near(bones.wayOf(1, 'across'), -1, 0, 0)
+		near(bones.wayOf(1, 'up'), 0, 1, 0)
+		skeleton.turning(true)
+		bones.rotate(1, { x: 0, y: 1, z: 0 }, Math.PI / 2)
+		near(bones.wayOf(2, 'across'), 0, 0, 1)
+		near(bones.wayOf(2, 'up'), 0, 1, 0)
+	})
+
 	it('turns a node about a way of the world, through the mirror: what hangs from it turns about it', () => {
 		const skeleton = new Skeleton(rig())
 		const bones = new BoneHandle(skeleton, UNIT)
@@ -57,6 +68,17 @@ describe('bones turned after the clips on lite', () => {
 		// a node at the top, about the world's z: the arm a cell up goes to -x
 		bones.rotate(0, { x: 0, y: 0, z: 1 }, Math.PI / 2)
 		near(bones.worldOf(1), 4, 0, 0)
+	})
+
+	it('turns a node about where it rests: how far a clip has moved it from there turns with it', () => {
+		const skeleton = new Skeleton(rig())
+		const bones = new BoneHandle(skeleton, UNIT)
+		// the arm kicked two cells to the world's -x of where it rests
+		skeleton.pose[POSE_FLOATS] = 2
+		near(bones.worldOf(1), 3, 1, 0)
+		bones.rotateAboutRest(1, { x: 0, y: 1, z: 0 }, Math.PI / 2)
+		near(bones.worldOf(1), 5, 1, 2)
+		near(bones.worldOf(2), 5, 1, 3)
 	})
 
 	it('lays a turn over the clips’ pose of each frame, and lets the pose go back to the clips’ when let go of', () => {
@@ -74,5 +96,27 @@ describe('bones turned after the clips on lite', () => {
 		skeleton.turning(false)
 		near(bones.worldOf(2), 4, 1, 0)
 		expect(Array.from(skeleton.pose.subarray(POSE_FLOATS, POSE_FLOATS * 2))).toEqual(rest(0, 1, 0))
+	})
+
+	it('lets a clip be put at a moment of it between two frames, under the turns: a unit posed by code moves, its head turned', () => {
+		const skeleton = new Skeleton(rig())
+		const bones = new BoneHandle(skeleton, UNIT)
+		// the arm raised from a cell up to three over a second
+		const clip = {
+			name: 'raise',
+			from: 0,
+			to: CLIP_FPS,
+			timelines: [new Float32Array([0, CLIP_FPS])],
+			tracks: [{ node: 1, path: TRANSLATION, timeline: 0, values: new Float32Array([0, 1, 0, 0, 3, 0]), mode: LINEAR, constant: false }]
+		}
+		const player = skeleton.player(clip).start(false)
+		player.pause()
+		for (const share of [0.25, 0.5, 1]) {
+			player.goToFrame(share * CLIP_FPS)
+			skeleton.update(1 / 60)
+			skeleton.turning(true)
+			bones.rotate(1, { x: 0, y: 1, z: 0 }, Math.PI / 2)
+			near(bones.worldOf(2), 5, 1 + 2 * share, 1)
+		}
 	})
 })

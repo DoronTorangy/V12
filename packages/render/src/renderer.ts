@@ -34,7 +34,6 @@ import {
 	disposeFrameGraphContext,
 	disposeRenderBindingSet,
 	disposeRenderTargetTexture,
-	disposeStorageBuffer,
 	disposeUniformBuffer,
 	getRenderTaskGpuTimings,
 	invalidateComputeTextureResource,
@@ -58,12 +57,30 @@ import {
 	updateUniformBuffer,
 	withSampledDepthTexture
 } from '@babylonjs/lite'
-import { boxOf, copySpheres, cross, lookTo, type Mat4, multiply, normalized, orthographic, perspective, rolledUp, sidePlanes, sphereOf, type Vec3 } from './math'
+import { freeVertices } from './copies'
+import {
+	boxOf,
+	copySpheres,
+	cross,
+	lookTo,
+	type Mat4,
+	multiply,
+	normalized,
+	orthographic,
+	perspective,
+	rolledUp,
+	sidePlanes,
+	sphereOf,
+	type Vec3
+} from './math'
 import { CASCADES, FRAME_FLOATS, LAMP_SLICES, type MaterialKind, restoreSource, STANDARD, streamBytes, vertexBuffers, WORLD_FLOATS } from './shaders'
 import { createFrameTimes, PART } from './frameTimes'
 import { createLamps, type LampBin, type Lamps } from './lamps'
 import { createLayers, type Glowing, type GlowSettings, type Moving, type Outline, type Outlined, type Outlines } from './layers'
-import { type MistState, writeMist } from './mist'
+import { MIST_FLOATS, type MistState, writeMist } from './mist'
+import { type WitherState, writeWither } from './wither'
+import { createBehind } from './behind'
+import { remember } from './deviceMemo'
 import { createPicture, type PictureSettings, type PictureView } from './picture'
 import { addPostPass, GAME_PASS_SLOTS, type PostPass, type PostPassOptions, type PostPlace } from './post/gamePasses'
 import { passSource } from './post/shaders'
@@ -191,7 +208,6 @@ export interface Picture {
 	dispose(): void
 }
 
-
 /**
  * A standard material (`Renderer.material`): a colour, a picture, how its alpha is taken, the sun and the sky
  *
@@ -282,7 +298,7 @@ export interface BatchOptions {
 	caster?: CasterTag
 	/** Whether it is drawn into the velocity's layer in the frames it is touched in (layers.ts), so that the temporal
 	 * blend follows it: what `moving` says where left out. Its kind must have a shader for the layer; a batch in
-	 * `parts`, of a side view or of a material that blends has none (what is behind a blend keeps its own velocity) */
+	 * `parts`, of a side view or of a material that blends has none (what is behind a blend keeps its own velocity), but a blended one's where it is `true` here */
 	velocity?: boolean
 	/** How many cascades of the sun's shadows a copy is cast into at most: the nearest of those its shadow falls in
 	 * (the client's `MapShadows.unitsCascades`, 2), where the cascades cull (`casters.cull`). A batch of units' casters
@@ -412,6 +428,16 @@ export interface SkyState {
 export interface WorldState {
 	/** Whether the fog of war darkens the map (the renderer's `fogOfWar` texture: 1 seen, 0 never) */
 	fogOfWar: boolean
+	/** How bright the fog of war has to leave a place for the scenery on it to stand there: darker, it is down under the ground, and comes up as the fog opens (`fogRisen`). Left out, it stands whatever the fog */
+	fogHides?: number
+	/** Ground seen once and not now (as bright as `brightness` in the fog's texture) loses its colours, `drain` of them, 0..1. Left out, it is only darker */
+	fogDrain?: { drain: number; brightness: number }
+	/**
+	 * What lies over ground the fog of war never let see, so that the dark is no hole in the picture: a very dark murk, slowly on the move,
+	 * how bright it is at its brightest (0..1, as the eye sees it) and the seconds it has moved for. Not over what glows
+	 * (`worldFogOfGlow`). Left out, it is as black as the fog's texture says
+	 */
+	fogMurk?: { brightness: number; time: number }
 	/** Beyond the map's playable bounds: what is out of them goes to a colour */
 	beyond?: { bounds: readonly [number, number, number, number]; colour: Vec3; margins: readonly [number, number, number, number]; fade: number }
 	/** Over how far, before their end, the sun's shadows fade out, in cells along the view */
@@ -423,6 +449,8 @@ export interface WorldState {
 	clouds?: { drift: readonly [number, number]; repeat: number; strength: number; masked?: boolean }
 	/** The mist: a layer on the ground and up to eight areas of it (mist.ts) */
 	mist?: MistState
+	/** The land that dies where the renderer's `witherField` says (wither.ts) */
+	wither?: WitherState
 }
 
 /**
@@ -558,8 +586,15 @@ export interface Renderer {
 	readonly cloudPicture: DataTexture
 	/** A texel a cell, its alpha where clouds are */
 	readonly cloudMask: DataTexture
+	/** Four bytes a cell, read with `world.wither`: how dead the land is there (0 to 255), how much of that is fed still
+	 * (the rest a scar), how high its ground lies between `wither.heights`, nothing. All alive until written */
+	readonly witherField: DataTexture
 	/** A texture of the game's own data, for a kind's bindings */
 	texture(options: DataTextureOptions): Promise<DataTexture>
+	/** How far behind each pixel what hides stands, along the view, in cells: a texture as large as the view's picture for a
+	 * kind that blends in the main view (`textureBinding(name, at, { sampleType: 'unfilterable-float' })`, read with
+	 * `textureLoad` at the pixel's own place). One pass more a frame from the first time it is asked for */
+	behind(): Promise<unknown>
 	/** A mesh's points sent to the card, for batches to draw */
 	geometry(data: GeometryData): Geometry
 	/** A block of uniforms for a kind's bindings, `data` its floats (a multiple of four) */
@@ -822,6 +857,7 @@ type UniformBuffer = ReturnType<typeof createUniformBuffer>
  */
 export async function createRenderer(canvas: HTMLCanvasElement, options: RendererOptions = {}): Promise<Renderer> {
 	const engine = await createEngine(canvas, { msaaSamples: 1 })
+	remember(deviceOf(engine))
 	let mapSize = options.shadowMapSize ?? 2048
 	/** How many of the cascades the main view's shadows are in now */
 	let cascadeCount = Math.min(CASCADES, Math.max(2, options.cascades ?? CASCADES))
@@ -857,7 +893,8 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 		computeTextureBinding('cloudMask', { group: 0, binding: 9 }),
 		computeSamplerBinding('repeatSampler', { group: 0, binding: 10, type: 'filtering' }),
 		computeStorageBufferBinding('lampList', { group: 0, binding: 11, access: 'read' }),
-		computeStorageBufferBinding('lampTiles', { group: 0, binding: 12, access: 'read' })
+		computeStorageBufferBinding('lampTiles', { group: 0, binding: 12, access: 'read' }),
+		computeTextureBinding('witherField', { group: 0, binding: 13 })
 	]
 	const materialBindings = [
 		computeUniformBufferBinding('material', { group: 1, binding: 0 }),
@@ -894,13 +931,21 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 			shader = createRenderShader(engine, {
 				name: key,
 				renderSource: source,
-				bindings: pass === 'view' ? [...frameBindings, ...material.bindings] : [computeUniformBufferBinding('cascade', { group: 0, binding: 0 }), ...material.bindings],
+				bindings:
+					pass === 'view'
+						? [...frameBindings, ...material.bindings]
+						: [computeUniformBufferBinding('cascade', { group: 0, binding: 0 }), ...material.bindings],
 				vertexBuffers: vertexBuffers(kind.streams, kind.copyFloats(flags)),
 				// (a front face is wound as the game's meshes are, Babylon's way: the side `VertexData.ComputeNormals` faces,
 				// counter-clockwise on the screen under this renderer's projection. The sun sees both faces: thin things cast)
 				primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode: backFaceCulling && pass === 'view' ? 'back' : 'none' },
 				...(blend && {
-					target: { blend: { color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' } } }
+					target: {
+						blend: {
+							color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' },
+							alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }
+						}
+					}
 				}),
 				depth: { depthWriteEnabled: !blend, depthCompare: 'less-equal' },
 				// (a debug view's own: the wireframe's lines, the overdraw's adding: debugDraws.ts)
@@ -929,8 +974,20 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 	const lastCascade = cascadeData.map(() => new Float32Array(16))
 	const shadowTextures = await Promise.all(cascades.map((made) => createComputeTextureResource(engine, made.depthTexture!, { sampleType: 'depth' })))
 	const shadowSampler = createComputeSampler(engine, { compare: 'less-equal', minFilter: 'linear', magFilter: 'linear' })
-	const pictureSampler = createComputeSampler(engine, { minFilter: 'linear', magFilter: 'linear', mipmapFilter: 'linear', addressModeU: 'repeat', addressModeV: 'repeat', maxAnisotropy: 4 })
-	const mapSampler = createComputeSampler(engine, { minFilter: 'linear', magFilter: 'linear', addressModeU: 'clamp-to-edge', addressModeV: 'clamp-to-edge' })
+	const pictureSampler = createComputeSampler(engine, {
+		minFilter: 'linear',
+		magFilter: 'linear',
+		mipmapFilter: 'linear',
+		addressModeU: 'repeat',
+		addressModeV: 'repeat',
+		maxAnisotropy: 4
+	})
+	const mapSampler = createComputeSampler(engine, {
+		minFilter: 'linear',
+		magFilter: 'linear',
+		addressModeU: 'clamp-to-edge',
+		addressModeV: 'clamp-to-edge'
+	})
 	/** The samplers of pictures' samplings, by their key: the renderer's own is the picture sampler */
 	const samplers = new Map<string, unknown>([[samplingKey(undefined), pictureSampler]])
 	const samplerOf = (sampling: PictureSampling | undefined): unknown => {
@@ -960,11 +1017,14 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 	let map = { width: Math.max(1, Math.floor(options.map?.width ?? 1)), depth: Math.max(1, Math.floor(options.map?.depth ?? 1)) }
 	const fogOfWar = await createDataTexture(engine, { label: 'fog of war', width: map.width, height: map.depth, format: 'r8unorm' })
 	fogOfWar.write(new Uint8Array(map.width * map.depth).fill(255))
+	layers.fogOfWar = fogOfWar.resource
 	const cloudPicture = await createDataTexture(engine, { label: 'clouds', width: 256, height: 256, format: 'rgba8unorm', mips: true })
 	cloudPicture.write(new Uint8Array(256 * 256 * 4))
 	cloudPicture.mips()
 	const cloudMask = await createDataTexture(engine, { label: 'cloud mask', width: map.width, height: map.depth, format: 'rgba8unorm' })
 	cloudMask.write(new Uint8Array(map.width * map.depth * 4).fill(255))
+	const witherField = await createDataTexture(engine, { label: 'withering', width: map.width, height: map.depth, format: 'rgba8unorm' })
+	witherField.write(new Uint8Array(map.width * map.depth * 4))
 	const world: WorldState = { fogOfWar: false, shadowFade: 12 }
 	const worldData = new Float32Array(WORLD_FLOATS)
 	const worldBuffer = createUniformBuffer(engine, worldData)
@@ -984,7 +1044,8 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 		cloudMask: cloudMask.resource,
 		repeatSampler: pictureSampler,
 		lampList: lampStore.main.list,
-		lampTiles: lampStore.main.tiles
+		lampTiles: lampStore.main.tiles,
+		witherField: witherField.resource
 	})
 
 	// ---- the tasks, in a frame's order: the cascades, the view, the screen
@@ -992,15 +1053,21 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 	const context = createFrameGraphContext(engine, { update: (deltaMs) => frame(deltaMs) })
 	const stillTasks = stills.map((made, at) => createRenderDrawTask(engine, { name: `cascade ${at}, still`, target: made.rt, clear: true }))
 	const cascadeTasks = cascades.map((made, at) => createRenderDrawTask(engine, { name: `cascade ${at}`, target: made.rt, clear: true }))
-	const viewTask = createRenderDrawTask(engine, { name: 'view', target: picture.target, clear: true, clearColor: { r: clear[0], g: clear[1], b: clear[2], a: 1 } })
+	const viewTask = createRenderDrawTask(engine, {
+		name: 'view',
+		target: picture.target,
+		clear: true,
+		clearColor: { r: clear[0], g: clear[1], b: clear[2], a: 1 }
+	})
 	// (the same target three times over: what hides, then what hides and is drawn last, then what blends)
 	const lastTask = createRenderDrawTask(engine, { name: 'view, last', target: picture.target, clear: false })
 	const blendTask = createRenderDrawTask(engine, { name: 'view, blended', target: picture.target, clear: false })
+	const behind = createBehind(engine, () => picture)
 	for (let at = 0; at < CASCADES; at++) {
 		addTask(context.frameGraph, stillTasks[at])
 		addTask(context.frameGraph, cascadeTasks[at])
 	}
-	for (const task of [viewTask, lastTask, blendTask, ...layers.tasks, ...picture.tasks]) addTask(context.frameGraph, task)
+	for (const task of [viewTask, lastTask, behind.task, blendTask, ...layers.tasks, ...picture.tasks]) addTask(context.frameGraph, task)
 	// the still layer put back: the first draw of each cascade's own task
 	const restore = createRenderShader(engine, {
 		name: 'cascade restore',
@@ -1069,9 +1136,9 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 			},
 			dispose() {
 				sides.forget(made)
-				disposeStorageBuffer(made.positions)
-				disposeStorageBuffer(made.indices)
-				for (const buffer of streams.values()) disposeStorageBuffer(buffer)
+				freeVertices(engine, made.positions)
+				freeVertices(engine, made.indices)
+				for (const buffer of streams.values()) freeVertices(engine, buffer)
 			}
 		}
 		return made
@@ -1135,7 +1202,8 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 		const { kind, flags } = material
 		const extra = given.extra
 		const copyFloats = kind.copyFloats(flags)
-		if (copyFloats && !extra) throw new Error(`A batch of the material "${kind.name} ${flags}" needs ${copyFloats} more floats a copy (BatchOptions.extra)`)
+		if (copyFloats && !extra)
+			throw new Error(`A batch of the material "${kind.name} ${flags}" needs ${copyFloats} more floats a copy (BatchOptions.extra)`)
 		const stride = 16 + copyFloats
 		const margin = given.margin ?? 0
 		const streams = kind.streams.map((stream) => of.streams.get(stream.name) ?? blank(of.vertices * streamBytes(stream)))
@@ -1150,9 +1218,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 			const lines = debugDrawIn(pass, drawn) === 'lines'
 			const bindings = createRenderBindingSet(
 				shader,
-				cascade < 0
-					? { ...its.resources(), ...drawn.resources }
-					: { cascade: its.cascadeBuffers[cascade], ...drawn.resources }
+				cascade < 0 ? { ...its.resources(), ...drawn.resources } : { cascade: its.cascadeBuffers[cascade], ...drawn.resources }
 			)
 			const draw = createRenderDraw(shader, bindings, {
 				vertexCount: lines ? of.indexCount * 2 : of.indexCount,
@@ -1164,7 +1230,13 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 			// (nothing is kept yet: the first frame's culling writes the copies and their count)
 			draw.enabled = false
 			const task =
-				cascade >= 0 ? (given.moving ? its.cascadeTasks : its.stillTasks)[cascade] : drawn.blend ? its.blendTask : drawn.order === 'last' ? its.lastTask : its.viewTask
+				cascade >= 0
+					? (given.moving ? its.cascadeTasks : its.stillTasks)[cascade]
+					: drawn.blend
+						? its.blendTask
+						: drawn.order === 'last'
+							? its.lastTask
+							: its.viewTask
 			if (cascade < 0 && drawn.blend) its.blended.push({ draw, order: typeof drawn.order === 'number' ? drawn.order : 0 })
 			else addRenderDraw(task, draw)
 			return { draw, task, bindings }
@@ -1179,7 +1251,9 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 			state.redraw[pass] = false
 			const debugDraw = debugDrawIn(pass, drawn)
 			const shader =
-				debugDraw === 'none' || (casts ? !given.castsShadows || drawn.blend : given.seen === false) ? undefined : shaderOf(casts ? 'cascade' : 'view', drawn, debugDraw)
+				debugDraw === 'none' || (casts ? !given.castsShadows || drawn.blend : given.seen === false)
+					? undefined
+					: shaderOf(casts ? 'cascade' : 'view', drawn, debugDraw)
 			if (!shader) {
 				kept[pass] = undefined
 				return
@@ -1188,7 +1262,18 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 			const buffer = createStorageBuffer(engine, data, { vertex: true })
 			const { draw, task, bindings } = drawWith(pass, shader, drawn, buffer)
 			// (a batch kept whole by its box keeps its copies in their own order: none to say which is which)
-			const own: Kept = { data, source: new Uint32Array(given.box ? 0 : capacity), runCount: 0, triangles: 0, count: 0, buffer, draw, task, bindings, lines: debugDraw === 'lines' }
+			const own: Kept = {
+				data,
+				source: new Uint32Array(given.box ? 0 : capacity),
+				runCount: 0,
+				triangles: 0,
+				count: 0,
+				buffer,
+				draw,
+				task,
+				bindings,
+				lines: debugDraw === 'lines'
+			}
 			// (a batch in parts: the runs a pass keeps, a direct draw each, recorded by the draw itself: `recordRuns`)
 			if (given.parts) {
 				const runs = (own.runs = new Uint32Array(given.parts.starts.length * 2))
@@ -1222,7 +1307,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 				} else removeRenderDraw(each.task, each.draw)
 				disposeRenderBindingSet(each.bindings)
 			}
-			disposeStorageBuffer(own.buffer)
+			freeVertices(engine, own.buffer)
 		}
 		const state: BatchState = {
 			geometry: of,
@@ -1306,7 +1391,9 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 			use(next) {
 				if (next === state.material) return
 				if (next.kind !== kind || kind.copyFloats(next.flags) !== copyFloats || next.blend || material.blend)
-					throw new Error(`A batch of "${kind.name} ${flags}" is drawn with another material of its kind that reads the same of a copy and does not blend`)
+					throw new Error(
+						`A batch of "${kind.name} ${flags}" is drawn with another material of its kind that reads the same of a copy and does not blend`
+					)
 				for (let pass = 0; pass < kept.length; pass++) {
 					const own = kept[pass]
 					if (!own) continue
@@ -1336,9 +1423,16 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 		}
 		for (let pass = owner.first; pass <= owner.first + owner.cascadeTasks.length; pass++) show(pass)
 		owner.batches.add(state)
-		// (what blends stays out of the velocity's layer, as the client kept it out of the prepass's: the pixels behind it
-		// keep the velocity of what they show, which the blended colour lies over; `use` never swaps a blend in)
-		if (owner === main && !material.blend && (given.velocity ?? given.moving) && given.seen !== false && !given.parts && kind.layer?.(flags, 'velocity') !== undefined) layers.move(state)
+		// (what blends stays out of the velocity's layer, unless it is asked for by name (water that covers what is under it): the
+		// pixels behind it keep the velocity of what they show, which the blended colour lies over; `use` never swaps a blend in)
+		if (
+			owner === main &&
+			(material.blend ? given.velocity === true : (given.velocity ?? given.moving)) &&
+			given.seen !== false &&
+			!given.parts &&
+			kind.layer?.(flags, 'velocity') !== undefined
+		)
+			layers.move(state)
 		return state
 	}
 
@@ -1351,9 +1445,10 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 	/** The view and projection without the jitter: what the temporal blend finds a pixel's last place with */
 	const plain = new Float32Array(16)
 	/** What a view's frame tells the passes after its own */
-	const pictureView: PictureView = { viewProjection, plain, projection, near: 0, far: 0, fov: 0 }
+	const pictureView: PictureView = { viewProjection, plain, projection, near: 0, far: 0, fov: 0, eye: [0, 0, 0], fogOfWar: fogOfWar.resource }
 	/** The layers' frame over the main view's copies, into the targets of the chain there is now */
-	const layersFrame = () => layers.frame(viewProjection, plain, lastPlain, picture.layers, picture.width, picture.height)
+	const layersFrame = () =>
+		layers.frame(viewProjection, plain, lastPlain, picture.layers, picture.width, picture.height, world.fogOfWar ? (world.fogHides ?? 0) : 0)
 	const planes = new Float32Array(16)
 	let debug = 0
 	/** How the debug view draws the main view's batches (debugDraws.ts): as they are, as their sides, each draw added */
@@ -1479,7 +1574,11 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 		}
 		let count = 0
 		for (let i = 0; i < state.count; i++) {
-			if (hook && cull ? !copyCast(cull, spheres, i, margin, castsTo, hook, state, state.caster, cascade, most) : cull && copyOut(cull, spheres, i, margin, castsTo, most))
+			if (
+				hook && cull
+					? !copyCast(cull, spheres, i, margin, castsTo, hook, state, state.caster, cascade, most)
+					: cull && copyOut(cull, spheres, i, margin, castsTo, most)
+			)
 				continue
 			const from = i * 16
 			const to = count * stride
@@ -1580,6 +1679,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 	blankData.set([1e9, 1, 0, 0], 20)
 	blankData.set([0, 0, 1, 0], 32)
 	writeMist(undefined, blankData, 40)
+	writeWither(undefined, blankData, 40 + MIST_FLOATS)
 	const blankWorld = createUniformBuffer(engine, blankData)
 	const lives = new Set<() => void>()
 	const views = new Map<View, () => void>()
@@ -1635,7 +1735,15 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 				laid: 0,
 				lastView: new Float32Array(16),
 				viewCull: createCull(),
-				stats: { frames: 0, draws: 0, copies: 0, triangles: 0, cascadesDrawn: 0, stillDrawn: 0, cascades: read.map(() => ({ draws: 0, copies: 0, triangles: 0 })) },
+				stats: {
+					frames: 0,
+					draws: 0,
+					copies: 0,
+					triangles: 0,
+					cascadesDrawn: 0,
+					stillDrawn: 0,
+					cascades: read.map(() => ({ draws: 0, copies: 0, triangles: 0 }))
+				},
 				lampBin,
 				twin: given.twin,
 				adopted: given.world ? new WeakSet() : undefined,
@@ -1669,7 +1777,9 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 				ready: (async () => {
 					const depth = await createComputeTextureResource(engine, read[0].depthTexture!, { sampleType: 'depth' })
 					shadows = { shadow0: depth, shadow1: depth, shadow2: depth }
-					restored = createRenderBindingSet(restore, { still: await createComputeTextureResource(engine, still[0].depthTexture!, { sampleType: 'depth' }) })
+					restored = createRenderBindingSet(restore, {
+						still: await createComputeTextureResource(engine, still[0].depthTexture!, { sampleType: 'depth' })
+					})
 					addRenderDraw(readTasks[0], createRenderDraw(restore, restored, { vertexCount: 3 }))
 				})()
 			})
@@ -1739,6 +1849,8 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 	/** The size the picture's targets were made at, and the canvas's other size with the frames it has held for */
 	let sized = [canvas.width, canvas.height]
 	let sizing = [canvas.width, canvas.height, 0]
+	/** Drawing began again after a stop (`start`): a canvas of another size by then is no window being dragged */
+	let resumed = false
 	let remaking: Promise<void> | undefined
 	/** The size and scale a picture could not be made at (out of memory on a huge canvas): not tried again every frame */
 	let failed: string | undefined
@@ -1769,6 +1881,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 			for (const task of [viewTask, lastTask, blendTask]) setRenderDrawTaskTarget(task, next.target)
 			picture = next
 			layers.chain(next.layers)
+			behind.follow()
 			sized = [width, height]
 			if (registered) context.frameGraph.build()
 			old.dispose()
@@ -1793,8 +1906,9 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 		if (canvas.width !== sized[0] || canvas.height !== sized[1]) {
 			if (canvas.width === sizing[0] && canvas.height === sizing[1]) sizing[2]++
 			else sizing = [canvas.width, canvas.height, 0]
-			if (sizing[2] >= RESIZE_AFTER) void resize()
+			if (resumed || sizing[2] >= RESIZE_AFTER) void resize()
 		} else if (scaleAsked() !== picture.scale) void resize()
+		resumed = false
 		// the side views drawn with every frame, before the main view: one from its camera reads its last frame's
 		// cascades, and a material of the main view may read a side view's picture
 		for (const draw of lives) draw()
@@ -1845,7 +1959,8 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 				nearest = Math.min(nearest, nearestRead(readView, b[0], b[1], b[2], b[3], b[4], b[5], skip))
 			} else if (state.parts) {
 				const b = state.parts.boxes
-				for (let p = 0; p + 6 <= b.length; p += 6) nearest = Math.min(nearest, nearestRead(readView, b[p], b[p + 1], b[p + 2], b[p + 3], b[p + 4], b[p + 5], Math.min(skip, nearest)))
+				for (let p = 0; p + 6 <= b.length; p += 6)
+					nearest = Math.min(nearest, nearestRead(readView, b[p], b[p + 1], b[p + 2], b[p + 3], b[p + 4], b[p + 5], Math.min(skip, nearest)))
 			} else
 				nearest = nearestOfCopies(
 					readView,
@@ -1888,7 +2003,8 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 		const aspect = v.width / v.height
 		const { ortho } = camera
 		lookTo(camera.position, forward, camera.roll ? rolledUp(forward, camera.roll) : [0, 1, 0], view)
-		if (ortho) orthographic(-ortho.halfHeight * aspect, ortho.halfHeight * aspect, -ortho.halfHeight, ortho.halfHeight, camera.near, camera.far, projection)
+		if (ortho)
+			orthographic(-ortho.halfHeight * aspect, ortho.halfHeight * aspect, -ortho.halfHeight, ortho.halfHeight, camera.near, camera.far, projection)
 		else perspective(camera.fov, aspect, camera.near, camera.far, projection)
 		multiply(view, projection, plain)
 		// (the jitter is added to a point's clip x and y by its w: the third row of a projection whose w is the depth,
@@ -1903,6 +2019,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 		// the view without its jitter (a part of a pixel, inside every sphere's slack): a still camera culls nothing again
 		let viewMoved = stats.frames < 3
 		for (let k = 0; k < 16; k++) if (lastView[k] !== plain[k]) viewMoved = true
+		if (v === main) behind.frame(camera.near, camera.far, !!ortho)
 		if (v === main) lastPlain.set(stats.frames < 2 ? plain : lastView)
 		lastView.set(plain)
 		sidePlanes(plain, planes)
@@ -1932,6 +2049,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 		pictureView.near = camera.near
 		pictureView.far = camera.far
 		pictureView.fov = camera.fov
+		pictureView.eye = camera.position
 		pictureView.layers = v === main ? layersFrame() : undefined
 		picture.frame(stats.frames, pictureView)
 		if (timed) t = clock.lap(PART.picture, t)
@@ -1947,7 +2065,23 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 		const ly = cross(sunWay, lx)
 		const tail = 16 + 16 * CASCADES
 		Object.assign(sweep, { x: sunWay[0], y: sunWay[1], z: sunWay[2], floor: casters.floor, longest: casters.longest })
-		const eye: CascadeEye = { position: camera.position, z, near, far, tanX, tanY, ortho, aspect, lambda: sun.lambda, sunWay, lx, ly, mapSize, edge: casters.edge, cull: casters.cull }
+		const eye: CascadeEye = {
+			position: camera.position,
+			z,
+			near,
+			far,
+			tanX,
+			tanY,
+			ortho,
+			aspect,
+			lambda: sun.lambda,
+			sunWay,
+			lx,
+			ly,
+			mapSize,
+			edge: casters.edge,
+			cull: casters.cull
+		}
 		let from = near
 		stats.cascadesDrawn = 0
 		stats.stillDrawn = 0
@@ -1955,7 +2089,10 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 		const parts = v === main ? cascadeCount : cascadeData.length
 		// how near the nearest of what the main view draws that reads the shadows is: the cascades that end nearer, no
 		// pixel reads (the client's `ShadowReaders`). Worked out no farther than the first cascade's end
-		const nearest = v === main && sun.shadows && casters.reach && !ortho && !debug ? nearestReader(v, z, near, far, tanX, tanY, endsOf(parts, near, far, sun.lambda), parts) : 0
+		const nearest =
+			v === main && sun.shadows && casters.reach && !ortho && !debug
+				? nearestReader(v, z, near, far, tanX, tanY, endsOf(parts, near, far, sun.lambda), parts)
+				: 0
 		stats.nearestRead = nearest
 		stats.unread = 0
 		for (let c = 0; c < cascadeData.length; c++) {
@@ -2056,7 +2193,9 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 		frameData.set([sky.ground[0], sky.ground[1], sky.ground[2], 1], tail + 20)
 		frameData.set([1 / mapSize, 0, sun.shadows && cascadeData.length ? 1 : 0, debug], tail + 28)
 		// the lamps, binned for this frame's camera; and the space the picture's passes work in
-		const lit = v.lampBin ? v.lampBin.bin(view, jittered, camera.near, camera.far, frameWhole.subarray(tail + 36, tail + 36 + LAMP_SLICES * 2)) : NO_LAMPS
+		const lit = v.lampBin
+			? v.lampBin.bin(view, jittered, camera.near, camera.far, frameWhole.subarray(tail + 36, tail + 36 + LAMP_SLICES * 2))
+			: NO_LAMPS
 		frameData.set([picture.processed ? 1 : 0, lit.count, lit.scale, lit.bias], tail + 32)
 		// (a view from the main view's own camera: the cascades, the lights and the lamps as the main view's last frame
 		// wrote them, which is what its cascades' depths and the lamps' bins on the card hold)
@@ -2112,14 +2251,17 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 	const writeWorld = (): void => {
 		const far = Math.min(sun.shadowDistance, camera.far)
 		const { beyond, haze, clouds } = world
-		worldData.set([map.width, map.depth, world.fogOfWar ? 1 : 0, 0], 0)
+		worldData.set([map.width, map.depth, world.fogOfWar ? 1 : 0, world.fogOfWar ? (world.fogHides ?? 0) : 0], 0)
 		if (beyond) {
 			worldData.set(beyond.bounds, 4)
 			worldData.set([beyond.colour[0], beyond.colour[1], beyond.colour[2], 1], 8)
 			worldData.set(beyond.margins, 12)
 			worldData[16] = beyond.fade
 		} else worldData[11] = 0
-		worldData.set([far, Math.min(world.shadowFade, far * 0.5), 0, 0], 20)
+		worldData[17] = world.fogOfWar ? (world.fogDrain?.drain ?? 0) : 0
+		worldData[18] = world.fogDrain?.brightness ?? 0
+		worldData[19] = world.fogOfWar ? (world.fogMurk?.brightness ?? 0) : 0
+		worldData.set([far, Math.min(world.shadowFade, far * 0.5), world.fogMurk?.time ?? 0, 0], 20)
 		if (haze) {
 			worldData.set([haze.start, haze.end, 1, 0], 24)
 			worldData.set([haze.colour[0], haze.colour[1], haze.colour[2], 1], 28)
@@ -2127,6 +2269,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 		worldData.set(clouds ? [clouds.drift[0], clouds.drift[1], clouds.repeat, clouds.strength] : [0, 0, 1, 0], 32)
 		worldData[36] = clouds?.masked ? 1 : 0
 		writeMist(world.mist, worldData, 40)
+		writeWither(world.wither, worldData, 40 + MIST_FLOATS)
 		updateUniformBuffer(engine, worldBuffer, worldData)
 	}
 
@@ -2176,12 +2319,19 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 			},
 			// (its WGSL made whole and put to the card: ready once it says nothing is wrong)
 			addPass: (place, wgsl, options = {}) =>
-				addPostPass(picture.settings, place, wgsl, options, (body) => passSource(GAME_PASS_SLOTS, body), async (code) => {
-					const module = deviceOf(engine).createShaderModule({ label: options.name ?? 'game pass', code })
-					const info = await module.getCompilationInfo()
-					const errors = info.messages.filter((message) => message.type === 'error')
-					return errors.length ? errors.map((message) => `${message.lineNum}:${message.linePos} ${message.message}`).join('\n') : undefined
-				})
+				addPostPass(
+					picture.settings,
+					place,
+					wgsl,
+					options,
+					(body) => passSource(GAME_PASS_SLOTS, body),
+					async (code) => {
+						const module = deviceOf(engine).createShaderModule({ label: options.name ?? 'game pass', code })
+						const info = await module.getCompilationInfo()
+						const errors = info.messages.filter((message) => message.type === 'error')
+						return errors.length ? errors.map((message) => `${message.lineNum}:${message.linePos} ${message.message}`).join('\n') : undefined
+					}
+				)
 		},
 		get map() {
 			return map
@@ -2195,11 +2345,15 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 			fogOfWar.write(new Uint8Array(width * depth).fill(255))
 			cloudMask.resize(width, depth)
 			cloudMask.write(new Uint8Array(width * depth * 4).fill(255))
+			witherField.resize(width, depth)
+			witherField.write(new Uint8Array(width * depth * 4))
 		},
 		fogOfWar,
 		cloudPicture,
 		cloudMask,
+		witherField,
 		texture: (given) => createDataTexture(engine, given),
+		behind: () => behind.resource(),
 		geometry,
 		uniforms(data) {
 			const buffer = createUniformBuffer(engine, data)
@@ -2282,7 +2436,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 				registerFrameGraphContext(context)
 				registered = true
 			}
-			running = true
+			running = resumed = true
 			const started = startEngine(engine)
 			// (Lite has asked for its first frame: every one after it goes through the cap)
 			capLoop()
@@ -2325,7 +2479,11 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 		casters,
 		card: {
 			device: deviceOf(engine),
-			buffers: (of) => ({ positions: raw(of.positions), indices: raw(of.indices), streams: new Map([...of.streams].map(([name, buffer]) => [name, raw(buffer)])) }),
+			buffers: (of) => ({
+				positions: raw(of.positions),
+				indices: raw(of.indices),
+				streams: new Map([...of.streams].map(([name, buffer]) => [name, raw(buffer)]))
+			}),
 			view: (of) => ('view' in of ? of.view : of.texture.createView()),
 			texture: (of) => of.texture
 		},
@@ -2377,7 +2535,8 @@ const PATTERN_TURNS = [0, 4, 2, 6, 1, 5, 3, 7]
  *
  * @beta
  */
-export const patternTurn = (frames: number, blended: boolean): number => (blended ? PATTERN_TURNS[frames % PATTERN_TURNS.length] / PATTERN_TURNS.length : 0)
+export const patternTurn = (frames: number, blended: boolean): number =>
+	blended ? PATTERN_TURNS[frames % PATTERN_TURNS.length] / PATTERN_TURNS.length : 0
 
 /**
  * A cascade's matrix as the receivers read it (`frame.cascades[c]`, at `at` in `data`), moved toward the sun by its

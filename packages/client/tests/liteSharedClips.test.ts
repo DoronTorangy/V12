@@ -12,6 +12,7 @@
  * `sampleInto`), so they are one copy whatever is said. The clips not listed with the scene's nor played by it
  * (Babylon's `AnimationGroup`s of the file's own container): there is no scene of groups on lite.
  */
+import { gzipSync } from 'node:zlib'
 import { createTestRenderer } from '@v12-engine/render/testing'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ModelDef } from '#client/client/looks'
@@ -135,6 +136,14 @@ describe('a rig’s clips shared by its characters on lite (sharedClips.test.ts)
 		expect(idle.tracks.map((track) => knight.rig.names[track.node])).toEqual(['hips'])
 		expect(knight.clipNames[0]).toBe('Idle_A')
 		expect(knight.clipNames).toContain('Running_A')
+	})
+
+	it('plays the clips of a gzipped file, a model’s own or its rig’s, as those of the plain one', async () => {
+		const plain = clipsFile(['hips', 'spine'], ['Kneel', 'Weep'])
+		const { models } = library({ 'units/plain.glb': plain, 'units/packed.glb': new Uint8Array(gzipSync(plain)) })
+		const [of, packed] = await Promise.all(['plain', 'packed'].map((name) => models.load({ ...KNIGHT, clipsFile: `units/${name}.glb` })))
+		expect(packed.clipNames).toEqual(expect.arrayContaining(['Kneel', 'Weep', 'Running_A']))
+		expect(packed.clips.get('Kneel')).toEqual(of.clips.get('Kneel'))
 	})
 
 	it('says a character whose clips do not load did not load', async () => {

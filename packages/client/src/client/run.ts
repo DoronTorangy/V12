@@ -1,4 +1,5 @@
 import type { WarmLook } from './warmLook'
+import { framesDrawn } from './framesDrawn'
 import { browserSaves } from './saves'
 import { type KeptStorage, pageStorage } from './storage'
 import { type Accessor, createSignal } from 'solid-js'
@@ -19,6 +20,7 @@ import { clientLog } from './log'
 import { keepReplay } from './replays'
 import { resizeLoop } from './pageErrors'
 import type { PreloadProgress } from './preloadFiles'
+import type { FilmAsked } from './film/asked'
 import type { PreparedGame } from './prepare'
 import { PRESET_LABELS, slownessWords } from './quality'
 import { listSaves, loadSave } from './saves'
@@ -46,7 +48,15 @@ export async function assembleClient(
 		...(prepared.view && { view: prepared.view })
 	}
 	// the client that draws is fetched here, as the first game opens: a page shows its menus without it
-	return (await import('../lite/client/LiteGameClient')).createLiteClient(asked)
+	const client = await (await import('../lite/client/LiteGameClient')).createLiteClient(asked)
+	// opened by `v12 film`: the first game of the page is what it films
+	const page = globalThis as { v12Film?: FilmAsked }
+	const film = page.v12Film
+	if (film) {
+		page.v12Film = undefined
+		await (await import('./film/asked')).attend(client, film)
+	}
+	return client
 }
 
 /**
@@ -204,6 +214,44 @@ export interface GameRun {
 	dispose(): void
 }
 
+/** How many ticks a game's rules are given to ask for what they open with (a sequence's first steps), the loading screen still up */
+const OPENING_TICKS = 4
+/** The longest the loading screen waits for them, in milliseconds: a page that draws nothing ticks nothing */
+const OPENING_WAIT = 1500
+/** The longest it waits for a cinematic that began to show its first shot, in milliseconds */
+const OPENING_SHOT = 8000
+/** The longest it waits for one that says it is getting ready (`Cut.prepares`): after it, what is left of that is behind black */
+const OPENING_READY = 60000
+
+/**
+ * Keeps the loading screen up over a game just started until what its rules open with is on the screen: a cinematic
+ * asked for in their first ticks has cut to its first shot and drawn it, so nobody sees the map as it lies before.
+ * Nothing is heard meanwhile, and a cinematic that holds the game holds it from its start. A game that opens with none
+ * waits those few ticks and no more. One that played already as the game started (`already`: its scene began it while
+ * loading, as `cinematicScene` does) is waited for only while it says that it gets ready: it is not the rules', and it
+ * need never take the camera. Not for a save loaded in the middle (its opening is long over), nor for a game of several,
+ * which cannot wait
+ */
+async function opening(made: GameClient, already?: object | null): Promise<void> {
+	const { session } = made
+	if (!(session instanceof LocalSession) || session.world.tick > 0) return
+	const readyBy = performance.now() + OPENING_READY
+	const preparing = () => !!made.cinematics?.current?.cut?.preparing && performance.now() < readyBy && !made.disposed
+	made.hush(true)
+	const until = performance.now() + OPENING_WAIT
+	// (a game held from its start has nothing to wait for: its ticks do not come)
+	const waits = () => !made.cinematics.current && session.speed > 0 && session.world.tick < OPENING_TICKS && performance.now() < until
+	while (waits() && !made.disposed) await framesDrawn(1)
+	// it may fetch what it plays with before its first shot: the map lies under its bars until then. Two frames after, the screen has it
+	const taken = performance.now() + OPENING_SHOT
+	const theirs = () => made.cinematics.current && made.cinematics.current !== already
+	while (theirs() && !made.cinematics.shown && performance.now() < taken && !made.disposed) await framesDrawn(1)
+	if (theirs()) await framesDrawn(2)
+	// (it begins while this waits: heard from its first sound, so no frame more)
+	while (preparing()) await framesDrawn(1)
+	made.hush(false)
+}
+
 /**
  * Runs a game on a page, from its load to its end, with nothing drawn (design review U10): loads its client, preloads
  * and prepares it behind the loading screen, starts it, records it, offers a lower quality where it keeps running
@@ -278,7 +326,12 @@ export function runGame(options: GameRunOptions): GameRun {
 			// what a crash report's replay is (RV79)
 			made.recorder = recorder
 		}
+		// (a cinematic its scene began as it loaded is the scene's own to wait for, and may never cut: a menu's backdrop holds one for good)
+		const already = made.cinematics?.current
 		made.start()
+		// what the game opens with is drawn before the loading screen goes: no look at the map before its opening cinematic
+		await opening(made, already)
+		if (disposed) return
 		// the game keeps missing its frame budget: a lower preset offered, unless the game says it itself
 		const { toast } = place
 		// an achievement earned, said over the game for a moment (`GameView.achievements`)
@@ -308,7 +361,8 @@ export function runGame(options: GameRunOptions): GameRun {
 		const probed = await made.quality?.probe()
 		if (disposed) return
 		setClient(made)
-		if (probed && toast) toast(words.text('ui.settings.probed', { preset: words.textOr(`setting.quality.${probed}`, PRESET_LABELS[probed]) }), { seconds: 8 })
+		if (probed && toast)
+			toast(words.text('ui.settings.probed', { preset: words.textOr(`setting.quality.${probed}`, PRESET_LABELS[probed]) }), { seconds: 8 })
 		options.onLoaded?.(made)
 	}
 

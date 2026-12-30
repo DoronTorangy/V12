@@ -9,6 +9,8 @@
  *   the ground facing up);
  * - a plane is a square in the plane of x and y facing -z, as a disc is;
  * - a box is about the origin;
+ * - a panel is a slab about the origin, its face in the plane of x and y facing -z as a plane's, its corners rounded:
+ *   what a button or a sign in the world is;
  * - a line is a strip on the ground, `wide` across, through points of the world: Babylon's was a pixel wide at any
  *   distance, which the renderer has no topology for.
  *
@@ -27,6 +29,11 @@ export interface KitShape {
 	normals: Float32Array
 	/** Its triangles, three points each, wound the renderer's way */
 	indices: Uint32Array
+	/**
+	 * Where on a picture each point is (`KitLook.picture`), two numbers each, from its top left (0, 0) to its bottom
+	 * right (1, 1). The builders' shapes have them; a shape without is drawn with the picture's top left corner alone
+	 */
+	uvs?: Float32Array
 	/** A shape with no inside (a disc, a plane, a strip): drawn from both of its sides, lit on the one that is seen */
 	flat?: boolean
 }
@@ -35,11 +42,13 @@ class Builder {
 	readonly positions: number[] = []
 	readonly normals: number[] = []
 	readonly indices: number[] = []
+	readonly uvs: number[] = []
 
-	vertex(x: number, y: number, z: number, nx: number, ny: number, nz: number): number {
+	vertex(x: number, y: number, z: number, nx: number, ny: number, nz: number, u = 0, v = 0): number {
 		const length = Math.hypot(nx, ny, nz) || 1
 		this.positions.push(x, y, z)
 		this.normals.push(nx / length, ny / length, nz / length)
+		this.uvs.push(u, v)
 		return this.positions.length / 3 - 1
 	}
 
@@ -75,6 +84,7 @@ class Builder {
 			positions: Float32Array.from(this.positions),
 			normals: Float32Array.from(this.normals),
 			indices: Uint32Array.from(this.indices),
+			uvs: Float32Array.from(this.uvs),
 			...(flat && { flat })
 		}
 	}
@@ -202,7 +212,13 @@ export function disc(options: { radius?: number; tessellation?: number; arc?: nu
 export function plane(options: { size?: number } = {}): KitShape {
 	const half = (options.size ?? 1) / 2
 	const made = new Builder()
-	made.quad(made.vertex(-half, -half, 0, 0, 0, -1), made.vertex(half, -half, 0, 0, 0, -1), made.vertex(half, half, 0, 0, 0, -1), made.vertex(-half, half, 0, 0, 0, -1))
+	// (the picture upright as the face is seen: its top up, its left on the left of a camera looking along +z)
+	made.quad(
+		made.vertex(-half, -half, 0, 0, 0, -1, 0, 1),
+		made.vertex(half, -half, 0, 0, 0, -1, 1, 1),
+		made.vertex(half, half, 0, 0, 0, -1, 1, 0),
+		made.vertex(-half, half, 0, 0, 0, -1, 0, 0)
+	)
 	return made.done(true)
 }
 
@@ -215,7 +231,9 @@ export function box(options: { size?: number; width?: number; height?: number; d
 	const [hx, hy, hz] = [(options.width ?? options.size ?? 1) / 2, (options.height ?? options.size ?? 1) / 2, (options.depth ?? options.size ?? 1) / 2]
 	const made = new Builder()
 	const face = (nx: number, ny: number, nz: number, ux: number, uy: number, uz: number, vx: number, vy: number, vz: number) => {
-		const corner = (u: number, v: number) => made.vertex(nx * hx + u * ux * hx + v * vx * hx, ny * hy + u * uy * hy + v * vy * hy, nz * hz + u * uz * hz + v * vz * hz, nx, ny, nz)
+		// (each face the whole picture, as Babylon's box was)
+		const corner = (u: number, v: number) =>
+			made.vertex(nx * hx + u * ux * hx + v * vx * hx, ny * hy + u * uy * hy + v * vy * hy, nz * hz + u * uz * hz + v * vz * hz, nx, ny, nz, (u + 1) / 2, (1 - v) / 2)
 		made.quad(corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1))
 	}
 	face(1, 0, 0, 0, 1, 0, 0, 0, 1)
@@ -225,6 +243,73 @@ export function box(options: { size?: number; width?: number; height?: number; d
 	face(0, 0, 1, 1, 0, 0, 0, 1, 0)
 	face(0, 0, -1, 1, 0, 0, 0, 1, 0)
 	return made.done()
+}
+
+/**
+ * A slab about the origin with its corners rounded: `width` along x, `height` along y, `depth` along z (1, 1 and 0.1),
+ * its corners `radius` round (0.1; none at 0) in `segments` steps each (6). Its face is the side towards -z, as a
+ * plane's: the whole picture lies on it upright (`KitShape.uvs`), and its back shows it as from behind; its edge
+ * takes the colour of the picture's edge where it is, so that a frame painted round the picture goes round the
+ * slab's sides too. A button, a sign, a card in the world
+ *
+ * @beta
+ */
+export function panel(options: { width?: number; height?: number; depth?: number; radius?: number; segments?: number } = {}): KitShape {
+	const [hx, hy, hz] = [(options.width ?? 1) / 2, (options.height ?? 1) / 2, (options.depth ?? 0.1) / 2]
+	const radius = Math.min(Math.max(options.radius ?? 0.1, 0), hx, hy)
+	const steps = radius > 0 ? Math.max(1, Math.round(options.segments ?? 6)) : 0
+	// the outline round the face, anticlockwise as seen from -z (from +x through +y), each point with the way out of it
+	const outline: { x: number; y: number; nx: number; ny: number }[] = []
+	const corners = [
+		[hx - radius, hy - radius, 0],
+		[-hx + radius, hy - radius, Math.PI / 2],
+		[-hx + radius, -hy + radius, Math.PI],
+		[hx - radius, -hy + radius, (Math.PI * 3) / 2]
+	] as const
+	for (const [cx, cy, from] of corners) {
+		if (!steps) {
+			outline.push({ x: cx, y: cy, nx: Math.sign(cx), ny: Math.sign(cy) })
+			continue
+		}
+		for (let i = 0; i <= steps; i++) {
+			const angle = from + (i / steps) * (Math.PI / 2)
+			const [nx, ny] = [Math.cos(angle), Math.sin(angle)]
+			outline.push({ x: cx + nx * radius, y: cy + ny * radius, nx, ny })
+		}
+	}
+	const u = (x: number) => (x + hx) / (2 * hx)
+	const v = (y: number) => (hy - y) / (2 * hy)
+	const made = new Builder()
+	// the face and the back: fans from their middles (the outline is convex)
+	for (const [z, facing] of [
+		[-hz, -1],
+		[hz, 1]
+	] as const) {
+		const middle = made.vertex(0, 0, z, 0, 0, facing, 0.5, 0.5)
+		const ring = outline.map((point) => made.vertex(point.x, point.y, z, 0, 0, facing, facing < 0 ? u(point.x) : 1 - u(point.x), v(point.y)))
+		for (let i = 0; i < ring.length; i++) made.triangle(middle, ring[i], ring[(i + 1) % ring.length])
+	}
+	// the edge: round where the corners are, each straight side flat
+	for (let i = 0; i < outline.length; i++) {
+		const a = outline[i]
+		const b = outline[(i + 1) % outline.length]
+		const flat = !steps || (a.nx === b.nx && a.ny === b.ny) || Math.hypot(a.x - b.x, a.y - b.y) > radius * 1.01 + 1e-6
+		const [ax, ay, bx, by] = flat ? edgeNormal(a, b) : [a.nx, a.ny, b.nx, b.ny]
+		made.quad(
+			made.vertex(a.x, a.y, -hz, ax, ay, 0, u(a.x), v(a.y)),
+			made.vertex(b.x, b.y, -hz, bx, by, 0, u(b.x), v(b.y)),
+			made.vertex(b.x, b.y, hz, bx, by, 0, u(b.x), v(b.y)),
+			made.vertex(a.x, a.y, hz, ax, ay, 0, u(a.x), v(a.y))
+		)
+	}
+	return made.done()
+}
+
+/** The way out of a straight stretch of an outline wound anticlockwise, for both of its ends */
+function edgeNormal(a: { x: number; y: number }, b: { x: number; y: number }): [number, number, number, number] {
+	const [dx, dy] = [b.x - a.x, b.y - a.y]
+	const length = Math.hypot(dx, dy) || 1
+	return [dy / length, -dx / length, dy / length, -dx / length]
 }
 
 /**
@@ -260,11 +345,13 @@ export function merged(pieces: readonly PlacedShape[]): KitShape {
 	const positions = new Float32Array(points)
 	const normals = new Float32Array(points)
 	const indices = new Uint32Array(corners)
+	const uvs = new Float32Array((points / 3) * 2)
 	let at = 0
 	let index = 0
 	for (const { shape, x, y, z, yaw = 0 } of pieces) {
 		const [c, s] = [Math.cos(yaw), Math.sin(yaw)]
 		const first = at / 3
+		if (shape.uvs) uvs.set(shape.uvs, first * 2)
 		for (let i = 0; i < shape.positions.length; i += 3) {
 			const [px, py, pz] = [shape.positions[i], shape.positions[i + 1], shape.positions[i + 2]]
 			const [nx, ny, nz] = [shape.normals[i], shape.normals[i + 1], shape.normals[i + 2]]
@@ -278,7 +365,7 @@ export function merged(pieces: readonly PlacedShape[]): KitShape {
 		}
 		for (let i = 0; i < shape.indices.length; i++) indices[index++] = shape.indices[i] + first
 	}
-	return { positions, normals, indices, ...(pieces.length > 0 && pieces.every(({ shape }) => shape.flat) && { flat: true }) }
+	return { positions, normals, indices, uvs, ...(pieces.length > 0 && pieces.every(({ shape }) => shape.flat) && { flat: true }) }
 }
 
 /**

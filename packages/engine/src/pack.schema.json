@@ -101,6 +101,10 @@
 					"type": "string",
 					"description": "What the player sees the type called"
 				},
+				"description": {
+					"type": "string",
+					"description": "What it is and does, in words: shown under its button on the command card, where it is trained, built or upgraded to"
+				},
 				"basedOn": {
 					"type": "string",
 					"description": "The definition this one is a copy of, made from the data (`copyOf` in a `data.json`, the editor's Copy as new): what it is drawn, heard and pictured as where the game gives it no look of its own"
@@ -10506,7 +10510,7 @@
 				"pools": {
 					"type": "object",
 					"additionalProperties": {
-						"$ref": "#/definitions/SettingsPart%3Cstructure-src_rules.ts-7849-7879-src_rules.ts-7834-7880-src_rules.ts-7558-7880-src_rules.ts-7380-8165-src_rules.ts-0-29690%3E"
+						"$ref": "#/definitions/SettingsPart%3Cstructure-src_rules.ts-9392-9422-src_rules.ts-9377-9423-src_rules.ts-9101-9423-src_rules.ts-8923-9708-src_rules.ts-0-31315%3E"
 					}
 				}
 			},
@@ -10517,7 +10521,7 @@
 			"type": "number",
 			"description": "What is said of a group of the rules: any of it, a group in it in part as well. A function, a list and a table whole"
 		},
-		"SettingsPart<structure-src_rules.ts-7849-7879-src_rules.ts-7834-7880-src_rules.ts-7558-7880-src_rules.ts-7380-8165-src_rules.ts-0-29690>": {
+		"SettingsPart<structure-src_rules.ts-9392-9422-src_rules.ts-9377-9423-src_rules.ts-9101-9423-src_rules.ts-8923-9708-src_rules.ts-0-31315>": {
 			"type": "object",
 			"properties": {
 				"name": {
@@ -10694,12 +10698,39 @@
 				"startExplored": {
 					"type": "boolean"
 				},
+				"startKnown": {
+					"type": "boolean"
+				},
 				"mask": {
 					"type": "string",
 					"enum": [
 						"black",
 						"dim"
 					]
+				},
+				"sightStops": {
+					"anyOf": [
+						{
+							"type": "object",
+							"properties": {
+								"layer": {
+									"$ref": "#/definitions/SettingsPart%3Cstring%3E"
+								}
+							},
+							"additionalProperties": false
+						},
+						{
+							"type": "string",
+							"const": "trees"
+						},
+						{
+							"type": "string",
+							"const": "blocked"
+						}
+					]
+				},
+				"sightGap": {
+					"type": "number"
 				}
 			},
 			"additionalProperties": false,
@@ -10713,19 +10744,19 @@
 			"type": "object",
 			"properties": {
 				"pings": {
-					"$ref": "#/definitions/SettingsPart%3Cstructure-src_rules.ts-20922-21120-src_rules.ts-20235-21120-src_rules.ts-20134-21462-src_rules.ts-0-29690624849888%3E"
+					"$ref": "#/definitions/SettingsPart%3Cstructure-src_rules.ts-22465-22663-src_rules.ts-21778-22663-src_rules.ts-21677-23005-src_rules.ts-0-31315624849888%3E"
 				},
 				"lines": {
-					"$ref": "#/definitions/SettingsPart%3Cstructure-src_rules.ts-21228-21277-src_rules.ts-21120-21277-src_rules.ts-20134-21462-src_rules.ts-0-29690381541611%3E"
+					"$ref": "#/definitions/SettingsPart%3Cstructure-src_rules.ts-22771-22820-src_rules.ts-22663-22820-src_rules.ts-21677-23005-src_rules.ts-0-31315381541611%3E"
 				},
 				"pauses": {
-					"$ref": "#/definitions/SettingsPart%3Cstructure-src_rules.ts-21426-21460-src_rules.ts-21277-21460-src_rules.ts-20134-21462-src_rules.ts-0-296901718446262%3E"
+					"$ref": "#/definitions/SettingsPart%3Cstructure-src_rules.ts-22969-23003-src_rules.ts-22820-23003-src_rules.ts-21677-23005-src_rules.ts-0-313151718446262%3E"
 				}
 			},
 			"additionalProperties": false,
 			"description": "What is said of a group of the rules: any of it, a group in it in part as well. A function, a list and a table whole"
 		},
-		"SettingsPart<structure-src_rules.ts-20922-21120-src_rules.ts-20235-21120-src_rules.ts-20134-21462-src_rules.ts-0-29690624849888>": {
+		"SettingsPart<structure-src_rules.ts-22465-22663-src_rules.ts-21778-22663-src_rules.ts-21677-23005-src_rules.ts-0-31315624849888>": {
 			"type": "object",
 			"properties": {
 				"most": {
@@ -10769,7 +10800,7 @@
 			],
 			"description": "What is said of a group of the rules: any of it, a group in it in part as well. A function, a list and a table whole"
 		},
-		"SettingsPart<structure-src_rules.ts-21228-21277-src_rules.ts-21120-21277-src_rules.ts-20134-21462-src_rules.ts-0-29690381541611>": {
+		"SettingsPart<structure-src_rules.ts-22771-22820-src_rules.ts-22663-22820-src_rules.ts-21677-23005-src_rules.ts-0-31315381541611>": {
 			"type": "object",
 			"properties": {
 				"most": {
@@ -10785,7 +10816,7 @@
 			"additionalProperties": false,
 			"description": "What is said of a group of the rules: any of it, a group in it in part as well. A function, a list and a table whole"
 		},
-		"SettingsPart<structure-src_rules.ts-21426-21460-src_rules.ts-21277-21460-src_rules.ts-20134-21462-src_rules.ts-0-296901718446262>": {
+		"SettingsPart<structure-src_rules.ts-22969-23003-src_rules.ts-22820-23003-src_rules.ts-21677-23005-src_rules.ts-0-313151718446262>": {
 			"type": "object",
 			"properties": {
 				"each": {
@@ -11191,6 +11222,10 @@
 				"builders": {
 					"type": "number",
 					"description": "Workers trained past what the bases want, to build with: a worker sent to build is off the mine meanwhile, and a mine with only as many as it serves would gather less. 1 when left out"
+				},
+				"workersPriority": {
+					"type": "number",
+					"description": "How important the price of a worker is to the purse (`Purse`): as the soldiers' when left out, so that whatever saves up goes before it. Over that of a hero or a hall, the workers that will pay for them come first"
 				},
 				"expansions": {
 					"type": "number",
@@ -11833,6 +11868,10 @@
 				"focusEvery": {
 					"type": "number",
 					"description": "Seconds a squad keeps hitting the rival it was told to before another is chosen: 4"
+				},
+				"focusReach": {
+					"type": "number",
+					"description": "How far past its own reach a unit goes for the rival its squad hits, in cells: those further off fight whom they meet, so that a line holds as a line instead of walking round the front rank to a caster behind it. The whole fight when left out"
 				},
 				"kite": {
 					"anyOf": [
@@ -12804,7 +12843,7 @@
 			"properties": {
 				"most": {
 					"type": "number",
-					"description": "Heroes it has once the game is under way (`secondFrom`): one before. 2 when left out"
+					"description": "Heroes it has once the game is under way (`secondFrom`): one before. 2 when left out. A function of the brain for a game whose rule for the next hero is its own (one to a tier of the hall)"
 				},
 				"secondFrom": {
 					"type": "number",

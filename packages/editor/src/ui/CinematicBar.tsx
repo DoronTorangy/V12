@@ -55,6 +55,8 @@ export function CinematicBar(props: { model: CinematicModel; tools?: JSX.Element
 		previewOn,
 		runHooks,
 		playInGame,
+		exportVideo,
+		exporting,
 		zoomTo,
 		pps,
 		fit,
@@ -294,6 +296,17 @@ export function CinematicBar(props: { model: CinematicModel; tools?: JSX.Element
 						data-cinematic-play-in-game
 					>
 						<Icon name='play-here' size={15} />
+					</Button>
+					<Button
+						variant='bare'
+						class={cn(iconButton, { 'text-accent': exporting() })}
+						tip='Export video: an MP4 of the cinematic as the game plays it, 1920×1080 at 60 a second, with its sound. Made frame by frame, slower than it plays'
+						aria-label='Export video'
+						disabled={exporting()}
+						onClick={() => void exportVideo()}
+						data-cinematic-export
+					>
+						<Icon name='film' size={15} />
 					</Button>
 					<span class='mx-1 h-5 w-px bg-border' />
 					<Button

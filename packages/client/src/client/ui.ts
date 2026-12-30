@@ -594,6 +594,8 @@ export interface ObjectiveInfo {
 	status: 'open' | 'done' | 'failed'
 	/** 0..1, for the ones that count */
 	progress?: number
+	/** How many of how many, for the ones that count (`world.objectives.progress`): for a HUD that writes `3 / 8` and draws no bar */
+	count?: { value: number; max: number }
 	/** Why it failed, in words, for a failed one that says */
 	reason?: string
 	/** More about it, in words (`ObjectiveDef.detail`): shown under it as the player opens it */

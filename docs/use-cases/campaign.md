@@ -148,7 +148,7 @@ The chosen difficulty reaches each mission (`context.difficulty`) and its comput
 
 | Out of a mission                    | Into the next                            | What it carries                                       |
 | ----------------------------------- | ---------------------------------------- | ----------------------------------------------------- |
-| `carryOut` (heroes, automatic)      | `carryIn` (or `heroesAt`)                | Type, name, level, xp, abilities, items               |
+| `carryOut` (heroes, automatic)      | `carryIn` (`heroesAt`, `heroes`)         | Type, name, level, xp, abilities, items               |
 | `carryUnits(world, player, filter)` | `placeUnits(world, player, records, at)` | Units (`UnitRecord`): type, name, health share, veterancy, items |
 | `carryResearch(world, player)`      | `giveResearch(world, player, research)`  | Each upgrade's level                                  |
 | `carryResources(world, player)`     | `giveResources(world, player, purse)`    | Resources, added to the mission's start               |

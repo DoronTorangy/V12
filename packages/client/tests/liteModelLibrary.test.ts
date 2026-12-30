@@ -516,6 +516,34 @@ describe('propAnimator.test.ts: a prop on lite’s Animator (`UnitsView.prop`, t
 		expect([prop.root.position.x, prop.root.position.z, prop.root.rotation.y]).toEqual([26, 25, 2])
 	})
 
+	it('has its bones turned after its clip, the moment of the clip it is held in too, until told no longer', async () => {
+		const { prop, frame } = await propStage()
+		prop.show('Idle_A', 0.5)
+		frame(1 / 60)
+		const hand = { x: 0, y: 0, z: 0 }
+		let turned = 0
+		const turn = (angle: number) =>
+			prop.bones((bones) => {
+				turned++
+				bones.rotate(bones.find('spine') < 0 ? 0 : bones.find('spine'), { x: 0, y: 1, z: 0 }, angle)
+				bones.worldOf(bones.find('head'), hand)
+			})
+		turn(0)
+		frame(1 / 60)
+		const before = { ...hand }
+		expect(turned).toBe(1)
+		turn(Math.PI)
+		frame(1 / 60)
+		const after = { ...hand }
+		// (what hangs from it goes with it, and lies where it lay the frame before though it is turned again each frame)
+		frame(1 / 60)
+		expect(hand.x).toBeCloseTo(after.x, 4)
+		expect(after.y).toBeCloseTo(before.y, 1)
+		prop.bones(null)
+		frame(1 / 60)
+		expect(turned).toBe(3)
+	})
+
 	it('rises as its root is raised (a ghost, `client.ghost` on lite), blended where its look is see-through, fading by its share', async () => {
 		const { prop, frame, view, renderer } = await propStage({ material: { '*': { alpha: 0.5 } } })
 		for (let i = 0; i < 30; i++) frame(1 / 60)

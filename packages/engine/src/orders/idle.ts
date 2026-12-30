@@ -1,17 +1,66 @@
 import { edgeDistance, type Entity, type PlayerId } from '#engine/entity'
-import { farthestAcquisition } from '#engine/attacks'
+import { farthestAcquisition, rangeAgainst } from '#engine/attacks'
 import { summoned, FOE_MEMORY } from '#engine/summoned'
 import { dist } from '#engine/math'
 import { acquireInRange, acquireTarget, canAttack, canSee, disengage, engage, scoreTarget } from '#engine/systems/combat'
 import { damaged, entityDied } from '#engine/engineEvents'
 import { defineListener, type ListenerDef } from '#engine/events'
-import { moveTo, moveToEntity } from '#engine/systems/movement'
+import { halt, moveTo, moveToEntity } from '#engine/systems/movement'
 import type { World } from '#engine/world'
-import { engageWith, isBlocked, shun } from '#engine/engagement'
+import { engageWith, isBlocked, isShunned, shun } from '#engine/engagement'
 import { moving, fighting } from '../entity'
 
 /** How far past its acquisition range an idle unit chases before walking back */
 const LEASH = 6
+
+/** Seconds after a blow that a fight still counts as on, and how near an ally's fight is its own (`fightIsOn`) */
+const FIGHT_ON = 4
+const FIGHT_NEAR = 9
+
+const around: Entity[] = []
+
+/**
+ * What an ally beside it is fighting, for one that sees nothing of its own to fight: the nearest ally's, that it may
+ * and would attack too
+ */
+function alliesTarget(world: World, entity: Entity): Entity | undefined {
+	world.spatial.query(entity.pos.x, entity.pos.z, FIGHT_NEAR, around)
+	let best: Entity | undefined
+	let nearest = FIGHT_NEAR
+	for (const other of around) {
+		if (other === entity || !other.alive || !world.areAllies(entity.owner, other.owner)) continue
+		const at = dist(other.pos, entity.pos)
+		const foe = at <= nearest ? world.get(other.get(fighting)?.engaged ?? 0) : undefined
+		if (!foe?.alive || foe.hidden || !world.areEnemies(entity.owner, foe.owner) || isShunned(world, entity, foe)) continue
+		if (!canAttack(world, entity, foe) || !canSee(world, entity, foe) || scoreTarget(world, entity, foe) === -Infinity) continue
+		best = foe
+		nearest = at
+	}
+	around.length = 0
+	return best
+}
+
+/**
+ * Whether it is in a fight, or its side is, right beside it: it was hurt in the last seconds, its target is within its
+ * reach, or an ally near it was hurt or is striking. The leash is for a chase that brings no blow: out of a fight that
+ * is on nobody walks home, to be hit on the way, turn round and be called home again (and again)
+ */
+function fightIsOn(world: World, entity: Entity, target?: Entity): boolean {
+	const since = world.time - FIGHT_ON
+	if (entity.hurtAt >= since) return true
+	if (target && canAttack(world, entity, target) && edgeDistance(entity, target) <= rangeAgainst(world, entity, target)) return true
+	world.spatial.query(entity.pos.x, entity.pos.z, FIGHT_NEAR, around)
+	let on = false
+	for (const other of around) {
+		if (other === entity || !other.alive || other.isStructure || !world.areAllies(entity.owner, other.owner)) continue
+		const state = other.get(fighting)
+		if (!state || (other.hurtAt < since && !(state.swing > 0)) || dist(other.pos, entity.pos) > FIGHT_NEAR) continue
+		on = true
+		break
+	}
+	around.length = 0
+	return on
+}
 
 /**
  * What units do without orders: attack enemies that come close, fight back
@@ -34,7 +83,9 @@ export function idle(world: World, entity: Entity, dt: number): void {
 
 	if (combat.autoTarget) {
 		const target = world.get(combat.autoTarget)
-		const tooFar = !!combat.guard && dist(entity.pos, combat.guard) > world.settings.combat.acquisitionRange(world, entity) + LEASH
+		const strayed = !!combat.guard && dist(entity.pos, combat.guard) > world.settings.combat.acquisitionRange(world, entity) + LEASH
+		// (looked into every few ticks: a leash can wait)
+		const tooFar = strayed && (world.tick + entity.id) % 4 === 0 && !fightIsOn(world, entity, target)
 		let result = tooFar ? 'invalid' : engage(world, entity, target, dt, !!m)
 		// held up on the way to it: something else then
 		if (result === 'chasing' && target && isBlocked(world, entity, target)) {
@@ -45,20 +96,25 @@ export function idle(world: World, entity: Entity, dt: number): void {
 
 		combat.autoTarget = 0
 		disengage(world, entity)
-		const next = tooFar ? undefined : acquireTarget(world, entity)
+		const on = !tooFar && !!combat.guard && fightIsOn(world, entity)
+		const next = tooFar || (strayed && !on) ? undefined : (acquireTarget(world, entity) ?? (on ? alliesTarget(world, entity) : undefined))
 		if (next) {
 			engageWith(world, entity, next)
 			combat.autoTarget = next.id
 		} else if (master) followMaster(world, entity, master)
-		else if (m && combat.guard && dist(entity.pos, combat.guard) > 1) moveTo(world, entity, combat.guard)
+		else if (m && on) {
+			// its side still fights beside it: it stays where it is, and goes home once that is over
+			if (m.status === 'moving') halt(world, entity)
+		} else if (m && combat.guard && dist(entity.pos, combat.guard) > 1) moveTo(world, entity, combat.guard)
 		return
 	}
 
 	if ((world.tick + entity.id) % 4 !== 0) return
 
 	const returning = !!combat.guard && m?.status === 'moving'
-	// on the way back only react to what is right in its face, or it would never get home
-	let found = returning ? acquireInRange(world, entity, 1) : acquireTarget(world, entity)
+	// on the way back only react to what is right in its face, or it would never get home: unless the fight is on again
+	const on = !!combat.guard && fightIsOn(world, entity)
+	let found = returning && !on ? acquireInRange(world, entity, 1) : (acquireTarget(world, entity) ?? (on ? alliesTarget(world, entity) : undefined))
 	if (!found && combat.lastAttacker) {
 		const attacker = world.get(combat.lastAttacker)
 		if (attacker && canAttack(world, entity, attacker) && canSee(world, entity, attacker)) found = attacker
@@ -69,7 +125,12 @@ export function idle(world: World, entity: Entity, dt: number): void {
 		// a summon has no post to go back to: it goes back to its master
 		if (!master) combat.guard ??= { x: entity.pos.x, z: entity.pos.z }
 		combat.autoTarget = found.id
-	} else if (!returning) {
+	} else if (!returning && !on) {
+		// away from its post, with the fight it stayed for over: home
+		if (!master && m && combat.guard && m.status !== 'failed' && dist(entity.pos, combat.guard) > 1) {
+			moveTo(world, entity, combat.guard)
+			return
+		}
 		combat.guard = null
 		if (master) followMaster(world, entity, master)
 	}

@@ -7,7 +7,7 @@ import { pageRuntime } from '#client/client/runtime'
 import { LocalSession, type PlayerCommand } from '@v12-engine/engine'
 import type { GameClientApi } from '#client/client/clientApi'
 import { GameState } from '#client/client/GameState'
-import { Hands } from '#client/client/hands/hands'
+import { Hands, iconsOf } from '#client/client/hands/hands'
 import { createUi } from '#client/client/ui'
 import type { GameButton, GameView } from '#client/client/view'
 import { ENEMY, PLAYER, testWorld } from './helpers'
@@ -42,7 +42,39 @@ async function setup(view: Omit<GameView, 'units'>) {
 	return { world, controller, state, sent, ui, soldier, other, worker, enemy }
 }
 
+describe('the pictures of the HUD', () => {
+	it("takes a type's portrait picture where the set of the game has none of it", () => {
+		const looks = { soldier: { height: 1, shapes: [], portrait: { picture: 'images/soldier.webp' } }, worker: { height: 1, shapes: [] } }
+		const set = iconsOf({ units: { looks } })
+		expect(set.units).toEqual({ soldier: 'images/soldier.webp' })
+		expect(set.portraits).toEqual({ soldier: 'images/soldier.webp' })
+		const own = iconsOf({ units: { looks }, hud: { icons: { units: { soldier: 'own.svg', worker: 'worker.svg' } } } })
+		expect(own.units).toEqual({ soldier: 'own.svg', worker: 'worker.svg' })
+		expect(own.portraits).toEqual({ soldier: 'images/soldier.webp' })
+	})
+	it('leaves the set as it is where no type has one', () => {
+		const icons = { units: { worker: 'worker.svg' } }
+		expect(iconsOf({ units: { looks: {} }, hud: { icons } })).toBe(icons)
+	})
+})
+
 describe('the command card', () => {
+	it('says of what a building trains what its type says it is, or only that it trains it', async () => {
+		const { controller, world, state } = await setup({})
+		const barracks = world.spawn('barracks', PLAYER, { x: 10, z: 10 })
+		world.step()
+		state.apply(new LocalSession(world, PLAYER).snapshot())
+		const about = () => {
+			controller.select([barracks.id])
+			return controller.card().find((button) => button.id === 'train:soldier')?.description
+		}
+		expect(about()).toBe('Train Soldier')
+		const { def } = world.find({ type: 'soldier' })[0]
+		def.description = 'Holds the line'
+		expect(about()).toBe('Holds the line')
+		delete def.description
+	})
+
 	it('has buttons of the game’s own that run code, send its commands, aim and open menus', async () => {
 		const pressed: string[] = []
 		const aimed: number[] = []
@@ -77,6 +109,9 @@ describe('the command card', () => {
 
 		controller.press('game:mark')
 		expect(controller.mode).toEqual({ kind: 'target', command: 'game:mark' })
+		// the card put together again while it waits for the click (as the HUD does), it still knows what it waits for
+		expect(controller.card().some((button) => button.id === 'game:mark')).toBe(false)
+		expect(controller.hint()).toBe('Mark: click a unit')
 		controller.confirmTarget({ x: 30, z: 20 }, state.get(enemy.id), false)
 		expect(aimed).toEqual([enemy.id])
 

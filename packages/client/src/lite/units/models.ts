@@ -35,13 +35,16 @@ import { errorFields } from '@v12-engine/engine'
 import type { DataTexture, Geometry, Material, Picture, PictureSampling, Renderer, Uniforms } from '@v12-engine/render'
 import type { MaskBone } from '#client/client/clipMask'
 import { clientLog } from '#client/client/log'
-import type { AnimationFileDef, MaterialDef, ModelDef } from '#client/client/looks'
+import type { AnimationFileDef, MaterialDef, MaterialRim, ModelDef } from '#client/client/looks'
 import { materialDefOf, modelMaterialsKey } from '#client/client/materialDefs'
 import { glowColour, shines } from '../scenery/glow'
+import { readModelFile } from '../scenery/beside'
 import { type ModelMaterial, parseGlb } from '../scenery/gltf'
+import { SURFACE_FLOATS, type Surfaces } from '../scenery/surfaces'
 import { animationFileDef, isAnimationFile, retargetedClip } from './animationFile'
 import { type BakedFrames, bakeClips, bakedNames, bakeRest } from './bake'
 import { Copies } from './copies'
+import { type DrawnMesh, drawnMeshOf, type DrawnPiece, drawnPiece } from './drawnMesh'
 import { boundTo, layClips, type NamedClips, namedClipsOf, parseSkinnedGlb, type SkinnedPiece } from './gltfSkin'
 import { type PartShadows, UNIT_CASTER } from './parts'
 import { type ModelPoint, pointOn } from './points'
@@ -53,13 +56,18 @@ import {
 	MODEL_MATERIAL_FLOATS,
 	MODEL_NORMAL_BINDING,
 	MODEL_SHINE_BINDINGS,
+	MODEL_RIM_AT,
 	MODEL_SURFACE_AT,
+	MODEL_WORN_AT,
 	quantizedSkin,
 	TEAM_MATERIAL_FLOATS,
-	UNIT_MODEL
+	MODEL_SURFACES_BINDINGS,
+	UNIT_MODEL,
+	UNIT_MODEL_SURFACED
 } from './shaders'
 import { seeHolesBinding } from './seeThrough'
 import { type Clip, maskBonesOf, type Rig } from './skeleton'
+import type { StandOut } from './standOut'
 import { teamCells } from './team'
 
 /** Where the files are: the client's `Assets`, as far as the units' models ask it */
@@ -92,10 +100,16 @@ export interface ModelPiece {
 	shine?: Picture
 	/** Less than opaque, as its look says: blended (the variant `blend`) */
 	blend?: boolean
+	/** Its picture's alpha blended, not cut (the variant `soft`, with `blend`) */
+	soft?: boolean
+	/** An edge of light round it (the variant `rim`) */
+	rim?: boolean
 	/** Its normal map, as its look names it (the variant `normal`) */
 	normal?: Picture
 	/** How its picture is sampled, as its file says: the renderer's own where left out */
 	sampling?: PictureSampling
+	/** Laid over with the game's repeating surfaces (`scenery/surfaces.ts`, the kind `UNIT_MODEL_SURFACED`): its triangles carry which, and where on them */
+	surfaced?: boolean
 }
 
 /** How a model's copies are drawn for: the view and the shadows, the view alone (another level casts for it), the shadows alone */
@@ -140,6 +154,8 @@ export interface UnitModel {
 	 * until then, 0 for one that could not be
 	 */
 	level(src: string): number | undefined
+	/** Its triangles as a pick tries a ray against them (`drawnMesh.ts`): of its lightest level read so far, with what it holds */
+	drawnMesh(): DrawnMesh
 	/** A place on it by name (`ModelDef.points`, else a node of its file): nothing where it has no such place */
 	point(name: string, offset?: readonly [number, number, number]): ModelPoint | undefined
 	/** The batch of each piece for a way of drawing: `baked` copies or skeletons, the shader's variant, the level, what for */
@@ -197,9 +213,13 @@ export function animationFilesOf(def: ModelDef): string[] {
 
 /** The model a look's `ModelDef` is drawn with: its file, what it holds, the clips laid on it, how it is painted */
 export const modelKey = (def: ModelDef): string =>
-	`${def.src}${(def.hold ?? []).map((held) => `+${held.src}@${held.at}`).join('')}${def.clipsFile ? `~${def.clipsFile}` : ''}${animationFilesOf(def)
+	`${def.src}${(def.hold ?? []).map((held) => `+${held.src}@${held.at}${held.team?.length ? `#${held.team.join(';')}` : ''}`).join('')}${def.clipsFile ? `~${def.clipsFile}` : ''}${animationFilesOf(
+		def
+	)
 		.map((file) => `~${file}${def.animationFiles?.[file]?.bones ? JSON.stringify(def.animationFiles[file].bones) : ''}`)
-		.join('')}${def.hide?.length ? `-${def.hide.join(',')}` : ''}${def.team?.length ? `#${def.team.join(';')}*${(def.tint ?? []).join(',')}` : ''}${def.glow === undefined ? '' : `^${JSON.stringify(def.glow)}`}${def.material ? `&${modelMaterialsKey(def)}` : ''}${def.merge === false ? '!parts' : ''}`
+		.join(
+			''
+		)}${def.hide?.length ? `-${def.hide.join(',')}` : ''}${def.team?.length ? `#${def.team.join(';')}*${(def.tint ?? []).join(',')}${def.teamWorn ? `~${def.teamWorn}` : ''}` : ''}${def.glow === undefined ? '' : `^${JSON.stringify(def.glow)}`}${def.material ? `&${modelMaterialsKey(def)}` : ''}${def.merge === false ? '!parts' : ''}${def.fileColours ? '*file' : ''}`
 
 /**
  * The units' models on the renderer: each loaded once for its key, its batches drawn for every unit of it
@@ -250,7 +270,11 @@ export class UnitModels {
 		private readonly renderer: Renderer,
 		private readonly assets: UnitAssets,
 		private readonly poses: PoseRows,
-		private readonly capacity: { skeletons: number; copies: number; shadows: PartShadows; velocity?: boolean; holes?: unknown }
+		private readonly capacity: { skeletons: number; copies: number; shadows: PartShadows; velocity?: boolean; holes?: unknown; unseen?: boolean },
+		/** The repeating pictures what a model's file says so of is laid over with (`GameView.world.surfaces`): none, and nothing is */
+		private readonly laidWith?: Surfaces,
+		/** How what moves is told from the land (`GameView.units.standOut`): as it is made, where left out */
+		private readonly standOut?: StandOut
 	) {}
 
 	/** A model there to draw now */
@@ -276,7 +300,9 @@ export class UnitModels {
 						const file = parseSkinnedGlb(bytes, { rigid: this.poses.joints, hide: def.hide, merge: def.merge !== false })
 						const out: { piece: ModelPiece; skinned: SkinnedPiece }[] = []
 						for (const skinned of file.pieces) {
-							const piece = model.pieces.find((each) => each.name === skinned.material.name && each.part === skinned.part) ?? model.pieces.find((each) => each.name === skinned.material.name)
+							const piece =
+								model.pieces.find((each) => each.name === skinned.material.name && each.part === skinned.part) ??
+								model.pieces.find((each) => each.name === skinned.material.name)
 							if (piece && skinned.indices.length) out.push({ piece, skinned })
 						}
 						return out
@@ -318,10 +344,7 @@ export class UnitModels {
 	private file(src: string): Promise<ArrayBuffer> {
 		let file = this.files.get(src)
 		if (!file) {
-			file = fetch(this.assets.modelUrl(src)).then((response) => {
-				if (!response.ok) throw new Error(`${src}: ${response.status}`)
-				return response.arrayBuffer()
-			})
+			file = readModelFile(this.assets.modelUrl(src), src)
 			this.files.set(src, file)
 		}
 		return file
@@ -331,7 +354,9 @@ export class UnitModels {
 	private async namedPicture(path: string, of: string, pictures?: Set<string>): Promise<Picture | undefined> {
 		const url = this.assets.textureUrl?.(path)
 		if (!url) {
-			sayOnce(`${of}: its look's material names the picture ${path}, but the units' assets read no pictures (UnitAssets.textureUrl): the file's is drawn`)
+			sayOnce(
+				`${of}: its look's material names the picture ${path}, but the units' assets read no pictures (UnitAssets.textureUrl): the file's is drawn`
+			)
 			return undefined
 		}
 		try {
@@ -366,7 +391,10 @@ export class UnitModels {
 	/** A picture's pixels, read on a canvas of the page */
 	private async pixels(bytes: Uint8Array, mime: string): Promise<{ data: Uint8Array | Uint8ClampedArray; width: number; height: number }> {
 		if (this.pixelsOf) return this.pixelsOf(bytes, mime)
-		const bitmap = await createImageBitmap(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: mime }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
+		const bitmap = await createImageBitmap(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: mime }), {
+			premultiplyAlpha: 'none',
+			colorSpaceConversion: 'none'
+		})
 		const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
 		const context = canvas.getContext('2d', { willReadFrequently: true })!
 		context.drawImage(bitmap, 0, 0)
@@ -473,7 +501,9 @@ export class UnitModels {
 	}
 
 	/** These models read anew (`reload`, `setClips`): the one there was kept to draw until it is let go of, and kept as it is where the new does not read */
-	private async reread(touched: [string, { def: ModelDef; owned: { dispose(): void }[]; files: Set<string>; pictures?: Set<string> }][]): Promise<{ keys: Set<string>; retire(): void } | undefined> {
+	private async reread(
+		touched: [string, { def: ModelDef; owned: { dispose(): void }[]; files: Set<string>; pictures?: Set<string> }][]
+	): Promise<{ keys: Set<string>; retire(): void } | undefined> {
 		if (!touched.length) return undefined
 		const keys = new Set<string>()
 		const old: { model?: UnitModel; owned: { dispose(): void }[] }[] = []
@@ -481,9 +511,11 @@ export class UnitModels {
 			touched.map(async ([key, made]) => {
 				const fresh = { def: made.def, owned: [] as { dispose(): void }[], files: new Set<string>(), pictures: new Set<string>() }
 				try {
+					// (one still being read as it was: that first, or it would take the new one's place as it comes, its triangles gone)
+					await this.loading.get(key)?.catch(() => undefined)
 					const model = await this.read(made.def, key, fresh)
 					if (this.disposed) return
-					old.push({ model: this.ready.get(key), owned: made.owned })
+					old.push({ model: this.ready.get(key), owned: (this.made.get(key) ?? made).owned })
 					this.made.set(key, fresh)
 					this.ready.set(key, model)
 					this.loading.set(key, Promise.resolve(model))
@@ -492,7 +524,9 @@ export class UnitModels {
 				} catch (error) {
 					for (const each of fresh.owned) each.dispose()
 					for (const src of fresh.files) made.files.add(src)
-					clientLog.warn('models', `${made.def.src} changed on disk and could not be read again: it is drawn as it was`, { error: errorFields(error) })
+					clientLog.warn('models', `${made.def.src} changed on disk and could not be read again: it is drawn as it was`, {
+						error: errorFields(error)
+					})
 				}
 			})
 		)
@@ -507,7 +541,11 @@ export class UnitModels {
 		}
 	}
 
-	private async read(def: ModelDef, key: string, made: { owned: { dispose(): void }[]; files: Set<string>; pictures?: Set<string> }): Promise<UnitModel> {
+	private async read(
+		def: ModelDef,
+		key: string,
+		made: { owned: { dispose(): void }[]; files: Set<string>; pictures?: Set<string> }
+	): Promise<UnitModel> {
 		const { renderer, poses } = this
 		const owned = made.owned
 		const readFile = (src: string): Promise<ArrayBuffer> => {
@@ -522,7 +560,8 @@ export class UnitModels {
 		const { rig } = file
 		// the rows of the poses its rig is posed in: as wide as its joints need (`PoseRows.for`); a vertex's four joints
 		// a byte each on the card (`quantizedSkin`): 256 joints at most
-		if (rig.joints.length > 256) throw new Error(`${def.src} has ${rig.joints.length} joints: a vertex's joints are a byte each on this renderer (256 at most)`)
+		if (rig.joints.length > 256)
+			throw new Error(`${def.src} has ${rig.joints.length} joints: a vertex's joints are a byte each on this renderer (256 at most)`)
 		const rows = poses.for(rig.joints.length)
 		// its file of clips first (the first of a name wins), then its animation files, then its rig's, then the file's own
 		const folder = def.src.slice(0, def.src.lastIndexOf('/') + 1)
@@ -560,7 +599,9 @@ export class UnitModels {
 				const said = animationFileDef(bytes)
 				if (said) (def.clips ??= {})[name] ??= said
 			} catch (error) {
-				clientLog.error('models', `${def.src}: its animation file ${name} could not be laid on it: the model is drawn without it`, { error: errorFields(error) })
+				clientLog.error('models', `${def.src}: its animation file ${name} could not be laid on it: the model is drawn without it`, {
+					error: errorFields(error)
+				})
 				this.files.delete(name)
 			}
 		}
@@ -568,7 +609,16 @@ export class UnitModels {
 		for (const clip of file.clips) if (!clips.has(clip.name)) clips.set(clip.name, clip)
 
 		// its own pieces, and those of what it holds, each with the pictures of its own file
-		const drawn: { piece: SkinnedPiece; picture?: Picture; shine?: Picture; normal?: Picture; bytes?: { bytes: Uint8Array; mime: string }; held: boolean; said?: MaterialDef }[] = []
+		const drawn: {
+			piece: SkinnedPiece
+			picture?: Picture
+			shine?: Picture
+			normal?: Picture
+			bytes?: { bytes: Uint8Array; mime: string }
+			held: boolean
+			said?: MaterialDef
+			team?: ModelDef['team']
+		}[] = []
 		// (each picture it shows kept by what it is, and noted as its: let go of with the last model that shows it, `release`)
 		const pictureOf = async (bytes: Uint8Array, mime: string) => {
 			const key = await digestOf(bytes)
@@ -590,7 +640,8 @@ export class UnitModels {
 				normal,
 				bytes: texture ? undefined : image === undefined ? undefined : file.images[image],
 				held: false,
-				said
+				said,
+				team: def.team
 			})
 		}
 		for (const held of def.hold ?? []) {
@@ -603,34 +654,46 @@ export class UnitModels {
 					piece,
 					picture: piece.material.image === undefined ? undefined : theirs[piece.material.image],
 					shine: piece.material.emissiveImage === undefined ? undefined : theirs[piece.material.emissiveImage],
-					held: true
+					// (its picture's own cells take the owner's colour, where the look names any)
+					bytes: held.team?.length && piece.material.image !== undefined ? item.images[piece.material.image] : undefined,
+					held: true,
+					team: held.team
 				})
 		}
 		this.white ??= renderer.picture(new ImageData(new Uint8ClampedArray([255, 255, 255, 255]), 1, 1))
 		const white = await this.white
 		const posesTexture = await rows.ready
-		// the cells of its own pictures that take the owner's colour: each one's mean, by the picture
-		const team = !!def.team?.length
+		// which layer each of its file's surfaces is, once their pictures are there
+		const layers = this.laidWith && file.surfaces?.map((name) => this.laidWith!.layerOf(name))
+		if (layers) await this.laidWith!.ready
+		const laidOver = (piece: SkinnedPiece): boolean => !!layers && !!piece.surfaces && !!this.laidWith?.resource
+		// the cells of its own pictures, and of what it holds, that take the owner's colour: each one's mean, by the picture
+		const team = drawn.some((each) => each.team?.length)
 		const cellsOf = new Map<Uint8Array, Float32Array>()
 		if (team)
-			for (const { bytes, held } of drawn) {
-				if (!bytes || held || cellsOf.has(bytes.bytes)) continue
+			for (const { bytes, team: cells } of drawn) {
+				if (!bytes || !cells?.length || cellsOf.has(bytes.bytes)) continue
 				const pixels = await this.pixels(bytes.bytes, bytes.mime)
-				cellsOf.set(bytes.bytes, teamCells(pixels.data, pixels.width, pixels.height, def.team!, def.tint))
+				cellsOf.set(bytes.bytes, teamCells(pixels.data, pixels.width, pixels.height, cells, def.tint, def.teamWorn))
 			}
 		if (this.disposed) throw new Error('the units were let go of')
 
 		// its rest's sphere, made larger for where its clips carry it: what a copy is culled by
 		const centre: [number, number, number] = [(file.min[0] + file.max[0]) / 2, (file.min[1] + file.max[1]) / 2, (file.min[2] + file.max[2]) / 2]
 		const reach = (Math.hypot(file.max[0] - file.min[0], file.max[1] - file.min[1], file.max[2] - file.min[2]) / 2) * POSED_REACH
-		const geometryOf = (piece: SkinnedPiece): Geometry => {
+		const geometryOf = (piece: SkinnedPiece, surfaced: boolean): Geometry => {
+			// (a lighter level that says nothing of surfaces, one the game has no picture of: of none)
+			const surface = surfaced ? new Float32Array((piece.positions.length / 3) * SURFACE_FLOATS) : undefined
+			if (surface)
+				for (let i = 0; i < surface.length; i += SURFACE_FLOATS)
+					surface.set([piece.surfaces?.[i] ?? 0, piece.surfaces?.[i + 1] ?? 0, layers?.[piece.surfaces?.[i + 2] ?? -1] ?? -1], i)
 			const geometry = renderer.geometry({
 				positions: piece.positions,
 				indices: piece.indices,
 				normals: piece.normals,
 				uvs: piece.uvs,
 				// (a byte a joint and a byte a weight: a quarter of what floats took)
-				streams: quantizedSkin(piece.joints, piece.weights)
+				streams: { ...quantizedSkin(piece.joints, piece.weights), ...(surface && { surface }) }
 			})
 			geometry.bounds(centre, reach)
 			owned.push(geometry)
@@ -640,20 +703,38 @@ export class UnitModels {
 		const pieces: ModelPiece[] = drawn.map(({ piece, picture, shine, bytes, held, said, normal }) => {
 			// what the look says of it over what its file says: its colour (its picture's times it), what it shines with,
 			// both sides (`materialSaid`)
-			const material: SaidMaterial = said ? materialSaid(piece.material, said, def.src, pbr) : piece.material
+			const own = held ? piece.material : fileMaterial(def, piece.material)
+			const material: SaidMaterial = said ? materialSaid(own, said, def.src, pbr) : own
 			const cutout = !!picture && material.alpha === 'cutout'
 			const cells = bytes && cellsOf.get(bytes.bytes)
 			const data = new Float32Array(team ? TEAM_MATERIAL_FLOATS : MODEL_MATERIAL_FLOATS)
-			data.set([material.colour[0], material.colour[1], material.colour[2], cutout ? ALPHA_CUT : 0, material.emissive[0], material.emissive[1], material.emissive[2], material.doubleSided ? 1 : 0])
+			data.set([
+				material.colour[0],
+				material.colour[1],
+				material.colour[2],
+				cutout ? ALPHA_CUT : 0,
+				material.emissive[0],
+				material.emissive[1],
+				material.emissive[2],
+				material.doubleSided ? 1 : 0
+			])
 			const { highlight, surface } = highlightsOf(material, pbr)
 			data.set(highlight, MODEL_HIGHLIGHT_AT)
 			data.set(surface, MODEL_SURFACE_AT)
-			if (cells) data.set(cells, MODEL_MATERIAL_FLOATS)
+			if (material.rim) data.set(rimOf(material.rim), MODEL_RIM_AT)
+			const soft = cutout && material.soft === true
+			if (cells) {
+				data.set(cells, MODEL_MATERIAL_FLOATS)
+				data[MODEL_WORN_AT] = def.teamWorn ?? 0
+			}
 			const uniforms = renderer.uniforms(data)
 			uniforms.write()
 			owned.push(uniforms)
+			const standsOut = clips.size > 0 && this.standOut
+			if (standsOut) owned.push(standsOut.add(uniforms, !!material.rim))
 			return {
-				geometry: geometryOf(piece),
+				geometry: geometryOf(piece, !held && !!picture && laidOver(piece)),
+				...(!held && !!picture && laidOver(piece) && { surfaced: true }),
 				uniforms,
 				picture: picture ?? white,
 				cutout,
@@ -664,8 +745,11 @@ export class UnitModels {
 				triangles: piece.indices.length / 3,
 				emissive: shines(material.emissive) ? material.emissive : undefined,
 				// (read with the uvs: of a piece with any)
-				shine: piece.uvs ? shine : undefined,
-				blend: material.opacity !== undefined,
+				// (none where its look puts it out: what it shines with said black)
+				shine: piece.uvs && !(said?.emissive && !shines(said.emissive)) ? shine : undefined,
+				blend: soft || material.opacity !== undefined,
+				...(soft && { soft }),
+				...((material.rim || standsOut) && { rim: true }),
 				normal: piece.uvs ? normal : undefined,
 				// (its file's picture as its file samples it; one its look names by its path, as the renderer does)
 				...(!said?.texture && material.sampling && { sampling: material.sampling })
@@ -692,23 +776,28 @@ export class UnitModels {
 		const { capacity } = this
 		// a model no larger than what the shadows take for small leaves them far from the eye, as a unit of parts does
 		const { small, near, smallFade } = capacity.shadows
-		const smallCasts = Math.max(file.max[0] - file.min[0], file.max[1] - file.min[1], file.max[2] - file.min[2]) * def.scale > small ? undefined : { near, fade: smallFade }
+		const smallCasts =
+			Math.max(file.max[0] - file.min[0], file.max[1] - file.min[1], file.max[2] - file.min[2]) * def.scale > small
+				? undefined
+				: { near, fade: smallFade }
 		/** A piece's material for a way of drawing and a variant: one for every level and every batch of it */
 		const materialOf = (piece: ModelPiece, fromBake: boolean, variant: string): Material => {
 			// (the see-through's holes where there are any to bind: a `hole` variant asked for without is dithered alone)
 			const holed = variant.includes('hole') && this.capacity.holes !== undefined
 			const own = holed ? variant : variant.replace('hole', '').trim()
-			const flags = `${fromBake ? 'baked ' : ''}${piece.cutout ? 'cutout ' : ''}${team ? 'team ' : ''}${piece.shine ? 'shine ' : ''}${piece.normal ? 'normal ' : ''}${piece.blend ? 'blend ' : ''}${own}`.trim()
+			const flags =
+				`${fromBake ? 'baked ' : ''}${piece.cutout ? 'cutout ' : ''}${team ? 'team ' : ''}${piece.shine ? 'shine ' : ''}${piece.normal ? 'normal ' : ''}${piece.blend ? 'blend ' : ''}${piece.soft ? 'soft ' : ''}${piece.rim ? 'rim ' : ''}${own}`.trim()
 			// (a piece's material is its own whatever the level: by its uniforms)
 			const which = `${pieces.findIndex((each) => each.uniforms === piece.uniforms)}|${flags}`
 			let material = materials.get(which)
 			if (!material) {
-				material = renderer.kindMaterial(UNIT_MODEL, {
+				material = renderer.kindMaterial(piece.surfaced ? UNIT_MODEL_SURFACED : UNIT_MODEL, {
 					flags,
 					bindings: [
 						...(piece.shine ? MODEL_SHINE_BINDINGS : MODEL_BINDINGS),
 						...(piece.normal ? [MODEL_NORMAL_BINDING] : []),
-						...(holed ? [seeHolesBinding(MODEL_HOLES_AT)] : [])
+						...(holed ? [seeHolesBinding(MODEL_HOLES_AT)] : []),
+						...(piece.surfaced ? MODEL_SURFACES_BINDINGS : [])
 					],
 					resources: {
 						...(holed && { seeHoles: this.capacity.holes }),
@@ -717,7 +806,8 @@ export class UnitModels {
 						picture: piece.picture.resource,
 						pictureSampler: renderer.sampler(piece.sampling),
 						...(piece.shine && { shinePicture: piece.shine.resource }),
-						...(piece.normal && { normalPicture: piece.normal.resource })
+						...(piece.normal && { normalPicture: piece.normal.resource }),
+						...(piece.surfaced && { surfaces: this.laidWith!.resource, surfaceSampler: renderer.samplers.picture })
 					},
 					backFaceCulling: !piece.twoSided,
 					// (less than opaque: blended after the ground's marks, before the effects; out of the velocity)
@@ -728,6 +818,14 @@ export class UnitModels {
 			return material
 		}
 		const levels: ModelPiece[][] = [pieces]
+		// what a pick tries a ray against: worked out in a task of its own (a few milliseconds a model, which the first pick
+		// would hold its frame for), again once a lighter level is there
+		const heldPieces = drawn.filter((each) => each.held).map(({ piece }) => drawnPiece(piece))
+		let picked: { pieces?: DrawnPiece[]; mesh?: DrawnMesh; triangles: number } = {
+			pieces: [...drawn.filter((each) => !each.held).map(({ piece }) => drawnPiece(piece)), ...heldPieces],
+			triangles: file.triangles
+		}
+		const pickable = (): void => void yieldTask().then(() => model.drawnMesh())
 		const levelOf = new Map<string, number | undefined>()
 		const points = new Map<string, ModelPoint | undefined>()
 		const model: UnitModel = {
@@ -753,18 +851,29 @@ export class UnitModels {
 					.then((bytes) => {
 						if (this.disposed) return
 						const lighter = parseSkinnedGlb(bytes, { rigid: poses.joints, hide: def.hide })
-						if (lighter.rig.joints.length !== rig.joints.length || lighter.rig.joints.some((node, joint) => lighter.rig.names[node] !== rig.names[rig.joints[joint]]))
-							throw new Error('its joints are not the model\'s')
+						if (
+							lighter.rig.joints.length !== rig.joints.length ||
+							lighter.rig.joints.some((node, joint) => lighter.rig.names[node] !== rig.names[rig.joints[joint]])
+						)
+							throw new Error("its joints are not the model's")
 						const made: ModelPiece[] = []
 						for (const piece of lighter.pieces) {
 							const like = pieces.find((each) => !each.held && each.name === piece.material.name) ?? pieces.find((each) => !each.held)
-							if (like) made.push({ ...like, geometry: geometryOf(piece), triangles: piece.indices.length / 3 })
+							if (like) made.push({ ...like, geometry: geometryOf(piece, !!like.surfaced), triangles: piece.indices.length / 3 })
 						}
 						for (const piece of pieces) if (piece.held) made.push(piece)
+						if (lighter.triangles < picked.triangles) {
+							picked = { pieces: [...lighter.pieces.map(drawnPiece), ...heldPieces], triangles: lighter.triangles }
+							pickable()
+						}
 						levelOf.set(src, levels.push(made) - 1)
 					})
 					.catch(() => levelOf.set(src, 0))
 				return undefined
+			},
+			drawnMesh: () => {
+				if (picked.pieces) picked = { mesh: drawnMeshOf(picked.pieces, rig), triangles: picked.triangles }
+				return picked.mesh!
 			},
 			point: (name, offset) => {
 				const key = offset ? `${name}|${offset.join(',')}` : name
@@ -786,7 +895,8 @@ export class UnitModels {
 						castsShadows: drawnFor !== 'view',
 						seen: drawnFor !== 'shadow',
 						moving: true,
-						velocity: capacity.velocity ?? true,
+						// (never a blended piece: asked for by name it would be drawn there, over the motion of what is behind it)
+						velocity: !piece.blend && (capacity.velocity ?? true),
 						smallCasts,
 						caster: UNIT_CASTER
 					})
@@ -808,10 +918,12 @@ export class UnitModels {
 		// see-through likeness of a unit (`client.ghost`: its pieces blended, every face but the back ones), the same
 		// variants blended. A pipeline first made as a frame draws it is made on the GPU process's own thread, and the
 		// frame waits for it (a few milliseconds from the driver's cache, a quarter of a second without)
-		const variants = this.capacity.holes === undefined ? ['', 'dither'] : ['', 'dither', 'dither hole']
+		const variants = ['', 'dither', ...(this.capacity.holes === undefined ? [] : ['dither hole']), ...(this.capacity.unseen ? ['dither veil'] : [])]
 		for (const piece of pieces)
 			for (const like of piece.blend ? [piece] : [piece, { ...piece, blend: true, twoSided: false }])
-				for (const fromBake of baked ? [false, true] : [false]) for (const variant of variants) void renderer.prepare?.(materialOf(like, fromBake, variant))
+				for (const fromBake of baked ? [false, true] : [false])
+					for (const variant of variants) void renderer.prepare?.(materialOf(like, fromBake, variant))
+		pickable()
 		return model
 	}
 
@@ -860,9 +972,16 @@ export class UnitModels {
 		for (const made of this.made.values()) for (const each of made.owned) each.dispose()
 		this.made.clear()
 		this.ready.clear()
-		for (const picture of this.pictures.values()) void picture.then((made) => made.dispose(), () => undefined)
+		for (const picture of this.pictures.values())
+			void picture.then(
+				(made) => made.dispose(),
+				() => undefined
+			)
 		this.pictures.clear()
-		void this.white?.then((made) => made.dispose(), () => undefined)
+		void this.white?.then(
+			(made) => made.dispose(),
+			() => undefined
+		)
 	}
 }
 
@@ -873,6 +992,10 @@ function sayOnce(message: string, error?: unknown): void {
 	said.add(message)
 	clientLog.warn('models', message, error === undefined ? undefined : { error: errorFields(error) })
 }
+
+/** A material as the model's file has it: the colour it multiplies its picture by too, where the look asks for it (`ModelDef.fileColours`) */
+export const fileMaterial = (def: ModelDef, material: ModelMaterial): ModelMaterial =>
+	def.fileColours && material.pictureColour ? { ...material, colour: material.pictureColour } : material
 
 /**
  * A material of a model's file with what its look says over it (`materialSaid`): its colour, what it shines with, its
@@ -888,6 +1011,20 @@ export interface SaidMaterial extends ModelMaterial {
 	/** How opaque, under 1: blended after the rest (the variant `blend`) */
 	opacity?: number
 	normalTexture?: string
+	/** An edge of light round it (the variant `rim`) */
+	rim?: MaterialRim
+	/** Its picture's alpha blended, not cut (the variant `soft`) */
+	soft?: boolean
+}
+
+/**
+ * An edge of light as a material's block has it (`MODEL_RIM_AT`): its colour as bright as it is, and the power it falls off with
+ *
+ * @internal
+ */
+export function rimOf(rim: MaterialRim): [number, number, number, number] {
+	const { color, strength = 1, width = 0.35 } = rim
+	return [color[0] * strength, color[1] * strength, color[2] * strength, 6 - 5 * Math.min(Math.max(width, 0), 1)]
 }
 
 /** The power of a standard material's highlights (Babylon's `specularPower`) */
@@ -914,7 +1051,9 @@ export function materialSaid(material: ModelMaterial, def: MaterialDef, _of: str
 		...(pbr && def.metallic !== undefined && { metallic: Math.min(Math.max(def.metallic, 0), 1) }),
 		...(pbr && def.roughness !== undefined && { roughness: Math.min(Math.max(def.roughness, 0), 1) }),
 		...(def.alpha !== undefined && def.alpha < 1 && { opacity: Math.max(def.alpha, 0) }),
-		...(def.normalTexture && { normalTexture: def.normalTexture })
+		...(def.normalTexture && { normalTexture: def.normalTexture }),
+		...(def.rim && { rim: def.rim }),
+		...(def.soft && { soft: true })
 	}
 }
 
@@ -925,7 +1064,10 @@ export function materialSaid(material: ModelMaterial, def: MaterialDef, _of: str
  *
  * @internal
  */
-export function highlightsOf(material: SaidMaterial, pbr: boolean): { highlight: [number, number, number, number]; surface: [number, number, number, number] } {
+export function highlightsOf(
+	material: SaidMaterial,
+	pbr: boolean
+): { highlight: [number, number, number, number]; surface: [number, number, number, number] } {
 	const opacity = material.opacity ?? 1
 	if (!pbr || (material.metallic === undefined && material.roughness === undefined)) {
 		const [r, g, b] = material.specular ?? [0, 0, 0]

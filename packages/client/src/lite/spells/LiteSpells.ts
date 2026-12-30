@@ -245,7 +245,7 @@ export class LiteSpells implements LiteFeatureRenderer {
 			sight.radius = missile.radius
 			sight.heading = missile.heading
 			sight.forming = missile.forming
-			sight.progress = missile.progress
+			sight.progress = missile.progress === undefined ? undefined : lerp(missile.prevProgress ?? missile.progress, missile.progress, alpha)
 			sight.returning = missile.returning
 			sight.arc = missile.arc === undefined && !missile.prevArc ? undefined : lerp(missile.prevArc ?? 0, missile.arc ?? 0, alpha)
 			sight.x = lerp(missile.prevX, missile.x, alpha)

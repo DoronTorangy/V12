@@ -18,7 +18,8 @@
  * eye to the unit's middle, `radius` wide at the unit, soft at its rim): each unit something stands in front of is
  * eased in over `fade` as the client's (`cut`), written into a block of uniforms the views bind (`holes`: the share
  * left out, how many, each unit's middle and its hole's radius times how far it is eased in, the first
- * `SEE_HOLE_SLOTS`), and what stands in the way is told to draw itself in its `hole` variant (`show(thing, 1, true)`),
+ * `SEE_HOLE_SLOTS`; then the picture in tiles, each with the holes that reach into it, so that a pixel looks at a few of
+ * them and an army has as many as it needs), and what stands in the way is told to draw itself in its `hole` variant (`show(thing, 1, true)`),
  * which leaves out the pattern's pixels inside a hole as the dither does a share (`SEE_HOLES`, `holeShare`).
  *
  * Unlike the client's: a thing fades whole, as its copies of a mesh do (`SEE_THROUGH_INSTANCE`); the client fades a
@@ -33,9 +34,15 @@ import type { MapSeeThrough } from '#client/client/maps/looks'
 import { type Binding, uniformBinding } from '@v12-engine/render'
 
 /** How many units holes are cut round at once (`cutout`), as the client's `SEE_THROUGH_SLOTS`: those found first */
-export const SEE_HOLE_SLOTS = 16
-/** Floats of the holes' block: the look (the share left out, how many), then each unit's middle and its hole's radius */
-export const SEE_HOLE_FLOATS = 4 + SEE_HOLE_SLOTS * 4
+export const SEE_HOLE_SLOTS = 120
+/** The picture's tiles, across and down, and how many holes one lists: a byte each, 1 more than the hole's place, 0 for none */
+const ACROSS = 32
+const DOWN = 18
+const PER_TILE = 8
+/** Where the tiles begin in the block, in floats */
+const TILES_AT = 4 + SEE_HOLE_SLOTS * 4
+/** Floats of the holes' block: the look (the share left out, how many), each unit's middle and its hole's radius, the tiles */
+export const SEE_HOLE_FLOATS = TILES_AT + ACROSS * DOWN * (PER_TILE / 4)
 
 /** The holes' binding in a kind's group (1) at `at`: a `hole` variant binds the world's block there (`holes`) */
 export const seeHolesBinding = (at: number): Binding => uniformBinding('seeHoles', at)
@@ -47,28 +54,43 @@ export const seeHolesBinding = (at: number): Binding => uniformBinding('seeHoles
  */
 export const SEE_HOLES = (at: number): string => /* wgsl */ `
 struct SeeHoles {
-	// how much of what is in a hole is left out (1 - opacity), how many units
+	// how much of what is in a hole is left out (1 - opacity), how many units, -, how near the eye nothing is drawn
 	look: vec4f,
 	units: array<vec4f, ${SEE_HOLE_SLOTS}>,
+	// the holes of each tile of the picture, a byte each, two tiles a vector
+	tiles: array<vec4u, ${(ACROSS * DOWN) / 2}>,
 }
 @group(1) @binding(${at}) var<uniform> seeHoles: SeeHoles;
+// A pixel's place in the holes' own pattern, 0 to 1: noise whose every 3 by 3 pixels hold all of its range, moved on each
+// frame while the frames are blended (\`frameTurn\`), which blend it even: an ordered pattern's dots stay
+fn holeGrain(at: vec2f) -> f32 {
+	return fract(52.9829189 * fract(dot(floor(at) + 5.588238 * 8.0 * frameTurn(), vec2f(0.06711056, 0.00583715))));
+}
 fn holeShare(at: vec3f) -> f32 {
 	let eye = frame.eye.xyz;
 	let seen = at - eye;
 	var see = 0.0;
-	let count = min(u32(seeHoles.look.y), ${SEE_HOLE_SLOTS}u);
-	for (var i = 0u; i < count; i++) {
-		let middle = seeHoles.units[i];
+	let clip = frame.viewProjection * vec4f(at, 1.0);
+	let tile = vec2u(clamp((clip.xy / clip.w * 0.5 + 0.5) * vec2f(${ACROSS}.0, ${DOWN}.0), vec2f(0.0), vec2f(${ACROSS - 1}.0, ${DOWN - 1}.0)));
+	let place = tile.y * ${ACROSS}u + tile.x;
+	let pair = seeHoles.tiles[place >> 1u];
+	let listed = select(pair.xy, pair.zw, (place & 1u) == 1u);
+	for (var i = 0u; i < ${PER_TILE}u; i++) {
+		let one = (listed[i >> 2u] >> ((i & 3u) * 8u)) & 255u;
+		if (one == 0u) { break; }
+		let middle = seeHoles.units[one - 1u];
 		let toward = middle.xyz - eye;
 		let far = max(length(toward), 1e-4);
 		let way = toward / far;
 		let along = dot(seen, way);
 		if (middle.w > 0.0 && along < far - middle.w * 0.5) {
 			let r = middle.w * along / far;
-			see = max(see, 1.0 - smoothstep(r * 0.7, r, length(seen - way * along)));
+			see = max(see, 1.0 - smoothstep(r * 0.55, r, length(seen - way * along)));
 		}
 	}
-	return 1.0 - see * seeHoles.look.x;
+	let near = seeHoles.look.w;
+	let close = select(1.0, smoothstep(near * 0.82, near, length(seen)), near > 0.0);
+	return (1.0 - see * seeHoles.look.x) * close;
 }
 `
 
@@ -81,7 +103,10 @@ export const SEE_THROUGH_DEFAULTS = Object.freeze({
 	radius: 1.6,
 	trees: true,
 	doodads: true,
-	buildings: false
+	buildings: false,
+	near: 0,
+	pointer: 0,
+	silhouettes: 0
 })
 
 export type SeeThroughSettings = Required<Omit<MapSeeThrough, 'who'>> & { who: NonNullable<SeeThroughLook['who']> }
@@ -124,7 +149,13 @@ export interface SeeThroughHost {
 	 * How much of a thing is drawn from now on: 1 whole, less while it stands in the way (down to the look's
 	 * `opacity`); `hole` while it stands in front of a unit cut round (`cutout`): drawn with the holes cut through it
 	 */
-	show(thing: SeeThroughThing, share: number, hole?: boolean): void
+	show(thing: Pick<SeeThroughThing, 'kind' | 'id'>, share: number, hole?: boolean): void
+	/** From the world to the picture, as last drawn (column by column): what the holes are put in the picture's tiles by */
+	viewProjection?(): ArrayLike<number>
+	/** How far the camera is from the ground it looks at, in cells (`near` is a share of it); nothing while a film has it */
+	away?(): number | undefined
+	/** The ground under the pointer, where it is over the world */
+	pointer?(): { x: number; z: number } | undefined
 	/** The holes' block the views bind (`SEE_HOLES`): written here each frame something is or was cut, and sent */
 	holes?: { readonly data: Float32Array; write(): void }
 }
@@ -138,6 +169,10 @@ interface Entry extends SeeThroughThing {
 	top: number
 	fade: number
 	entity?: SeeThroughEntity
+	/** Of scenery: the doodad it was made of, how high its model was then, and the last look at all of it that it was in (`reindexDoodads`) */
+	doodad?: IndexedDoodad
+	tall?: number
+	pass?: number
 	sized: boolean
 	/** The frame it was last found in the way in */
 	wanted: number
@@ -152,6 +187,22 @@ interface Entry extends SeeThroughThing {
 /** How big a bucket of the index is, in cells on a side */
 const BUCKET = 4
 const keyOf = (bx: number, bz: number): number => (bx + 4096) * 8192 + (bz + 4096)
+/** A thing that reaches farther round than this is looked at for every unit, not found by its bucket: a few, that would have every unit look far */
+const WIDE = 6
+/** How many units are looked at in a frame: of more, each every second frame, or third… */
+const LOOKED_AT = 16
+/** How far on a unit's shape stays drawn where it is hidden once nothing is found before it, in seconds, and how near it another may stand before it, in cells: a taller one from farther */
+const SHAPED_ON = 0.35
+const BESIDE = 3
+/** What hides a unit: so many times as tall and as wide as it at the least. A tuft of reeds, a fence or a low rock leaves it to be seen */
+const HIDES = { height: 1.25, width: 1.5 }
+/** What is not this high, in cells, may be as near the camera as it likes (`near`) */
+const LOW = 1.5
+/** The pointer's own hole, among the units' */
+const POINTER = -1
+/** What stands before a unit: something seen through, something that hides it */
+const CUT = 1
+const HIDDEN = 2
 /** What a thing not sized yet is taken to be */
 const UNSIZED = { radius: 1, top: 4 }
 
@@ -176,6 +227,7 @@ export class SeeThrough {
 	private readonly grid = new Map<number, Entry[]>()
 	private readonly entities = new Map<number, Entry>()
 	private readonly doodads = new Map<number, Entry>()
+	private readonly wide: Entry[] = []
 	private doodadVersion = -1
 	private readonly eased = new Set<Entry>()
 	private frameNo = 0
@@ -186,6 +238,16 @@ export class SeeThrough {
 	/** Units cut round (`cutout`), by id, and how far eased in */
 	private readonly cut = new Map<number, number>()
 	private readonly found = new Set<number>()
+	/** The units something was found before, by the frame it was last (`stride`: how many frames that holds for) */
+	private readonly foundAt = new Map<number, number>()
+	private stride = 1
+	/** The units hidden by anything, a building and the ground too, and for how many seconds yet */
+	private readonly hidden = new Map<number, number>()
+	/** Units to draw the shape of where they are hidden (`silhouettes`) */
+	readonly shaped = new Set<number>()
+	/** Those beside them that are not hidden: they may stand before one that is, and would be painted over with its shape */
+	readonly beside = new Set<number>()
+	private readonly under: SeeThroughTarget = { id: POINTER, x: 0, y: 0, z: 0, height: 0, radius: 0 }
 	/** How many holes were written last */
 	private holesWritten = 0
 
@@ -202,7 +264,10 @@ export class SeeThrough {
 			radius: map?.radius ?? look?.radius ?? SEE_THROUGH_DEFAULTS.radius,
 			trees: map?.trees ?? look?.trees ?? SEE_THROUGH_DEFAULTS.trees,
 			doodads: map?.doodads ?? look?.doodads ?? SEE_THROUGH_DEFAULTS.doodads,
-			buildings: map?.buildings ?? look?.buildings ?? SEE_THROUGH_DEFAULTS.buildings
+			buildings: map?.buildings ?? look?.buildings ?? SEE_THROUGH_DEFAULTS.buildings,
+			near: map?.near ?? look?.near ?? SEE_THROUGH_DEFAULTS.near,
+			pointer: map?.pointer ?? look?.pointer ?? SEE_THROUGH_DEFAULTS.pointer,
+			silhouettes: map?.silhouettes ?? look?.silhouettes ?? SEE_THROUGH_DEFAULTS.silhouettes
 		}
 	}
 
@@ -223,9 +288,16 @@ export class SeeThrough {
 		this.entities.clear()
 		this.doodads.clear()
 		this.grid.clear()
+		this.wide.length = 0
 		this.eased.clear()
 		this.doodadVersion = -1
 		for (const entity of host.entities()) this.add(entity)
+	}
+
+	/** Whether a tree or a building is seen through now, at least in part */
+	through(id: number): boolean {
+		const entry = this.entities.get(id)
+		return !!entry && (entry.fade > 0 || entry.holed)
 	}
 
 	/** Entities that came into view or went: trees felled, buildings put up */
@@ -254,6 +326,29 @@ export class SeeThrough {
 		}
 	}
 
+	/** What code took out of the picture (`clear`), by its kind and id */
+	private readonly cleared = new Map<string, Pick<SeeThroughThing, 'kind' | 'id'>>()
+
+	/**
+	 * Takes things out of the picture whole and at once, whatever the look says of seeing through (it may be off): what
+	 * a cinematic has out of the way of a shot. Those taken out before and not among them are as they were at once
+	 */
+	clear(things: readonly Pick<SeeThroughThing, 'kind' | 'id'>[]): void {
+		const { cleared } = this
+		const now = new Map(things.map((thing) => [thing.kind + thing.id, thing]))
+		for (const [key, thing] of cleared) {
+			if (now.has(key)) continue
+			cleared.delete(key)
+			const entry = (thing.kind === 'doodad' ? this.doodads : this.entities).get(thing.id)
+			this.host?.show(thing, entry?.shown ?? 1, entry?.holed ?? false)
+		}
+		for (const [key, thing] of now) {
+			if (cleared.has(key)) continue
+			cleared.set(key, thing)
+			this.host?.show(thing, 0, false)
+		}
+	}
+
 	private add(entity: SeeThroughEntity): void {
 		if (this.entities.has(entity.id) || !(entity.isResource || entity.isBuilding)) return
 		const base = this.host?.ground(entity.pos.x, entity.pos.z) ?? 0
@@ -279,6 +374,12 @@ export class SeeThrough {
 	}
 
 	private index(entry: Entry): void {
+		if (entry.radius > WIDE) {
+			entry.bucket = -1
+			this.wide.push(entry)
+			if (entry.top - entry.base > this.maxTop) this.maxTop = entry.top - entry.base
+			return
+		}
 		entry.bucket = keyOf(Math.floor(entry.x / BUCKET), Math.floor(entry.z / BUCKET))
 		let list = this.grid.get(entry.bucket)
 		if (!list) this.grid.set(entry.bucket, (list = []))
@@ -287,7 +388,7 @@ export class SeeThrough {
 	}
 
 	private unindex(entry: Entry): void {
-		const list = this.grid.get(entry.bucket)
+		const list = entry.bucket === -1 ? this.wide : this.grid.get(entry.bucket)
 		if (!list) return
 		const at = list.indexOf(entry)
 		if (at >= 0) {
@@ -301,23 +402,37 @@ export class SeeThrough {
 		if (entry.top - entry.base > this.maxTop) this.maxTop = entry.top - entry.base
 	}
 
-	/** The scenery indexed again, after doodads came, went or loaded */
+	/** How often the scenery was gone through (`Entry.pass`) */
+	private passes = 0
+
+	/**
+	 * The scenery indexed again, after doodads came, went or loaded: what came or changed anew, what is as it was left
+	 * where it is. A map has thousands, and a town that falls changes a few of them many times a second
+	 */
 	private reindexDoodads(): void {
 		const doodads = this.host?.doodads
 		if (!doodads || doodads.version === this.doodadVersion) return
 		this.doodadVersion = doodads.version
-		const fades = new Map<number, Entry>()
-		for (const entry of this.doodads.values()) {
-			this.unindex(entry)
-			if (entry.fade > 0 || entry.held) fades.set(entry.id, entry)
-			this.eased.delete(entry)
-		}
-		this.doodads.clear()
+		const pass = ++this.passes
 		for (const doodad of doodads.all) {
 			const size = doodads.sizeOf(doodad.model)
 			const tall = size === undefined ? undefined : 'y' in size ? size.y : (size as readonly number[])[1]
 			const base = (this.host?.ground(doodad.x, doodad.z) ?? 0) + (doodad.y ?? 0)
-			const before = fades.get(doodad.id)
+			const top = base + (tall !== undefined ? tall * Math.abs(doodad.scale[1]) : UNSIZED.top)
+			const before = this.doodads.get(doodad.id)
+			if (before && before.doodad === doodad && before.tall === tall) {
+				before.pass = pass
+				if (before.base === base) continue
+				before.base = base
+				before.top = top
+				this.grow(before)
+				continue
+			}
+			if (before) {
+				this.unindex(before)
+				this.eased.delete(before)
+			}
+			const fades = before && (before.fade > 0 || before.held > 0) ? before : undefined
 			const entry: Entry = {
 				kind: 'doodad',
 				id: doodad.id,
@@ -325,18 +440,27 @@ export class SeeThrough {
 				z: doodad.z,
 				radius: doodads.reach(doodad),
 				base,
-				top: base + (tall !== undefined ? tall * Math.abs(doodad.scale[1]) : UNSIZED.top),
-				fade: before?.fade ?? 0,
+				top,
+				fade: fades?.fade ?? 0,
+				doodad,
+				tall,
+				pass,
 				sized: true,
 				wanted: -1,
-				held: before?.held ?? 0,
+				held: fades?.held ?? 0,
 				bucket: 0,
-				shown: before?.shown ?? 1,
-				holed: before?.holed ?? false
+				shown: fades?.shown ?? 1,
+				holed: fades?.holed ?? false
 			}
 			this.doodads.set(doodad.id, entry)
 			this.index(entry)
-			if (entry.fade > 0 || entry.held) this.eased.add(entry)
+			if (fades) this.eased.add(entry)
+		}
+		for (const [id, entry] of this.doodads) {
+			if (entry.pass === pass) continue
+			this.unindex(entry)
+			this.eased.delete(entry)
+			this.doodads.delete(id)
 		}
 	}
 
@@ -363,6 +487,8 @@ export class SeeThrough {
 			if (!host.inView(target.x, target.y + target.height / 2, target.z)) continue
 			list.push(target)
 		}
+		const at = this.settings.pointer > 0 ? host.pointer?.() : undefined
+		if (at) list.push(Object.assign(this.under, { x: at.x, y: host.ground(at.x, at.z), z: at.z }))
 		if (!this.targets) return list
 		const own = [...this.targets(list)]
 		this.list = own
@@ -384,13 +510,27 @@ export class SeeThrough {
 			this.reindexDoodads()
 			const targets = this.collect(host, settings.who)
 			this.units = targets.length
-			for (const target of targets) if (this.inTheWay(eye, target, settings) && target.id !== undefined) found.add(target.id)
+			const stride = (this.stride = Math.max(Math.ceil(targets.length / LOOKED_AT), 1))
+			for (let i = 0; i < targets.length; i++) {
+				const target = targets[i]
+				const { id } = target
+				if (stride > 1 && id !== undefined && (id + this.frameNo) % stride) continue
+				const way = this.inTheWay(eye, target, settings)
+				if (id === undefined) continue
+				if (way & CUT) this.foundAt.set(id, this.frameNo)
+				if (settings.silhouettes > 0 && id !== POINTER && (way & HIDDEN || this.underGround(eye, target))) this.hidden.set(id, SHAPED_ON)
+			}
+			for (const [id, at] of this.foundAt)
+				if (this.frameNo - at < stride) found.add(id)
+				else this.foundAt.delete(id)
+			if (settings.style === 'cutout' && settings.near > 0) this.tooNear(eye, (host.away?.() ?? 0) * settings.near)
 		}
+		this.shape(dt, settings)
 		// the easing: in while in the way (or held), out once not
 		const fades = settings.on && settings.style === 'fade'
 		const cuts = settings.on && settings.style === 'cutout'
 		for (const entry of this.eased) {
-			const want = entry.wanted === this.frameNo || entry.held > 0
+			const want = this.frameNo - entry.wanted < this.stride || entry.held > 0
 			entry.fade = want ? Math.min(1, entry.fade + step) : Math.max(0, entry.fade - step)
 			this.tell(entry, fades ? sharedAt(entry.fade, settings.opacity) : 1, cuts && entry.fade > 0)
 			if (!want && entry.fade === 0) this.eased.delete(entry)
@@ -406,11 +546,76 @@ export class SeeThrough {
 		this.cost = this.cost * 0.9 + (performance.now() - started) * 0.1
 	}
 
+	/** The units whose shapes are drawn, and those beside them */
+	private shape(dt: number, settings: SeeThroughSettings): void {
+		const { hidden, shaped, beside, list } = this
+		shaped.clear()
+		beside.clear()
+		if (!settings.on || settings.silhouettes <= 0) {
+			hidden.clear()
+			return
+		}
+		for (const [id, left] of hidden)
+			if (left <= dt) hidden.delete(id)
+			else hidden.set(id, left - dt)
+		if (!hidden.size) return
+		for (const unit of list) if (unit.id !== undefined && hidden.has(unit.id)) shaped.add(unit.id)
+		if (!shaped.size) return
+		for (const unit of list) {
+			if (unit.id === undefined || unit.id === POINTER || hidden.has(unit.id)) continue
+			const reach = Math.max(BESIDE, unit.height * 1.5 + unit.radius)
+			for (const other of list) {
+				if (!hidden.has(other.id!)) continue
+				const dx = other.x - unit.x
+				const dz = other.z - unit.z
+				if (dx * dx + dz * dz > reach * reach) continue
+				beside.add(unit.id)
+				break
+			}
+		}
+	}
+
+	/** What stands within `near` cells of the eye: drawn with its holes, which leave out what is that near */
+	private tooNear(eye: { x: number; y: number; z: number }, near: number): void {
+		this.nearNow = near
+		if (near <= 0) return
+		const look = (entry: Entry): void => {
+			if (!entry.sized) this.size(entry)
+			// (what is low is in the way of nothing, however near a hill brings the camera)
+			if (entry.top < eye.y - near || entry.top - entry.base < LOW) return
+			const flat = Math.max(Math.hypot(entry.x - eye.x, entry.z - eye.z) - entry.radius, 0)
+			const down = Math.max(eye.y - entry.top, 0)
+			if (flat * flat + down * down > near * near) return
+			entry.wanted = this.frameNo
+			this.eased.add(entry)
+		}
+		const reach = near + this.maxRadius
+		for (let bx = Math.floor((eye.x - reach) / BUCKET); bx <= Math.floor((eye.x + reach) / BUCKET); bx++)
+			for (let bz = Math.floor((eye.z - reach) / BUCKET); bz <= Math.floor((eye.z + reach) / BUCKET); bz++)
+				this.grid.get(keyOf(bx, bz))?.forEach(look)
+		this.wide.forEach(look)
+	}
+	private nearNow = 0
+
+	/** Whether the ground itself stands before a unit's middle: a cliff's edge, a hill */
+	private underGround(eye: { x: number; y: number; z: number }, target: SeeThroughTarget): boolean {
+		const { host } = this
+		const dx = eye.x - target.x
+		const dz = eye.z - target.z
+		const flat = Math.hypot(dx, dz)
+		if (!host || flat < 1) return false
+		const middle = target.y + target.height * 0.5
+		const rise = (eye.y - middle) / flat
+		for (let on = 1; on <= Math.min(flat, 9); on++)
+			if (host.ground(target.x + (dx / flat) * on, target.z + (dz / flat) * on) > middle + rise * on) return true
+		return false
+	}
+
 	private tell(entry: Entry, share: number, hole: boolean): void {
 		if (share === entry.shown && hole === entry.holed) return
 		entry.shown = share
 		entry.holed = hole
-		this.host?.show(entry, share, hole)
+		if (!this.cleared.has(entry.kind + entry.id)) this.host?.show(entry, share, hole)
 	}
 
 	/** The units cut round now (`cutout`), the first `SEE_HOLE_SLOTS` of this frame's: each one's middle and its hole's radius as far as it is eased in */
@@ -433,23 +638,85 @@ export class SeeThrough {
 				data[at] = unit.x
 				data[at + 1] = unit.y + unit.height * 0.5
 				data[at + 2] = unit.z
-				data[at + 3] = settings.radius * fade
+				data[at + 3] = (unit.id === POINTER ? settings.pointer : settings.radius) * fade
 				count++
 			}
+		const near = settings.on && settings.style === 'cutout' ? this.nearNow : 0
+		this.nearNow = 0
 		data[0] = 1 - Math.min(Math.max(settings.opacity, 0), 1)
 		data[1] = count
 		data[2] = settings.style === 'cutout' ? 1 : 0
-		if (holes && (count || this.holesWritten)) holes.write()
-		this.holesWritten = count
+		data[3] = near
+		this.tile(data, count)
+		if (holes && (count || near || this.holesWritten)) holes.write()
+		this.holesWritten = count || near
 	}
 
-	/** Finds what stands between the camera and a unit's middle; whether anything does */
-	private inTheWay(eye: { x: number; y: number; z: number }, target: SeeThroughTarget, settings: SeeThroughSettings): boolean {
+	/** How near each tile's middle each of its holes is, in tiles squared: a tile that is full keeps the nearest */
+	private readonly tileDistance = new Float32Array(ACROSS * DOWN * PER_TILE)
+	private readonly tileCount = new Uint8Array(ACROSS * DOWN)
+	private tileWords?: Uint32Array
+
+	/** Puts the holes into the tiles of the picture each reaches into */
+	private tile(data: Float32Array, count: number): void {
+		const { tileDistance: distance } = this
+		if (this.tileWords?.buffer !== data.buffer)
+			this.tileWords = new Uint32Array(data.buffer, data.byteOffset + TILES_AT * 4, ACROSS * DOWN * (PER_TILE / 4))
+		const words = this.tileWords
+		words.fill(0)
+		const { tileCount: counts } = this
+		counts.fill(0)
+		const m = this.host?.viewProjection?.()
+		const eye = this.host?.eye()
+		if (!count || !m || !eye) return
+		// how much of the picture a cell at one cell's distance takes: its lens, by the rows of its matrix
+		const wide = Math.hypot(m[0], m[4], m[8]) * 0.5 * ACROSS
+		const high = Math.hypot(m[1], m[5], m[9]) * 0.5 * DOWN
+		for (let hole = 0; hole < count; hole++) {
+			const at = 4 + hole * 4
+			const x = data[at]
+			const y = data[at + 1]
+			const z = data[at + 2]
+			const radius = data[at + 3]
+			const w = m[3] * x + m[7] * y + m[11] * z + m[15]
+			if (w <= 0.1) continue
+			const cx = (((m[0] * x + m[4] * y + m[8] * z + m[12]) / w) * 0.5 + 0.5) * ACROSS
+			const cy = (((m[1] * x + m[5] * y + m[9] * z + m[13]) / w) * 0.5 + 0.5) * DOWN
+			// (somewhat more than it takes: the matrix may be the last frame's, and a round is an oval off the middle)
+			const rx = (radius / w) * wide * 1.2 + 0.4
+			const ry = (radius / w) * high * 1.2 + 0.4
+			const x1 = Math.min(Math.floor(cx + rx), ACROSS - 1)
+			const y1 = Math.min(Math.floor(cy + ry), DOWN - 1)
+			for (let ty = Math.max(Math.floor(cy - ry), 0); ty <= y1; ty++)
+				for (let tx = Math.max(Math.floor(cx - rx), 0); tx <= x1; tx++) {
+					const tile = ty * ACROSS + tx
+					const far = (tx + 0.5 - cx) ** 2 + (ty + 0.5 - cy) ** 2
+					let slot = -1
+					if (counts[tile] < PER_TILE) slot = counts[tile]++
+					else {
+						let farthest = far
+						for (let i = 0; i < PER_TILE; i++) {
+							if (distance[tile * PER_TILE + i] <= farthest) continue
+							farthest = distance[tile * PER_TILE + i]
+							slot = i
+						}
+					}
+					if (slot < 0) continue
+					const word = tile * 2 + (slot >> 2)
+					const shift = (slot & 3) * 8
+					words[word] = (words[word] & ~(255 << shift)) | ((hole + 1) << shift)
+					distance[tile * PER_TILE + slot] = far
+				}
+		}
+	}
+
+	/** Finds what stands between the camera and a unit's middle: whether anything seen through does (`CUT`), and anything big enough to hide it (`HIDDEN`) */
+	private inTheWay(eye: { x: number; y: number; z: number }, target: SeeThroughTarget, settings: SeeThroughSettings): number {
 		const tx = target.x
 		const tz = target.z
 		const ty = target.y + target.height * 0.55
 		const dy = eye.y - ty
-		if (dy <= 0.1) return false
+		if (dy <= 0.1) return 0
 		const margin = target.radius * 0.5
 		// the way from the camera, from as high as the tallest thing: what is above that is in the way of nothing
 		const highest = ty + this.maxTop
@@ -467,14 +734,17 @@ export class SeeThrough {
 		const el = Math.hypot(ex, ez) || 1
 		const towardX = ex / el
 		const towardZ = ez / el
-		let any = false
-		for (let bx = x0; bx <= x1; bx++)
+		let any = 0
+		const shapes = settings.silhouettes > 0
+		for (let bx = x0; bx <= x1 + 1; bx++)
 			for (let bz = z0; bz <= z1; bz++) {
-				const list = this.grid.get(keyOf(bx, bz))
+				// (the last round is of those looked at for every unit)
+				const list = bx > x1 ? (bz === z0 ? this.wide : undefined) : this.grid.get(keyOf(bx, bz))
 				if (!list) continue
 				for (let i = 0; i < list.length; i++) {
 					const entry = list[i]
-					if (entry.kind === 'tree' ? !settings.trees : entry.kind === 'doodad' ? !settings.doodads : !settings.buildings) continue
+					const through = entry.kind === 'tree' ? settings.trees : entry.kind === 'doodad' ? settings.doodads : settings.buildings
+					if (!through && !shapes) continue
 					if (entry.entity && entry.entity.id === target.id) continue
 					this.tested++
 					if (!entry.sized) this.size(entry)
@@ -493,8 +763,9 @@ export class SeeThrough {
 					if (px * px + pz * pz > r * r) continue
 					// behind the unit, as the camera sees it
 					if ((entry.x - tx) * towardX + (entry.z - tz) * towardZ < -0.25 * entry.radius) continue
-					if (this.decide && this.decide(entry, target) === false) continue
-					any = true
+					if (entry.top - entry.base >= target.height * HIDES.height && entry.radius >= target.radius * HIDES.width) any |= HIDDEN
+					if (!through || (this.decide && this.decide(entry, target) === false)) continue
+					any |= CUT
 					entry.wanted = this.frameNo
 					this.eased.add(entry)
 				}
@@ -514,6 +785,7 @@ export class SeeThrough {
 
 	/** Everything drawn whole again */
 	dispose(): void {
+		this.clear([])
 		for (const entry of this.eased) this.tell(entry, 1, false)
 		this.eased.clear()
 		this.cut.clear()

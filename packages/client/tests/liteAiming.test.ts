@@ -107,6 +107,15 @@ describe('the hands on lite (aiming.test.ts)', () => {
 		expect(hands.indicator()).toMatchObject({ area: { shape: 'ring', radius: 4, width: 2 }, at: 'caster' })
 	})
 
+	it('names the ability it aims, or the one looked at in the panel, for a game that aims each in its own colour', async () => {
+		const { hands } = await setup()
+		expect(hands.indicated()).toBeUndefined()
+		hands.hover('blade')
+		expect(hands.indicated()).toBe('blade')
+		hands.modes.mode = { kind: 'ability', ability: 'ray' }
+		expect(hands.indicated()).toBe('ray')
+	})
+
 	it('steers a missile at the pointer while it flies: a steer command, ten a second at the most', async () => {
 		const { world, hands, sent, aimer, session, state } = await setup()
 		expect(hands.steering()).toBe(false)
@@ -135,6 +144,17 @@ describe('the lite indicator draws (aiming.test.ts)', () => {
 		const pools = aim as unknown as Pools
 		return Object.fromEntries((['ring', 'circle', 'disc', 'strip', 'side'] as const).map((name) => [name, pools[name].copies.length]))
 	}
+
+	it('in the colour it is told, in its own when told none', () => {
+		const own: [number, number, number] = [1, 0, 0]
+		const aim = new LiteAimIndicator(createKitDraw(createTestRenderer()), flatTerrain(), own)
+		const { edge } = aim as unknown as { edge: { colour: number[] } }
+		const circle: Indicator = { from: { x: 5, z: 5 }, area: { shape: 'circle', radius: 2 }, at: 'pointer' }
+		aim.show(circle, { x: 6, z: 6 }, [0, 0, 1])
+		expect(edge.colour).toEqual([0, 0, 1])
+		aim.show(circle, { x: 6, z: 6 })
+		expect(edge.colour).toEqual(own)
+	})
 
 	it('a ring as its two edges, an arc in pieces along its curve', () => {
 		expect(drawn({ from: { x: 5, z: 5 }, area: { shape: 'ring', radius: 4, width: 1.5 }, at: 'pointer' }, { x: 10, z: 10 })).toMatchObject({

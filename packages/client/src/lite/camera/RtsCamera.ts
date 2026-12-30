@@ -53,9 +53,18 @@ export function zoomPitch(at = 26, pitch = 32): (distance: number) => number {
 export const FARTHEST_ZOOM = 48
 /** How much a pixel of the wheel zooms, at `zoomSpeed` 1 */
 const WHEEL_SPEED = 0.0012
+/** Nothing nearer than this is drawn in the RTS view, in cells (`CinematicPose.near`) */
+const REST_NEAR = 1
 /** The far plane, in cells: as it is for any view of a game, and how many times its distance a view farther off sees */
 const FAR_PLANE = 400
 const FAR_PER_DISTANCE = 4
+
+/**
+ * A cinematic's camera that jumps farther than this in a frame has cut, where whoever moves it does not say (`setPose`):
+ * so many cells, or this share of how far off it stands
+ */
+const CUT_CELLS = 1.5
+const CUT_SHARE = 0.25
 
 /** How fast a shake settles, in strength a second, and how far the view is thrown by a shake of 1 */
 const SETTLE = 1.6
@@ -74,7 +83,7 @@ export class RtsCamera {
 	 * The camera the view is drawn with, placed every frame: where it stands, what it looks at, its lens, its far
 	 * plane, the horizon's tilt and whether it is drawn without perspective
 	 */
-	readonly view: ViewCamera = { position: [0, 0, 0], target: [0, 0, 1], fov: REST_FOV, near: 1, far: FAR_PLANE, roll: 0 }
+	readonly view: ViewCamera = { position: [0, 0, 0], target: [0, 0, 1], fov: REST_FOV, near: REST_NEAR, far: FAR_PLANE, roll: 0 }
 	/** The renderer's camera, where one is driven (`drive`) */
 	private driven: CameraState | undefined
 	/** What `view.ortho` is while the view is drawn without perspective: kept, not made each frame */
@@ -144,7 +153,7 @@ export class RtsCamera {
 	 * What a cinematic's shot adds to the RTS view (`CinematicPose`): the lens in radians, the roll, the height of the
 	 * point looked at, and a point to look at instead of it. `target` is what they ease to once the shot lets go
 	 */
-	private readonly shot = { fov: REST_FOV, roll: 0, height: 0, lookAt: null as { x: number; y: number; z: number } | null }
+	private readonly shot = { fov: REST_FOV, near: REST_NEAR, roll: 0, height: 0, lookAt: null as { x: number; y: number; z: number } | null }
 	private readonly shotTarget = { fov: REST_FOV, roll: 0, height: 0 }
 	/** Whether a shot set the lens, the roll, the height or a point to look at: `pose()` says them while it did */
 	private staged = false
@@ -484,6 +493,7 @@ export class RtsCamera {
 			const { shot } = this
 			pose.fov = (shot.fov * 180) / Math.PI
 			pose.roll = shot.roll
+			if (shot.near !== REST_NEAR) pose.near = shot.near
 			pose.height = shot.height
 			if (shot.lookAt) pose.lookAt = { x: shot.lookAt.x, z: shot.lookAt.z, y: shot.lookAt.y - this.terrain.heightAt(shot.lookAt.x, shot.lookAt.z) }
 		}
@@ -494,13 +504,17 @@ export class RtsCamera {
 	 * Puts the camera at a pose at once: a cinematic moves it this way, a little every frame. A shot's lens, roll,
 	 * height and point looked at are set with it, and what the pose leaves out of them is the RTS view's own (34°, no
 	 * roll, the ground). While a cinematic holds the camera (`held`) it goes where it likes, off the map too; the
-	 * player's camera stays over the map, inside what it is held in. Stops any move under way
+	 * player's camera stays over the map, inside what it is held in. Stops any move under way. A cut to another place
+	 * (`cut`; told by a jump no moving shot makes in a frame when left out) has the height of the ground there at once
 	 */
-	setPose(pose: CinematicPose): void {
+	setPose(pose: CinematicPose, cut?: boolean): void {
 		this.moving = null
 		if (this.held) {
+			// a cut stands on its own ground from its first frame; a shot that moves goes smoothly over the bumps
+			cut ??= Math.hypot(pose.x - this.focus.x, pose.z - this.focus.z) > Math.max(CUT_CELLS, pose.distance * CUT_SHARE)
 			this.focus.x = pose.x
 			this.focus.z = pose.z
+			if (cut) this.focusHeight = this.terrain.heightAt(pose.x, pose.z)
 		} else this.place(pose, false)
 		this.distance = this.targetDistance = pose.distance
 		this.anchor = null
@@ -508,6 +522,7 @@ export class RtsCamera {
 		this.pitch = this.targetPitch = pose.pitch
 		const { shot, shotTarget } = this
 		shot.fov = shotTarget.fov = pose.fov === undefined ? REST_FOV : (pose.fov * Math.PI) / 180
+		shot.near = pose.near ?? REST_NEAR
 		shot.roll = shotTarget.roll = pose.roll ?? 0
 		shot.height = shotTarget.height = pose.height ?? 0
 		shot.lookAt = pose.lookAt
@@ -525,6 +540,7 @@ export class RtsCamera {
 		this.anchor = null
 		this.targetPitch = view.pitch
 		this.shotTarget.fov = view.fov === undefined ? REST_FOV : (view.fov * Math.PI) / 180
+		this.shot.near = REST_NEAR
 		this.shotTarget.roll = view.roll ?? 0
 		this.shotTarget.height = view.height ?? 0
 		this.shot.lookAt = null
@@ -790,6 +806,7 @@ export class RtsCamera {
 		view.far = Math.max(FAR_PLANE, this.distance * FAR_PER_DISTANCE)
 		// the lens, and the horizon tilted
 		view.fov = shot.fov
+		view.near = shot.near
 		view.roll = shot.roll
 		// without perspective: as much of the ground as the lens sees where it looks
 		if (this.ortho) {
@@ -865,6 +882,7 @@ export function placeCamera(view: ViewCamera, pose: CinematicPose, heightAt: (x:
 		view.target[2] = z
 	}
 	view.fov = pose.fov === undefined ? REST_FOV : (pose.fov * Math.PI) / 180
+	view.near = pose.near ?? REST_NEAR
 	view.roll = pose.roll ?? 0
 }
 

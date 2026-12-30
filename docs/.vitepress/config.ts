@@ -379,6 +379,7 @@ export default defineConfig({
 								{ text: 'Dialogue', link: '/cinematics/dialogue' },
 								{ text: 'Music and sound', link: '/cinematics/sound' },
 								{ text: 'Triggering from a mission', link: '/cinematics/missions' },
+								{ text: 'Make a video', link: '/cinematics/video' },
 								{ text: 'File format reference', link: '/cinematics/reference' }
 							]
 						},
@@ -450,9 +451,11 @@ export default defineConfig({
 						{ text: 'Camera', link: '/camera' },
 						{ text: 'Lighting and weather', link: '/world/lighting' },
 						{ text: 'Water and waterfalls', link: '/world/water' },
+						{ text: 'Land that dies', link: '/world/dying-land' },
 						{ text: 'Ground and cliffs', link: '/world/ground' },
 						{ text: 'Grass and bushes', link: '/world/grass' },
 						{ text: 'Detail and far scenery', link: '/world/detail' },
+						{ text: 'Scenery and halls seen from close', link: '/world/surfaces' },
 						{ text: 'Warm-up and first-seen hitches', link: '/world/warm-up' },
 						{ text: 'Models and assets', link: '/world/assets' },
 						{ text: 'Materials', link: '/world/materials' },

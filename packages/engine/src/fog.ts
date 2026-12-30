@@ -1,5 +1,6 @@
 import { packBytes, unpackBytes } from './bytes'
 import { clamp } from './math'
+import type { SightArea, SightMask, SightStops } from './sightStops'
 
 /**
  * The state of a cell the team has not seen yet
@@ -87,6 +88,11 @@ export class FogOfWar {
 	private readonly levelMasks = new Map<number, Uint32Array>()
 	/** The highest level of the ground: a viewer on it or above sees everything it lights. -1 until worked out */
 	private top = -1
+	/** What stops a look besides cliffs (`FogSettings.sightStops`): nothing when left out
+	 *
+	 * @internal
+	 */
+	stops?: SightStops
 	/** Bumped every time visibility is recomputed */
 	version = 0
 
@@ -205,6 +211,7 @@ export class FogOfWar {
 	beginUpdate(): void {
 		this.updating = true
 		this.litIsSight = false
+		this.stops?.begin()
 		for (const bits of this.lit.values()) bits.fill(0)
 	}
 
@@ -255,13 +262,14 @@ export class FogOfWar {
 
 	/**
 	 * Says the ground's levels changed (`Terrain.levels` written to while the world runs): what a viewer on a level sees
-	 * is worked out from them once, and again after this
+	 * is worked out from them once, and again after this. `area`: the part of the map that changed, all of it when left out
 	 *
 	 * @beta
 	 */
-	levelsChanged(): void {
+	levelsChanged(area?: SightArea): void {
 		this.levelMasks.clear()
 		this.top = -1
+		this.stops?.changed(area)
 	}
 
 	private highest(): number {
@@ -286,7 +294,10 @@ export class FogOfWar {
 		return mask
 	}
 
-	/** Lights up what a viewer at the point sees. Ground above the viewer's `level` stays dark, so a flyer passes Infinity */
+	/**
+	 * Lights up what a viewer at the point sees. Ground above the viewer's `level` stays dark, and what lies behind a wood where the
+	 * rules say so (`FogSettings.sightStops`): a flyer passes Infinity, and sees over all of it
+	 */
 	reveal(team: number, x: number, z: number, radius: number, level = Infinity): void {
 		const visible = this.visible.get(team)
 		const explored = this.explored.get(team)
@@ -297,6 +308,7 @@ export class FogOfWar {
 		const r2 = radius * radius
 		const bits = this.updating ? this.lit.get(team)! : null
 		const mask = bits && level < this.highest() ? this.maskOf(level) : null
+		const open = bits && level !== Infinity ? this.openFrom(x, z, radius, level) : undefined
 		for (let cz = minZ; cz <= maxZ; cz++) {
 			const dz = cz + 0.5 - z
 			const across = dz * dz
@@ -326,6 +338,16 @@ export class FogOfWar {
 			const row = cz * words
 			const head = -1 << (from & 31)
 			const tail = -1 >>> (31 - (to & 31))
+			if (open) {
+				const own = (cz - open.firstRow) * open.words - open.firstWord
+				for (let w = first; w <= last; w++) {
+					let word = open.bits[own + w]
+					if (w === first) word &= head
+					if (w === last) word &= tail
+					bits[row + w] |= mask ? word & mask[row + w] : word
+				}
+				continue
+			}
 			if (first === last) bits[row + first] |= mask ? head & tail & mask[row + first] : head & tail
 			else {
 				bits[row + first] |= mask ? head & mask[row + first] : head
@@ -333,6 +355,26 @@ export class FogOfWar {
 				bits[row + last] |= mask ? tail & mask[row + last] : tail
 			}
 		}
+	}
+
+	/**
+	 * Works out ahead of an update what one looking out from a point will see (`FogSettings.sightStops`), so that the update finds it done:
+	 * what a team sees, and when, is the same without
+	 *
+	 * @internal
+	 */
+	lookAhead(x: number, z: number, radius: number, level: number): void {
+		if (!this.stops || level === Infinity || x < 0 || z < 0 || x >= this.width || z >= this.depth) return
+		this.stops.ahead(Math.floor(x), Math.floor(z), Math.ceil(radius) + 1, level)
+	}
+
+	/** The cells a look from a point reaches, where something about it stops one */
+	private openFrom(x: number, z: number, radius: number, level: number): SightMask | undefined {
+		if (!this.stops) return undefined
+		const cx = clamp(Math.floor(x), 0, this.width - 1)
+		const cz = clamp(Math.floor(z), 0, this.depth - 1)
+		// (one more than the circle's: it is not in the middle of its cell)
+		return this.stops.from(cx, cz, Math.ceil(radius) + 1, level)
 	}
 
 	/** The state of the cell at (x, z) for the team: `FOG_VISIBLE` when it is revealed, else visible, explored or unexplored */

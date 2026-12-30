@@ -27,6 +27,7 @@
  */
 import type { Outline, Renderer } from '@v12-engine/render'
 import type { ModelDef } from '#client/client/looks'
+import type { DrawnPose, MeshPick } from './drawnMesh'
 import { Animator } from './Animator'
 import { BakedAnimator, rowsOf, showInto } from './bake'
 import type { Copies } from './copies'
@@ -146,6 +147,8 @@ export interface BodyCarried {
 }
 
 const BOX = new Float32Array(6)
+/** A pose as a pick reads it: one for all */
+const POSE: DrawnPose = { data: undefined, at: 0, next: 0, share: 0, leaving: 0, leavingNext: 0, leavingShare: 0, leavingWeight: 0 }
 
 export class UnitBodies {
 	/** The view's four sides: the renderer's own, of the frame it last drew (`Renderer.viewPlanes`: the margin is for what moved since) */
@@ -597,6 +600,40 @@ export class UnitBodies {
 		if (body.kind === 'skeleton' && body.row >= 0) return { row: body.model.poses.data, at: body.model.poses.offsetOf(body.row) }
 		const frames = body.model.baked?.frames
 		return { row: frames?.data, at: frames ? Math.min(Math.round(body.settings[0]), frames.rows - 1) * frames.floats : 0 }
+	}
+
+	/**
+	 * A unit's triangles as it is drawn now tried against the ray of a pick (`MeshPick`): its model's lightest level in the
+	 * very rows the shader reads, less the parts and the nodes of it that are not drawn
+	 */
+	pick(body: ModelBody, pick: MeshPick): void {
+		const { model, settings } = body
+		if (body.kind === 'skeleton' && body.row >= 0) {
+			POSE.data = model.poses.data
+			POSE.at = model.poses.offsetOf(body.row)
+			POSE.share = POSE.leavingWeight = 0
+		} else {
+			const frames = model.baked?.frames
+			POSE.data = frames?.data
+			if (frames) {
+				const last = frames.rows - 1
+				const row = Math.min(Math.floor(settings[0]), last)
+				const left = Math.min(Math.floor(settings[2]), last)
+				POSE.at = row * frames.floats
+				POSE.next = Math.min(row + 1, last) * frames.floats
+				POSE.share = settings[0] - Math.floor(settings[0])
+				POSE.leaving = left * frames.floats
+				POSE.leavingNext = Math.min(left + 1, last) * frames.floats
+				POSE.leavingShare = settings[2] - Math.floor(settings[2])
+				POSE.leavingWeight = settings[3]
+			}
+		}
+		pick.mesh(model.drawnMesh(), POSE, body.matrix, body.parts)
+	}
+
+	/** How much farther than its box (`box`, `localBox`: round its joints) anything it is drawn with may reach, in cells: a blade held out */
+	reach(body: ModelBody, scale: number): number {
+		return Math.max(body.model.drawnMesh().reach * Math.abs(body.def.scale * scale) - BODY_MARGIN * Math.abs(body.def.scale), 0)
 	}
 
 	point(body: ModelBody, name: string, out: { x: number; y: number; z: number }, offset?: readonly [number, number, number]): boolean {

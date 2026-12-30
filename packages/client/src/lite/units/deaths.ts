@@ -6,7 +6,8 @@
  *
  * - a **unit with a model** plays its death clip (the look's own, `DeathDef.clip`, else its model's), lies where it
  *   fell until 2.5 seconds after it died (`corpse.lie`; for as long as the game keeps its corpse), then sinks into the
- *   ground over 1.5 (`corpse.sink`) or fades out where it lies (`corpse.fade`: dithered away here);
+ *   ground over 1.5 (`corpse.sink`) or fades out where it lies (`corpse.fade`: dithered away here). One that flew
+ *   comes down to the ground first, in 0.75 of a second (`DROP_TIME`);
  * - a **building with a model** comes down as its collapse says, over 1.2 seconds (`collapse.time`): sinks in one
  *   piece, or topples away from what killed it over the first seven tenths, faster as it goes, and sinks the rest;
  * - **what has no model** shrinks to two fifths and sinks, in 0.35 of a second;
@@ -19,8 +20,9 @@
  *
  * What breaks into pieces of what it is made of (`debris`) is gone at once in them (`debris.ts`: `UnitsView` flies
  * them), and what is cut into pieces of itself (`shatter`, a building's collapse that crumbles or explodes: the units'
- * view's `shatter`, `shatter.ts`) in those. TODO(effects): a death's effects and sound, the mark under a body,
- * the dust, what is left where it stood (`fx`, `sound`, `corpse.decal`, `collapse.dust`, `remains`, `pieces`).
+ * view's `shatter`, `shatter.ts`) in those. Its effects and its sound are the units' view's
+ * (`playDeath`), and what is left where it stood its `Remains` (`remains.ts`). TODO(effects): the mark under a body, the
+ * dust, what flies off its pieces (`corpse.decal`, `remains.decal`, `collapse.dust`, `pieces`).
  */
 import type { EntityView } from '#client/client/GameState'
 import type { CollapseLook, ConstructionLook, DeathDef, DeathEvent, DeathLook } from '#client/client/looks'
@@ -33,6 +35,8 @@ export const COLLAPSE_TIME = 1.2
 /** Seconds the body of a unit with a model lies there after it died, and then takes to sink away */
 export const CORPSE_TIME = 2.5
 export const SINK_TIME = 1.5
+/** Seconds what died in the air takes to come down out of it */
+export const DROP_TIME = 0.75
 /** Seconds a death the game keeps waits for it to let go, at most */
 export const KEPT_TIME = 30
 /** Seconds a construction called off takes to fold into the ground */
@@ -132,6 +136,8 @@ export interface UnitDying {
 	felled?: { y: number; sink?: number }
 	/** What a resource breaks into (`debris`): flown as debris where there is a view of it, in its place (it falls where none) */
 	pieces?: NonNullable<DeathDef['debris']>
+	/** A flyer's body on its way down: how high it was over the ground, and the seconds it has fallen for */
+	drop?: { height: number; time: number }
 	/** How much of it is there as it fades (`corpse.fade`): 1 until it does */
 	share: number
 }
@@ -141,6 +147,8 @@ export interface Dead {
 	entity: EntityView
 	visual: UnitVisual
 	place: Placement
+	/** How high over the ground it flew (`UnitLook.altitude`, as it was drawn) */
+	altitude?: number
 	dying?: UnitDying
 }
 
@@ -154,6 +162,7 @@ export function beginDeath(record: Dead, look: ResolvedDeath, model: boolean, de
 	const dying: UnitDying = { time: 0, look, kept: !!look.keep, way, share: 1 }
 	if (look.keep) return dying
 	if (look.none) return undefined
+	if (way === 'body' && record.altitude) dying.drop = { height: record.altitude, time: 0 }
 	if (way === 'collapse' && collapseOf(look).look === 'topple') {
 		// over, away from what killed it: some way when nothing did
 		const { from } = death
@@ -214,6 +223,10 @@ export function beginResourceDeath(
 	return dying
 }
 
+/** Whether a unit's body has started to go (sinking, fading): when what it leaves behind is laid. `lies`: the game still keeps its corpse */
+export const bodyGoes = (dying: UnitDying, lies: boolean): boolean =>
+	dying.way !== 'body' || (!lies && dying.time >= (dying.look.corpse?.lie ?? CORPSE_TIME))
+
 /**
  * A frame of a death: its placement moved along the way it goes, `dt` seconds on (its time counted by the caller).
  * `lies`: the game still keeps its corpse. False once it is gone
@@ -235,6 +248,13 @@ export function stepDeath(record: Dead, dt: number, lies: boolean): boolean {
 		return dying.time < FELL_TIME
 	}
 	if (dying.way === 'body') {
+		const { drop } = dying
+		if (drop && drop.time < DROP_TIME) {
+			// down out of the air, faster as it goes
+			const fallen = (drop.time / DROP_TIME) ** 2
+			drop.time = Math.min(drop.time + dt, DROP_TIME)
+			place.y -= ((drop.time / DROP_TIME) ** 2 - fallen) * drop.height
+		}
 		const corpse = dying.look.corpse
 		const lie = corpse?.lie ?? CORPSE_TIME
 		if (lies) dying.time = Math.min(dying.time, lie)

@@ -163,6 +163,8 @@ describe('where scenery stands', () => {
 		const look = lookOf([0, -1, -1])
 		expect(look.yaw).toBeCloseTo(0)
 		expect(look.pitch).toBeCloseTo(Math.PI / 4)
+		// (as steep as a game is played: a lower camera's cards are in `litePictureCards.test.ts`)
+		look.pitch = 0.95
 		placeCard({ x: 3, z: 4, yaw: 1, scale: [2, 2, 2] }, 1, 5, 1.5, look, undefined, m)
 		// as big as the model's sphere times its scale, its middle above its foot; its face (+z) towards the camera and up
 		expect(Math.hypot(m[0], m[1], m[2])).toBeCloseTo(10)
@@ -224,6 +226,16 @@ describe("a model's file", () => {
 		expect(fir.max[1] - fir.min[1]).toBeGreaterThan(fir.max[0] - fir.min[0])
 		expect(Math.abs(fir.min[1])).toBeLessThan(0.5)
 		for (let i = 0; i < piece.normals.length; i += 3) expect(Math.hypot(piece.normals[i], piece.normals[i + 1], piece.normals[i + 2])).toBeCloseTo(1, 2)
+	})
+
+	it("reads the colour a file multiplies its picture by, apart from a plain material's, and none where it is white", () => {
+		const bytes = readFileSync(fileURLToPath(new URL('../../assets/groups/wilds/models/wilds/oak_1.glb', import.meta.url)))
+		const oak = parseGlb(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer)
+		const leaves = oak.pieces.find((piece) => piece.material.name === 'leaves')!.material
+		expect(leaves).toMatchObject({ alpha: 'cutout', colour: [1, 1, 1] })
+		// a green: more of it than of red and blue
+		expect(leaves.pictureColour![1]).toBeGreaterThan(Math.max(leaves.pictureColour![0], leaves.pictureColour![2]))
+		expect(read('nature/fir_medium_1.glb').pieces[0].material.pictureColour).toBeUndefined()
 	})
 
 	it("reads a lighter level's UVs though it comes without its picture, and plain colours as they are written", () => {

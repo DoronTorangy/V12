@@ -72,7 +72,7 @@ describe('campaign.json', () => {
 })
 
 describe('a campaign of a file, with its code beside it', () => {
-	it('has the file over the code: its missions in the file’s order, each with its code’s start, carry and rating', () => {
+	it('has the file over the code: its missions in the file’s order, each with its code’s start, carry and rating', async () => {
 		const start = () => {}
 		const carry = () => ({ caravan: true })
 		const rating = () => 3 as const
@@ -100,7 +100,7 @@ describe('a campaign of a file, with its code beside it', () => {
 		expect(homecoming.debrief).toEqual({ text: 'The camp burns.', rating })
 		expect(homecoming.loading).toEqual({ text: 'The valley burns', picture: 'valley.jpg' })
 		expect(homecoming.difficulty).toBe('easy')
-		expect(homecoming.map().name).toBe('homestead')
+		expect((await homecoming.map()).name).toBe('homestead')
 		expect(siege.briefing).toEqual({ cinematic: 'intro' })
 		expect(siege.onStart).toBeUndefined()
 		expect(warlord.onStart).toBe(start)
@@ -111,7 +111,9 @@ describe('a campaign of a file, with its code beside it', () => {
 		const extra = { id: 'epilogue', name: 'Epilogue', map: () => maps('end') }
 		const def = campaignFromFile({ file: road, game: createGame(game).view({ units: { looks: {} } }), maps, missions: [extra] })
 		expect(def.missions.at(-1)).toBe(extra)
-		expect(() => campaignFromFile({ file: road, game: createGame(game).view({ units: { looks: {} } }), maps, missions: [{ id: 'epilogue' }] })).toThrow('epilogue')
+		expect(() =>
+			campaignFromFile({ file: road, game: createGame(game).view({ units: { looks: {} } }), maps, missions: [{ id: 'epilogue' }] })
+		).toThrow('epilogue')
 	})
 
 	it('is what defineCampaign plays, given the file: its scenes by the file’s id', () => {
@@ -124,6 +126,16 @@ describe('a campaign of a file, with its code beside it', () => {
 		const look = typeof loading === 'function' ? loading({ mission: 'homecoming' } as Parameters<typeof loading>[0]) : loading
 		expect(look?.text).toBe('The valley burns')
 		expect(look?.background).toContain('images/valley.jpg')
+		// a map fetched as the mission opens says nothing on its loading screen: the mission's own words do
+		const fetched = defineCampaign({
+			...{ id: 'far', name: 'Far', game: createGame(game).view({ units: { looks: {} } }) },
+			missions: [
+				{ id: 'said', name: 'Said', map: async () => maps('end'), loading: { text: 'On the way' } },
+				{ id: 'unsaid', name: 'Unsaid', map: async () => maps('end') }
+			]
+		}).mission.loading as (args: { mission: string }) => { text?: string } | undefined
+		expect(fetched({ mission: 'said' })?.text).toBe('On the way')
+		expect(fetched({ mission: 'unsaid' })).toBeUndefined()
 		// a file that does not read is said as the campaign is defined
 		expect(() => defineCampaign({ file: { id: 'x' }, game: createGame(game).view({ units: { looks: {} } }), maps })).toThrow('campaign.name')
 	})

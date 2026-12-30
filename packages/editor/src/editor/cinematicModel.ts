@@ -1,7 +1,7 @@
 import { batch, createEffect, createMemo, createRoot, createSignal, on, onCleanup, untrack } from 'solid-js'
 import { cameraPoseAt, clientLog } from '@v12-engine/client/common'
 import { errorFields, type Vec2 } from '@v12-engine/engine'
-import type { CinematicDef, LaneData, LaneDef, LaneItem, LaneRegistry } from '@v12-engine/client'
+import type { CinematicDef, CinematicPlayer, LaneData, LaneDef, LaneItem, LaneRegistry } from '@v12-engine/client'
 import { cinematicLength, EaseRegistry, isKey, trackToCinematic, writeCinematic } from '@v12-engine/client/common'
 import {
 	addItem,
@@ -44,6 +44,7 @@ import { CinematicPreview } from './cinematicPreview'
 import type { EditorClient, Inspected } from './EditorClient'
 import { itemFxLength } from './cinematicFx'
 import { followPins } from './cinematicPins'
+import { videoFile } from './videoFile'
 import { createCameraThumbs } from './cinematicThumbs'
 import { cinematicItemProblems, itemKey, namesOf } from './cinematicCatalog'
 import { type TimelineEdit, timelineActionEdit } from '@v12-engine/client/kit'
@@ -767,19 +768,58 @@ export function createCinematicModel(editor: CinematicModelHost, panel: EditorPa
 		const at = SPEEDS.findIndex((speed) => speed >= rate() - 1e-6)
 		rate.set(SPEEDS[Math.min(Math.max((at < 0 ? 2 : at) + step, 0), SPEEDS.length - 1)])
 	}
+	/** Plays the cinematic as it is now in the game played here: queued behind the game's own intro where it was started for it */
+	const playInGame = () =>
+		inGame((cinematics, now, options, started) => {
+			if (started) cinematics.queue(now, { ...options, interrupt: 'queue' })
+			else cinematics.play(now, options)
+		})
+	/** Whether a video of the cinematic is being made (`exportVideo`) */
+	const [exporting, setExporting] = createSignal(false)
 	/**
-	 * Plays the cinematic as it is now in the game played here (Play here), with the panel's params; Play here is
-	 * started for it when the map is not played yet, and it plays once the game has ticked. The editor's preview waits
+	 * Makes a video of the cinematic as `playInGame` plays it (`CinematicPlayer.recordTo`): 1920 by 1080, 60 pictures a second.
+	 * Where it goes is asked first
 	 */
-	const playInGame = () => {
+	const exportVideo = async () => {
+		const now = played()
+		if (!now || exporting()) return
+		const name = `${now.id || 'cinematic'}.mp4`
+		// (put away with no file chosen: nothing is made)
+		const file = await videoFile(name).catch(() => undefined)
+		if (!file) return
+		inGame((cinematics, cinematic, play) => {
+			setExporting(true)
+			let told = 0
+			cinematics
+				.recordTo(cinematic, file, {
+					play,
+					onProgress({ seconds, of }) {
+						if (Math.floor(seconds) === told) return
+						told = Math.floor(seconds)
+						editor.say(`Making ${name}: ${told}${of ? ` of ${Math.ceil(of)}` : ''} s`)
+					}
+				})
+				.then(async ({ seconds, bytes }) => {
+					await file.close()
+					editor.say(`${name} is made: ${seconds.toFixed(1)} s, ${(bytes / 1e6).toFixed(0)} MB`)
+				})
+				.catch((error: unknown) => {
+					clientLog.error('editor', 'no video was made of the cinematic', { error: errorFields(error) })
+					editor.say(`No video was made: ${error instanceof Error ? error.message : String(error)}`)
+				})
+				.finally(() => setExporting(false))
+		})
+	}
+	/**
+	 * Does something with the cinematic as it is now in the game played here (Play here), with the panel's params; Play here is
+	 * started for it when the map is not played yet, and it is done once the game has ticked (`started`). The editor's preview waits
+	 */
+	const inGame = (run: (cinematics: CinematicPlayer, now: CinematicDef, options: { params?: Record<string, unknown> }, started: boolean) => void) => {
 		const now = played()
 		if (!now) return
 		const given = paramsOf()
 		const playOptions = Object.keys(given).length ? { params: given } : {}
-		if (editor.played) {
-			editor.played.cinematics.play(now, playOptions)
-			return
-		}
+		if (editor.played) return run(editor.played.cinematics, now, playOptions, false)
 		if (!editor.canPlay) return editor.say('This editor was given no way to play its maps here (playHere)')
 		pause()
 		// a moment in, after what the game cues as it starts (its own intro), and queued behind it: played at the first
@@ -790,8 +830,7 @@ export function createCinematicModel(editor: CinematicModelHost, panel: EditorPa
 		waiting?.()
 		const off = editor.bus.on('play.tick', (tick) => {
 			waiting?.()
-			const frames = (left: number) =>
-				left ? requestAnimationFrame(() => frames(left - 1)) : void tick.game.cinematics.queue(now, { ...playOptions, interrupt: 'queue' })
+			const frames = (left: number) => (left ? requestAnimationFrame(() => frames(left - 1)) : run(tick.game.cinematics, now, playOptions, true))
 			frames(START_FRAMES)
 		})
 		const stopped = editor.bus.on('play.stopped', () => waiting?.())
@@ -804,7 +843,7 @@ export function createCinematicModel(editor: CinematicModelHost, panel: EditorPa
 		// the game was not started (the map has a problem that keeps it from playing): nothing waits for it
 		if (editor.plays.playState === 'stopped') waiting?.()
 	}
-	/** What waits for the game being started to tick, to play the cinematic asked for in it (`playInGame`) */
+	/** What waits for the game being started to tick, to play the cinematic asked for in it (`inGame`) */
 	let waiting: (() => void) | undefined
 	const stopFrame = panel.frame((dt) => {
 		const ended = preview.frame(dt)
@@ -1425,6 +1464,8 @@ export function createCinematicModel(editor: CinematicModelHost, panel: EditorPa
 		stopToIn,
 		speedBy,
 		playInGame,
+		exportVideo,
+		exporting,
 		markerTimes,
 		// the view of the timeline, and the keys
 		zoomTo,

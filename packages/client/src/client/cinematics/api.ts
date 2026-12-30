@@ -27,6 +27,7 @@ export type { OverlayBlend, ScreenBars, ScreenColor, ScreenState } from '#client
 export { DEFAULT_SCREEN, screenColor } from '#client/client/screenState'
 export type { Clip, Condition, Key, LaneItem } from './def'
 export { waitOn } from './waits'
+export { filming } from '#client/client/film/filming'
 export { holds, checkCondition } from './refs'
 export type { CutUnit, CutWorld } from './worldWaits'
 export { playCutFx } from './cutEffect'

@@ -1,11 +1,13 @@
 import { Show } from 'solid-js'
 import type { HudClient } from '#client/client/hudClient'
-import type { ObservedPlayer, ResourceAmount } from '#client/client/ui'
-import { ResourceChip } from '#client/ui/ResourceChip.tsx'
+import type { ObservedPlayer } from '#client/client/ui'
 import { loaf } from './format'
 import { cn } from '#client/ui/kit/cn'
 import { Key } from '@solid-primitives/keyed'
+import { tip } from '#client/ui/kit/overlays'
 import { Glyph, glyphOf } from './pieces/glyphs'
+import { ResourcePicture } from './pieces/ResourcePicture'
+import { TipCard } from './pieces/TipCard'
 import { formatNumber } from '#client/client/formatNumber'
 import { useWords } from '#client/ui/words'
 
@@ -18,26 +20,6 @@ const UPKEEP = [
 
 /** The colours of the numbers of the resources everyone knows: gold's warm, lumber's green; any other the words' */
 const NUMBER: Record<string, string> = { gold: 'text-[#ffe9a8]', lumber: 'text-[#d6f0c4]', wood: 'text-[#d6f0c4]' }
-
-/** The colours of the pictures of the resources everyone knows; any other is the accent's */
-const TINT: Record<string, string> = {
-	gold: 'text-gold',
-	lumber: 'text-health-high',
-	wood: 'text-health-high',
-	food: 'text-food',
-	gems: 'text-tone-magic'
-}
-
-/** A resource's picture: the game's chip where its look gives one (`ResourceLook.chip`), else its glyph, else its chip's default */
-function Picture(props: { amount: ResourceAmount }) {
-	return (
-		<Show when={!props.amount.chip && glyphOf(props.amount.id)} fallback={<ResourceChip chip={props.amount.chip} />}>
-			<span class={TINT[props.amount.id] ?? 'text-accent'}>
-				<Glyph name={props.amount.id} size={18} />
-			</span>
-		</Show>
-	)
-}
 
 /**
  * What the player has, in the top bar: their resources, supply and upkeep. Every player's for who only watches
@@ -69,7 +51,7 @@ function Everyone(props: { players: ObservedPlayer[]; supply: boolean }) {
 						<Key each={player().amounts} by={(resource) => resource.id}>
 							{(resource) => (
 								<span class='flex items-center gap-1.5' data-tip={resource().name}>
-									<Picture amount={resource()} />
+									<ResourcePicture id={resource().id} chip={resource().chip} />
 									{resource().text ?? formatNumber(resource().amount)}
 								</span>
 							)}
@@ -104,8 +86,17 @@ function Own(props: { client: HudClient }) {
 			>
 				<Key each={resources().amounts} by={(resource) => resource.id}>
 					{(resource) => (
-						<span class={cn('flex items-center gap-[5px]', NUMBER[resource().id])} data-tip={resource().name} data-resource={resource().id}>
-							<Picture amount={resource()} />
+						<span
+							class={cn('flex items-center gap-[5px]', NUMBER[resource().id])}
+							ref={tip(
+								() => (
+									<TipCard name={resource().name} glyph={glyphOf(resource().id) ? resource().id : undefined} />
+								),
+								{ rich: true }
+							)}
+							data-resource={resource().id}
+						>
+							<ResourcePicture id={resource().id} chip={resource().chip} />
 							{resource().text ?? formatNumber(resource().amount)}
 						</span>
 					)}
@@ -114,7 +105,12 @@ function Own(props: { client: HudClient }) {
 				<Show when={resources().supply}>
 					<span
 						class={cn('flex items-center gap-[5px]', { 'text-danger': capped() })}
-						data-tip={words.text('ui.resources.supply')}
+						ref={tip(
+							() => (
+								<TipCard name={words.text('ui.resources.supply')} glyph='supply' />
+							),
+							{ rich: true }
+						)}
 						data-resource='supply'
 					>
 						<span class={capped() ? 'text-danger' : 'text-foreground'}>

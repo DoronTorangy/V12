@@ -79,6 +79,8 @@ describe('what a game wants first', () => {
 		expect(files).not.toContain('/models/dragon.glb')
 		const all = { ...view, files: { preload: 'all' as const } }
 		expect(await filesToWarm({ view: all, map: map(), rules }, assets)).toContain('/models/dragon.glb')
+		const none = { ...view, files: { preload: [] } }
+		expect((await filesToWarm({ view: none, map: map(), rules }, assets)).filter((file) => file.endsWith('.glb'))).toEqual([])
 		const later = { ...view, files: { later: ['keep'] } }
 		expect(await filesToWarm({ view: later, map: map(), rules }, assets)).not.toContain('/models/keep.glb')
 		expect(await filesToWarm({ view, rules: { ...rules, startingBase: undefined } as Rules }, assets)).toContain('/models/dragon.glb')

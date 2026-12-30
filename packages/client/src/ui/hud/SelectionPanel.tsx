@@ -12,6 +12,7 @@ import { Picture } from './pieces/glyphs'
 import { frame } from './pieces/looks'
 import { Slot } from './pieces/Slot'
 import { StatGrid } from './pieces/StatGrid'
+import { TipCard } from './pieces/TipCard'
 import { UnitTile } from './pieces/UnitTile'
 import { useHud } from './use'
 import { formatNumber } from '#client/client/formatNumber'
@@ -256,10 +257,15 @@ export function UnitSheet(props: { client: HudClient; item: SelectionItem }): JS
 														corner={carried().charges > 0 ? { value: carried().charges } : undefined}
 														cooldown={carried().cooldown}
 														size='sm'
-														tip={words.text(carried().usable ? 'ui.selection.item.usable' : 'ui.selection.item', {
-															name: carried().name,
-															about: carried().description ?? ''
-														})}
+														tip={() => (
+															<TipCard
+																name={carried().name}
+																icon={carried().icon}
+																notes={[words.text(carried().usable ? 'ui.hero.item.use' : 'ui.hero.item.drop')]}
+															>
+																{carried().description}
+															</TipCard>
+														)}
 														onPress={(event) => controller.useItem(carried().id, event.shiftKey)}
 														onAlt={() => controller.startDrop(carried().id)}
 													/>

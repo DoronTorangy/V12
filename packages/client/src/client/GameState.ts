@@ -371,6 +371,8 @@ export interface MissileView extends MissileState {
 	prevZ: number
 	/** How high its arc carried it a tick ago */
 	prevArc: number
+	/** How much of its way it had come a tick ago */
+	prevProgress?: number
 	/** The last snapshot it was in */
 	seen: number
 }
@@ -545,6 +547,7 @@ export class GameState {
 				known.radius = missile.radius
 				known.heading = missile.heading
 				known.forming = missile.forming
+				known.prevProgress = known.progress
 				known.progress = missile.progress
 				known.prevArc = known.arc ?? 0
 				known.arc = missile.arc

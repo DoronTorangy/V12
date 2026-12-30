@@ -15,12 +15,11 @@ import type { MapSeeThrough } from '#client/client/maps/looks'
  */
 
 /**
- * How many things are faded at once (`fade`), or units cut out (`cutout`): the nearest the middle of the view first.
- * Each is a uniform of the shader of what is seen through
+ * How many units holes are cut round at once (`cutout`); a place of the picture is cut by the eight nearest it
  *
  * @internal
  */
-export const SEE_THROUGH_SLOTS = 16
+export const SEE_THROUGH_SLOTS = 120
 
 /**
  * What is seen through, and for whom, as the game says (`GameView.world.seeThrough`): the map's say (`MapSeeThrough`) is
@@ -70,7 +69,10 @@ export const SEE_THROUGH_DEFAULTS: Readonly<Required<Omit<MapSeeThrough, 'on'>>>
 	radius: 1.6,
 	trees: true,
 	doodads: true,
-	buildings: false
+	buildings: false,
+	near: 0,
+	pointer: 0,
+	silhouettes: 0
 })
 
 /**

@@ -33,6 +33,7 @@ import type { UnitStep } from './cinematics/lanes/units'
 import { type ChoiceMenu, type ChoiceOption, choose, type ChooseOptions, type Choosing } from './cinematics/choice'
 import { CutInputs, CutUi, type CutUiContent, type StageUi } from './cinematics/cutUi'
 import { CutPicture, type StagePicture } from './cinematics/cutPicture'
+import type { StageSight } from './cinematics/sight'
 import { CutAudio, type StageAudio } from './cinematics/cutAudio'
 import { type CutVideo, playVideo, readVideo, type VideoOptions } from './cinematics/lanes/video'
 import type { StageVideos } from './cinematics/videoPlane'
@@ -395,7 +396,8 @@ export interface StageCore {
 	/** The stage's camera: its pose read and set, and shaken */
 	readonly camera: {
 		pose(): CinematicPose
-		setPose(pose: CinematicPose): void
+		/** `cut`: another shot begins here, and nothing is eased from the one before (the height of the ground it looks at) */
+		setPose(pose: CinematicPose, cut?: boolean): void
 		/** Shakes the view, so hard, settling by itself (`RtsCamera.shake`) */
 		shake(strength: number): void
 	}
@@ -499,6 +501,8 @@ export interface CinematicStage {
 	 * it). Null on a stage that shows none: code picks (`cut.pick`), or the keys do
 	 */
 	readonly choice: { show(menu: ChoiceMenu, pick: (id: string) => void): () => void } | null
+	/** What stands between the camera and what a shot is of, asked and taken out before it begins. None on a stage that draws no world */
+	readonly sight?: StageSight
 	/** The picture as the renderer finishes it (`WorldPicture`), for the cinematic's say over it (B5): null on a stage that finishes none */
 	readonly picture: StagePicture | null
 	/** The game's speed and the animations' rate, for slow motion (B6). Null on a stage that has no game */
@@ -511,11 +515,11 @@ export interface CinematicStage {
 	readonly audio: StageAudio | null
 	/** A ping on the minimap at a spot, in a colour (B6) */
 	ping(at: Vec2, color?: string): void
-	/** A model placed for a cinematic alone (B6): a `ModelDef`, or a unit type's model by the type; once loaded */
+	/** A model placed for a cinematic alone (B6): a `ModelDef`, or a unit type's model by the type, in a player's colour (`owner`); once loaded */
 	prop(
 		model: ModelDef | string,
 		at: Vec2,
-		options: { facing?: number; scale?: number; clip?: string; loop?: boolean }
+		options: { facing?: number; scale?: number; clip?: string; loop?: boolean; owner?: number }
 	): Promise<(Omit<CutProp, 'remove'> & { remove(): void }) | undefined>
 	/** Where a cinematic's own interface goes (C4): over the picture, over everything, pinned in the world. Null on a stage with none */
 	readonly ui: StageUi | null
@@ -771,6 +775,43 @@ export class Cut {
 	 * screen and in the editor. The director sets it from `PlayOptions.seed`, or the cinematic's id
 	 */
 	seed = 1
+	/**
+	 * How often it said that it begins (`begins`), and how long it said it lasts
+	 *
+	 * @internal
+	 */
+	begun: { times: number; seconds?: number } = { times: 0 }
+
+	/** Whether it is still getting ready (`prepares`), and has not begun */
+	preparing = false
+
+	/**
+	 * Says that the cinematic has things to get ready before its first picture (models to fetch, places to draw once): the
+	 * screen is black from here until it says that it begins (`begins`), and a loading screen that is up stays up that
+	 * long. So nobody sees the place it plays in lying there before it plays
+	 *
+	 *     cut.prepares()
+	 *     await Promise.all(models.map((model) => cut.prop(model, at)))
+	 *     cut.begins()
+	 */
+	prepares(): void {
+		if (this.skipped) return
+		this.preparing = true
+		this.stage.screen?.set({ fade: { color: [0, 0, 0], opacity: 1 } })
+	}
+
+	/**
+	 * Says that the cinematic itself begins here, `seconds` long where that is known: what came before was getting ready
+	 * (its models fetched, its places shown once behind black: `prepares`, whose black is taken off now). A video of it
+	 * (`CinematicPlayer.record`) starts at this frame; one whose script says nothing starts at its first
+	 */
+	begins(seconds?: number): void {
+		this.begun = { times: this.begun.times + 1, ...(seconds !== undefined && { seconds }) }
+		if (!this.preparing) return
+		this.preparing = false
+		this.stage.screen?.set({ fade: { color: [0, 0, 0], opacity: 0 } })
+	}
+
 	/** What ends each step being waited for, with `Skipped` */
 	private readonly pending = new Set<() => void>()
 	/** What the lanes keep between their clips (`lane(kind).state`), by kind: cleared when the cut is skipped */

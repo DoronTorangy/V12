@@ -150,18 +150,18 @@ function lights(map: GameMap): void {
 function forest(map: GameMap): void {
 	const open = (x: number, z: number) => away(ARENA, x, z) < BURNING_WOOD.to + 1 || onRoad(x, z, 2) || inCity(x, z, 3)
 	const trees = [
-		'forest/pine_1.glb',
-		'forest/pine_2.glb',
-		'forest/pine_3.glb',
-		'trees/pine_3.glb',
-		'trees/pine_5.glb',
-		'forest/common_tree_1.glb',
-		'forest/common_tree_3.glb',
-		'trees/oak_2.glb'
+		'wilds/pine_1.glb',
+		'wilds/pine_2.glb',
+		'wilds/pine_3.glb',
+		'wilds/pine_4.glb',
+		'wilds/pine_1.glb',
+		'wilds/oak_1.glb',
+		'wilds/oak_3.glb',
+		'wilds/oak_2.glb'
 	]
 	const random = seeded(7)
 	const woods = scatter(map, (x, z) => !open(x, z) && noise(x, z, 9, 5) > (away(CITY, x, z) < HILL.foot ? 0.55 : 0.3), 2.1, 21, 2600)
-	for (const at of woods) place(map, trees[Math.floor(random() * trees.length)]!, at, { yaw: random() * Math.PI * 2, scale: 1.1 + random() * 0.6 })
+	for (const at of woods) place(map, trees[Math.floor(random() * trees.length)]!, at, { yaw: random() * Math.PI * 2, scale: 0.92 + random() * 0.5 })
 	// stones: boulders at the glade's rim, rocks through the woods
 	const rocks = ['forest/rock_medium_1.glb', 'forest/rock_medium_2.glb', 'forest/rock_medium_3.glb', 'rts/rocks.glb']
 	for (const at of scatter(map, (x, z) => !open(x, z) && noise(x, z, 6, 13) > 0.72, 3, 22, 220))

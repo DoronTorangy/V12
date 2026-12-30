@@ -136,6 +136,8 @@ export function unitsOptionsOf(host: ModelUnitsHost): Partial<UnitsOptions> {
 		// says nothing either); a type's own `baked` has the last word: the units' view reads it off the look
 		baked: baked === false ? false : baked === true ? {} : baked,
 		deathFor: units.deathFor,
+		unseen: units.unseen,
+		standOut: units.standOut,
 		castLookOf: (ability, cast) => (abilities?.for?.(ability, cast as never) ?? looks[ability])?.cast,
 		detail: {
 			// a model's levels as the client's `WorldDetail` resolves them: the map's for its file, the game's for it, its own

@@ -88,6 +88,19 @@ describe('the director', () => {
 		expect(frames[1]).toBeNull()
 	})
 
+	it('says when the one playing has made the picture its own: the camera taken from where the game had it', async () => {
+		const { player, run, script } = host()
+		expect(player.shown).toBe(false)
+		const playing = player.play(script)
+		// it plays, and the game's own view is still what is drawn
+		expect(player.shown).toBe(false)
+		await run(0.5)
+		expect(player.shown).toBe(true)
+		await run(1.6)
+		await playing.done
+		expect(player.shown).toBe(false)
+	})
+
 	it("plays one of the view's by id, the way the view says, with the caller's word over it", async () => {
 		const { player, run, calls, frames, x } = host()
 		// the data says `back`; the caller says a letterbox of 2.39

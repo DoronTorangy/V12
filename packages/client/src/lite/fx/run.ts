@@ -266,6 +266,8 @@ export class ParticleRun {
 		const flipbook = read(def.flipbook, params)
 		const layers = host.layers(texture, flipbook, def.fallback)
 		system.layer = layers.first
+		system.erode = !!read(def.erode, params)
+		system.front = (read(def.front, params) ?? 0) * scale
 		system.blend = BLEND[read(def.blend, params) ?? 'add']
 		system.over = Math.min(3, Math.max(0, Math.round(read(def.order, params) ?? 0))) > 0
 		if (flipbook) {

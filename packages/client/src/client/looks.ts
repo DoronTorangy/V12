@@ -181,6 +181,11 @@ export interface ClipDef {
 	 * under it; the whole body when left out. A copy among a crowd plays it whole: layering needs the unit's own skeleton
 	 */
 	mask?: ClipMask
+	/**
+	 * A loop each unit starts somewhere of its own in (by its id), so that a group standing about does not look round, or
+	 * shift its weight, all at once: for a long idle with things happening in it. From its start when left out
+	 */
+	scatter?: boolean
 }
 
 /**
@@ -281,6 +286,45 @@ export interface MaterialDef {
 	roughness?: number
 	/** Both sides of its faces drawn and lit (a leaf, a cape), or one (`false`): as the file says when left out */
 	backFaces?: boolean
+	/**
+	 * An edge of light round a unit's model, as of a light behind and above it, whatever the light it stands in: what is black
+	 * is told from a black ground by it. Of a unit's model; nothing else has it
+	 */
+	rim?: MaterialRim
+	/**
+	 * Its picture's alpha blended over what is behind it (smoke, a wisp of mist, a veil), its faces fading out as they turn
+	 * aside, instead of cut out: of a unit's model whose file has a picture with alpha (glTF's `BLEND`)
+	 */
+	soft?: boolean
+}
+
+/**
+ * An edge of light round a model (`MaterialDef.rim`)
+ *
+ * @beta
+ */
+export interface MaterialRim {
+	/** Its colour, 0..1 each */
+	color: [number, number, number]
+	/** How bright, 1 when left out */
+	strength?: number
+	/** How far in from the edge it reaches, 0 (a line) to 1 (half the body): 0.35 when left out */
+	width?: number
+}
+
+/**
+ * How units are told from the land they stand on (`ViewUnits.standOut`)
+ *
+ * @beta
+ */
+export interface StandOutLook {
+	/**
+	 * How much light falls on them in the sun, on every map: a land brighter than this bleaches them less, a darker one hides
+	 * them less. 1 shows a colour as it is painted; 1.5 to 2 suits dark, painted models. The land's own light when left out
+	 */
+	light?: number
+	/** An edge of light round them, but for a model that has one of its own (`MaterialDef.rim`): none when left out */
+	rim?: MaterialRim
 }
 
 /**
@@ -332,8 +376,11 @@ export interface ModelDef {
 	 * mesh either way. `client.looks.set` with another says so to the units up close, each built again a frame with room
 	 */
 	merge?: boolean
-	/** Other models held by a point of this one (`points`) or a node of it, like a sword in `handslot.r` */
-	hold?: { src: string; at: string }[]
+	/**
+	 * Other models held by a point of this one (`points`) or a node of it, like a sword in `handslot.r`. `team`: the
+	 * cells of its own picture that take the owner's colour (as the model's `team`): a shield's face, a banner
+	 */
+	hold?: { src: string; at: string; team?: [number, number][] }[]
 	/**
 	 * Places on it by name, like `launch` (where its shots leave from), `hand.right` or `overhead`: on a bone, they move
 	 * with the clips. Code finds them in the world with `kit.point`
@@ -354,10 +401,22 @@ export interface ModelDef {
 	/** Cells of the texture, counted from the top left of a grid of 8 by 4, that take the colour of the owner */
 	team?: [number, number][]
 	/**
+	 * How much of its picture's own colours those cells keep under the owner's (and those of what it holds), 0 to 1: none
+	 * when left out, a coat of paint whose middle is always the owner's colour pure. At 1 it is as dull and as dark as the
+	 * cloth it is on: a grey of 0.66 takes it pure, a darker one as much darker, and keeps a third of its grey; and what has
+	 * a colour of its own there (mud, a burn, a seam) stays as it was painted
+	 */
+	teamWorn?: number
+	/**
 	 * Its colours multiplied by this, 0 to 1 each, once, as it is made: a building borrowed from another side and
 	 * darkened, a winter skin. Every copy of it alike, the shared models of buildings too (`tintFor` is per unit)
 	 */
 	tint?: [number, number, number]
+	/**
+	 * The colour a material of its file multiplies its picture by is drawn too, as scenery's is: a tree whose leaves are one
+	 * pale picture in every green. Its pictures alone when left out
+	 */
+	fileColours?: boolean
 	/**
 	 * How its materials are drawn: `standard` (lit as the client's own shapes are, which every model of the example's
 	 * is made for) or `pbr`, as the model's maker made them (metal, roughness, normal maps), lit by the scene's
@@ -556,9 +615,9 @@ export interface UnitLook {
 	ink?: boolean | InkLook | ((entity: EntityView) => InkLook | boolean | undefined)
 	/**
 	 * Its blood, where it is hit (by a weapon, or what deals physical damage) and where it dies: `false` for none (a
-	 * machine, a skeleton), a look of its own even when blood is off for the game, or decided for every hit and death in
-	 * code: green for a slime, more on a critical strike. As the game's blood is (`GameView.units.blood`, when the player has it
-	 * on) when it gives nothing
+	 * machine, a skeleton), `true` for the client's red, a look of its own, or decided for every hit and death in code:
+	 * green for a slime, more on a critical strike. As the game's blood is (`GameView.units.blood`; none where the game
+	 * says nothing) when it gives nothing. Drawn while the player has blood on (`client.blood`)
 	 */
 	blood?: boolean | BloodLook | ((entity: EntityView, event: BloodEvent) => BloodLook | boolean | null | undefined)
 	/**
@@ -574,6 +633,15 @@ export interface UnitLook {
 	detail?: DetailLevel[]
 	/** A colour laid over it, decided again whenever its state comes in: frozen blue, a boss's purple. Nothing for none */
 	tintFor?: (entity: EntityView) => [number, number, number] | undefined
+	/** How it fades while its enemies cannot see it, over the game's (`GameView.units.unseen`) field by field */
+	unseen?: UnseenLook
+	/**
+	 * The joint of its model that turns to whom it shoots at while the rest stands still (`AimLook`): a tower's gun, a
+	 * wagon's bow. The whole unit faces them, and nothing turns by itself, when left out
+	 *
+	 * @beta
+	 */
+	aim?: AimLook
 	/** The colour laid over an illusion of it its side sees for what it is (`tintFor` first): pale blue when left out, `false` for none */
 	illusion?: [number, number, number] | false
 	/**
@@ -718,9 +786,9 @@ export interface DamagedStage {
 	at?: string | readonly string[]
 	/** Knobs given to the effect, over its own defaults */
 	params?: FxParams
-	/** Another model it is drawn with while it is on: the damaged building */
+	/** Another model it is drawn with while it is on: the damaged building. Not drawn yet */
 	model?: ModelDef
-	/** A clip it plays over and over while it is on: a limp, a sway */
+	/** A clip it plays over and over while it is on: a limp, a sway. Not played yet */
 	clip?: string
 	/** A sound of the game's as it comes on */
 	sound?: string
@@ -879,8 +947,62 @@ export interface OutlineLook {
 	 * while anything is outlined so
 	 */
 	throughWalls?: boolean
-	/** A line along the edge (`line`, when left out), or a soft glow out from it (`glow`: a thing that can be cast on, a pickup) */
-	style?: 'line' | 'glow'
+	/**
+	 * A line along the edge (`line`, when left out), a soft glow out from it (`glow`: a thing that can be cast on, a pickup),
+	 * or the thing's own shape where something hides it (`behind`: nothing where it is seen; `width` is how strong, 0..1)
+	 */
+	style?: 'line' | 'glow' | 'behind'
+}
+
+/**
+ * How a unit its enemies cannot see fades (`GameView.units.unseen`, `UnitLook.unseen` over it field by field): one
+ * invisible or camouflaged. Its own side sees it through from then on, its edges shining; before an enemy's eyes it
+ * fades to nothing, and in again as it comes back. Its shadow, what it holds, its bar, its lights go along; turned back
+ * halfway it goes on from where it is. What is said here is what differs from the client's own, given with each field
+ *
+ * @beta
+ */
+export interface UnseenLook {
+	/** How much of it its own side sees, 0 to 1 (0.58) */
+	opacity?: number
+	/** The seconds it takes to fade out (0.6) */
+	out?: number
+	/** The seconds it takes to come back (0.35) */
+	in?: number
+	/**
+	 * How its edges shine while it is faded, for its side to find it by: their colour (a pale blue) and how strong, 0 to 1
+	 * (0.8). `false` for none
+	 */
+	rim?: { color?: [number, number, number]; strength?: number } | false
+	/**
+	 * An effect played on it as it fades out and as it comes back, or one for each: made for a body 1.8 cells tall, as
+	 * much bigger as the unit is taller. None when left out
+	 */
+	fx?: string | { out?: string; in?: string }
+}
+
+/**
+ * The part of a model that aims (`UnitLook.aim`): one joint, with all that hangs from it (the muzzle its shots leave
+ * from too), turns about the vertical to whom its unit shoots at, over whatever its clips do with it, there by the blow;
+ * a while after the last shot it goes home. What does not walk, a building, then stands the way it was put up, its aim
+ * alone turning; what walks keeps its aim on its foe as it goes. The joint has to point ahead (+z of the glb) as it rests
+ *
+ * @beta
+ */
+export interface AimLook {
+	/** The joint, by its name in the model: `'turret'`. None: nothing turns, and what does not walk stands as it was put up all the same */
+	joint?: string
+	/** How fast it turns, in radians a second (7): faster where the blow comes sooner; a quarter of it on its way home */
+	speed?: number
+	/** How far it tips up and down to them as well, in radians either way: not at all when left out */
+	pitch?: number
+	/** Seconds it goes on aiming after a blow (3): longer than from one attack to the next */
+	hold?: number
+	/**
+	 * Which way what does not walk stands, in radians as an entity's `facing`, or worked out from the way it faced when
+	 * it was first seen, which is the way it stands when left out: one first seen in the middle of a fight has turned
+	 */
+	stands?: number | ((faced: number) => number)
 }
 
 /**
@@ -925,6 +1047,20 @@ export interface TrailDef {
 export type ShotFx = string | FxDef | { fx: string | FxDef; params?: FxParams; scale?: number }
 
 /**
+ * How a shot turns over as it flies (`ShotDef.spin`), in turns a second
+ *
+ * @beta
+ */
+export interface ShotSpin {
+	/** Head over heels, the way it goes: a keg, a bomb */
+	tumble?: number
+	/** Flat round, as a thrown ring does */
+	whirl?: number
+	/** About its own length, as a bolt does */
+	roll?: number
+}
+
+/**
  * What an attack sends on its way
  *
  * @beta
@@ -934,8 +1070,16 @@ export interface ShotDef {
 	color?: [number, number, number]
 	/** How big the ball is, or how long the model */
 	size?: number
-	/** How high shots at the ground rise, as a part of how far they go */
+	/**
+	 * How high it rises over its way, as a part of how far it goes, its nose up as it climbs and down as it falls. Left
+	 * out, a shot at the ground rises 0.35 and one after somebody flies straight
+	 */
 	arc?: number
+	/**
+	 * How it turns over as it flies, in turns a second, beside pointing the way it goes: head over heels (`tumble`: a keg, a
+	 * bomb), flat round (`whirl`: a thrown ring), about its own length (`roll`: a bolt). None when left out
+	 */
+	spin?: ShotSpin
 	/**
 	 * The point of the shooter's model it leaves from (`ModelDef.points`): its `launch` point when left out, and the height of
 	 * its hands when it has neither
@@ -1075,7 +1219,10 @@ export interface CastLook {
 	order?: ClipOrder
 	/** A factor on the speed the clip is fitted with (to the windup, or to `castTimes`), or `fixed` for its own pace */
 	speed?: number | 'fixed'
-	/** An effect on the caster while it casts, at each point of `at`: a glow in its hands. Stopped as the cast goes off */
+	/**
+	 * An effect on the caster while it casts, at each point of `at`: a glow in its hands. Stopped as the cast goes off,
+	 * is called off, or the caster dies. The wind-up's seconds are its knob `time`; a cast with no wind-up has none
+	 */
 	fx?: ShotFx
 	/**
 	 * The points of the model the effect plays at, by name: a point (`ModelDef.points`) or a node of its file, one or

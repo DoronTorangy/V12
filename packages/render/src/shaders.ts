@@ -6,6 +6,7 @@
 
 import { type LayerName, standardLayer } from './layerShaders'
 import { MIST_AREAS, MIST_FLOATS } from './mist'
+import { WITHER_FLOATS, WITHER_WGSL } from './wither'
 
 /**
  * How many parts the sun's shadows are in
@@ -22,8 +23,8 @@ export const LAMP_SLICES = 16
 /** What a frame gives every draw of the view: 96 floats, then the picture's space and the lamps' slices */
 export const FRAME_FLOATS = 16 + 16 * CASCADES + 4 * 8 + 4 + LAMP_SLICES * 2
 
-/** What the world gives every draw of the view beside the frame: 40 floats and the mist's */
-export const WORLD_FLOATS = 4 * 10 + MIST_FLOATS
+/** What the world gives every draw of the view beside the frame: 40 floats, the mist's and the withering's */
+export const WORLD_FLOATS = 4 * 10 + MIST_FLOATS + WITHER_FLOATS
 
 /**
  * What every kind's shader of the view's pass begins with: the frame's group (0) and what is read from it. The sun
@@ -82,16 +83,35 @@ struct Lamp {
 	cone: vec4f,
 	shine: vec4f,
 }
+// The land that dies (wither.ts): what its kinds and its mist read beside the field
+struct Wither {
+	// 1 where there is one, the seconds it has gone on, the height of the field's lowest ground and how far up it reaches
+	on: vec4f,
+	// how high its mist lies over the ground, how thick a cell of it is, the cells of a wisp, how dead the land about the eye is
+	mist: vec4f,
+	mistColour: vec4f,
+	// how far its wisps drifted, two ways at once
+	drift: vec4f,
+	// the light left on what is dead, and how much of its colour is gone
+	drain: vec4f,
+	// the colour leaves and grass turn as they die
+	leaf: vec4f,
+	// what glows in the veins of its front, and how strongly
+	edge: vec4f,
+	// the layers of the ground's pictures: dead ground, the ash of a scar (each below 0: none)
+	ground: vec4f,
+}
 struct World {
-	// the map's width and depth in cells, 1 where the fog of war is on
+	// the map's width and depth in cells, 1 where the fog of war is on, how bright it has to be for what stands there (0: whatever it is)
 	fog: vec4f,
 	// beyond the map's playable bounds: the bounds (x0, z0, x1, z1), the colour (a: 1 where there are bounds),
-	// the margins on each side, the cells over which it fades (0: the whole margin)
+	// the margins on each side, the cells over which it fades (0: the whole margin); y: how much of its colours ground seen once has lost, z: how bright it is,
+	// w: how bright the murk over ground never seen is (0: none)
 	beyondBounds: vec4f,
 	beyondColour: vec4f,
 	beyondMargins: vec4f,
 	beyondFade: vec4f,
-	// where along the view shadows end, and over how far they fade out before it
+	// where along the view shadows end, and over how far they fade out before it; z: the seconds the murk has moved for
 	shadowFade: vec4f,
 	// the scene's fog: start, end, 1 where on
 	haze: vec4f,
@@ -105,6 +125,8 @@ struct World {
 	// its colour, and how many areas of mist there are
 	mistGroundColour: vec4f,
 	mistAreas: array<MistArea, ${MIST_AREAS}>,
+	// the land that dies (wither.ts)
+	wither: Wither,
 }
 @group(0) @binding(0) var<uniform> frame: Frame;
 @group(0) @binding(1) var shadow0: texture_depth_2d;
@@ -120,6 +142,8 @@ struct World {
 // the lamps lit, in their order along the view, and a bit a lamp for each tile of the screen it covers
 @group(0) @binding(11) var<storage, read> lampList: array<Lamp>;
 @group(0) @binding(12) var<storage, read> lampTiles: array<u32>;
+// a texel a cell: how dead the land is, how much of that is fed still (the rest a scar), how high its ground lies
+@group(0) @binding(13) var witherField: texture_2d<f32>;
 
 // Four of the sun's depths about a place of a cascade, each 1 where the place is nearer the sun than it (the
 // comparison sampler's, a texel each): the 2 by 2 texels whose corner is at \`at\`, in the gather's order (x0 y1,
@@ -195,10 +219,24 @@ fn worldCloud(colour: vec3f, place: vec2f, hazeShare: f32) -> vec3f {
 	if (world.cloudMap.x > 0.5) { shade *= textureSampleLevel(cloudMask, mapSampler, place / world.fog.xy, 0.0).a; }
 	return colour * (1.0 - shade * hazeShare * world.cloud.w);
 }
+// How far up a thing whose foot is at a place stands, by the fog of war there: 0 not at all, where the land was never seen
+fn fogRisen(foot: vec2f) -> f32 {
+	if (world.fog.w <= 0.0) { return 1.0; }
+	return smoothstep(world.fog.w, world.fog.w * 2.4, textureSampleLevel(fogOfWar, mapSampler, foot / world.fog.xy, 0.0).r);
+}
 // The fog of war over a place of the map, and the colour beyond the map's bounds
-fn worldFogOfWar(colour: vec3f, place: vec2f) -> vec3f {
+fn worldFogOfWar(colour: vec3f, place: vec2f) -> vec3f { return fogLaid(colour, place, world.beyondFade.w); }
+// The same for what glows, which is added to what is behind it: without the murk, or it would shine in the dark
+fn worldFogOfGlow(colour: vec3f, place: vec2f) -> vec3f { return fogLaid(colour, place, 0.0); }
+fn fogLaid(colour: vec3f, place: vec2f, murk: f32) -> vec3f {
 	if (world.fog.z < 0.5) { return colour; }
-	var out = colour * textureSampleLevel(fogOfWar, mapSampler, place / world.fog.xy, 0.0).r;
+	let seen = textureSampleLevel(fogOfWar, mapSampler, place / world.fog.xy, 0.0).r;
+	var out = colour * seen;
+	// (seen once, not now: drained of its colours, a little cold)
+	if (world.beyondFade.y > 0.0) {
+		let grey = dot(out, vec3f(0.2126, 0.7152, 0.0722)) * vec3f(0.94, 0.98, 1.1);
+		out = mix(out, grey, world.beyondFade.y * (1.0 - smoothstep(world.beyondFade.z, 1.0, seen)));
+	}
 	if (world.beyondColour.a > 0.5) {
 		let low = world.beyondBounds.xy - place;
 		let high = place - world.beyondBounds.zw;
@@ -209,7 +247,16 @@ fn worldFogOfWar(colour: vec3f, place: vec2f) -> vec3f {
 		let t = smoothstep(0.0, 1.0, 1.0 - (1.0 - by.x) * (1.0 - by.y));
 		out = mix(out, world.beyondColour.rgb, t);
 	}
+	let dark = 1.0 - smoothstep(0.0, 0.4, seen);
+	if (murk > 0.0 && dark > 0.0) { out += worldMurk(place, murk) * dark; }
 	return out;
+}
+// The murk over ground never seen, at a place of the map: two sheets of it, one across the other, and never quite nothing
+fn worldMurk(place: vec2f, bright: f32) -> vec3f {
+	let time = world.shadowFade.z;
+	let one = mistNoise(place * 0.075 + vec2f(time * 0.021, time * 0.008)) * 0.65 + mistNoise(place * 0.21 - vec2f(time * 0.017, time * -0.026)) * 0.35;
+	let two = mistNoise(place * 0.12 + vec2f(time * -0.013, time * 0.019) + 31.0);
+	return worldSpace(vec3f(0.78, 0.92, 1.0) * bright * (0.3 + 0.7 * smoothstep(0.2, 0.85, one * 0.7 + two * 0.3)));
 }
 // A lit colour (gamma) into the space the picture's passes work in: linear where the picture is processed
 fn worldSpace(colour: vec3f) -> vec3f {
@@ -356,9 +403,11 @@ fn mistAreaDepth(eye: vec3f, dir: vec3f, len: f32, area: vec4f, heights: vec4f, 
 	}
 	return sum * step * heights.z;
 }
-fn worldMist(colour: vec3f, at: vec3f) -> vec3f {
+${WITHER_WGSL}
+fn worldMist(lit: vec3f, at: vec3f) -> vec3f {
+	let colour = witherMood(lit);
 	let areas = i32(world.mistGroundColour.w);
-	if (world.mistGround.w < 0.5 && areas == 0) { return colour; }
+	if (world.mistGround.w < 0.5 && areas == 0 && world.wither.on.x < 0.5) { return colour; }
 	let mistFrom = frame.eye.xyz;
 	let mistRay = at - mistFrom;
 	let mistLen = length(mistRay);
@@ -375,15 +424,22 @@ fn worldMist(colour: vec3f, at: vec3f) -> vec3f {
 		mistDepth += d;
 		mistTint += world.mistAreas[i].colour.rgb * d;
 	}
+	if (world.wither.on.x > 0.5) {
+		let d = witherMistDepth(at, mistDir, mistLen);
+		mistDepth += d;
+		mistTint += world.wither.mistColour.rgb * d;
+	}
 	if (mistDepth > 1e-5) {
 		return mix(colour, mistTint / mistDepth, 1.0 - exp(-mistDepth));
 	}
 	return colour;
 }
 // Every term of the world over a lit colour, in their order
-fn worldOver(colour: vec3f, at: vec3f) -> vec3f {
+fn worldOver(colour: vec3f, at: vec3f) -> vec3f { return worldOverFrom(colour, at, at.xz); }
+// The same for a thing the fog of war takes as one, by where it stands: a crown is not half in the dark because it hangs over it
+fn worldOverFrom(colour: vec3f, at: vec3f, foot: vec2f) -> vec3f {
 	let share = worldHazeShare(distance(at, frame.eye.xyz));
-	return worldFogOfWar(worldMist(worldCloud(worldSpace(worldHaze(colour, share)), at.xz, share), at), at.xz);
+	return worldFogOfWar(worldMist(worldCloud(worldSpace(worldHaze(colour, share)), at.xz, share), at), foot);
 }
 `
 

@@ -320,6 +320,8 @@ describe('the rules hearing back', () => {
 		ended.length = 0
 		const world = await setup([PLAYER])
 		const session = new LocalSession(world, PLAYER)
+		// (before the first tick the cinematic would wait for it)
+		world.step()
 		session.snapshot()
 		world.sequences.start(intoTheWoods)
 		const [event] = cued(session)
@@ -340,6 +342,8 @@ describe('the rules hearing back', () => {
 		ended.length = 0
 		const world = await setup([PLAYER])
 		const session = new LocalSession(world, PLAYER)
+		// (before the first tick the cinematic would wait for it)
+		world.step()
 		session.snapshot()
 		world.sequences.start(heard)
 		const { player, play } = host({ 'td.intro': intro() }, (command) => session.send(command))

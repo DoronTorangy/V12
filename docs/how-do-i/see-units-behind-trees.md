@@ -36,7 +36,13 @@ export const tuned: GameView = {
 			// what is seen through
 			trees: true,
 			doodads: true,
-			buildings: true
+			buildings: true,
+			// what stands in the first half of the way from the camera to the ground isn't drawn
+			near: 0.5,
+			// a hole round the pointer too, in cells
+			pointer: 1.3,
+			// a unit still hidden shows as a shape in its owner's colour, this strong
+			silhouettes: 0.6
 		}
 	}
 }
@@ -69,13 +75,18 @@ mesh.metadata = { ...mesh.metadata, seeThrough: 'vertex' }
 
 ## Reference
 
-| Field      | What it does                                                         |
-| ---------- | -------------------------------------------------------------------- |
-| `who`      | `'own'` (default), `'selected'`, `'allies'`, `'all'`, or a function.  |
-| `style`    | `'fade'`, `'cutout'`, or `'none'` to draw it yourself.               |
-| `opacity`  | How much is still drawn (default 0.3).                               |
-| `fade`     | Seconds to ease in and out.                                          |
-| `radius`   | The hole's size, for `cutout`.                                       |
-| `trees`, `doodads`, `buildings` | What is seen through.                           |
+| Field                           | What it does                                                                                                                                                                                                                                                                                       |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `who`                           | `'own'` (default), `'selected'`, `'allies'`, `'all'`, or a function.                                                                                                                                                                                                                               |
+| `style`                         | `'fade'`, `'cutout'`, or `'none'` to draw it yourself.                                                                                                                                                                                                                                             |
+| `opacity`                       | How much is still drawn (default 0.3).                                                                                                                                                                                                                                                             |
+| `fade`                          | Seconds to ease in and out.                                                                                                                                                                                                                                                                        |
+| `radius`                        | The hole's size, for `cutout`.                                                                                                                                                                                                                                                                     |
+| `trees`, `doodads`, `buildings` | What is seen through.                                                                                                                                                                                                                                                                              |
+| `near`                          | For `cutout`: what stands this near the camera isn't drawn, a share of the way to the ground it looks at (0 to 1). Off by default, and off in films.                                                                                                                                               |
+| `pointer`                       | For `cutout`: a hole round the ground under the pointer, in cells. Off by default.                                                                                                                                                                                                                 |
+| `silhouettes`                   | Where a building, a cliff or what is left of a tree still hides a unit, its shape in its owner's colour, this strong (0 to 1). Off by default. What is no bigger than the unit (reeds, a fence, a low rock) doesn't count. An outline asked for on the unit (hover, selection) shows in its place. |
+
+`cutout` cuts round up to 120 units (`SEE_THROUGH_SLOTS`). A click goes through what is seen through to the unit behind it.
 
 The map's setting (`MapEnvironment.seeThrough`) goes over the game's. It costs about 0.1 ms a frame for 5,600 trees; shadows stay.

@@ -3,9 +3,8 @@ import type { AbilityValue, TextSegment, ValuePart } from '@v12-engine/engine'
 import { formatNumber, STAT_WORDS } from '@v12-engine/engine'
 import type { AbilityTip } from '#client/client/abilityTip'
 import type { HudClient } from '#client/client/hudClient'
-import { Kbd } from '#client/ui/kit/index'
 import { useWords } from '#client/ui/words'
-import { drop } from './format'
+import { TipCard, type TipFact } from './pieces/TipCard'
 
 /*
  * The tooltip of an ability: its picture, name, key and level, its cost, cooldown and range, and what it does worked
@@ -85,46 +84,35 @@ export function AbilityTooltip(props: {
 function TipBody(props: { tip: AbilityTip }) {
 	const tip = () => props.tip
 	const words = useWords()
+	const seconds = (value: number) => words.text('ui.ability.seconds', { seconds: formatNumber(value) })
+	const facts = (): TipFact[] => {
+		const { mana, health, cooldown, range, castTime } = tip()
+		return [
+			...(mana ? [{ glyph: 'mana', text: formatNumber(mana), class: 'text-tone-resist' }] : []),
+			...(health ? [{ glyph: 'health', text: formatNumber(health), class: 'text-danger' }] : []),
+			...(cooldown ? [{ glyph: 'cooldown', text: seconds(cooldown) }] : []),
+			...(range ? [{ glyph: 'range', text: formatNumber(range) }] : []),
+			...(castTime ? [{ text: words.text('ui.ability.castTime', { seconds: formatNumber(castTime) }), class: 'text-muted-foreground' }] : [])
+		]
+	}
 	return (
-		<span class='grid w-[300px] gap-1.5'>
-			<span class='flex items-center gap-2'>
-				<Show when={tip().icon}>{(icon) => <img src={icon()} alt='' class='size-9 flex-none border border-shade object-cover' />}</Show>
-				<span class='grid flex-1 leading-tight'>
-					<strong class='font-display text-[16px] font-bold text-accent'>{tip().name}</strong>
-					<span class='text-[12px] text-muted-foreground'>
-						{tip().passive
-							? words.text('ui.ability.passive')
-							: tip().level === 0
-								? words.text('ui.ability.notLearned')
-								: tip().maxLevel > 1
-									? words.text('card.learn.level', { level: tip().level, max: tip().maxLevel })
-									: words.text('ui.ability.ability')}
-					</span>
-				</span>
-				<Show when={tip().hotkey}>{(key) => <Kbd tone='accent'>{key()}</Kbd>}</Show>
-			</span>
-			<Show when={tip().mana || tip().health || tip().cooldown || tip().range}>
-				<span class='flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-muted-foreground'>
-					<Show when={tip().mana}>
-						{(mana) => (
-							<span class='inline-flex items-center gap-1 text-mana'>
-								<i class={drop} />
-								{formatNumber(mana())}
-							</span>
-						)}
-					</Show>
-					<Show when={tip().health}>{(health) => <span class='text-health-low'>♥ {formatNumber(health())}</span>}</Show>
-					<Show when={tip().cooldown}>{(cooldown) => <span>⏱ {words.text('ui.ability.seconds', { seconds: formatNumber(cooldown()) })}</span>}</Show>
-					<Show when={tip().range}>{(range) => <span>⤳ {formatNumber(range())}</span>}</Show>
-					<Show when={tip().castTime}>{(cast) => <span>{words.text('ui.ability.castTime', { seconds: formatNumber(cast()) })}</span>}</Show>
-				</span>
-			</Show>
-			<Show when={tip().text.length}>
-				<span class='text-[14px] leading-snug text-foreground'>
-					<AbilityText text={tip().text} />
-				</span>
-			</Show>
-			<For each={tip().notes}>{(note) => <span class='text-[12px] text-muted-foreground'>{note}</span>}</For>
-		</span>
+		<TipCard
+			name={tip().name}
+			icon={tip().icon}
+			kind={
+				tip().passive
+					? words.text('ui.ability.passive')
+					: tip().level === 0
+						? words.text('ui.ability.notLearned')
+						: tip().maxLevel > 1
+							? words.text('card.learn.level', { level: tip().level, max: tip().maxLevel })
+							: words.text('ui.ability.ability')
+			}
+			hotkey={tip().hotkey}
+			facts={facts()}
+			notes={tip().notes}
+		>
+			{tip().text.length ? <AbilityText text={tip().text} /> : undefined}
+		</TipCard>
 	)
 }

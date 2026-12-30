@@ -16,6 +16,8 @@ export const game = createGame({
 	// a view that names what the rules do not have (a look for no unit type) stops the page, saying what was meant
 	checkView: 'throw',
 	tiles,
+	// nobody looks through a wood: a path between trees is lit as a path (`mechanics/woodPath.ts`)
+	settings: { fog: { sightStops: 'trees' } },
 	// nobody wins or loses: an example plays until it is left
 	victory: null
 })

@@ -33,6 +33,13 @@ class FakeAudio {
 	readonly destination = {}
 	readonly currentTime = 0
 	state = 'suspended'
+	createDynamicsCompressor() {
+		return {
+			...{ threshold: { value: 0 }, knee: { value: 0 }, ratio: { value: 0 }, attack: { value: 0 }, release: { value: 0 } },
+			connect() {},
+			disconnect() {}
+		}
+	}
 	createGain() {
 		return { gain: { value: 1, setValueAtTime() {}, linearRampToValueAtTime() {} }, connect() {}, disconnect() {} }
 	}

@@ -189,7 +189,10 @@ export function known(world: World, player: PlayerId, id: EntityId | undefined):
 	// on a map explored from the start, what stands on it and is no player's (trees, mines, the creeps' own) is known
 	// from the first snapshot, out of sight, as the session tells it (`TeamMemory.startKnown`): an order on it stands
 	const owner = world.players.get(entity.owner)
-	return world.fog.exploredFromStart && (owner?.neutral || owner?.creeps) ? entity : undefined
+	if (!owner?.neutral && !owner?.creeps) return undefined
+	// (and where the rules have it known without the ground, `FogSettings.startKnown`: once its ground was seen)
+	const { fog, settings } = world
+	return fog.exploredFromStart || (settings.fog.startKnown && fog.isExplored(team, entity.pos.x, entity.pos.z)) ? entity : undefined
 }
 
 /** What a unit is told to do, as a command carries it. See `OrderInit` */

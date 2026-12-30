@@ -48,7 +48,7 @@ quality: { pick: pickPreset, probe: true }
 
 ```ts no-check
 quality: {
-	adapt: true, // lower it by itself: resolution a tenth at a time, then the next preset
+	adapt: true, // lower it by itself, to the next preset (its resolution a tenth at a time, where your presets lower it)
 	onSlow: (lower, client, slowness) => true // true: you tell the player, the client's toast isn't shown
 }
 client.quality.slow() // the preset offered, or null
@@ -86,7 +86,7 @@ Two instead of High's three is about 125 draws fewer, each part a little blurrie
 | ------------- | ------------ | ------------------------------------------------------------------------------------------ | ---- | -------- | -------- |
 | `shadows`     | Shadows      | none, or a shadow map of 1024 in two parts (`low`), 2048 in two, 2048 in three             | none | 2048 × 2 | 2048 × 3 |
 | `antialias`   | Smooth edges | `off`; `fxaa` (a cheap pass); `taa` (blends frames under a jittered camera: also smooths foliage and detail fades); `msaa` (4 GPU samples, sharpest and dearest) | fxaa | taa | taa |
-| `renderScale` | Resolution   | share of the screen's pixels drawn (`client.renderScale`)                                  | 60%  | 80%      | 100%     |
+| `renderScale` | Resolution   | share of the screen's pixels drawn (`client.renderScale`)                                  | 100% | 100%     | 100%     |
 | `effects`     | Effects      | how many sparks, smoke, rain and snow                                                      | 35%  | 65%      | all      |
 | `debris`      | Debris       | pieces of what breaks apart, at most                                                       | none | 80       | 240      |
 | `decals`      | Marks        | blood on the ground: how much and how long                                                 | 40%  | 40%      | all      |
@@ -106,7 +106,7 @@ While the game is played, a game under its budget (30 fps by default) for half a
 
 ### Pixels drawn
 
-High draws at the screen's own resolution (100%). A game can cap each preset's `renderScale` so no more than `QualityLook.pixels` are drawn (no cap when left out, or 0; `scaleCap(pixels, screenPixels)` gives the resolution, in steps of 0.05): with `pixels: 4_000_000` at 1440p 2× (14.7 million), High draws at 50%. A player's custom setting is not capped. `fxaa: false` turns FXAA off where it would be used.
+Every preset draws at the screen's own resolution (100%); the player's **Render resolution** or your `presets` draw fewer pixels. A game can cap each preset's `renderScale` so no more than `QualityLook.pixels` are drawn (no cap when left out, or 0; `scaleCap(pixels, screenPixels)` gives the resolution, in steps of 0.05): with `pixels: 4_000_000` at 1440p 2× (14.7 million), High draws at 50%. A player's custom setting is not capped. `fxaa: false` turns FXAA off where it would be used.
 
 ### `QualityLook` fields
 

@@ -8,13 +8,24 @@ import { LocalSession, underConstruction } from '@v12-engine/engine'
 import { describe, expect, it } from 'vitest'
 import type { EntityView, StateChanges } from '#client/client/GameState'
 import { GameState } from '#client/client/GameState'
-import type { DeathEvent, ModelDef } from '#client/client/looks'
+import type { CastLook, DeathEvent, ModelDef } from '#client/client/looks'
 import { act, type Acting, attack, casting } from '#client/lite/units/actions'
 import { Animator } from '#client/lite/units/Animator'
 import { ClipTurns, nextClip } from '#client/lite/units/attackLooks'
 import { bakeClips, bakedNames, BakedAnimator } from '#client/lite/units/bake'
 import { risesPosed, risingOf, scrubbedFrame, stageAt, StageModels, stageNodes } from '#client/lite/units/construction'
-import { beginDeath, cancelledLook, collapseOf, CORPSE_TIME, DEATH_TIME, deathLookOf, type Dead, SINK_TIME, stepDeath } from '#client/lite/units/deaths'
+import {
+	beginDeath,
+	bodyGoes,
+	cancelledLook,
+	collapseOf,
+	CORPSE_TIME,
+	DEATH_TIME,
+	deathLookOf,
+	type Dead,
+	SINK_TIME,
+	stepDeath
+} from '#client/lite/units/deaths'
 import { clipsOnto, parseSkinnedGlb } from '#client/lite/units/gltfSkin'
 import type { Placement, UnitVisual } from '#client/lite/units/looks'
 import { placementInto, toppledInto } from '#client/lite/units/place'
@@ -31,7 +42,7 @@ const placed = (): Placement => ({ x: 4, y: 1, z: 6, yaw: 0.7, pitch: 0, roll: 0
 const entityOf = (fields: Partial<EntityView> = {}): EntityView => ({ id: 7, isUnit: true, scale: 1, def: { radius: 0.5 }, ...fields }) as EntityView
 const death = (fields: Partial<DeathEvent> = {}): DeathEvent => ({ type: 'death', id: 7, attack: true, ...fields })
 
-describe("how a death looks, as the client works it out", () => {
+describe('how a death looks, as the client works it out', () => {
 	const looks: Pick<UnitVisual, 'death' | 'onDeath' | 'shatter' | 'debris'>[] = [
 		{},
 		{ death: 'none' },
@@ -59,7 +70,10 @@ describe("how a death looks, as the client works it out", () => {
 		expect(cancelledLook(undefined, visual, entityOf(), death({ reason: 'cancelled' }))).toBeUndefined()
 		expect(cancelledLook({}, visual, entityOf(), death())).toBeUndefined()
 		expect(cancelledLook({}, visual, entityOf(), death({ reason: 'cancelled' }))).toEqual({ collapse: { look: 'sink', time: 0.6 } })
-		expect(cancelledLook({ look: 'sink', sound: 'thud' }, visual, entityOf(), death({ reason: 'cancelled' }))).toEqual({ sound: 'thud', collapse: 'sink' })
+		expect(cancelledLook({ look: 'sink', sound: 'thud' }, visual, entityOf(), death({ reason: 'cancelled' }))).toEqual({
+			sound: 'thud',
+			collapse: 'sink'
+		})
 		expect(cancelledLook({ look: 'none' }, visual, entityOf(), death({ reason: 'cancelled' }))).toEqual({ none: true })
 	})
 })
@@ -68,7 +82,14 @@ describe('a death frame by frame', () => {
 	const corpses = new Set<number>()
 
 	/** Moved by the frames until it is gone: its matrix and share each frame (a few of them pinned), and how long it took */
-	const sideBySide = (visual: UnitVisual, entity: EntityView, body: 'unit' | 'building' | undefined, event: DeathEvent, dts: () => number, yaw = 0.7) => {
+	const sideBySide = (
+		visual: UnitVisual,
+		entity: EntityView,
+		body: 'unit' | 'building' | undefined,
+		event: DeathEvent,
+		dts: () => number,
+		yaw = 0.7
+	) => {
 		const look = deathLookOf(visual, entity, event)
 		const ours: Dead = { entity, visual, place: { ...placed(), yaw } }
 		ours.dying = beginDeath(ours, look, !!body, event)
@@ -121,6 +142,23 @@ describe('a death frame by frame', () => {
 		expect(faded.ours.place.y).toBe(1)
 	})
 
+	it('brings what flew down to the ground, faster as it goes, and lets it lie there', () => {
+		const visual = { height: 1.8 } as UnitVisual
+		const ours: Dead = { entity: entityOf(), visual, place: placed(), altitude: 2 }
+		ours.place.y = 3
+		ours.dying = beginDeath(ours, {}, true, {} as never)
+		const heights: number[] = []
+		for (let i = 0; i < 90; i++) {
+			ours.dying!.time += 1 / 60
+			stepDeath(ours, 1 / 60, true)
+			heights.push(ours.place.y)
+		}
+		expect(heights[10]).toBeGreaterThan(2.8)
+		expect(heights[30]).toBeLessThan(2.2)
+		expect(heights.at(-1)).toBeCloseTo(1, 5)
+		expect(heights.every((y, i) => !i || y <= heights[i - 1])).toBe(true)
+	})
+
 	it('lies for as long as the game keeps its corpse', () => {
 		const visual = { height: 2, shapes: [] } as UnitVisual
 		corpses.add(7)
@@ -129,9 +167,12 @@ describe('a death frame by frame', () => {
 		for (let i = 0; i < 600; i++) {
 			ours.dying!.time += 1 / 60
 			expect(stepDeath(ours, 1 / 60, true)).toBe(true)
+			// (its bones wait for it to go)
+			expect(bodyGoes(ours.dying!, true)).toBe(false)
 		}
 		expect(ours.place.y).toBe(1)
 		expect(ours.dying!.time).toBe(CORPSE_TIME)
+		expect(bodyGoes(ours.dying!, false)).toBe(true)
 		corpses.clear()
 		for (let i = 0; i < 89; i++) {
 			ours.dying!.time += 1 / 60
@@ -209,7 +250,10 @@ function animators(model: ModelDef = KNIGHT) {
 	const playing = () => ({
 		ours: [...players.values()]
 			.filter((player) => player.isStarted)
-			.map((player) => `${player.name} ${player.isPlaying ? 'plays' : 'held'} x${player.speedRatio.toFixed(3)} ${player.mask ? 'part' : 'whole'} order ${player.playOrder} ${player.loopAnimation ? 'loop' : 'once'}`)
+			.map(
+				(player) =>
+					`${player.name} ${player.isPlaying ? 'plays' : 'held'} x${player.speedRatio.toFixed(3)} ${player.mask ? 'part' : 'whole'} order ${player.playOrder} ${player.loopAnimation ? 'loop' : 'once'}`
+			)
 			.sort()
 	})
 	const frame = (dt = 1 / 60) => {
@@ -326,7 +370,11 @@ describe('what a unit plays as it swings, casts and works', () => {
 	it('chooses the clip of the weapon’s look: several in turn, never the last again, as a buff changes them, the game’s code over all', () => {
 		const look: Partial<UnitVisual> = {
 			attacks: [
-				{ clip: ['Melee_1H_Attack_Chop', 'Melee_1H_Attack_Stab', 'Melee_1H_Attack_Slice_Diagonal'], speed: 1.2, whileBuff: { rage: { clip: 'Melee_2H_Attack_Chop' } } },
+				{
+					clip: ['Melee_1H_Attack_Chop', 'Melee_1H_Attack_Stab', 'Melee_1H_Attack_Slice_Diagonal'],
+					speed: 1.2,
+					whileBuff: { rage: { clip: 'Melee_2H_Attack_Chop' } }
+				},
 				{ clip: 'Ranged_Bow_Release', order: 'random' }
 			]
 		}
@@ -362,7 +410,10 @@ describe('what a unit plays as it swings, casts and works', () => {
 	it('casts by the game’s code, the model’s clip for the ability, the unit’s look over the ability’s: over the model’s time for it, else fitted to the windup', () => {
 		const general = { clip: ['Ranged_Magic_Spellcasting', 'Use_Item'], speed: 1.5 }
 		const stage = animators()
-		const record = acting(KNIGHT, { casts: { bolt: { clip: 'Ranged_Magic_Shoot' } }, castClip: (_entity, ability) => (ability === 'coded' ? 'Interact' : undefined) })
+		const record = acting(KNIGHT, {
+			casts: { bolt: { clip: 'Ranged_Magic_Shoot' } },
+			castClip: (_entity, ability) => (ability === 'coded' ? 'Interact' : undefined)
+		})
 		// no gesture
 		expect(casting(record, stage.ours, 'quiet', 0.5, 1, 0)).toBe('')
 		expect(stage.ours.acting).toBe(false)
@@ -415,29 +466,50 @@ describe('what a unit plays as it swings, casts and works', () => {
 describe('a building going up', () => {
 	const look = {
 		clip: 'birth',
-		stages: [{ at: 0, hide: ['roof'] }, { at: 0.4, model: 'rts/frame.glb', show: ['walls'] }, { at: 0.8, show: ['roof'], model: { src: 'rts/done.glb', scale: 2 } }],
+		stages: [
+			{ at: 0, hide: ['roof'] },
+			{ at: 0.4, model: 'rts/frame.glb', show: ['walls'] },
+			{ at: 0.8, show: ['roof'], model: { src: 'rts/done.glb', scale: 2 } }
+		],
 		upgrade: { motion: 'fade' as const }
 	}
 
 	it('is at the last stage its progress has reached, for every progress', () => {
-		for (let progress = 0; progress <= 1.0001; progress += 0.05) expect(stageAt(look, progress)).toBe(progress < 0.4 - 1e-9 ? 0 : progress < 0.8 - 1e-9 ? 1 : 2)
+		for (let progress = 0; progress <= 1.0001; progress += 0.05)
+			expect(stageAt(look, progress)).toBe(progress < 0.4 - 1e-9 ? 0 : progress < 0.8 - 1e-9 ? 1 : 2)
 		expect(stageAt({}, 0.5)).toBe(-1)
 		expect(stageAt({ stages: [{ at: 0.2 }] }, 0.1)).toBe(-1)
 	})
 
 	it('goes by its construction, then by its upgrade where its look has one for that', () => {
 		expect(risingOf({ construction: 0.3, upgrade: undefined }, look)).toMatchObject({ progress: 0.3, upgrade: false })
-		expect(risingOf({ construction: undefined, upgrade: { to: 'keep', progress: 0.6 } }, look)).toEqual({ look: look.upgrade, progress: 0.6, upgrade: true })
+		expect(risingOf({ construction: undefined, upgrade: { to: 'keep', progress: 0.6 } }, look)).toEqual({
+			look: look.upgrade,
+			progress: 0.6,
+			upgrade: true
+		})
 		expect(risingOf({ construction: undefined, upgrade: { to: 'keep', progress: 0.6 } }, { motion: 'rise' })).toBeUndefined()
 		expect(risingOf({ construction: undefined, upgrade: undefined }, look)).toBeUndefined()
 		expect(risingOf({ construction: 0.5, upgrade: undefined }, undefined)).toBeUndefined()
 	})
 
 	it('shows the nodes its stages have shown by now, hides what they hid and what a later one will show', () => {
-		expect([...stageNodes(look, -1)]).toEqual([['walls', false], ['roof', false]])
-		expect([...stageNodes(look, 0)]).toEqual([['roof', false], ['walls', false]])
-		expect([...stageNodes(look, 1)]).toEqual([['roof', false], ['walls', true]])
-		expect([...stageNodes(look, 2)]).toEqual([['roof', true], ['walls', true]])
+		expect([...stageNodes(look, -1)]).toEqual([
+			['walls', false],
+			['roof', false]
+		])
+		expect([...stageNodes(look, 0)]).toEqual([
+			['roof', false],
+			['walls', false]
+		])
+		expect([...stageNodes(look, 1)]).toEqual([
+			['roof', false],
+			['walls', true]
+		])
+		expect([...stageNodes(look, 2)]).toEqual([
+			['roof', true],
+			['walls', true]
+		])
 	})
 
 	it('is drawn with its stage’s model: a path at the type’s size, one for every path; and needs its bones for a clip or its nodes', () => {
@@ -513,7 +585,15 @@ async function stage(looks: Record<string, UnitVisual>, options: Partial<Constru
 	const frames = (seconds: number, dt = 1 / 60) => {
 		for (let t = 0; t < seconds - 1e-9; t += dt) view.frame(1, dt)
 	}
-	const stats = () => view.stats as { units: number; dying: number; rows: number; parts: { copies: number }; models?: { copies: number }; bodies?: { skeletons: number; copies: number } }
+	const stats = () =>
+		view.stats as {
+			units: number
+			dying: number
+			rows: number
+			parts: { copies: number }
+			models?: { copies: number }
+			bodies?: { skeletons: number; copies: number }
+		}
 	return { world, session, state, view, kept, none, tick, frames, stats }
 }
 
@@ -573,6 +653,93 @@ describe('the units’ view: what dies leaves its batches and its rows', () => {
 		expect(kept.copies()).toBe(1)
 	})
 
+	it('plays the effects and the sound of its death, each at its moment, where a flyer’s body is by then', async () => {
+		const played: { fx: unknown; at: { x: number; y: number; z: number }; rotation?: number }[] = []
+		const heard: string[] = []
+		const looks: Record<string, UnitVisual> = {
+			soldier: {
+				...PARTS,
+				model: KNIGHT,
+				altitude: 2,
+				death: { sound: 'fall', fx: ['burst', { fx: 'thud', delay: 0.8, offset: [0, 0.5, 0], params: { size: 2 } }] }
+			}
+		}
+		const { world, view, state, session, tick, frames } = await stage(looks, {
+			feelHost: { fx: (fx, given) => void played.push({ fx, ...given } as never), sound: (name) => void heard.push(name) }
+		})
+		const unit = world.spawn('soldier', PLAYER, { x: 22, z: 22 })
+		tick()
+		await view.prepare([KNIGHT])
+		tick()
+		const { y } = view.drawn(unit.id)!
+		world.kill(unit)
+		for (const taken of session.update(1 / 20)) view.sync(state.apply(taken))
+		const own = () => played.filter(({ fx }) => fx === 'burst' || fx === 'thud')
+		expect(heard).toEqual(['fall'])
+		expect(own().map(({ fx }) => fx)).toEqual(['burst'])
+		expect(own()[0].at.y).toBeCloseTo(y, 1)
+		frames(0.7)
+		expect(own()).toHaveLength(1)
+		frames(0.2)
+		expect(own()[1]).toMatchObject({ fx: 'thud', params: { size: 2 } })
+		expect(own()[1].at.y).toBeCloseTo(y - 2 + 0.5, 1)
+	})
+
+	it('leaves what its look says as its body goes, where it lay, for its time', async () => {
+		const laid: { src: string; at: number[]; gone?: boolean }[] = []
+		const looks: Record<string, UnitVisual> = {
+			soldier: {
+				...PARTS,
+				model: KNIGHT,
+				death: { corpse: { lie: 0.5, fade: 0.25 }, remains: { model: 'bones.glb', time: 1, fade: 0.5, scale: 2 } }
+			},
+			archer: { ...PARTS, death: { remains: { model: 'ash.glb', time: 1, fade: 0 } } }
+		}
+		const { world, view, state, session, tick, frames } = await stage(looks, {
+			remains: {
+				add: (src) => {
+					const one: (typeof laid)[number] = { src, at: [] }
+					laid.push(one)
+					return { set: (...at) => void (one.at = at.slice(0, 6) as number[]), remove: () => void (one.gone = true) }
+				},
+				flush: () => {},
+				dispose: () => {}
+			}
+		})
+		const soldier = world.spawn('soldier', PLAYER, { x: 22, z: 22 })
+		const archer = world.spawn('archer', PLAYER, { x: 26, z: 22 })
+		tick()
+		await view.prepare([KNIGHT])
+		tick()
+		for (const unit of [soldier, archer]) world.kill(unit)
+		for (const taken of session.update(1 / 20)) view.sync(state.apply(taken))
+		state.corpses.clear()
+		// what has no body to lie there: at once
+		expect(laid.map(({ src }) => src)).toEqual(['ash.glb'])
+		frames(0.6)
+		expect(laid.map(({ src }) => src)).toEqual(['ash.glb', 'bones.glb'])
+		const [x, y, z, , , scale] = laid[1].at
+		expect([x, z]).toEqual([22, 22])
+		expect(scale).toBeCloseTo(2 * KNIGHT.scale)
+		frames(1.2)
+		expect(laid[0].gone).toBe(true)
+		// sinking
+		expect(laid[1].gone).toBeUndefined()
+		expect(laid[1].at[1]).toBeLessThan(y)
+		frames(0.6)
+		expect(laid[1].gone).toBe(true)
+		// who gets up again takes them along
+		const risen = world.spawn('soldier', PLAYER, { x: 22, z: 26 })
+		tick()
+		world.kill(risen)
+		for (const taken of session.update(1 / 20)) view.sync(state.apply(taken))
+		state.corpses.clear()
+		frames(0.6)
+		expect(laid.map(({ gone }) => gone)).toEqual([true, true, undefined])
+		view.letGo(risen.id)
+		expect(laid[2].gone).toBe(true)
+	})
+
 	it('dies its look’s own death: its clip, kept until the game lets go, gone at once', async () => {
 		const looks: Record<string, UnitVisual> = {
 			soldier: { ...PARTS, model: KNIGHT, death: { clip: 'Death_B', corpse: { lie: 0.5, sink: 0.25 } } },
@@ -612,7 +779,9 @@ describe('the units’ view: what a unit plays as the simulation says', () => {
 		await view.prepare([KNIGHT])
 		session.send({ type: 'order', entities: [unit.id], order: { type: 'move', point: { x: 34, z: 20 } }, queue: false })
 		for (let i = 0; i < 30; i++) tick()
-		const record = (view as unknown as { records: Map<number, { body: { animator: Animator; skeleton: Skeleton }; speed: number; blow?: boolean }> }).records.get(unit.id)!
+		const record = (
+			view as unknown as { records: Map<number, { body: { animator: Animator; skeleton: Skeleton }; speed: number; blow?: boolean }> }
+		).records.get(unit.id)!
 		expect(record.speed).toBeGreaterThan(0.4)
 		expect(record.body.animator.state().loop).toMatchObject({ kind: 'walk', clip: 'Running_A' })
 		// the simulation says it swings (the event as a session tells it); it shoots on the move here
@@ -621,7 +790,12 @@ describe('the units’ view: what a unit plays as the simulation says', () => {
 		view.sync({ ...none, events: [{ type: 'attack', id: unit.id, weapon: 0 }] } as unknown as StateChanges)
 		expect(record.blow).toBe(true)
 		const marks: string[] = []
-		;(view as unknown as { options: { onMark: (id: number, mark: string, clip: string, blow: boolean) => void } }).options.onMark = (_id, mark, _clip, blow) => marks.push(`${mark} ${blow}`)
+		;(view as unknown as { options: { onMark: (id: number, mark: string, clip: string, blow: boolean) => void } }).options.onMark = (
+			_id,
+			mark,
+			_clip,
+			blow
+		) => marks.push(`${mark} ${blow}`)
 		for (let i = 0; i < 4; i++) tick()
 		const state2 = record.body.animator.state()
 		expect(record.body.animator.swinging).toBe(true)
@@ -634,6 +808,58 @@ describe('the units’ view: what a unit plays as the simulation says', () => {
 		delete (entity.def.attacks![0] as { onTheMove?: boolean }).onTheMove
 	})
 
+	it('plays the effect of a cast’s look at each of its points while the caster casts, and no longer', async () => {
+		const played: { fx: unknown; on?: number; point?: string; offset?: unknown; params?: unknown; stopped: boolean }[] = []
+		const casts: Record<string, CastLook> = {
+			bolt: { fx: 'glow', at: ['handslot.r', 'handslot.l'] },
+			storm: { fx: { fx: 'clouds', params: { size: 2 } } }
+		}
+		const { world, view, state, session, tick, none } = await stage(
+			{ soldier: { ...PARTS, height: 2 }, archer: { ...PARTS, casts: { bolt: { at: 'head' } } } },
+			{
+				castLookOf: (ability) => casts[ability],
+				feelHost: {
+					fx: (fx, given) => {
+						const one = { fx, ...given, stopped: false } as (typeof played)[number]
+						played.push(one)
+						return { stop: () => void (one.stopped = true) }
+					}
+				}
+			}
+		)
+		const [soldier, archer] = ['soldier', 'archer'].map((type, i) => world.spawn(type, PLAYER, { x: 20 + i * 2, z: 20 }))
+		tick()
+		const tell = (...events: object[]) => view.sync({ ...none, events } as unknown as StateChanges)
+		const windup = (id: number, ability: string) => tell({ type: 'windup', id, ability, level: 1, x: 0, z: 0, duration: 0.6 })
+		const going = () => played.filter(({ stopped }) => !stopped).map(({ fx, point }) => `${fx} ${point}`)
+		// one in each hand, told how long, until it goes off; what goes off by itself meanwhile is not that cast
+		windup(soldier.id, 'bolt')
+		expect(played[0]).toMatchObject({ on: soldier.id, params: { time: 0.6 } })
+		expect(going()).toEqual(['glow handslot.r', 'glow handslot.l'])
+		tell({ type: 'cast', id: soldier.id, ability: 'thorns', level: 1, x: 0, z: 0 })
+		expect(going()).toHaveLength(2)
+		tell({ type: 'cast', id: soldier.id, ability: 'bolt', level: 1, x: 0, z: 0 })
+		expect(going()).toEqual([])
+		// at its middle where the look names no point; called off
+		windup(soldier.id, 'storm')
+		expect(played.at(-1)).toMatchObject({ fx: 'clouds', offset: [0, 1, 0], params: { time: 0.6, size: 2 } })
+		tell({ type: 'castCancelled', id: soldier.id, ability: 'storm' })
+		expect(going()).toEqual([])
+		// a cast that goes off at once has none
+		tell({ type: 'cast', id: soldier.id, ability: 'bolt', level: 1, x: 0, z: 0 })
+		expect(going()).toEqual([])
+		// where the unit's own look says; dead before it goes off
+		windup(archer.id, 'bolt')
+		expect(going()).toEqual(['glow head'])
+		world.kill(archer)
+		for (const taken of session.update(1 / 20)) view.sync(state.apply(taken))
+		expect(going()).toEqual([])
+		// and none goes on after the view
+		windup(soldier.id, 'bolt')
+		view.dispose()
+		expect(going()).toEqual([])
+	})
+
 	it('plays a clip of the game’s on a unit’s own skeleton, which it is given for it and keeps while the clip plays', async () => {
 		const looks = { soldier: { ...PARTS, model: KNIGHT, baked: true as const } }
 		const { world, view, tick, stats } = await stage(looks)
@@ -643,6 +869,8 @@ describe('the units’ view: what a unit plays as the simulation says', () => {
 		tick()
 		expect(stats()).toMatchObject({ rows: 0, bodies: { copies: 1, skeletons: 0 } })
 		expect(view.clipsOf(unit.id)).toContain('Idle_A')
+		// (drawn as a copy, which knows only the clips baked: `Throw` is played on a skeleton of its own)
+		expect(view.clipsOf(unit.id)).toContain('Throw')
 		expect(view.playClip(unit.id, 'No_Such_Clip')).toBe(false)
 		expect(view.playClip(unit.id, 'Throw', { loop: true })).toBe(true)
 		tick()
@@ -654,13 +882,37 @@ describe('the units’ view: what a unit plays as the simulation says', () => {
 	it('a building goes up through its stages: each told as it begins, its nodes shown by stage, grown, risen or revealed', async () => {
 		const stages: string[] = []
 		const looks: Record<string, UnitVisual> = {
-			supply: { ...PARTS, height: 2, construction: { motion: 'rise', stages: [{ at: 0, sound: 'laid' }, { at: 0.5, fx: 'dust' }] } },
+			supply: {
+				...PARTS,
+				height: 2,
+				construction: {
+					motion: 'rise',
+					stages: [
+						{ at: 0, sound: 'laid' },
+						{ at: 0.5, fx: 'dust' }
+					]
+				}
+			},
 			barracks: { ...PARTS, height: 3, construction: { motion: 'reveal', revealEdge: 0.4 } },
 			tower: { ...PARTS, height: 4 }
 		}
 		const { world, view, tick, state } = await stage(looks, { onStage: (_id, begun) => stages.push(begun.sound ?? String(begun.fx)) })
-		const made = ['supply', 'barracks', 'tower'].map((type, i) => world.spawn(type, PLAYER, { x: 14 + i * 8, z: 30 }, { underConstruction: { buildTime: 4 } }))
-		const records = (view as unknown as { records: Map<number, { place: Placement; going?: { motion: string; progress: number }; carried: { reveal?: { height: number; edge: number } }; parts: { variant: string } }> }).records
+		const made = ['supply', 'barracks', 'tower'].map((type, i) =>
+			world.spawn(type, PLAYER, { x: 14 + i * 8, z: 30 }, { underConstruction: { buildTime: 4 } })
+		)
+		const records = (
+			view as unknown as {
+				records: Map<
+					number,
+					{
+						place: Placement
+						going?: { motion: string; progress: number }
+						carried: { reveal?: { height: number; edge: number } }
+						parts: { variant: string }
+					}
+				>
+			}
+		).records
 		/** Built on, as with a builder at each, until the first is as far as `progress` (or done) */
 		const build = (progress: number) => {
 			for (let i = 0; i < 2000 && (state.entities.get(made[0].id)?.construction ?? 1) < progress; i++) {
@@ -688,7 +940,7 @@ describe('the units’ view: what a unit plays as the simulation says', () => {
 		expect(stages).toEqual(['laid', 'dust'])
 		expect(supply.place.y).toBeGreaterThan(ground)
 		build(1)
-		for (let i = 0; i < 400 && made.some((each) => state.entities.get(each.id)?.construction !== undefined); i++) build(1.1), tick()
+		for (let i = 0; i < 400 && made.some((each) => state.entities.get(each.id)?.construction !== undefined); i++) (build(1.1), tick())
 		// built: whole, where it stands
 		expect(supply.place.y).toBe(0)
 		expect(barracks.parts.variant).toBe('')

@@ -76,7 +76,7 @@ export interface LayerTargets {
 	mask(): RenderTarget | undefined
 	glow(ratio: number): RenderTarget | undefined
 	/** A frame: the edge and the blurs set for what was drawn; gives what the blend and the finish read (nothing: not drawn) */
-	frame(drawn: LayerFrame | undefined): { velocity?: Made; glow?: readonly [Made, Made] }
+	frame(drawn: LayerFrame | undefined, toWorld: Float32Array, fogOfWar: ComputeTextureResource): { velocity?: Made; glow?: readonly [Made, Made] }
 	dispose(): void
 }
 
@@ -91,15 +91,19 @@ struct Out { @builtin(position) clip: vec4f, @location(0) uv: vec2f }
 }
 `
 
+/** How many ways of drawing an outline there are at once (`OUTLINE_STYLES`) @internal */
+export const EDGE_STYLES = 12
+
 const EDGE = /* wgsl */ `
 ${TRIANGLE}
 struct Style {
 	// its colour, and its width in pixels
 	colour: vec4f,
-	// x: 1 where it is seen through what hides the thing; y: 1 for a glow out from the silhouette, not a line
+	// x: 1 where it is seen through what hides the thing; y: 1 for a glow out from the silhouette, not a line; z: 1 for
+	// the thing's own shape where it is hidden, as strong as its width says
 	more: vec4f,
 }
-struct Edge { count: vec4f, styles: array<Style, 8> }
+struct Edge { count: vec4f, styles: array<Style, ${EDGE_STYLES}> }
 @group(0) @binding(0) var<uniform> edge: Edge;
 @group(0) @binding(1) var mask: texture_2d<f32>;
 @group(0) @binding(2) var maskDepth: texture_depth_2d;
@@ -148,6 +152,20 @@ fn glowAt(pixel: vec2i, top: vec2i, code: f32, reach: f32) -> f32 {
 	let fade = clamp(1.0 - (nearest - 1.0) / 4.0, 0.0, 1.0);
 	return fade * fade * 0.85;
 }
+// How much of a hidden thing's shape is on a pixel of it: none where it is seen or what is before it is its own step
+// away (what a unit stands in: grass, the ground's rise), strong at its rim. A depth kept is 1 less a part in how far away
+fn behindAt(pixel: vec2i, top: vec2i, code: f32, own: f32) -> f32 {
+	let away = 1.0 - textureLoad(maskDepth, pixel, 0);
+	let before = 1.0 - textureLoad(depth, pixel, 0);
+	let hidden = smoothstep(1.018, 1.035, before / max(away, 1e-7));
+	if (hidden <= 0.0) { return 0.0; }
+	let o = 2;
+	let inside = min(
+		min(step(0.0, -abs(thingAt(pixel + vec2i(o, 0), top, code) - own)), step(0.0, -abs(thingAt(pixel + vec2i(-o, 0), top, code) - own))),
+		min(step(0.0, -abs(thingAt(pixel + vec2i(0, o), top, code) - own)), step(0.0, -abs(thingAt(pixel + vec2i(0, -o), top, code) - own)))
+	);
+	return hidden * mix(1.0, 0.5, inside);
+}
 @fragment fn fragmentMain(in: Out) -> @location(0) vec4f {
 	let pixel = vec2i(in.clip.xy);
 	let top = vec2i(textureDimensions(mask)) - 1;
@@ -158,6 +176,12 @@ fn glowAt(pixel: vec2i, top: vec2i, code: f32, reach: f32) -> f32 {
 		if (width <= 0.0) { continue; }
 		let code = f32(s + 1) / 255.0;
 		let own = thingAt(pixel, top, code);
+		if (style.more.z > 0.5) {
+			if (own <= 0.0) { continue; }
+			let shown = behindAt(pixel, top, code, own) * min(width, 1.0);
+			out = out * (1.0 - shown) + vec4f(style.colour.rgb * shown, shown);
+			continue;
+		}
 		if (style.more.y > 0.5) {
 			// a glow: out from the silhouette alone, a reach of four times its width
 			if (own > 0.0) { continue; }
@@ -169,6 +193,8 @@ fn glowAt(pixel: vec2i, top: vec2i, code: f32, reach: f32) -> f32 {
 		var line = lineAt(pixel, top, code, own, low, style.more.x);
 		let part = width - f32(low);
 		if (part > 0.01) { line = mix(line, lineAt(pixel, top, code, own, low + 1, style.more.x), part); }
+		// (thinner than a pixel: as much fainter, so a line can come and go)
+		line *= min(width, 1.0);
 		out = out * (1.0 - line) + vec4f(style.colour.rgb * line, line);
 	}
 	// (laid over the view's colours: each colour times how much of its line is there)
@@ -176,16 +202,36 @@ fn glowAt(pixel: vec2i, top: vec2i, code: f32, reach: f32) -> f32 {
 }
 `
 
+/**
+ * What the fog of war leaves of a glow (the map's texture, a texel a cell): by the place of what the view drew there, as
+ * its own colours have it. What glows in the fog would shine through it else
+ */
+const FOGGED = /* wgsl */ `
+@group(0) @binding(2) var depth: texture_depth_2d;
+@group(0) @binding(3) var fogOfWar: texture_2d<f32>;
+@group(0) @binding(4) var<uniform> toWorld: mat4x4f;
+fn fogged(uv: vec2f) -> f32 {
+	let size = vec2i(textureDimensions(depth));
+	let stored = textureLoad(depth, clamp(vec2i(uv * vec2f(size)), vec2i(0), size - 1), 0);
+	let at = toWorld * vec4f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, stored, 1.0);
+	return textureSampleLevel(fogOfWar, linear, at.xz / at.w / vec2f(textureDimensions(fogOfWar)), 0.0).r;
+}
+`
+
 /** A blur of the glow along one way by a kernel's taps, a tap `step` texels of what it draws into apart */
-const glowBlur = (horizontal: boolean, taps: readonly { offset: number; weight: number }[], step: number): string => /* wgsl */ `
+const glowBlur = (horizontal: boolean, taps: readonly { offset: number; weight: number }[], step: number, fogged = false): string => /* wgsl */ `
 ${TRIANGLE}
+${fogged ? FOGGED : ''}
 @group(0) @binding(0) var source: texture_2d<f32>;
 @group(0) @binding(1) var linear: sampler;
 @fragment fn fragmentMain(in: Out) -> @location(0) vec4f {
 	let size = vec2f(textureDimensions(source));
 	let delta = ${horizontal ? `vec2f(${step.toFixed(1)} / size.x, 0.0)` : `vec2f(0.0, ${step.toFixed(1)} / size.y)`};
 	var blend = vec4f(0.0);
-	${taps.map(({ offset, weight }) => `blend += textureSampleLevel(source, linear, in.uv + delta * ${offset.toFixed(6)}, 0.0) * ${weight.toFixed(8)};`).join('\n\t')}
+	${taps
+		.map(({ offset, weight }) => ({ at: `in.uv + delta * ${offset.toFixed(6)}`, weight: weight.toFixed(8) }))
+		.map(({ at, weight }) => `blend += textureSampleLevel(source, linear, ${at}, 0.0) * ${weight}${fogged ? ` * fogged(${at})` : ''};`)
+		.join('\n\t')}
 	return blend;
 }
 `
@@ -276,9 +322,13 @@ export function createLayerTargets(
 		_height: height,
 		_eager: true
 	} as unknown as RenderTarget
-	const edgeData = new Float32Array(4 + 8 * 8)
+	const edgeData = new Float32Array(4 + EDGE_STYLES * 8)
 	const edgeUniform = createUniformBuffer(engine, edgeData)
 	uniforms.push(edgeUniform)
+	/** The fog of war's texture, the renderer's own, given with each frame */
+	let fogOfWar!: ComputeTextureResource
+	const placeUniform = createUniformBuffer(engine, new Float32Array(16))
+	uniforms.push(placeUniform)
 	let edgeDraw: RenderDraw | undefined
 	const edge = (styles: Float32Array | undefined): void => {
 		const masked = styles ? mask() : undefined
@@ -322,21 +372,34 @@ export function createLayerTargets(
 			draw = blurDraws[at].get(key)
 			if (!draw) {
 				const horizontal = at % 2 === 0
-				const name = `glow blur ${horizontal ? 'across' : 'down'} ${kernel} ${step}`
+				// (the first of them takes out what lies in the fog)
+				const fogged = at === 0
+				const name = `glow blur ${horizontal ? 'across' : 'down'} ${kernel} ${step}${fogged ? ' fogged' : ''}`
 				let shader = blurShaders.get(name)
 				if (!shader) {
 					shader = createRenderShader(engine, {
 						name,
-						renderSource: glowBlur(horizontal, blurKernel(kernel), step),
+						renderSource: glowBlur(horizontal, blurKernel(kernel), step, fogged),
 						bindings: [
 							computeTextureBinding('source', { group: 0, binding: 0 }),
-							computeSamplerBinding('linear', { group: 0, binding: 1, type: 'filtering' })
+							computeSamplerBinding('linear', { group: 0, binding: 1, type: 'filtering' }),
+							...(fogged
+								? [
+										computeTextureBinding('depth', { group: 0, binding: 2, sampleType: 'depth' }),
+										computeTextureBinding('fogOfWar', { group: 0, binding: 3 }),
+										computeUniformBufferBinding('toWorld', { group: 0, binding: 4 })
+									]
+								: [])
 						],
 						primitive: { topology: 'triangle-list' }
 					})
 					blurShaders.set(name, shader)
 				}
-				draw = createRenderDraw(shader, createRenderBindingSet(shader, { source: from.colour, linear }), { vertexCount: 3 })
+				draw = createRenderDraw(
+					shader,
+					createRenderBindingSet(shader, { source: from.colour, linear, ...(fogged && { depth, fogOfWar, toWorld: placeUniform }) }),
+					{ vertexCount: 3 }
+				)
 				draw.enabled = false
 				addRenderDraw(blurTasks[at], draw)
 				blurDraws[at].set(key, draw)
@@ -361,7 +424,9 @@ export function createLayerTargets(
 			glowRatio = ratio
 			return glowAt(ratio)?.map.rt
 		},
-		frame(drawn) {
+		frame(drawn, toWorld, fog) {
+			fogOfWar = fog
+			if (drawn?.glow) updateUniformBuffer(engine, placeUniform, toWorld as Float32Array<ArrayBuffer>)
 			edge(drawn?.outlines)
 			out.velocity = drawn?.velocity ? velocity() : undefined
 			const made = drawn?.glow && glowRatio ? glowAt(glowRatio) : undefined

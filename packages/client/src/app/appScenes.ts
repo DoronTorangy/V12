@@ -98,13 +98,16 @@ export interface AppScenesOptions {
 	 * The start screen as a project wants it, declared here and not patched on the list after (`home.buttons.unshift`):
 	 * `buttons` come first, before the ones the scenes give (the campaign's menu), `after` last (Exit); `behind` is the
 	 * game played under the buttons (`MenuDef.behind`), `component` the screen drawn in place of the client's
-	 * (`MenuDef.component`)
+	 * (`MenuDef.component`; `mount`, the same drawn into an element), `pointerThrough` the pointer let through the screen to the game behind it, for a menu
+	 * drawn in the game's world (`MenuDef.pointerThrough`)
 	 */
 	home?: {
 		buttons?: MenuScene['buttons']
 		after?: MenuScene['buttons']
 		behind?: MenuScene['behind']
 		component?: MenuScene['component']
+		mount?: MenuScene['mount']
+		pointerThrough?: boolean
 	}
 	/**
 	 * Scenes of the project's own, in the list after the ones above (the campaign's menu and its missions). Their
@@ -335,6 +338,8 @@ export function appScenes(options: AppScenesOptions): Scene[] {
 		description: 'A game made with V12.',
 		...(options.home?.behind && { behind: options.home.behind }),
 		...(options.home?.component && { component: options.home.component }),
+		...(options.home?.mount && { mount: options.home.mount }),
+		...(options.home?.pointerThrough && { pointerThrough: true }),
 		...options.menu,
 		details: [
 			{ label: 'Units', value: units },

@@ -98,7 +98,8 @@ export function launch(at: Vec2, options: BurstLook, random = Math.random): Pick
 	}
 }
 
-interface Piece {
+/** A piece something else held until now (`LiteDebris.letGo`): what draws it, where it is and how it goes on from there */
+export interface LoosePiece {
 	/** What draws it: a part of the units' (a shape), or a piece of a model (a batch of its own) */
 	draw: { follow(matrix: Float32Array): void; remove(): void }
 	/** Half its size along its own axes */
@@ -108,6 +109,11 @@ interface Piece {
 	spin: [number, number, number]
 	/** How it is turned: a quaternion, x, y, z, w */
 	turn: [number, number, number, number]
+	/** Seconds until it sinks into the ground: `LIE` when left out */
+	lies?: number
+}
+
+interface Piece extends LoosePiece {
 	age: number
 	resting: boolean
 	/** Its shape: what it settles onto */
@@ -126,7 +132,8 @@ export class LiteDebris {
 	private readonly matrix = new Float32Array(16)
 
 	constructor(
-		private readonly parts: UnitParts,
+		/** What draws pieces that are shapes (`burst`): none, and there are none of those */
+		private readonly parts: UnitParts | undefined,
 		private readonly ground: { heightAt(x: number, z: number): number },
 		/** What draws the pieces of a model (`shards`): none, and none is drawn */
 		private readonly renderer?: Renderer
@@ -196,16 +203,17 @@ export class LiteDebris {
 
 	/** Breaks something at a spot into pieces, which fly and settle (the client's `Debris.burst`) */
 	burst(at: Vec2, pieces: readonly DebrisPiece[], options: BurstLook = {}, random = Math.random): void {
-		if (this.most <= 0) return
+		const { parts } = this
+		if (this.most <= 0 || !parts) return
 		const y = this.ground.heightAt(at.x, at.z)
 		for (const { piece, at: start, velocity, spin } of scatter(pieces, { x: at.x, y, z: at.z }, options, random)) {
-			const body: PartsBody = this.parts.body([{ shape: piece.shape, size: piece.size, offset: [0, 0, 0], color: piece.color }])
+			const body: PartsBody = parts.body([{ shape: piece.shape, size: piece.size, offset: [0, 0, 0], color: piece.color }])
 			// (in the sun's shadow, casting none: the client's pieces were never its shadows' casters)
-			this.parts.stand(body, true, undefined, SHADOWLESS)
+			parts.stand(body, true, undefined, SHADOWLESS)
 			// (its colour written: a copy's slot holds what the last copy there carried, a unit's part or another piece's)
-			this.parts.carry(body, { team: piece.color, share: 1, over: NOTHING_OVER })
+			parts.carry(body, { team: piece.color, share: 1, over: NOTHING_OVER })
 			this.pieces.push({
-				draw: { follow: (matrix) => this.parts.follow(body, matrix), remove: () => this.parts.stand(body, false, undefined, SHADOWLESS) },
+				draw: { follow: (matrix) => parts.follow(body, matrix), remove: () => parts.stand(body, false, undefined, SHADOWLESS) },
 				half: [piece.size[0] / 2, piece.size[1] / 2, piece.size[2] / 2],
 				at: [start.x, start.y, start.z],
 				velocity: [velocity.x, velocity.y, velocity.z],
@@ -221,6 +229,14 @@ export class LiteDebris {
 		while (this.pieces.length > this.most) this.remove(0)
 	}
 
+	/** Takes over a piece that something else moved until now: it flies on, lands and lies as the rest do, as a box of its size */
+	letGo(loose: LoosePiece): void {
+		const piece: Piece = { ...loose, age: 0, resting: false, shape: 'box', depth: Math.max(...loose.half) * 2 }
+		this.pieces.push(piece)
+		this.place(piece)
+		while (this.pieces.length > this.most) this.remove(0)
+	}
+
 	/** How many pieces there are */
 	get size(): number {
 		return this.pieces.length
@@ -232,11 +248,12 @@ export class LiteDebris {
 		for (let i = this.pieces.length - 1; i >= 0; i--) {
 			const piece = this.pieces[i]
 			piece.age += dt
-			if (piece.age >= LIE + SINK) {
+			const lies = piece.lies ?? LIE
+			if (piece.age >= lies + SINK) {
 				this.remove(i)
 				continue
 			}
-			if (piece.age >= LIE) piece.at[1] -= (dt * piece.depth) / SINK
+			if (piece.age >= lies) piece.at[1] -= (dt * piece.depth) / SINK
 			else if (!piece.resting) this.fly(piece, dt)
 			else if (piece.settle) this.settleStep(piece, dt)
 			this.place(piece)

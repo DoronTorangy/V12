@@ -154,6 +154,7 @@ import ScrollText from 'lucide-solid/icons/scroll-text'
 import CircleDot from 'lucide-solid/icons/circle-dot'
 import Captions from 'lucide-solid/icons/captions'
 import Milestone from 'lucide-solid/icons/milestone'
+import Film from 'lucide-solid/icons/film'
 import LanguagesIcon from 'lucide-solid/icons/languages'
 import type { EditorIcon } from '#editor/editor/icons'
 
@@ -361,6 +362,7 @@ export const EDITOR_ICONS: Readonly<Record<string, EditorIcon>> = {
 	loop: Repeat,
 	params: SlidersHorizontal,
 	'play-here': CirclePlay,
+	film: Film,
 	'reset-view': Focus,
 	symmetry: SquareSplitHorizontal,
 	pin: Pin,

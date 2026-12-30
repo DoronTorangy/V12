@@ -145,6 +145,8 @@ export interface UnitHudLook {
 export interface BarColors {
 	/** Health's, by how full it is (0 to 1): the first whose `above` it is over, the last for the rest */
 	health?: readonly { above: number; color: string }[]
+	/** The same of who is against the player looking, for one side to be told from the other in a fight: as `health` when left out */
+	enemyHealth?: readonly { above: number; color: string }[]
 	/** Mana's: a blue when left out */
 	mana?: string
 	/** A shield's: white when left out */
@@ -713,10 +715,10 @@ const HEALTH_COLORS: readonly { above: number; color: string }[] = [
 	{ above: -Infinity, color: '#e2412f' }
 ]
 
-/** A bar's colour where its widget says none: the look's (`UnitHudLook.barColors`), else the client's */
-const barColor = (bar: BarWidget['bar'], value: number, colors: BarColors | undefined) => {
+/** A bar's colour where its widget says none: the look's (`UnitHudLook.barColors`), by whose it is, else the client's */
+const barColor = (bar: BarWidget['bar'], value: number, colors: BarColors | undefined, relation: HudRelation) => {
 	if (bar === 'health') {
-		const steps = colors?.health ?? HEALTH_COLORS
+		const steps = (relation === 'enemy' ? colors?.enemyHealth : undefined) ?? colors?.health ?? HEALTH_COLORS
 		for (const step of steps) if (value > step.above) return step.color
 		return steps[steps.length - 1]?.color ?? '#e2412f'
 	}
@@ -921,6 +923,11 @@ export class UnitHudLayer {
 			layer?: HTMLElement
 			/** The game's pictures: of abilities, buffs and unit types (`GameView.hud.icons`) */
 			icons?: IconSet
+			/**
+			 * Units that fade as their enemies cannot see them (`UnseenLook`): those already out of the game as the screen
+			 * knows it but still to be seen going, and how much of a unit's plate is drawn (1 whole)
+			 */
+			unseen?: { leaving(): readonly EntityView[]; share(id: number): number }
 			/** Seconds, for what moves with time (a ghost draining, a smooth bar): the page's clock when left out */
 			now?: () => number
 		} = {}
@@ -1511,7 +1518,7 @@ export class UnitHudLayer {
 				span,
 				inner,
 				value,
-				color ?? barColor(widget.bar, value, this.look.barColors),
+				color ?? barColor(widget.bar, value, this.look.barColors, this.relation),
 				typeof widget.bar === 'string' ? widget.bar : 'custom',
 				entity.id
 			)
@@ -1666,7 +1673,7 @@ export class UnitHudLayer {
 			const thick = widget.width ?? 3
 			const radius = width / 2 - thick / 2
 			this.arc(Math.round(x + width / 2), Math.round(y + height / 2), radius, thick, 1, widget.background ?? 'rgba(0, 0, 0, 0.6)')
-			const color = widget.color === undefined ? barColor(widget.ring, value, this.look.barColors) : valueOf(widget.color, entity)
+			const color = widget.color === undefined ? barColor(widget.ring, value, this.look.barColors, this.relation) : valueOf(widget.color, entity)
 			if (value > 0) this.arc(Math.round(x + width / 2), Math.round(y + height / 2), radius, thick, value, color)
 			return
 		}
@@ -1803,7 +1810,9 @@ export class UnitHudLayer {
 		}
 		// (a resource has a plate where a HUD is said for it, RV62: the client's gives it none, so with none said it is not
 		// among those that may have one, `mayHavePlates`)
-		const may = this.mayHavePlates()
+		const { unseen } = this.options
+		const leaving = unseen?.leaving()
+		const may = leaving?.length ? [...this.mayHavePlates(), ...leaving] : this.mayHavePlates()
 		for (let each = 0; each < may.length; each++) {
 			const entity = may[each]
 			if (entity.hidden) continue
@@ -1837,6 +1846,8 @@ export class UnitHudLayer {
 				if (!plate || opacity <= 0) continue
 			} else if (!shown) continue
 			if (!plate) continue
+			if (unseen) opacity *= unseen.share(entity.id)
+			if (opacity <= 0) continue
 			const { x, z } = entity.at(alpha, this.at)
 			if (!projectTo(x, terrain.heightAt(x, z) + this.heightOf(entity.id) + (rules?.above ?? look.above ?? 0.3), z, head)) continue
 			// the default's layout is kept with it: made again only with it
@@ -2001,7 +2012,8 @@ export class UnitHudLayer {
 		this.place(root, pose.x, pose.y, entity)
 		const sig = plateSignature(ops, start, ops.count, pose.x, pose.y)
 		groups.finish(ops.count, sig)
-		if (!steady) this.steady.set(entity, (steady = { state: entity.state, plate, root, flags, sig, held: 0, unsteady: 0, checked: time, lively: false }))
+		if (!steady)
+			this.steady.set(entity, (steady = { state: entity.state, plate, root, flags, sig, held: 0, unsteady: 0, checked: time, lively: false }))
 		else if (!same) {
 			steady.state = entity.state
 			steady.plate = plate

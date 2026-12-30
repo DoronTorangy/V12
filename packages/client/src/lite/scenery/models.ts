@@ -20,7 +20,9 @@ import { clientLog } from '#client/client/log'
 import type { MaterialDef, ModelDef } from '#client/client/looks'
 import { materialDefOf, modelMaterialsKey } from '#client/client/materialDefs'
 import { simplifyIndices } from '#client/client/simplify'
-import { type ModelMaterial, parseGlb } from './gltf'
+import { readModelFile } from './beside'
+import { shines } from './glow'
+import { type ModelMaterial, openGlb, parseGlb } from './gltf'
 import { MADE_HERE } from './levels'
 import { type BakedImpostor, type BakedPiece, ImpostorBaker } from './impostorBake'
 import {
@@ -33,11 +35,21 @@ import {
 	SCENERY_FLOATS,
 	SCENERY_HOLES_AT,
 	SCENERY_PLAIN,
+	SCENERY_SURFACED,
+	SCENERY_SWAYING,
 	SCENERY_TEXTURED,
+	SURFACED_FLOATS,
+	SURFACES_BINDINGS,
+	SURFACES_DRAINED,
+	SWAY_BINDING,
 	TEXTURED_BINDINGS,
 	TEXTURED_SHINE_BINDINGS
 } from './shaders'
+import { Surfaces, type SurfacesLook } from './surfaces'
+import { type ModelSway, SWAY_WIND_FLOATS, swayWeights } from './sway'
+import { type ModelSwing, OPENED, swingOf } from './swing'
 import { seeHolesBinding } from '../units/seeThrough'
+import { type WitherLook, witherDrainOf } from '../../client/wither'
 
 /** Where the files are: the client's `Assets`, as far as scenery asks it */
 export interface SceneryAssets {
@@ -45,6 +57,8 @@ export interface SceneryAssets {
 	modelUrl(src: string): string
 	/** A model's lighter levels made beside it, where known (`Assets.levelsOf`) */
 	levelsOf(src: string): readonly { src: string; ratio?: number }[] | undefined
+	/** The address of a picture, by its path in `textures/` (`Assets.textureUrl`): its path as it is where left out */
+	textureUrl?(path: string): string
 }
 
 /** A look: what triangles are drawn with. One for all that look alike, whatever files they came in */
@@ -58,6 +72,10 @@ export interface Look {
 	readonly colour: readonly [number, number, number, number]
 	/** What it is made to shine with (its emissive colour), where it shines: what its batches glow with, times its model's say (`glow.ts`) */
 	readonly emissive?: readonly [number, number, number]
+	/** Moved by the map's wind (`sway.ts`): its triangles carry how far each vertex goes */
+	readonly sways: boolean
+	/** Laid over with the game's repeating surfaces (`surfaces.ts`): its triangles carry which, and where on them */
+	readonly surfaced: boolean
 	/** The material that draws it: whole, or between two levels (`fade`: the variant that leaves pixels out) */
 	material(fade: boolean): Material
 }
@@ -72,8 +90,26 @@ export interface DrawnPiece {
 	uvs?: Float32Array
 	/** Three floats a vertex of a plain look */
 	colours?: Float32Array
+	/** Three floats a vertex of a swaying look (`swayWeights`) */
+	sways?: Float32Array
+	/** Three floats a vertex of a look laid over with surfaces (`surfaces.ts`): the third its layer */
+	surfaces?: Float32Array
+	/** The farthest any of them goes, in metres */
+	swayReach?: number
+	/** The part of a gate that moves on its own it is of (`swing.ts`), in a model read with them apart: none, it stands still */
+	part?: number
 	indices: Uint32Array
 }
+
+/** The streams of a piece beside its normals and uvs, as `Renderer.geometry` takes them */
+export const streamsOf = (piece: Pick<DrawnPiece, 'colours' | 'sways' | 'surfaces'>): Record<string, Float32Array> | undefined =>
+	piece.colours || piece.sways || piece.surfaces
+		? {
+				...(piece.colours && { colour: piece.colours }),
+				...(piece.sways && { sway: piece.sways }),
+				...(piece.surfaces && { surface: piece.surfaces })
+			}
+		: undefined
 
 export interface DrawnModel {
 	src: string
@@ -85,6 +121,10 @@ export interface DrawnModel {
 	triangles: number
 	/** Its looks by the names of the file's materials: what its lighter levels are drawn with */
 	byName: Map<string, Look>
+	/** How the wind moves them, by the same names: its lighter levels sway as it does, whatever their own file says */
+	sways: Map<string, ModelSway>
+	/** How a gate of it opens, where its file has a clip for it (`swing.ts`) */
+	swing?: ModelSwing
 }
 
 /** A picture of a model: its card, what draws it, how big it is */
@@ -124,17 +164,28 @@ export class SceneryModels {
 	private pictureCount = 0
 	/** What every picture's material reads: the camera's way round, how bright they are lit, their cut */
 	readonly impostorUniforms: Uniforms
+	/** The wind every swaying look reads (`writeSwayWind`): still air until it is written */
+	readonly windUniforms: Uniforms
+	/** Whether any look here sways: the wind is not written for none */
+	swaying = false
 	private disposed = false
+	private readonly surfaces: Surfaces | undefined
 
 	constructor(
 		private readonly renderer: Renderer,
 		private readonly assets: SceneryAssets,
 		/** The see-through's holes, bound by the fading materials (`hole`): none, and they cut nothing */
-		private readonly holes?: unknown
+		private readonly holes?: unknown,
+		/** The repeating pictures what its file says so of is laid over with (`GameView.world.surfaces`): none, and nothing is */
+		surfaces?: SurfacesLook,
+		/** How some of it is drained by itself where the land dies (`WitherLook.drain`): as everything is without it */
+		private readonly drain?: WitherLook['drain']
 	) {
+		this.surfaces = Surfaces.shared(renderer, surfaces, (path) => assets.textureUrl?.(path) ?? path, clientLog)
 		this.impostorUniforms = renderer.uniforms(new Float32Array(IMPOSTOR_FLOATS))
 		this.impostorUniforms.data.set([0, 1, 0.45, 0])
 		this.impostorUniforms.write()
+		this.windUniforms = renderer.uniforms(new Float32Array(SWAY_WIND_FLOATS))
 	}
 
 	/** The models a look's materials are said of (`ModelDef.material`), by the name they are drawn by (`keyOf`) */
@@ -196,10 +247,13 @@ export class SceneryModels {
 		const read = new Set<string>()
 		const old: { model?: DrawnModel; impostor?: Promise<DrawnImpostor> }[] = []
 		await Promise.all(
-			[...new Set(files)]
+			// (a gate's file is read twice, its moving parts apart the second time)
+			[...new Set([...files].flatMap((src) => [src, src + OPENED]))]
 				.filter((src) => this.models.has(src))
 				.map(async (src) => {
 					try {
+						// (one still being read as it was: that first, or it would take the new one's place as it comes)
+						await this.models.get(src)?.catch(() => undefined)
 						const model = await this.read(src, this.froms.get(src))
 						if (this.disposed) return
 						old.push({ model: this.ready.get(src), impostor: this.impostors.get(src) })
@@ -246,7 +300,14 @@ export class SceneryModels {
 	bytesOf(model: DrawnModel): number {
 		let bytes = 0
 		for (const piece of model.pieces)
-			bytes += piece.positions.byteLength + piece.normals.byteLength + (piece.uvs?.byteLength ?? 0) + (piece.colours?.byteLength ?? 0) + piece.indices.byteLength
+			bytes +=
+				piece.positions.byteLength +
+				piece.normals.byteLength +
+				(piece.uvs?.byteLength ?? 0) +
+				(piece.colours?.byteLength ?? 0) +
+				(piece.sways?.byteLength ?? 0) +
+				(piece.surfaces?.byteLength ?? 0) +
+				piece.indices.byteLength
 		return bytes
 	}
 
@@ -288,7 +349,13 @@ export class SceneryModels {
 		if (this.disposed) throw new Error('the scenery was let go of')
 		if (!(kept <= of * USEFUL)) throw new Error(`it keeps ${kept} of ${of} triangles`)
 		const pieces: DrawnPiece[] = made.map(({ piece, indices }) => {
-			const geometry = this.renderer.geometry({ positions: piece.positions, indices, normals: piece.normals, uvs: piece.uvs, streams: piece.colours && { colour: piece.colours } })
+			const geometry = this.renderer.geometry({
+				positions: piece.positions,
+				indices,
+				normals: piece.normals,
+				uvs: piece.uvs,
+				streams: streamsOf(piece)
+			})
 			this.owned.push(geometry)
 			return { ...piece, geometry, indices }
 		})
@@ -299,24 +366,63 @@ export class SceneryModels {
 	private async read(key: string, from: DrawnModel | undefined): Promise<DrawnModel> {
 		if (from && key.includes(MADE_HERE)) return this.make(key, from)
 		// (a model with its look's say of its materials: its file's, dressed as said)
-		const def = this.said.get(key)
-		const src = def?.src ?? key
-		const response = await fetch(this.assets.modelUrl(src))
-		if (!response.ok) throw new Error(`${src}: ${response.status}`)
-		const file = parseGlb(await response.arrayBuffer())
+		const parted = key.endsWith(OPENED)
+		const whole = parted ? key.slice(0, -OPENED.length) : key
+		const def = this.said.get(whole)
+		const src = def?.src ?? whole
+		const opened = openGlb(await readModelFile(this.assets.modelUrl(src), src))
+		const swing = swingOf(opened)
+		const file = parseGlb(opened, parted ? swing?.partOf : undefined)
 		const pictures = await Promise.all(file.images.map((image) => this.pictureOf(image.bytes, image.mime)))
+		// which layer each of the file's surfaces is, once they are there
+		const layers = this.surfaces && file.surfaces ? file.surfaces.map((name) => this.surfaces!.layerOf(name)) : undefined
+		if (layers) await this.surfaces!.ready
 		const byName = new Map<string, Look>()
 		// the file's pieces by look: those of one look joined; the plain ones of one sidedness and glow, with a colour a vertex
-		const joined = new Map<Look, { positions: number[]; normals: number[]; uvs: number[]; colours: number[]; indices: number[] }>()
+		const joined = new Map<
+			string,
+			{
+				look: Look
+				part?: number
+				positions: number[]
+				normals: number[]
+				uvs: number[]
+				colours: number[]
+				sways: number[]
+				surfaces: number[]
+				indices: number[]
+			}
+		>()
+		const sways = new Map<string, ModelSway>()
 		for (const piece of file.pieces) {
 			const said = def && materialDefOf(def, piece.material.name)
-			const material = said ? sceneryMaterialSaid(piece.material, said, src) : piece.material
-			const look = from?.byName.get(piece.material.name) ?? this.lookOf(material, pictures, !!said?.color)
+			// (a picture's own colour in its file, a leaf's green over a pale leaf, is what a look's colour stands in for)
+			const own = piece.material.pictureColour ? { ...piece.material, colour: piece.material.pictureColour } : piece.material
+			const material = said ? sceneryMaterialSaid(own, said, src) : own
+			const look =
+				from?.byName.get(piece.material.name) ??
+				this.lookOf(material, pictures, !!layers && !!piece.surfaces, witherDrainOf(this.drain, src.split('|')[0]))
 			byName.set(piece.material.name, look)
-			let into = joined.get(look)
-			if (!into) joined.set(look, (into = { positions: [], normals: [], uvs: [], colours: [], indices: [] }))
+			const bucket = `${look.key}|${piece.part ?? 0}`
+			let into = joined.get(bucket)
+			if (!into)
+				joined.set(
+					bucket,
+					(into = { look, part: piece.part, positions: [], normals: [], uvs: [], colours: [], sways: [], surfaces: [], indices: [] })
+				)
+			const sway = look.sways ? (from ? from.sways : new Map([[piece.material.name, material.sway!]])).get(piece.material.name) : undefined
+			if (sway) {
+				sways.set(piece.material.name, sway)
+				for (const weight of swayWeights(piece.positions, sway)) into.sways.push(weight)
+			} else if (look.sways) for (let i = 0; i < piece.positions.length; i++) into.sways.push(0)
 			const first = into.positions.length / 3
 			const count = piece.positions.length / 3
+			// (a lighter level of its look whose file says nothing of surfaces, one the game has no picture of: of none)
+			if (look.surfaced)
+				for (let i = 0; i < count * 3; i += 3) {
+					const on = piece.surfaces
+					into.surfaces.push(on?.[i] ?? 0, on?.[i + 1] ?? 0, layers?.[on?.[i + 2] ?? -1] ?? -1)
+				}
 			for (let i = 0; i < piece.positions.length; i++) {
 				into.positions.push(piece.positions[i])
 				into.normals.push(piece.normals[i])
@@ -335,15 +441,29 @@ export class SceneryModels {
 			for (let i = 0; i < piece.indices.length; i++) into.indices.push(first + piece.indices[i])
 		}
 		if (this.disposed) throw new Error('the scenery was let go of')
-		const pieces: DrawnPiece[] = [...joined].map(([look, each]) => {
+		const pieces: DrawnPiece[] = [...joined.values()].map(({ look, part, ...each }) => {
 			const positions = Float32Array.from(each.positions)
 			const normals = Float32Array.from(each.normals)
 			const indices = Uint32Array.from(each.indices)
 			const uvs = look.plain ? undefined : Float32Array.from(each.uvs)
 			const colours = look.plain ? Float32Array.from(each.colours) : undefined
-			const geometry = this.renderer.geometry({ positions, indices, normals, uvs, streams: colours && { colour: colours } })
+			const swayed = look.sways ? Float32Array.from(each.sways) : undefined
+			const surfaces = look.surfaced ? Float32Array.from(each.surfaces) : undefined
+			const geometry = this.renderer.geometry({ positions, indices, normals, uvs, streams: streamsOf({ colours, sways: swayed, surfaces }) })
 			this.owned.push(geometry)
-			return { look, geometry, positions, normals, uvs, colours, indices }
+			return {
+				look,
+				geometry,
+				positions,
+				normals,
+				uvs,
+				colours,
+				sways: swayed,
+				surfaces,
+				swayReach: swayed?.reduce((most, value) => Math.max(most, value), 0),
+				...(part && { part }),
+				indices
+			}
 		})
 		return {
 			src: key,
@@ -352,7 +472,9 @@ export class SceneryModels {
 			max: file.max,
 			size: [file.max[0] - file.min[0], file.max[1] - file.min[1], file.max[2] - file.min[2]],
 			triangles: file.triangles,
-			byName
+			byName,
+			sways,
+			...(swing && { swing })
 		}
 	}
 
@@ -362,7 +484,11 @@ export class SceneryModels {
 		if (!made) {
 			const id = this.pictureCount++
 			// (turned upside down here, as the renderer turns a picture over when it takes it: a file's rows stay as its UVs read them)
-			made = createImageBitmap(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: mime }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'flipY' })
+			made = createImageBitmap(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: mime }), {
+				premultiplyAlpha: 'none',
+				colorSpaceConversion: 'none',
+				imageOrientation: 'flipY'
+			})
 				.then((bitmap) => this.renderer.picture(bitmap).finally(() => bitmap.close?.()))
 				.then((picture) => ({ picture, id }))
 			this.pictures.set(key, made)
@@ -371,11 +497,15 @@ export class SceneryModels {
 	}
 
 	/** The look of a file's material: one for all alike */
-	private lookOf(material: ModelMaterial, pictures: readonly { picture: Picture; id: number }[], coloured = false): Look {
+	private lookOf(material: ModelMaterial, pictures: readonly { picture: Picture; id: number }[], laid = false, drained?: readonly number[]): Look {
 		const painted = material.image === undefined ? undefined : pictures[material.image]
 		const glows = material.emissive.some((value) => value > 0)
 		// (a picture of where it shines is read with the uvs: a painted look's alone)
 		const shining = painted && glows && material.emissiveImage !== undefined ? pictures[material.emissiveImage] : undefined
+		// (what shines keeps still: the glow's layer draws it where it stands)
+		const sways = !!painted && !glows && !!material.sway
+		// (what sways is cloth and leaves, cut from pictures sharp enough)
+		const surfaced = laid && !!painted && !sways && !!this.surfaces?.resource
 		const key = [
 			shining ? `s${shining.id}` : '-',
 			painted ? `t${painted.id}` : 'plain',
@@ -384,8 +514,10 @@ export class SceneryModels {
 			glows ? material.emissive.map((value) => value.toFixed(4)).join(',') : '-',
 			// (sampled as its file says)
 			painted ? samplingKey(material.sampling) : '-',
-			// (a painted one's colour as its look says, times its picture)
-			painted && coloured ? material.colour.map((value) => value.toFixed(4)).join(',') : '-'
+			// (a painted one's colour, its file's or as its look says, times its picture)
+			painted ? material.colour.map((value) => value.toFixed(4)).join(',') : '-',
+			sways ? 'sways' : surfaced ? 'surfaced' : '-',
+			drained ? drained.map((value) => value.toFixed(3)).join(',') : '-'
 		].join('|')
 		let look = this.looks.get(key)
 		if (look) return look
@@ -393,18 +525,29 @@ export class SceneryModels {
 		const cutout = !!painted && material.alpha === 'cutout'
 		// (the client's standard material keeps Babylon's own cut whatever the file says: `ownMaterial` copies none)
 		const cut = cutout ? ALPHA_CUT : 0
-		const data = new Float32Array(SCENERY_FLOATS)
-		// (a plain look's colours are its vertices'; a painted one's is white, as the client leaves it, or its look's)
-		const tint = painted && coloured ? material.colour : [1, 1, 1]
+		const data = new Float32Array(surfaced ? SURFACED_FLOATS : SCENERY_FLOATS)
+		// (a plain look's colours are its vertices'; a painted one's is its file's, or its look's)
+		const tint = painted ? material.colour : [1, 1, 1]
 		data.set([tint[0], tint[1], tint[2], cut, material.emissive[0], material.emissive[1], material.emissive[2], material.doubleSided ? 1 : 0])
+		// (under 0: as everything is)
+		data.set(drained ?? [0, 0, 0, -1], 8)
+		if (surfaced) for (let layer = 0; layer < SURFACES_DRAINED; layer++) data.set([0, 0, 0, -1], SCENERY_FLOATS + layer * 4)
+		if (surfaced)
+			for (const name of Object.keys(this.drain?.of ?? {})) {
+				const layer = this.surfaces!.layerOf(name)
+				if (layer >= 0 && layer < SURFACES_DRAINED) data.set(witherDrainOf(this.drain, name)!, SCENERY_FLOATS + layer * 4)
+			}
 		const uniforms = renderer.uniforms(data)
 		this.owned.push(uniforms)
 		const materials = new Map<boolean, Material>()
+		if (sways) this.swaying = true
 		look = {
 			key,
 			plain: !painted,
 			cutout,
 			twoSided: material.doubleSided,
+			sways,
+			surfaced,
 			picture: painted?.picture,
 			colour: [tint[0], tint[1], tint[2], cut],
 			emissive: glows ? material.emissive : undefined,
@@ -413,16 +556,23 @@ export class SceneryModels {
 				if (!made) {
 					// (a fading batch cuts the see-through's holes too, where there are any: what is seen through is drawn by it)
 					const holed = fade && holes !== undefined
-					made = renderer.kindMaterial(painted ? SCENERY_TEXTURED : SCENERY_PLAIN, {
+					made = renderer.kindMaterial(sways ? SCENERY_SWAYING : surfaced ? SCENERY_SURFACED : painted ? SCENERY_TEXTURED : SCENERY_PLAIN, {
 						flags: `${cutout ? 'cutout' : ''}${fade ? ' fade' : ''}${holed ? ' hole' : ''}${shining ? ' shine' : ''}`.trim(),
-						bindings: [...(shining ? TEXTURED_SHINE_BINDINGS : painted ? TEXTURED_BINDINGS : PLAIN_BINDINGS), ...(holed ? [seeHolesBinding(SCENERY_HOLES_AT)] : [])],
+						bindings: [
+							...(shining ? TEXTURED_SHINE_BINDINGS : painted ? TEXTURED_BINDINGS : PLAIN_BINDINGS),
+							...(holed ? [seeHolesBinding(SCENERY_HOLES_AT)] : []),
+							...(sways ? [SWAY_BINDING] : []),
+							...(surfaced ? SURFACES_BINDINGS : [])
+						],
 						resources: painted
 							? {
 									scenery: uniforms.resource,
 									picture: painted.picture.resource,
 									pictureSampler: renderer.sampler(material.sampling),
 									...(shining && { shinePicture: shining.picture.resource }),
-									...(holed && { seeHoles: holes })
+									...(holed && { seeHoles: holes }),
+									...(sways && { swayWind: this.windUniforms.resource }),
+									...(surfaced && { surfaces: this.surfaces!.resource, surfaceSampler: renderer.samplers.picture })
 								}
 							: { scenery: uniforms.resource, ...(holed && { seeHoles: holes }) },
 						backFaceCulling: !material.doubleSided
@@ -460,7 +610,12 @@ export class SceneryModels {
 		const { renderer } = this
 		if (this.disposed) throw new Error('the scenery was let go of')
 		this.baker ??= new ImpostorBaker(renderer)
-		const pieces: BakedPiece[] = model.pieces.map(({ look, geometry }) => ({ geometry, picture: look.picture, colour: look.colour, twoSided: look.twoSided }))
+		const pieces: BakedPiece[] = model.pieces.map(({ look, geometry }) => ({
+			geometry,
+			picture: look.picture,
+			colour: look.colour,
+			twoSided: look.twoSided
+		}))
 		const baked = await this.baker.bake(pieces, model.min, model.max, model.src)
 		this.owned.push(baked)
 		// a square a unit across about its middle, facing +z, showing the first view's cell less half a texel: the
@@ -496,9 +651,15 @@ export class SceneryModels {
 		for (const each of this.owned) each.dispose()
 		this.owned.length = 0
 		// (its pictures freed on the card with it)
-		for (const picture of this.pictures.values()) void picture.then((made) => made.picture.dispose(), () => undefined)
+		for (const picture of this.pictures.values())
+			void picture.then(
+				(made) => made.picture.dispose(),
+				() => undefined
+			)
 		this.pictures.clear()
 		this.impostorUniforms.dispose()
+		this.windUniforms.dispose()
+		this.surfaces?.dispose()
 		this.baker?.dispose()
 	}
 }
@@ -514,7 +675,9 @@ const saidOnce = new Set<string>()
  * @internal
  */
 export function sceneryMaterialSaid(material: ModelMaterial, def: MaterialDef, of: string): ModelMaterial {
-	const unsaid = (['texture', 'emissiveTexture', 'normalTexture', 'specular', 'metallic', 'roughness'] as const).filter((key) => def[key] !== undefined)
+	const unsaid = (['texture', 'emissiveTexture', 'normalTexture', 'specular', 'metallic', 'roughness'] as const).filter(
+		(key) => def[key] !== undefined
+	)
 	if (def.alpha !== undefined && def.alpha < 1) unsaid.push('alpha' as never)
 	const message = `${of}, ${material.name}: ${unsaid.join(', ')} of its look's material: not drawn by the scenery's kind on this renderer`
 	if (unsaid.length && !saidOnce.has(message)) {
@@ -525,6 +688,8 @@ export function sceneryMaterialSaid(material: ModelMaterial, def: MaterialDef, o
 		...material,
 		colour: def.color ? [def.color[0], def.color[1], def.color[2]] : material.colour,
 		emissive: def.emissive ? [def.emissive[0], def.emissive[1], def.emissive[2]] : material.emissive,
+		// (put out: its picture of where it shines goes with it)
+		...(def.emissive && !shines(def.emissive) && { emissiveImage: undefined }),
 		doubleSided: def.backFaces ?? material.doubleSided
 	}
 }

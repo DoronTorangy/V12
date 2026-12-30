@@ -178,6 +178,7 @@ export {
 	type BuildPlanMemory,
 	type BuildPlanOptions,
 	type BuildPlanReport,
+	type PromisedSite,
 	type Want,
 	type WantData,
 	type WantReport

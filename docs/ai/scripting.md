@@ -305,6 +305,7 @@ Who owns a squad: one a goal makes (`claimed.squad(name, units, options)`) is di
 | `targets`                | casters, healers 2; heroes 1.5; siege 1 | Ranked `TargetRule`s (`match` a role, `building`, a tag or a type; `weight`; `when`), or a `TargetPicker` |
 | `targetHeroes`           | on       | Heroes weigh more as targets                                                  |
 | `focusEvery`             | 4        | Seconds between picking a new target                                          |
+| `focusReach`             | none     | How far past its own reach a unit goes for the target; unset, the whole fight |
 | `kite`                   | `'ranged'` | Ranged units step back from melee; `false` for none                         |
 | `unitsFlee`, `heroesFlee`| 0.25, 0.35 | Health share at which a unit leaves the fight to heal                       |
 | `returnAt`               | 0.8      | Health share at which it comes back                                           |

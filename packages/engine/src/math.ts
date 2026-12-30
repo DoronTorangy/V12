@@ -1,4 +1,4 @@
-import { atan2 } from './exactMath'
+import { atan2, hypot } from './exactMath'
 /**
  * A point on the ground plane. The simulation is 2D; height always comes from the terrain.
  *
@@ -97,6 +97,19 @@ export const distSq = (a: Vec2, b: Vec2) => {
  * @beta
  */
 export const dist = (a: Vec2, b: Vec2) => Math.sqrt(distSq(a, b))
+
+/**
+ * How far a point is from the segment between two others
+ *
+ * @internal
+ */
+export function distToSegment(p: Vec2, a: Vec2, b: Vec2): number {
+	const dx = b.x - a.x
+	const dz = b.z - a.z
+	const length = dx * dx + dz * dz
+	const t = length > 0 ? clamp(((p.x - a.x) * dx + (p.z - a.z) * dz) / length, 0, 1) : 0
+	return hypot(p.x - (a.x + dx * t), p.z - (a.z + dz * t))
+}
 
 /**
  * Facing angle (radians) of the direction from `a` to `b`. 0 faces +z, increasing towards +x.

@@ -189,7 +189,7 @@ function detail(map: GameMap): void {
 	wood(rect(0, 28, 9, 104), 'broadleafWood', 121)
 	wood(rect(0, 104, 22, 128), 'broadleafWood', 131, 0.45)
 	// the floor of the woods: earth and leaves under the trees
-	paintUnder(map, 'nature/', 2.2, ['forestFloor', 'leafLitter'])
+	paintUnder(map, 'wilds/', 2.2, ['forestFloor', 'leafLitter'])
 	// groves about the meadow between the Cross and the farms, the hedges along the fields' north edge
 	grow(map, rect(56, 48, 82, 100), 'grove', { seed: 141, density: 0.12, where: wild })
 	grow(map, rect(0, 43, 60, 50), 'woodEdge', { seed: 151, where: wild })
@@ -224,7 +224,7 @@ function margin(map: GameMap): void {
 	grow(map, all, 'mixedWood', { seed: 301, where: wild, density: 0.5 })
 	grow(map, all, 'understory', { seed: 302, where: wild })
 	grow(map, all, 'meadowCover', { seed: 303, where: wild })
-	paintUnder(map, 'nature/', 2.2, ['forestFloor', 'leafLitter'], outside)
+	paintUnder(map, 'wilds/', 2.2, ['forestFloor', 'leafLitter'], outside)
 	map.environment = { ...map.environment, ...natureLook(map) }
 }
 
@@ -244,7 +244,7 @@ function paintUnder(map: GameMap, prefix: string, reach: number, into: [WardenTi
 	const patches = noise(41, 5)
 	const roads = ROADS
 	for (const each of map.doodads) {
-		if (!each.model.startsWith(prefix) || !each.blocks || !/broadleaf|fir|birch/.test(each.model)) continue
+		if (!each.model.startsWith(prefix) || !each.blocks || !/oak|pine/.test(each.model)) continue
 		for (let dz = -Math.ceil(reach); dz <= Math.ceil(reach); dz++)
 			for (let dx = -Math.ceil(reach); dx <= Math.ceil(reach); dx++) {
 				const [cx, cz] = [Math.floor(each.x + dx), Math.floor(each.z + dz)]

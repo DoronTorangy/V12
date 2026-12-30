@@ -17,12 +17,12 @@ import {
 	createRenderShader,
 	createStorageBuffer,
 	disposeRenderBindingSet,
-	disposeStorageBuffer,
 	type EngineContext,
 	type RenderDraw,
 	type RenderShader,
 	setRenderDrawCount
 } from '@babylonjs/lite'
+import { freeVertices } from './copies'
 import { deviceOf } from './textures'
 import type { SideView } from './views'
 
@@ -178,7 +178,7 @@ export function createStream(host: StreamHost, given: StreamOptions): Stream {
 		},
 		dispose() {
 			for (const each of [...drawn]) each.free()
-			disposeStorageBuffer(buffer)
+			freeVertices(engine, buffer)
 		}
 	}
 	return stream

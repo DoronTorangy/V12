@@ -17,7 +17,7 @@ export default defineConfig({ plugins: [assetsPackage(), editorFiles()] })
 ```
 
 ```ts no-check
-import { characters, forest, gear } from '@v12-engine/assets'
+import { characters, forest, gear, wilds } from '@v12-engine/assets'
 
 const view: GameView = {
 	units: {
@@ -26,7 +26,7 @@ const view: GameView = {
 	},
 	ground: {
 		tiles: { grass: { color: [0.33, 0.52, 0.2], pattern: 'grass' } },
-		doodads: [forest.models.commonTree1, forest.models.rockMedium1]
+		doodads: [wilds.models.oak1, forest.models.rockMedium1]
 	}
 }
 ```
@@ -150,9 +150,10 @@ npm run check -w @v12-engine/assets
 | `village`       | houses, an inn, a blacksmith, a mill, a stable                                            |
 | `farm`          | barns, a coop, silos, a windmill, fences                                                  |
 | `dungeon`       | stone halls: walls, arches, columns, torches, treasure                                    |
+| `wilds`         | V12's own: pines, firs, oaks, bare trees (green, autumn, snow), logs, bushes, plants      |
 | `forest`        | trees, bushes, flowers, grass, mushrooms, rocks, paths                                    |
 | `trees`         | oaks, pines, columnar, swiggly trees, willows                                             |
-| `ground`        | ground pictures: blight (painted by `groundPaint`)                                                |
+| `ground`        | ground pictures: blight (painted by `groundPaint`)                                        |
 | `items`         | armour, weapons, potions, books, keys, coins, crowns                                      |
 | `props`         | furniture, barrels, crates, candles, banners, tools                                       |
 | `resources`     | ore nuggets and bars, wood, planks, stone, bricks, cloth                                  |
@@ -167,14 +168,23 @@ Models only: no sounds or music. Each group's `CREDITS.md` says whose its files 
 | `copy`     | what a build copies: `'used'` (default), `'all'`, or a function of a file |
 | `search`   | folders read for what the game uses (`['src', 'public']`)                 |
 | `manifest` | the package's `manifest.json`, if found elsewhere                         |
+| `shared`   | folders laid out as `public/` that several of your games share            |
 
-In development it serves the package behind your `public/`. In a build it copies what your code and maps name (a path, an index name, or a file name in quotes), named music, and the groups' sounds, and says how much it copied. A model whose path is built in code (`` `characters/${name}.glb` ``) isn't seen: use `copy: 'all'` or a function. Without Vite: `packageFiles(root, options)` and `usedFiles` from `@v12-engine/client/vite`.
+In development it serves the package behind your `public/`. In a build it copies what your code and maps name (a path, an index name, or a file name in quotes), named music, and the groups' sounds, and says how much it copied. A model whose path is built in code (`` `characters/${name}.glb` ``) isn't seen: use `copy: 'all'` or a function.
+
+Two games of one repository with the same models: put them in a folder laid out as `public/` (`models/`, `textures/`, `sounds/`) and name it in both, `assetsPackage({ shared: ['../../packages/ours/public'] })`. Its files come after the game's own `public/` and before the package's, and a build copies all of them.
+
+Without Vite: `packageFiles(root, options)` and `usedFiles` from `@v12-engine/client/vite`.
 
 ### Model files
 
 - **glTF**: a `.glb`, or a `.gltf` with everything inside it. The editor makes a `.gltf` with side files into one GLB on the way in.
+- **A picture beside models**: pictures are inside the file, but one that many models share (the leaves of every bush) can be a file beside them, named in the model as `"images": [{ "uri": "leaves.webp", "mimeType": "image/webp" }]`: on the disk once, loaded once. By its name from the model's folder (`../shared/leaves.webp` too), not another site's address. A model whose picture is missing is not drawn, and the console says which model and which picture. Buffers stay in the file.
 - **Levels**: `<model>.lod1.glb` beside it (from `npm run lod` or the Model view), listed in `models/levels.json`. See [Detail and far scenery](/world/detail).
+- **Sway**: a material with `"extras": { "sway": { "much": 0.3, "from": 1, "to": 6 } }` moves in the map's wind, with the grass: 0.3 of its model's units at height 6 in a strong wind, still at 1, more and more between. For what hangs, `from` is above `to`. Leaves, banners and nets; no wind, nothing moves, and the shadow stands still. In Blender it is a custom property `sway` of the material (export with Custom Properties on).
+- **A gate that opens**: a clip named `open` on the gate's parts (its leaves, a bar, a portcullis; parts, not bones) plays as the rules open it with `setGate`, holds at its end, and plays backwards as it shuts, or a clip `shut` or `close` does. The shadow goes with it. A gate whose model has no such clip goes down into the ground.
 - **Shared rig clips**: KayKit medium-rig characters keep clips in `characters/rig_medium_clips.glb` (skeletons in `rig_medium_skeleton_clips.glb`), named in the character's `"asset": { "extras": { "clips": [...] } }`; the client loads it with the character. `scripts/clips.mjs` in the package does the same for your rig.
+- **Packed**: a `.glb` may be gzipped and keep its name (`gzip -9 -n knight.clips.glb && mv knight.clips.glb.gz knight.clips.glb`). The client tells by its first bytes and unpacks it. Worth it for a file of many clips, which gets about a quarter as big; a model that is mostly pictures gains little.
 - Clips that two files share key for key are kept once (`GameView.units.share.animations`).
 
 ### Categories, in order

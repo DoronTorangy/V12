@@ -195,6 +195,8 @@ describe('cinematics the rules play', () => {
 		const world = await testWorld()
 		const mine = new LocalSession(world, PLAYER)
 		const theirs = new LocalSession(world, ENEMY)
+		// (before the first tick they would wait for it)
+		world.step()
 		playCinematic(world, 'intro', { hold: true })
 		playCinematic(world, 'theirs', { to: ENEMY, skippable: false })
 		const cues = (session: LocalSession) => session.snapshot().events.filter((event) => event.type === 'cinematic')

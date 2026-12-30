@@ -97,6 +97,7 @@ import { RevealState } from '@v12-engine/engine';
 import { Rules } from '@v12-engine/engine';
 import { SaveHeader } from '@v12-engine/engine';
 import { SaveRefusal } from '@v12-engine/engine';
+import { SceneryChange } from '@v12-engine/engine';
 import { ScoreLineState } from '@v12-engine/engine';
 import type { ScoreStatDef } from '@v12-engine/engine';
 import { ScoreState } from '@v12-engine/engine';
@@ -119,6 +120,7 @@ import { Uniforms } from '@v12-engine/render';
 import { UnitTypeDef } from '@v12-engine/engine';
 import { Vec2 } from '@v12-engine/engine';
 import { WindGust } from '@v12-engine/engine';
+import type { WitherState } from '@v12-engine/render';
 import { World } from '@v12-engine/engine';
 import { WorldSave } from '@v12-engine/engine';
 import { WorldWorkerLike } from '@v12-engine/engine';
@@ -178,6 +180,8 @@ export interface AppScenesOptions {
         after?: MenuScene['buttons'];
         behind?: MenuScene['behind'];
         component?: MenuScene['component'];
+        mount?: MenuScene['mount'];
+        pointerThrough?: boolean;
     };
     // @deprecated
     ids?: Partial<Record<'home' | 'play' | 'editor' | 'server' | 'settings' | 'random' | 'credits' | 'profile', string>>;
@@ -247,7 +251,7 @@ export interface CampaignDef<D extends object = Record<string, unknown>> {
 export interface CampaignFromFile<D extends object = Record<string, unknown>> extends Omit<CampaignDef<D>, 'id' | 'name' | 'missions'> {
     file: unknown;
     id?: string;
-    maps: (name: string) => GameMap;
+    maps: (name: string) => GameMap | Promise<GameMap>;
     missions?: MissionCode<D>[];
     name?: string;
 }
@@ -294,14 +298,14 @@ export interface CinematicSceneOptions extends Omit<GameSource, 'game' | 'map' |
     environment?: string | MapEnvironment;
     error?: GameScene['error'];
     exit?: GameScene['exit'];
-    game: LoadedGame;
+    game: Game<unknown> | LoadedGame;
     id: string;
     loading?: GameScene['loading'];
     lookAt?: {
         x: number;
         z: number;
     };
-    map?: GameMap | 'none' | ((args: SceneArgs) => GameMap);
+    map?: GameMap | 'none' | ((args: SceneArgs) => GameMap | Promise<GameMap>);
     name?: string;
     onCrash?: GameScene['onCrash'];
     pack?: MapPack;
@@ -542,6 +546,7 @@ export interface MenuDef extends Own<MenuProps> {
     readonly id: string;
     music?: string | readonly string[] | null;
     name: string;
+    pointerThrough?: boolean;
     title: string;
     transition?: SceneTransition;
     warm?: readonly (string | SceneRef<any>)[];
@@ -588,12 +593,13 @@ export interface MissionDef<D extends object = Record<string, unknown>> {
     debrief?: MissionDebrief;
     description?: string;
     difficulty?: string;
+    heroes?: 'all' | 'placed';
     heroesAt?: Vec2;
     id: string;
     loading?: LoadingLook & {
         picture?: string;
     };
-    map: () => GameMap;
+    map: () => GameMap | Promise<GameMap>;
     name: string;
     next?: (progress: CampaignProgress<D>, outcome: {
         seconds: number;
@@ -865,6 +871,7 @@ export interface ServerSceneOptions {
 export interface SettingsLike {
     get<V extends SettingValue = SettingValue>(id: string): V;
     readonly list: Accessor<readonly SettingDef[]>;
+    readonly pages?: readonly SettingsPage[];
     reset(id?: string): void;
     set(id: string, value: SettingValue): void;
     shown(def: SettingDef): boolean;
@@ -960,6 +967,7 @@ export class StoredSettings implements SettingsLike {
     def(id: string): SettingDef | undefined;
     get<V extends SettingValue = SettingValue>(id: string): V;
     readonly list: Accessor<readonly SettingDef[]>;
+    readonly pages?: readonly SettingsPage[];
     readonly ready: Promise<void>;
     reset(id?: string): void;
     set(id: string, value: SettingValue): void;

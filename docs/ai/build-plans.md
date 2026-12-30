@@ -152,6 +152,8 @@ Each think (the `build()` module runs `ai.plans.build.think()`), every want whos
 | `cluster`, `cluster:<type>` | Beside another of its type, or of the type named                   |
 | `onLayer:<layer>`  | Where the whole footprint is on a painted layer (`onLayer:blight`)          |
 
+Every one of them leaves a lane two cells wide round what it puts down, so that an army gets out of its own base, and a narrow one only where there is no other room.
+
 Which applies, first that says: the want's, the type's `UnitTypeDef.ai.placement`, the brain's table by type then role (`BuildPlanOptions.placement`, the seat's `AiOptions.placement` over it), the role's default (`tower` at the edge, `supply` behind, a `topper` on its deposit), then the rings. Every placement asks `view.canPlace`, which says no on unexplored ground: a worker is sent to look first. A want with no spot for `siteTimeout` seconds (60) is given up. `rings(ai, type, centre, options)`, `placements` and `enemyDirection(ai, from)` help you write your own.
 
 ### The production plan
@@ -189,6 +191,7 @@ Each soldier type gets an urge, `target × (1 + counters × (counter − 1)) −
 | `workersPer`  |         | By resource, or a function of the base (overrides the two above)                  |
 | `saturate`    | on      | No more than the deposits serve (a mine: `slots × (1 + walk / gather)`)            |
 | `trainWorkers`| on      | Halls train workers up to what the bases want                                    |
+| `workersPriority` | none    | How important a worker is to the purse, 0 to 100                                 |
 | `expansions`  |         | Halls to build past the first, by a free mine a worker can reach                  |
 | `expandWhen`  | 4 min and a barracks | When to expand (a condition)                                        |
 | `workersFlee` | on      | Raided workers run to a safe base and come back after 5 s clear                   |

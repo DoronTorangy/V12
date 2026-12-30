@@ -41,6 +41,8 @@ class FakeContext {
 	state = 'running'
 	destination = new Node()
 	createGain = () => new Node()
+	createDynamicsCompressor = () =>
+		Object.assign(new Node(), { threshold: { value: 0 }, knee: { value: 0 }, ratio: { value: 0 }, attack: { value: 0 }, release: { value: 0 } })
 	createStereoPanner = () => new Node()
 	createBiquadFilter = () => new Node()
 	createBufferSource = () => {

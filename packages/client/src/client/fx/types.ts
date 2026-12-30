@@ -142,6 +142,11 @@ export interface Flipbook {
 	random?: boolean
 	/** Whether it goes back to the first frame at the end */
 	loop?: boolean
+	/**
+	 * Read as a page is: the first frame at the top left, each the right way up. Without it the frames are counted from
+	 * the bottom row and each is drawn turned over, as the shared art's own sheets are painted for
+	 */
+	upright?: boolean
 }
 
 /**
@@ -207,10 +212,20 @@ export interface ParticleDef {
 	 * not sideways, and grow and turn in place (their `size`, `rotation`)
 	 */
 	billboard?: Param<'camera' | 'up' | 'stretched' | 'flat'>
+	/**
+	 * Eaten away as they fade, not faded: the faint parts of their picture go first and the rest keeps its strength, so
+	 * that smoke breaks up and a splash falls apart. For a picture painted with that in its alpha. No when left out
+	 */
+	erode?: Param<boolean>
 	/** Darker at night (to a little over half), as what is lit by the sun is: smoke and dust are, fire and sparks are not. No when left out */
 	lit?: Param<boolean>
 	/** How far over the ground they fade out as they come near it, rather than cut through it. None when left out (on the CPU only) */
 	soft?: Param<number>
+	/**
+	 * So many cells nearer to the camera than they are, for what hides them (to 15): a glow in a hand is not cut off by the
+	 * sleeve it is in. They stay where they are on the screen, and as large. None when left out
+	 */
+	front?: Param<number>
 	/** They move with what they come from rather than stay where they were let go: a torch carried. No when left out */
 	local?: Param<boolean>
 	/** Seconds of it run before it is shown, so a fire is already burning as it comes into view: none when left out */
@@ -373,10 +388,12 @@ export interface FxModel {
 	fadeIn?: number
 	/** Seconds it fades out at the end: none when left out */
 	fade?: number
-	/** Turned around the up axis, in radians: random when left out */
+	/** Turned around the up axis from the way its effect is turned (`FxPlay.rotation`), in radians: random when left out */
 	turn?: number
 	/** Radians a second it spins about the up axis */
 	spin?: number
+	/** Radians a second it turns head over heels, about the middle its file is made round: a keg thrown */
+	tumble?: number
 	/** It goes into the ground as it fades, rather than going see-through: ruins, rubble */
 	sink?: boolean
 }
@@ -460,6 +477,86 @@ export interface FxTrail {
 }
 
 /**
+ * A band: a painted surface an effect makes, bends and eats away. `round` it goes round where the effect is, from one
+ * edge to the other: flat a shock ring, risen a wall of flame or a dome, a part of the way round the crescent of a
+ * slash. `along` it goes the way the effect faces: a path on the ground, a wave's face, the tail of a thing that flies,
+ * a rope to the effect's other end (`toward`). Its curves go over the part's life (its `for`, or the effect's length),
+ * sizes in cells.
+ *
+ *   { for: 0.4, band: { texture: 'folk/slash.png', from: 1, to: [1.8, 2.2], arc: 2.6, narrow: 1, erode: [0, 1], color: '#bfe8ff' } }
+ *
+ * @beta
+ */
+export interface FxBand {
+	/** `round` where the effect is (when left out), or `along` the way it faces */
+	shape?: 'round' | 'along'
+	/** Its picture (`ParticleTexture`): across is round the band or along it, up is from its near edge to its far one. Soft when left out */
+	texture?: Param<ParticleTexture>
+	/** What it is drawn with where `texture`'s file is not there (`ParticleDef.fallback`) */
+	fallback?: ParticleTexture
+	/** The picture's frames, read as a page is: once over its life when `fps` is left out */
+	flipbook?: Param<Flipbook>
+	/** Round: how far out its near edge is. Along: how far ahead it begins. 0 when left out */
+	from?: Param<FxCurve>
+	/** Round: how far out its far edge is. Along: how far ahead it ends (with `toward`, the share of the way there). 1 when left out */
+	to?: Param<FxCurve>
+	/** Along: how wide it is, or how high where it stands `up`. 1 when left out */
+	width?: Param<FxCurve>
+	/** How much higher its far edge (its end) is than its near one: a wall, a funnel. 0 when left out */
+	rise?: Param<FxCurve>
+	/** How far it bulges between its edges: a dome. Along: how far it arches up (under 0 it sags), or leans over where it stands. 0 when left out */
+	bulge?: Param<FxCurve>
+	/** Round: how much of the way round it goes, in radians: all of it when left out */
+	arc?: Param<FxCurve>
+	/** Round: how far its near edge is drawn out to the far one at its ends, 1 to a point: a crescent (0 when left out). Along: how much of its width is left at its end (1 when left out) */
+	narrow?: number
+	/** How much of its length fades out at its ends, 0 to 1: at both, or at its beginning and at its end. None when left out */
+	ends?: number | readonly [number, number]
+	/** Along: how it lies: `flat` (when left out), standing `up`, or turned to the `camera` as a rope is */
+	facing?: 'flat' | 'up' | 'camera'
+	/** Along: goes to the effect's other end (`FxPlay.toward`) */
+	toward?: boolean
+	/** It lies on the ground, on its slope */
+	ground?: boolean
+	/** Turned about the up axis from the way its effect is, in radians */
+	turn?: number
+	/** Radians a second it turns about the up axis */
+	spin?: Param<FxCurve>
+	/** Round: tipped down from level, its front first, in radians: a blow from above */
+	tip?: number
+	/** Round: rolled about the way it faces, in radians: a blow from the side */
+	roll?: number
+	/** Along: swinging from side to side as it goes, held at both ends: a rope let go, a lash */
+	ripple?: { height: number; length: number; speed: number }
+	/** How often its picture is on it: along it, and across. Once when left out */
+	repeat?: readonly [number, number]
+	/** Along: its picture again every so many cells, in the place of `repeat`'s first: a rope as long as it has to be */
+	every?: number
+	/** How far its picture moves over it a second, along it and across, in pictures */
+	scroll?: readonly [number, number]
+	/** Its colour over its life, times the picture's: white when left out */
+	color?: Param<Gradient>
+	/** Its colour at its far edge: `color` when left out */
+	far?: Param<Gradient>
+	/** How opaque over its life, times its colours' own: 1 when left out */
+	alpha?: Param<FxCurve>
+	/** How much of it is eaten away over its life, 0 to 1: the faint parts of its picture first. Its alpha is then the order it goes in */
+	erode?: Param<FxCurve>
+	/** The colour of the edge being eaten: glowing paper. The band's own when left out */
+	rim?: Param<FxColor>
+	/** How soft that edge is, 0 to 1: 0.12 when left out */
+	soft?: number
+	/** Laid over what is behind it (`alpha`, when left out: it keeps its colour on any ground) or added to it (`add`: light) */
+	blend?: 'add' | 'alpha'
+	/** Darker at night, as what the sun lights is. No when left out */
+	lit?: boolean
+	/** Seconds it takes to come up */
+	fadeIn?: number
+	/** Seconds it takes to go when its part ends or it is stopped: at once at its part's end when left out */
+	fade?: number
+}
+
+/**
  * A part of an effect: when it starts and how long it lasts (`PartTiming`), and one thing:
  * - `particles`: an emitter (`ParticleDef`);
  * - `model`: a model (`FxModel`);
@@ -469,6 +566,7 @@ export interface FxTrail {
  * - `shake`: the view shaken as by something heavy there, `strength` about 1 for a big blast, over `time` seconds;
  * - `flash`: the entity the effect is on in a colour for `time` seconds (a hit);
  * - `trail`: a ribbon behind it as it moves (`FxTrail`);
+ * - `band`: a painted surface round it or along from it, bent and eaten away: a shock ring, a slash, a dome, a rope (`FxBand`);
  * - `fx`: another effect, by name or as it is, with knobs of its own (`params`): effects are made of effects;
  * - `make`: the game's own, in code (`FxContext`)
  *
@@ -484,6 +582,7 @@ export type FxPart = PartTiming &
 		| { shake: Param<number | { strength: number; time?: number }> }
 		| { flash: { color?: Param<FxColor>; time?: number } }
 		| { trail: FxTrail }
+		| { band: FxBand }
 		| { fx: string | FxDef; params?: Param<FxParams> }
 		| { make: (context: FxContext) => FxInstance }
 	)
@@ -594,6 +693,8 @@ export interface FxPlay {
 	scale?: number
 	/** Turned around the up axis, in radians: what a part that goes one way goes by */
 	rotation?: number
+	/** Tipped down from level, in radians, its front first: how a model of it points as it flies (`FxModel`). Level when left out */
+	pitch?: number
 	/** On an entity: follows it as it moves (yes when left out), or stays where it started */
 	follow?: boolean
 	/** On an entity: goes on where it was when the entity is gone (a fire that burns on), rather than ending with it */
@@ -650,8 +751,8 @@ export interface FxHandle {
 	hold(held: boolean): void
 	/** Changes knobs while it plays: what reads them follows (`set({ size: 0.5 })`) */
 	set(params: FxParams): void
-	/** Moves it to a place or onto an entity */
-	move(to: Pick<FxPlay, 'at' | 'on' | 'point' | 'offset'>): void
+	/** Moves it to a place or onto an entity, and turns it: what flies is pointed the way it goes (`rotation`, `pitch`) */
+	move(to: Pick<FxPlay, 'at' | 'on' | 'point' | 'offset' | 'rotation' | 'pitch'>): void
 	/** Stops it, as its `stop` says or as said here; `clear` takes its marks off the ground too, over or not */
 	stop(options?: { mode?: FxStop; fade?: number; clear?: boolean }): void
 }

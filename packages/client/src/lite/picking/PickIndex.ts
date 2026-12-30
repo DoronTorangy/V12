@@ -11,13 +11,14 @@
  *   model's own box;
  * - a **unit** (the kind `unit`) is a shape with no triangles: the box round its body as it is posed now, in its own
  *   space, under the matrix that stands it in the world, so the box is turned and sized as the unit is. The units'
- *   view writes it and keeps it up (`units/picks.ts`); `boxHit` of that kind is the unit a ray goes into first.
+ *   view writes it and keeps it up (`units/picks.ts`); a tree or a mine that is an entity (`resource`) is its box too.
  *
  * `rayHit` is the pick by triangles, the nearest along the ray (a tree's canopy, not its foot); `boxHit` and `footHit`
  * are the last resort of a pick, for a ray through a model's holes (a canopy's leaves cut out of their cards, a
- * fence's gaps) that meets none of its triangles. A unit is never picked by its triangles (a skinned model's are
- * where it was made, not where it is drawn) but by its box (`ScreenPick.entityAt`): `rayHit` passes the kind over
- * unless it is asked for by name with `boxes`.
+ * fence's gaps) that meets none of its triangles. A unit has no triangles here (a skinned model's are where it was
+ * made, not where it is drawn): its box says that a ray comes near it (`through`), and the units' view, which knows its
+ * pose, whether it is hit (`ScreenPick.entityAt`, `units/drawnMesh.ts`). `rayHit` passes the kind over unless it is
+ * asked for by name with `boxes`.
  *
  * Thousands of shapes are passed over by a sphere each, kept in one array; only the few a ray passes near are tried.
  */
@@ -28,9 +29,9 @@ import { meshHit, meshHitAt, type PickMesh, rangeOwner } from './triangles'
 
 /**
  * What a shape is of: the three kinds of thing the client picks by their triangles, each with ids of its own, and
- * the units by their boxes (`unit`: an entity's id)
+ * the units (`unit`) and the trees and mines that are entities (`resource`) by their boxes: an entity's id
  */
-export type PickKind = 'entity' | 'doodad' | 'item' | 'unit'
+export type PickKind = 'entity' | 'doodad' | 'item' | 'unit' | 'resource'
 
 /** One thing as it stands */
 export interface PickShape {
@@ -100,7 +101,7 @@ export interface RayPick {
  */
 const FOOT_BOX = 0.6
 const KINDS: readonly PickKind[] = ['entity', 'doodad', 'item']
-const EVERY_KIND: readonly PickKind[] = ['entity', 'doodad', 'item', 'unit']
+const EVERY_KIND: readonly PickKind[] = ['entity', 'doodad', 'item', 'unit', 'resource']
 
 const INVERSE = new Float32Array(16)
 const MATRIX = new Float32Array(16)
@@ -228,7 +229,7 @@ function shapeHit(mesh: PickMesh | readonly PickMesh[], far: number): number {
 }
 
 export class PickIndex {
-	private readonly shapes: Record<PickKind, Shapes> = { entity: new Shapes(), doodad: new Shapes(), item: new Shapes(), unit: new Shapes() }
+	private readonly shapes: Record<PickKind, Shapes> = { entity: new Shapes(), doodad: new Shapes(), item: new Shapes(), unit: new Shapes(), resource: new Shapes() }
 	private readonly chunks = new Map<unknown, KeptChunk>()
 	private readonly feet = new Map<number, PickFoot>()
 
@@ -401,6 +402,37 @@ export class PickIndex {
 	}
 
 	/**
+	 * Every shape of a kind a ray comes near, in no order: `visit` is told its id and how far along the ray goes into its
+	 * box, -1 where it only passes beside it. Beside: within what `grow` says of it in cells (what it holds out past its
+	 * box; asked only of those the ray may be near) and `slack` for each unit along the ray. Nothing is made
+	 */
+	through(ray: PickRay, kind: PickKind, slack: number, grow: ((id: number) => number) | undefined, visit: (id: number, distance: number) => void): void {
+		const shapes = this.shapes[kind]
+		const { ids, spheres, hidden, matrices } = shapes
+		const { x: ox, y: oy, z: oz } = ray.origin
+		const { x: dx, y: dy, z: dz } = ray.direction
+		for (let slot = 0; slot < shapes.count; slot++) {
+			const s = slot * 4
+			const tx = spheres[s] - ox
+			const ty = spheres[s + 1] - oy
+			const tz = spheres[s + 2] - oz
+			const along = tx * dx + ty * dy + tz * dz
+			const radius = spheres[s + 3]
+			const off = tx * tx + ty * ty + tz * tz - along * along
+			// (what it holds is asked of those near enough for it: no farther out than as large as it is again, and two cells)
+			const most = radius * 2 + 2
+			if (hidden[slot] || along < -most || off > most * most) continue
+			const more = (grow?.(ids[slot]) ?? 0) + slack * Math.max(along, 0)
+			if (off > (radius + more) * (radius + more)) continue
+			const m = slot * 16
+			const size = Math.hypot(matrices[m], matrices[m + 1], matrices[m + 2]) || 1
+			const inside = this.intoBox(shapes, slot, ray)
+			if (inside !== undefined) visit(ids[slot], inside)
+			else if (more > 0 && this.intoBox(shapes, slot, ray, more / size) !== undefined) visit(ids[slot], -1)
+		}
+	}
+
+	/**
 	 * The shape of a kind whose box a ray goes into first, before `far` along it (the ground where the ray meets it),
 	 * and how far along: the box its model was made in, turned and stretched as it stands. The last resort of a pick by
 	 * ray. What is hidden and what `skip` says are passed over
@@ -458,10 +490,10 @@ export class PickIndex {
 	}
 
 	/**
-	 * How far along a ray it goes into a shape's box, or nothing; the ray in the shape's own space is left in `local`.
+	 * How far along a ray it goes into a shape's box, `more` larger on every side in its own units, or nothing; the ray in the shape's own space is left in `local`.
 	 * Along the ray as in the world: the way into the box's space is not made of length 1
 	 */
-	private intoBox(shapes: Shapes, slot: number, ray: PickRay): number | undefined {
+	private intoBox(shapes: Shapes, slot: number, ray: PickRay, more = 0): number | undefined {
 		const { origin: o, direction: d } = ray
 		const m = shapes.inverses
 		const i = slot * 16
@@ -480,12 +512,12 @@ export class PickIndex {
 			local.dx,
 			local.dy,
 			local.dz,
-			boxes[b],
-			boxes[b + 1],
-			boxes[b + 2],
-			boxes[b + 3],
-			boxes[b + 4],
-			boxes[b + 5]
+			boxes[b] - more,
+			boxes[b + 1] - more,
+			boxes[b + 2] - more,
+			boxes[b + 3] + more,
+			boxes[b + 4] + more,
+			boxes[b + 5] + more
 		)
 	}
 }

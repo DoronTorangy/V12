@@ -11,6 +11,7 @@ import { FORMATIONS, march, scatter } from './formations'
 import { climb, resetHighGround, underCliff } from './highGround'
 import { crate, newMaze, run } from './maze'
 import { raid, resetOrders, resume, stopAll } from './orders'
+import { fellTrees, resetWood, walkPath } from './woodPath'
 
 const STEEL: [number, number, number] = [0.62, 0.65, 0.7]
 const WOOD: [number, number, number] = [0.45, 0.31, 0.18]
@@ -242,6 +243,31 @@ export const category: CategoryLooks = {
 					'How many of the enemy archers in reach of the ramp your side can see now'
 				),
 				readout('Yours left', (client) => `${count(client, PLAYER)}`, 'Your party members still alive')
+			]
+		},
+		'mechanics-wood-path': {
+			ready: (client) => view(client, 18, 17, 24),
+			controls: [
+				button(
+					'Walk the path',
+					(client) => client.session.send(walkPath.make({})),
+					'Your party walks to the far end: the path opens before it, bend by bend, and closes behind it'
+				),
+				button(
+					'Fell the trees between',
+					(client) => client.session.send(fellTrees.make({})),
+					'The trees between the path and the clearing fall: from the path the camp behind them is seen now'
+				),
+				button(
+					'Lay it out again',
+					(client) => client.session.send(resetWood.make({})),
+					'Your party back at the start of the path, and every tree standing'
+				),
+				readout(
+					'Enemies seen',
+					(client) => `${client.session.snapshot().entities.filter((each) => each.owner === ENEMY && each.visible).length} of 3`,
+					'How many of the camp in the clearing your side can see now'
+				)
 			]
 		},
 		'mechanics-damage': {

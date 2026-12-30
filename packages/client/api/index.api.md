@@ -106,6 +106,7 @@ import { RevealState } from '@v12-engine/engine';
 import { Rules } from '@v12-engine/engine';
 import { SaveHeader } from '@v12-engine/engine';
 import { SaveRefusal } from '@v12-engine/engine';
+import { SceneryChange } from '@v12-engine/engine';
 import { ScoreLineState } from '@v12-engine/engine';
 import type { ScoreStatDef } from '@v12-engine/engine';
 import { ScoreState } from '@v12-engine/engine';
@@ -130,6 +131,7 @@ import { Uniforms } from '@v12-engine/render';
 import { UnitTypeDef } from '@v12-engine/engine';
 import { Vec2 } from '@v12-engine/engine';
 import { WindGust } from '@v12-engine/engine';
+import type { WitherState } from '@v12-engine/render';
 import { World } from '@v12-engine/engine';
 import { WorldSave } from '@v12-engine/engine';
 import { WorldWorkerLike } from '@v12-engine/engine';
@@ -349,6 +351,15 @@ export class Actions<C = unknown> {
 export const actionsOf: (view: GameView) => ActionDef<GameClientApi>[];
 
 // @beta
+export interface AimLook {
+    hold?: number;
+    joint?: string;
+    pitch?: number;
+    speed?: number;
+    stands?: number | ((faced: number) => number);
+}
+
+// @beta
 export interface Alert {
     at: number;
     entity: EntityView;
@@ -427,6 +438,8 @@ export class AppMixer {
     get musicTracks(): string[];
     musicVolume(level: number, seconds?: number): void;
     node(id: Bus): GainNode;
+    // @internal
+    onContext(told: (filmed: boolean) => void): () => void;
     onPause(options: MixerPause): void;
     pause(on: boolean, who?: object): void;
     get paused(): boolean;
@@ -435,6 +448,8 @@ export class AppMixer {
         volume?: number;
     }): MixerFile;
     playingMusic(): CutMusic | undefined;
+    // @internal
+    playInto(context: BaseAudioContext, into: AudioNode): () => void;
     recall(name?: string, seconds?: number, who?: object): void;
     resume(): void;
     scale(bus: Bus, level: number, seconds?: number): void;
@@ -577,6 +592,7 @@ export class AudioMix {
     setMaster(level: number): void;
     setMuted(muted: boolean): void;
     speak(started: boolean): void;
+    spoken(count?: number): number;
 }
 
 // @beta
@@ -620,11 +636,27 @@ export interface BadgeWidget extends WidgetRules {
     size?: number;
 }
 
+// @beta
+export function bakeShoreField(ground: WaterGround, field?: ShoreField, area?: FieldArea): {
+    field: ShoreField;
+    area: FieldArea;
+};
+
+// @beta
+export function bakingShoreField(ground: WaterGround, field?: ShoreField, area?: FieldArea): Generator<void, {
+    field: ShoreField;
+    area: FieldArea;
+}, void>;
+
 // @internal
 export const BAR_SHARE = 0.11;
 
 // @beta
 export interface BarColors {
+    enemyHealth?: readonly {
+        above: number;
+        color: string;
+    }[];
     health?: readonly {
         above: number;
         color: string;
@@ -1303,6 +1335,9 @@ export type CellLayerFileEntry = MapBushes;
 
 // @beta
 export interface CellLayerFrame {
+    readonly cleared?: readonly (Vec2 & {
+        radius: number;
+    })[];
     readonly dt: number;
     readonly focus: Vec2;
     walkers(): readonly CellWalker[];
@@ -1479,6 +1514,7 @@ export interface CinematicHost {
         easeTo(pose: CameraPose): void;
     };
     entry(id: string): CinematicEntry | undefined;
+    filmed?(): FilmedStage;
     frame(info: CinematicInfo | null): void;
     held(): boolean;
     hideHud(kept?: readonly HudWidget[]): () => void;
@@ -1525,6 +1561,8 @@ export interface CinematicPicture {
 // @beta
 export class CinematicPlayer {
     constructor(host: CinematicHost);
+    // @internal
+    beforeFrame?: (playing: Playing) => boolean;
     cue(name: string, params?: Record<string, unknown>): boolean;
     current: Playing | null;
     frame(dt: number): void;
@@ -1536,6 +1574,11 @@ export class CinematicPlayer {
         interrupt?: Interrupt;
     }): Promise<Playing>;
     get queued(): readonly (string | undefined)[];
+    record(what: Cinematic | CinematicDef | string, options?: FilmOptions): Promise<Blob>;
+    recordTo(what: Cinematic | CinematicDef | string, sink: FilmSink, options?: FilmOptions): Promise<FilmMade>;
+    get shown(): boolean;
+    // @internal
+    stage(): FilmedStage;
     stopAll(): void;
 }
 
@@ -1548,6 +1591,7 @@ export interface CinematicPose extends CameraPose {
         z: number;
         y?: number;
     };
+    near?: number;
     roll?: number;
 }
 
@@ -1591,6 +1635,7 @@ export interface CinematicStage {
         scale?: number;
         clip?: string;
         loop?: boolean;
+        owner?: number;
     }): Promise<(Omit<CutProp, 'remove'> & {
         remove(): void;
     }) | undefined>;
@@ -1603,6 +1648,7 @@ export interface CinematicStage {
         reset(): void;
     } | null;
     send(command: PlayerCommand): void;
+    readonly sight?: StageSight;
     stopClip(id: number): void;
     swing?(id: number): number | undefined;
     readonly time: StageTime | null;
@@ -1853,6 +1899,7 @@ export interface ClipDef {
     };
     marks?: ClipMark[];
     mask?: ClipMask;
+    scatter?: boolean;
 }
 
 // @beta
@@ -2130,6 +2177,12 @@ export class Cut {
     all(steps: readonly Promise<void>[]): Promise<void>;
     at(marker: string): number | undefined;
     readonly audio: CutAudio;
+    begins(seconds?: number): void;
+    // @internal
+    begun: {
+        times: number;
+        seconds?: number;
+    };
     camera(key: CameraKey | string, seconds?: number, ease?: Ease | string): Promise<void>;
     choose(options: readonly ChoiceOption[], settings?: ChooseOptions): Choosing;
     clip(id: number, clip: string, options?: Omit<ClipOptions, 'onEnd'>): CutStep;
@@ -2205,6 +2258,8 @@ export class Cut {
         types?: string[];
         models?: string[];
     }): Promise<void>;
+    prepares(): void;
+    preparing: boolean;
     prop(model: Parameters<CutThings['prop']>[0], at: Vec2, options?: Parameters<CutThings['prop']>[2]): Promise<CutProp | undefined>;
     race(steps: readonly Promise<void>[]): Promise<void>;
     rail(path: string, options?: RailOptions): Promise<void>;
@@ -2481,8 +2536,17 @@ export class CutPicture {
 
 // @beta
 export interface CutProp {
+    alpha: number;
+    bones?(turn: ((bones: LiteBones, dt: number) => void) | null): void;
+    readonly clips: readonly string[];
+    readonly id: number;
     place(at: Vec2, facing?: number): void;
     play(clip: string, loop?: boolean, options?: PropClipOptions): boolean;
+    point?(name: string): {
+        x: number;
+        y: number;
+        z: number;
+    } | undefined;
     remove(): void;
     readonly root: {
         position: {
@@ -2495,6 +2559,9 @@ export interface CutProp {
             y: number;
         };
     };
+    seconds(clip: string): number | undefined;
+    show(clip: string, at: number, blend?: number): boolean;
+    under: number;
 }
 
 // @beta
@@ -3578,6 +3645,14 @@ export interface FeelLook {
 }
 
 // @beta
+export interface FieldArea {
+    x0: number;
+    x1: number;
+    z0: number;
+    z1: number;
+}
+
+// @beta
 export type FightOutcome = 'kill' | 'flee' | 'draw';
 
 // @beta
@@ -3585,6 +3660,58 @@ export const fightsLoaded: () => Promise<void>;
 
 // @internal
 export function fillWords(words: string, value: number | undefined, input: Pick<FloatInput, 'params'>): string;
+
+// @beta
+export interface FilmedStage {
+    beneath: readonly Element[];
+    canvas: HTMLCanvasElement;
+    mixer: AppMixer;
+    root: HTMLElement;
+    started: () => boolean;
+}
+
+// @beta
+export interface FilmMade {
+    bytes: number;
+    frames: number;
+    seconds: number;
+    sound?: 'aac' | 'opus';
+    took: number;
+}
+
+// @beta
+export interface FilmOptions {
+    captions?: boolean;
+    fps?: number;
+    from?: number;
+    height?: number;
+    limit?: number;
+    onProgress?: (progress: FilmProgress) => void;
+    play?: PlayOptions;
+    quality?: FilmQuality;
+    signal?: AbortSignal;
+    sound?: boolean;
+    until?: number;
+    width?: number;
+}
+
+// @beta
+export interface FilmProgress {
+    bytes: number;
+    frames: number;
+    of?: number;
+    seconds: number;
+}
+
+// @beta
+export type FilmQuality = 'best' | 'high' | 'small' | {
+    quantizer: number;
+} | {
+    megabits: number;
+};
+
+// @beta
+export type FilmSink = Mp4Sink;
 
 // @beta
 export function filterLog(rows: readonly LogRow[], filter: LogFilter): LogRow[];
@@ -3678,6 +3805,7 @@ export interface Flipbook {
     loop?: boolean;
     random?: boolean;
     rows: number;
+    upright?: boolean;
 }
 
 // @internal
@@ -3936,7 +4064,7 @@ export interface FogBeyond {
         depth: number;
     };
     brightness?: number;
-    color: readonly [number, number, number];
+    color?: readonly [number, number, number];
     depth: number;
     fade?: number;
     width: number;
@@ -3944,12 +4072,24 @@ export interface FogBeyond {
 
 // @beta
 export interface FogBrightness {
+    close?: number;
     explored?: number;
+    liftedInFilms?: boolean;
+    open?: number;
+    shroud?: FogShroud | boolean;
+    softness?: number;
     unexplored?: number;
 }
 
 // @beta
-export function fogBrightnessOf(rules: Pick<FogSettings, 'explored' | 'mask'> | undefined): Required<FogBrightness>;
+export function fogBrightnessOf(rules: Pick<FogSettings, 'explored' | 'mask'> | undefined): Required<Pick<FogBrightness, 'explored' | 'unexplored'>>;
+
+// @beta
+export interface FogShroud {
+    drain?: number;
+    murk?: number;
+    ragged?: number;
+}
 
 // @internal
 export function folderCategory(path: string): string | undefined;
@@ -4438,6 +4578,47 @@ export const FX_DETAIL: Readonly<FxDetail>;
 export const FX_FILE: ViewFile<FxFile>;
 
 // @beta
+export interface FxBand {
+    alpha?: Param<FxCurve>;
+    arc?: Param<FxCurve>;
+    blend?: 'add' | 'alpha';
+    bulge?: Param<FxCurve>;
+    color?: Param<Gradient>;
+    ends?: number | readonly [number, number];
+    erode?: Param<FxCurve>;
+    every?: number;
+    facing?: 'flat' | 'up' | 'camera';
+    fade?: number;
+    fadeIn?: number;
+    fallback?: ParticleTexture;
+    far?: Param<Gradient>;
+    flipbook?: Param<Flipbook>;
+    from?: Param<FxCurve>;
+    ground?: boolean;
+    lit?: boolean;
+    narrow?: number;
+    repeat?: readonly [number, number];
+    rim?: Param<FxColor>;
+    ripple?: {
+        height: number;
+        length: number;
+        speed: number;
+    };
+    rise?: Param<FxCurve>;
+    roll?: number;
+    scroll?: readonly [number, number];
+    shape?: 'round' | 'along';
+    soft?: number;
+    spin?: Param<FxCurve>;
+    texture?: Param<ParticleTexture>;
+    tip?: number;
+    to?: Param<FxCurve>;
+    toward?: boolean;
+    turn?: number;
+    width?: Param<FxCurve>;
+}
+
+// @beta
 export interface FxBudget {
     effects: number;
     lights: number;
@@ -4526,7 +4707,7 @@ export interface FxHandle {
     hold(held: boolean): void;
     readonly length: number;
     readonly marks: number;
-    move(to: Pick<FxPlay, 'at' | 'on' | 'point' | 'offset'>): void;
+    move(to: Pick<FxPlay, 'at' | 'on' | 'point' | 'offset' | 'rotation' | 'pitch'>): void;
     readonly params: FxParams;
     readonly particles: number;
     set(params: FxParams): void;
@@ -4570,6 +4751,7 @@ export interface FxModel {
     sink?: boolean;
     spin?: number;
     src: string;
+    tumble?: number;
     turn?: number;
 }
 
@@ -4589,6 +4771,7 @@ export interface FxModelCopy {
     };
     scale: number;
     readonly tall: number;
+    tip?: number;
     under: number;
     visible: boolean;
 }
@@ -4648,6 +4831,8 @@ export type FxPart = PartTiming & ({
 } | {
     trail: FxTrail;
 } | {
+    band: FxBand;
+} | {
     fx: string | FxDef;
     params?: Param<FxParams>;
 } | {
@@ -4678,6 +4863,7 @@ export interface FxPlay {
     on?: number;
     overFog?: boolean;
     params?: FxParams;
+    pitch?: number;
     point?: string;
     rotation?: number;
     scale?: number;
@@ -4897,6 +5083,7 @@ export interface GameSettings {
     add?: SettingDef[];
     change?: Record<string, Partial<SettingDef>>;
     hide?: string[];
+    pages?: readonly SettingsPage[];
 }
 
 // @beta
@@ -5013,6 +5200,13 @@ export interface GroundAdjust {
     contrast?: number;
     saturation?: number;
     tint?: Readonly<Rgb>;
+}
+
+// @beta
+export interface GroundBorders {
+    ragged?: number;
+    round?: boolean;
+    wander?: number;
 }
 
 // @beta
@@ -5385,6 +5579,7 @@ export interface HudClient {
     readonly debugTools: LiteDebugTools;
     readonly dialog: DialogQueue;
     readonly endings: EndingsController;
+    freeze(): () => void;
     readonly hud: HudApi;
     readonly keys: Actions<GameClientApi>;
     readonly layout: HudLayout;
@@ -5825,9 +6020,43 @@ export interface KeySettings {
 
 // @beta
 export interface KitCopy {
+    on(handlers: KitPointerHandlers): () => void;
     paint(paint: KitPaint): void;
     remove(): void;
     set(place: KitPlace): void;
+}
+
+// @beta
+export interface KitDraw {
+    dispose(): void;
+    flush(): void;
+    once(shape: KitShape, look?: KitLook): KitShapeSet;
+    pick(ray: PickRay): (KitHit & {
+        handlers: KitPointerHandlers;
+    }) | undefined;
+    readonly pickable: number;
+    picture(source: KitPictureSource): Promise<KitPicture>;
+    shape(key: string, make: () => KitShape, look?: KitLook): KitShapeSet;
+    readonly stats: {
+        readonly sets: number;
+        readonly copies: number;
+    };
+}
+
+// @beta
+export interface KitHit {
+    copy: KitCopy;
+    distance: number;
+    local: {
+        x: number;
+        y: number;
+        z: number;
+    };
+    point: {
+        x: number;
+        y: number;
+        z: number;
+    };
 }
 
 // @beta
@@ -5836,6 +6065,7 @@ export interface KitLook {
     capacity?: number;
     casts?: boolean;
     overAll?: boolean;
+    picture?: KitPicture;
     seenThrough?: boolean;
     unlit?: boolean;
 }
@@ -5846,6 +6076,16 @@ export interface KitPaint {
     colour?: KitRgb;
     glow?: KitRgb;
 }
+
+// @beta
+export interface KitPicture {
+    dispose(): void;
+    readonly height: number;
+    readonly width: number;
+}
+
+// @beta
+export type KitPictureSource = ImageBitmap | ImageData | HTMLCanvasElement | OffscreenCanvas;
 
 // @beta
 export interface KitPlace {
@@ -5859,6 +6099,18 @@ export interface KitPlace {
 }
 
 // @beta
+export interface KitPointerHandlers {
+    buttons?: readonly number[];
+    click?(hit: KitHit, event: PointerEvent): void;
+    cursor?: string;
+    down?(hit: KitHit, event: PointerEvent): void;
+    enter?(hit: KitHit, event: PointerEvent): void;
+    leave?(event: PointerEvent | undefined): void;
+    move?(hit: KitHit, event: PointerEvent): void;
+    up?(over: boolean, event: PointerEvent | undefined): void;
+}
+
+// @beta
 export type KitRgb = readonly [number, number, number];
 
 // @beta
@@ -5867,6 +6119,7 @@ export interface KitShape {
     indices: Uint32Array;
     normals: Float32Array;
     positions: Float32Array;
+    uvs?: Float32Array;
 }
 
 // @beta
@@ -5874,6 +6127,44 @@ export interface KitShapeSet {
     add(place?: KitPlace, paint?: KitPaint): KitCopy;
     readonly count: number;
     dispose(): void;
+}
+
+// @beta
+export interface KitView {
+    at(x: number, y: number, distance: number): {
+        x: number;
+        y: number;
+        z: number;
+    };
+    axes(): {
+        right: {
+            x: number;
+            y: number;
+            z: number;
+        };
+        up: {
+            x: number;
+            y: number;
+            z: number;
+        };
+        forward: {
+            x: number;
+            y: number;
+            z: number;
+        };
+    };
+    readonly eye: Readonly<{
+        x: number;
+        y: number;
+        z: number;
+    }>;
+    readonly height: number;
+    project(x: number, y: number, z: number): {
+        x: number;
+        y: number;
+    } | null;
+    rayTo(x: number, y: number): PickRay;
+    readonly width: number;
 }
 
 // @beta
@@ -6259,6 +6550,7 @@ export interface LiteBones {
     find(name: string): number;
     readonly names: readonly string[];
     rotate(node: number, axis: BonePoint, angle: number): void;
+    wayOf(node: number, axis: 'across' | 'up' | 'deep', out?: BonePoint): BonePoint;
     worldOf(node: number, out?: BonePoint): BonePoint;
 }
 
@@ -6354,6 +6646,8 @@ export class LiteGameClient {
     readonly firstSeen: LiteFirstSeen;
     get floats(): FloatsApi;
     get fog(): LiteWorldView['fog'];
+    // @internal
+    get fogDrawn(): LiteWorldView['fogDrawn'];
     foliage(layer: string): FoliageHandle | undefined;
     follow(id: number | null, options?: CameraFollow): void;
     get followedId(): number | undefined;
@@ -6390,6 +6684,7 @@ export class LiteGameClient {
     get hoverOutline(): boolean;
     set hoverOutline(on: boolean);
     get hud(): HudApi;
+    hush(on: boolean): void;
     get inCinematic(): boolean;
     get inking(): boolean;
     set inking(on: boolean);
@@ -6539,6 +6834,8 @@ export class LiteGameClient {
         readonly list: readonly unknown[];
     };
     get wind(): WindNow;
+    // @internal
+    get witherDrawn(): WitherDrawn | undefined;
     readonly words: Words;
     readonly world: LiteWorldView;
 }
@@ -6576,6 +6873,7 @@ export interface LiteRenderKit {
     readonly state: GameState;
     readonly terrain: Terrain;
     readonly timers: ViewTimers;
+    readonly view: KitView;
     visualOf(entity: EntityView): {
         height?: number;
     } | undefined;
@@ -6584,13 +6882,16 @@ export interface LiteRenderKit {
 // @beta
 export type LiteSkyFactory = (context: {
     renderer: Renderer;
+    terrain: Terrain;
 }) => LiteSkyView;
 
 // @beta
 export interface LiteSkyView {
     dispose(): void;
     frame?(dt: number): void;
+    groundChanged?(area?: CellRect): void;
     set(environment: MapEnvironment): void;
+    setDetail?(amount: number): void;
 }
 
 // @beta
@@ -6821,7 +7122,7 @@ export interface MapBeingEdited {
 // @beta
 export interface MapBeyond {
     brightness?: number;
-    color?: Rgb;
+    color?: Rgb | false;
     fade?: number;
 }
 
@@ -6987,6 +7288,7 @@ export interface MapFx {
 
 // @beta
 export interface MapGlow {
+    hidden?: boolean;
     night?: number;
     spread?: number;
     strength?: number;
@@ -7162,9 +7464,12 @@ export interface MapSeeThrough {
     buildings?: boolean;
     doodads?: boolean;
     fade?: number;
+    near?: number;
     on?: boolean;
     opacity?: number;
+    pointer?: number;
     radius?: number;
+    silhouettes?: number;
     style?: 'fade' | 'cutout' | 'none';
     trees?: boolean;
     who?: 'own' | 'selected' | 'allies' | 'all';
@@ -7286,7 +7591,7 @@ export interface MarksApi {
 
 // @beta
 export interface MarksLook {
-    aim?: [number, number, number];
+    aim?: [number, number, number] | 'ability';
     brush?: [number, number, number];
     impact?: false | [number, number, number] | ((event: {
         x: number;
@@ -7325,7 +7630,9 @@ export interface MaterialDef {
     emissiveTexture?: string;
     metallic?: number;
     normalTexture?: string;
+    rim?: MaterialRim;
     roughness?: number;
+    soft?: boolean;
     specular?: [number, number, number];
     texture?: string;
 }
@@ -7334,6 +7641,13 @@ export interface MaterialDef {
 export function materialDefOf(model: Pick<ModelDef, 'material'>, name: string): MaterialDef | undefined;
 
 export { MaterialKind }
+
+// @beta
+export interface MaterialRim {
+    color: [number, number, number];
+    strength?: number;
+    width?: number;
+}
 
 // @beta
 export interface MenuControls {
@@ -7540,11 +7854,13 @@ export interface ModelDef {
     clips?: Record<string, ClipDef>;
     clipsFile?: string;
     detail?: DetailLevel[];
+    fileColours?: boolean;
     glow?: number | false | ModelGlow;
     hide?: string[];
     hold?: {
         src: string;
         at: string;
+        team?: [number, number][];
     }[];
     lights?: ModelLightDef[];
     material?: Record<string, MaterialDef>;
@@ -7557,6 +7873,7 @@ export interface ModelDef {
     src: string;
     stride?: number;
     team?: [number, number][];
+    teamWorn?: number;
     tint?: [number, number, number];
     turn?: number;
     up?: 'y' | 'z';
@@ -7629,6 +7946,11 @@ export interface MoveClips {
 export function moveOldMaps(storage?: KeptStorage): Promise<number>;
 
 // @beta
+export interface Mp4Sink {
+    write(bytes: Uint8Array, at: number): void | Promise<void>;
+}
+
+// @beta
 export interface MusicOptions {
     crossfade?: number;
     owner?: object;
@@ -7665,6 +7987,10 @@ export function nullCinematicStage(log?: Logger): CinematicStage;
 
 // @beta
 export interface ObjectiveInfo {
+    count?: {
+        value: number;
+        max: number;
+    };
     detail?: string;
     id: string;
     progress?: number;
@@ -7711,6 +8037,21 @@ export interface OpenMenu {
 }
 
 // @beta
+export interface OrderMarkLook {
+    lasts?: number;
+    size?: number;
+    style?: 'arrows' | 'ring' | 'both';
+}
+
+// @beta
+export interface OrderTargetLook {
+    lasts?: number;
+    light?: number;
+    outline?: OutlineLook | false;
+    ring?: boolean;
+}
+
+// @beta
 export interface OutcomeLook {
     buttons?: {
         label: string;
@@ -7741,7 +8082,7 @@ export interface OutlineHandle {
 export interface OutlineLook {
     color?: [number, number, number];
     pulse?: number | boolean;
-    style?: 'line' | 'glow';
+    style?: 'line' | 'glow' | 'behind';
     throughWalls?: boolean;
     width?: number;
 }
@@ -7798,6 +8139,15 @@ export const pageRuntime: ClientRuntime;
 export const pageStorage: KeptStorage;
 
 // @beta
+export function panel(options?: {
+    width?: number;
+    height?: number;
+    depth?: number;
+    radius?: number;
+    segments?: number;
+}): KitShape;
+
+// @beta
 export type PanelMount = (element: HTMLElement, client: HudClient) => () => void;
 
 // @beta
@@ -7836,8 +8186,10 @@ export interface ParticleDef {
     color?: Param<Gradient>;
     direction?: Param<readonly [number, number, number] | readonly [readonly [number, number, number], readonly [number, number, number]]>;
     drag?: Param<FxCurve>;
+    erode?: Param<boolean>;
     fallback?: ParticleTexture;
     flipbook?: Param<Flipbook>;
+    front?: Param<number>;
     gpu?: 'auto' | boolean;
     gravity?: Param<number>;
     lifetime?: Param<Range_2>;
@@ -9273,8 +9625,10 @@ export type RawItem = LaneItem & Record<string, unknown>;
 export interface ReactionFeel {
     clip?: string | false;
     crits?: boolean;
+    every?: number;
     heavy?: number;
     nudge?: number;
+    whole?: boolean;
 }
 
 // @beta
@@ -9580,6 +9934,15 @@ export interface RingWidget extends WidgetRules {
     size?: number;
     width?: number;
 }
+
+// @internal
+export const RIPPLE_SIZE = 256;
+
+// @internal
+export function ripplePicture(size?: number): Uint8Array;
+
+// @internal
+export const RIPPLES_WGSL = "\nfn ripplesAt(picture: texture_2d<f32>, at: vec2f, size: f32, turn: vec2f, level: f32) -> vec4f {\n\tlet uv = vec2f(at.x * turn.x + at.y * turn.y, at.y * turn.x - at.x * turn.y) / size;\n\tlet read = textureSampleLevel(picture, repeatSampler, uv, level);\n\tlet slope = (read.rg * 2.0 - 1.0) * 0.6;\n\treturn vec4f(slope.x * turn.x - slope.y * turn.y, slope.x * turn.y + slope.y * turn.x, read.ba);\n}\n";
 
 // @beta
 export interface RowWidget extends WidgetRules {
@@ -9972,7 +10335,20 @@ export interface ScreenState {
 }
 
 // @beta
+export const SEA_SWELL: Readonly<Required<Omit<SeaSwell, 'around'>>>;
+
+// @beta
 export type Seamless = 'blend' | 'mirror';
+
+// @beta
+export interface SeaSwell {
+    around?: number;
+    height?: number;
+    length?: number;
+    sharp?: number;
+    speed?: number;
+    spread?: number;
+}
 
 // @beta
 export interface Section extends SectionState {
@@ -10013,7 +10389,7 @@ export interface SectionState {
 export const SEE_THROUGH_DEFAULTS: Readonly<Required<Omit<MapSeeThrough, 'on'>>>;
 
 // @internal
-export const SEE_THROUGH_SLOTS = 16;
+export const SEE_THROUGH_SLOTS = 120;
 
 // @beta
 export const seedOf: (id: string) => number;
@@ -10160,6 +10536,7 @@ export class Settings implements SettingsLike {
     get<V extends SettingValue = SettingValue>(id: string): V;
     readonly list: Accessor<readonly SettingDef[]>;
     onChange(listener: (id: string, value: SettingValue) => void): () => void;
+    readonly pages?: readonly SettingsPage[];
     readonly ready: Promise<void>;
     reset(id?: string): void;
     set(id: string, value: SettingValue): void;
@@ -10171,9 +10548,17 @@ export class Settings implements SettingsLike {
 export interface SettingsLike {
     get<V extends SettingValue = SettingValue>(id: string): V;
     readonly list: Accessor<readonly SettingDef[]>;
+    readonly pages?: readonly SettingsPage[];
     reset(id?: string): void;
     set(id: string, value: SettingValue): void;
     shown(def: SettingDef): boolean;
+}
+
+// @beta
+export interface SettingsPage {
+    id: string;
+    label?: string;
+    settings: readonly string[];
 }
 
 // @beta
@@ -10289,6 +10674,14 @@ export interface ShopWindowOptions {
 }
 
 // @beta
+export interface ShoreField {
+    readonly distance: Float32Array;
+    readonly flow: Float32Array;
+    readonly vertsX: number;
+    readonly vertsZ: number;
+}
+
+// @beta
 export interface Shortcut {
     does: string;
     keys: string;
@@ -10329,6 +10722,7 @@ export interface ShotDef {
     impact?: ShotFx | false;
     model?: string;
     size?: number;
+    spin?: ShotSpin;
     trail?: TrailDef;
     whileBuff?: Record<string, Omit<ShotDef, 'whileBuff'>>;
 }
@@ -10373,6 +10767,13 @@ export interface ShotOptions {
 }
 
 // @beta
+export interface ShotSpin {
+    roll?: number;
+    tumble?: number;
+    whirl?: number;
+}
+
+// @beta
 export function shotWhileBuffed(shot: ShotDef | undefined, buffs?: readonly string[]): ShotDef | undefined;
 
 // @beta
@@ -10411,6 +10812,19 @@ export interface ShowOptions {
 
 // @beta
 export const SIDES: Readonly<Record<'self' | 'ally' | 'enemy', Rgb>>;
+
+// @beta
+export interface SightPoint {
+    x: number;
+    y: number;
+    z: number;
+}
+
+// @beta
+export interface SightThing {
+    id: number;
+    kind: 'doodad' | 'tree' | 'building' | 'unit';
+}
 
 // @beta
 export function sizeOf(value: unknown, seen?: Set<object>): number;
@@ -10746,7 +11160,7 @@ export interface StageAudio {
 export interface StageCore {
     readonly camera: {
         pose(): CinematicPose;
-        setPose(pose: CinematicPose): void;
+        setPose(pose: CinematicPose, cut?: boolean): void;
         shake(strength: number): void;
     };
     playClip(id: number, clip: string, options?: ClipOptions): boolean;
@@ -10768,6 +11182,15 @@ export interface StagePicture {
     now(): MapPictureLook;
     reset(): void;
     set(state: CinematicPicture): void;
+}
+
+// @beta
+export interface StageSight {
+    between(from: SightPoint, to: SightPoint, skip?: (thing: SightThing) => boolean): SightThing[];
+    clear(things: readonly SightThing[] | null, grass?: readonly (Vec2 & {
+        radius: number;
+    })[]): void;
+    ground(x: number, z: number): number;
 }
 
 // @beta
@@ -10819,6 +11242,12 @@ export interface StanceButtonsOptions {
 
 // @internal
 export function stanceOfView(entity: EntityView, stances?: readonly StanceDef[]): StanceDef;
+
+// @beta
+export interface StandOutLook {
+    light?: number;
+    rim?: MaterialRim;
+}
 
 // @beta
 export interface StateChanges {
@@ -10955,6 +11384,41 @@ export interface SummonSlot {
     seconds: number;
     typeId: string;
 }
+
+// @beta
+export interface SurfaceDef {
+    depth?: number;
+    picture: string;
+    strength?: number;
+}
+
+// @beta
+export type SurfacesLook = Readonly<Record<string, string | SurfaceDef>>;
+
+// @beta
+export class Swell {
+    at(x: number, z: number, share?: number): SwellPoint;
+    frame(dt: number): void;
+    heightAt(x: number, z: number, share?: number): number;
+    set(look: SeaSwell, windAround?: number): void;
+    write(data: Float32Array, at: number): void;
+}
+
+// @internal
+export const SWELL_FLOATS: number;
+
+// @internal
+export const SWELL_TRAINS = 7;
+
+// @beta
+export interface SwellPoint {
+    x: number;
+    y: number;
+    z: number;
+}
+
+// @internal
+export const swellWgsl: (trains: string) => string;
 
 // @beta
 export interface SwingTrailLook {
@@ -11652,6 +12116,8 @@ export interface UnitHudWhen {
 
 // @public
 export interface UnitLook {
+    // @beta
+    aim?: AimLook;
     altitude?: number;
     attackClip?: (entity: EntityView, target?: EntityView) => string | undefined;
     // @beta
@@ -11709,6 +12175,7 @@ export interface UnitLook {
     tintFor?: (entity: EntityView) => [number, number, number] | undefined;
     // @beta
     unitHud?: UnitHudSource;
+    unseen?: UnseenLook;
     vary?: {
         scale?: number;
         lean?: number;
@@ -11741,6 +12208,21 @@ export const UNPAINTED = "";
 
 // @internal
 export function unregisterGame(id: string): boolean;
+
+// @beta
+export interface UnseenLook {
+    fx?: string | {
+        out?: string;
+        in?: string;
+    };
+    in?: number;
+    opacity?: number;
+    out?: number;
+    rim?: {
+        color?: [number, number, number];
+        strength?: number;
+    } | false;
+}
 
 // @beta
 export type Value<T> = T | ((entity: EntityView) => T);
@@ -11927,7 +12409,7 @@ export interface ViewFiles {
     keepFiles?: string;
     laid?: readonly LaidFile[];
     later?: string[];
-    preload?: 'map' | 'all';
+    preload?: 'map' | 'all' | readonly string[];
 }
 
 // @beta
@@ -11938,10 +12420,12 @@ export interface ViewFx {
     detail?: Partial<FxDetail>;
     for?: (id: string) => FxDef | undefined;
     marks?: MarksLook;
+    pictures?: number;
 }
 
 // @beta
 export interface ViewGround {
+    borders?: GroundBorders;
     cellLayers?: Record<string, CellLayerViewFactories>;
     cliff?: TileLook;
     cliffShape?: CliffShape;
@@ -11950,10 +12434,12 @@ export interface ViewGround {
     decals?: Record<string, DecalLook>;
     doodads?: string[];
     ground?: Partial<TileLook>;
+    load?: 'all' | readonly string[];
     patterns?: Record<string, PatternDef>;
     relief?: number;
     scenery?: Record<string, SceneryDef>;
     sceneryLights?: (doodad: MapDoodad, declared: readonly ModelLightDef[]) => readonly ModelLightDef[] | undefined;
+    steep?: readonly [from: number, to: number];
     textureSize?: number;
     tiles?: Record<string, TileLook>;
     tint?: GroundTint;
@@ -12075,7 +12561,9 @@ export interface ViewPack {
 // @beta
 export interface ViewPings {
     kinds?: readonly PingDef[];
+    mark?: OrderMarkLook | false;
     orderColors?: Partial<Record<PingMode, Rgb>>;
+    target?: OrderTargetLook | false;
     wheel?: PingWheelLook;
 }
 
@@ -12113,7 +12601,7 @@ export interface ViewUnits<U extends string = string> {
     burning?: ViewBurning;
     constructionFor?: (entity: EntityView) => UnitLook['construction'] | undefined;
     deathFor?: (entity: EntityView, death: DeathEvent) => DeathLook | undefined;
-    hover?: HoverLook | ((entity: EntityView) => HoverLook | false | undefined);
+    hover?: HoverLook | false | ((entity: EntityView) => HoverLook | false | undefined);
     hud?: ViewUnitHud;
     ink?: InkLook;
     items?: ViewItemLooks;
@@ -12123,7 +12611,10 @@ export interface ViewUnits<U extends string = string> {
     rallyFlag?: RallyFlagLook;
     ring?: (entity: EntityView) => RingLook | undefined;
     select?: OutlineLook | ((entity: EntityView) => OutlineLook | false | undefined);
+    standOut?: StandOutLook;
     target?: OutlineLook | ((entity: EntityView, ability: string) => OutlineLook | false | undefined);
+    unseen?: UnseenLook;
+    whose?: WhoseColors;
 }
 
 // @beta
@@ -12150,8 +12641,10 @@ export interface ViewWorld {
     seeThrough?: SeeThroughLook | false;
     shadows?: MapShadows;
     sky?: LiteSkyFactory;
+    surfaces?: SurfacesLook;
     warm?: ViewWarm;
     weather?: Record<string, WeatherLook | LiteWeatherFactory>;
+    wither?: WitherLook;
 }
 
 // @beta
@@ -12349,6 +12842,14 @@ export interface WaterFalls {
 }
 
 // @beta
+export interface WaterGround {
+    readonly heights: ArrayLike<number>;
+    readonly vertsX: number;
+    readonly vertsZ: number;
+    readonly waterHeights: ArrayLike<number>;
+}
+
+// @beta
 export interface WaterLook {
     deep?: [number, number, number];
     falls?: WaterFalls;
@@ -12414,6 +12915,13 @@ export const WHOLE_SCREEN: {
 };
 
 // @beta
+export interface WhoseColors {
+    enemy?: Rgb;
+    neutral?: Rgb;
+    own?: Rgb;
+}
+
+// @beta
 export type Widget = BarWidget | TextWidget | BadgeWidget | IconWidget | RowWidget | ColumnWidget | SpaceWidget | DomWidget | DrawWidget | AbilitiesWidget | BuffsWidget | PortraitWidget | RingWidget | StackWidget | false | null | undefined;
 
 // @beta
@@ -12455,6 +12963,45 @@ export function withDetail(detail: WorldDetail, own: WorldLayer<DetailLook, Worl
 
 // @beta
 export function withEnvironment(map: MapEnvironment | undefined, preset: MapEnvironment): MapEnvironment;
+
+// @beta
+export interface WitherDrain {
+    light?: Readonly<Rgb>;
+    much?: number;
+}
+
+// @beta
+export interface WitherLook {
+    dead?: (value: number) => number;
+    drain?: WitherDrain & {
+        of?: Readonly<Record<string, WitherDrain>>;
+    };
+    ease?: number;
+    edge?: {
+        color?: Readonly<Rgb>;
+        much?: number;
+    };
+    fed?: (value: number) => number;
+    ground?: string;
+    layer: string;
+    leaf?: Readonly<Rgb>;
+    map?: {
+        dead?: Readonly<Rgb>;
+        scar?: Readonly<Rgb>;
+        edge?: Readonly<Rgb>;
+        much?: number;
+    } | false;
+    mist?: {
+        height?: number;
+        density?: number;
+        color?: Readonly<Rgb>;
+        wisp?: number;
+        drift?: number;
+    } | false;
+    mood?: number;
+    scar?: string;
+    scenery?: Readonly<Record<string, string | false>>;
+}
 
 // @beta
 export function withFileIn(record: Record<string, Omit<AssetCategory, 'id'>> | undefined, path: string, to: string | undefined, name?: string): Record<string, Omit<AssetCategory, 'id'>>;

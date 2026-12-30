@@ -52,7 +52,7 @@ export const fxLane = defineLane<FxClip>({
 		}
 		const play = () =>
 			cut.stage.fx(item.fx, {
-				...(on !== undefined ? { on } : { at: item.where as Vec2 }),
+				...(on !== undefined ? { on } : { at: item.where as Vec2, overFog: true }),
 				point: item.point,
 				params: item.params,
 				scale: item.scale

@@ -96,7 +96,7 @@ describe('the maps, as places people live in (book-two.md §4 "Detail")', () => 
 		const rocky = new Set(['sand', 'scree', 'torStone', 'dykeStone'])
 		const edge = new Set<number>()
 		for (const each of map.doodads)
-			if (/reedClump|rockSalt|rockHill|weedRock|drownedWall|driftwood|nature\/(dry_grass|river_rock)/.test(each.model))
+			if (/reedClump|rockSalt|rockHill|weedRock|drownedWall|driftwood|(wilds\/grass_dry|nature\/river_rock)/.test(each.model))
 				edge.add(Math.floor(each.z) * map.width + Math.floor(each.x))
 		for (const each of map.objects) if (each.type === 'reeds' || each.type === 'rubble') edge.add(Math.floor(each.z) * map.width + Math.floor(each.x))
 		// a wall at the water (a dyke's piece) is its own edge

@@ -33,13 +33,11 @@ const fission: AbilityDef = {
 }
 
 describe('the styles told of the missiles (abilityScreen.test.ts)', () => {
-	it('a style is handed the look of the missile’s effect', () => {
+	/** What the `missile` style is told of these in a frame, so far between the last two ticks */
+	function told(flying: { id: number; [field: string]: unknown }[], alpha: number): MissileSight[] {
 		const registry = createRegistry({ id: 'screen', name: 'screen', units: [hero], abilities: [fission] } as Rules)
 		const missiles = new Map(
-			[
-				{ id: 1, ability: 'fission', effect: 0 },
-				{ id: 2, ability: 'fission', effect: 2 }
-			].map((each) => [each.id, { ...each, x: 0, z: 0, prevX: 0, prevZ: 0, radius: 0.5, heading: 0 }])
+			flying.map((each) => [each.id, { ability: 'fission', effect: 0, x: 0, z: 0, prevX: 0, prevZ: 0, radius: 0.5, heading: 0, ...each }])
 		)
 		const state = { registry, missiles, entities: new Map(), get: () => undefined, areas: [], reveals: [] }
 		const { fx, renderer } = system()
@@ -57,11 +55,25 @@ describe('the styles told of the missiles (abilityScreen.test.ts)', () => {
 		const seen: MissileSight[] = []
 		const style = (spells as unknown as { styles: Map<string, { missiles?: (list: readonly MissileSight[]) => void }> }).styles.get('missile')!
 		style.missiles = (list) => void seen.push(...list.map((each) => ({ ...each })))
-		spells.frame(1, 1 / 30)
-		expect(seen.map((missile) => missile.visual.color)).toEqual([
+		spells.frame(alpha, 1 / 30)
+		spells.dispose()
+		return seen
+	}
+
+	it('a style is handed the look of the missile’s effect', () => {
+		expect(told([{ id: 1 }, { id: 2, effect: 2 }], 1).map((missile) => missile.visual.color)).toEqual([
 			[1, 1, 1],
 			[1, 0, 1]
 		])
-		spells.dispose()
+	})
+
+	it('where a missile is, and how much of its way it has come, go on between two ticks alike', () => {
+		const flying = { x: 4, prevX: 2, progress: 0.4, prevProgress: 0.2 }
+		const [half] = told([{ id: 1, ...flying }], 0.5)
+		expect([half.x, half.progress]).toEqual([3, expect.closeTo(0.3)])
+		// told once only so far: where it is
+		expect(told([{ id: 1, progress: 0.1 }], 0.5)[0].progress).toBe(0.1)
+		// of one that goes no known way: nothing
+		expect(told([{ id: 1 }], 0.5)[0].progress).toBeUndefined()
 	})
 })

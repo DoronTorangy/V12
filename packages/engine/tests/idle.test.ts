@@ -108,6 +108,41 @@ describe('allies answer a hit', () => {
 		expect(targetOf(north)).toBe(0)
 	})
 
+	it('one that is being hit does not walk out of its fight, however far from its post it was led, and goes home after', async () => {
+		const w = await world()
+		const home = { x: 12, z: 30 }
+		const soldiers = [-1.5, 0, 1.5].map((z) => w.spawn('soldier', PLAYER, { x: home.x, z: home.z + z }))
+		const archers = [-2, 0, 2].map((z) => w.spawn('archer', ENEMY, { x: 18, z: home.z + z }))
+		run(w, 0.5)
+		// led off, well past a chase (its acquisition range and six), by archers that turn to shoot
+		let left = 0
+		let farthest = 0
+		const fought = new Set<Entity>()
+		for (let round = 0; round < 24; round++) {
+			for (const archer of archers) if (archer.alive) Object.assign(archer, { health: archer.maxHealth })
+			for (const soldier of soldiers) Object.assign(soldier, { health: soldier.maxHealth })
+			order(
+				w,
+				archers,
+				round % 2 ? { type: 'attackMove', point: { x: 12, z: 30 } } : { type: 'move', point: { x: Math.min(20 + round * 2, 50), z: 30 } }
+			)
+			run(w, 1.2, () => {
+				for (const soldier of soldiers) {
+					farthest = Math.max(farthest, dist(soldier.pos, home))
+					const hit = w.time - soldier.hurtAt < 1
+					if (hit && targetOf(soldier)) fought.add(soldier)
+					else if (hit && fought.has(soldier) && soldier.velocity.x < -1) left++
+				}
+				return false
+			})
+		}
+		expect(farthest).toBeGreaterThan(18)
+		expect(left).toBe(0)
+		for (const archer of archers) w.kill(archer)
+		run(w, 25)
+		for (const soldier of soldiers) expect(dist(soldier.pos, home)).toBeLessThan(3)
+	})
+
 	it('holds the same world twice and from a save', async () => {
 		const make = async () => {
 			const { w, archer, creep } = await scene()

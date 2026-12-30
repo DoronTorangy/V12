@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest'
 import {
 	type ComputerSystem,
 	createWorld,
+	defineHook,
 	dist,
 	type Rules,
 	loadWorld,
@@ -347,6 +348,22 @@ describe('the build plan', () => {
 		const barracks = of('barracks')
 		expect(barracks).toHaveLength(2)
 		expect(dist(barracks[0].pos, barracks[1].pos)).toBeLessThan(12)
+	})
+
+	it('leaves a lane an army walks through round what it builds, and never sends two builders to one spot', async () => {
+		const world = await testWorld(flatTerrain(128))
+		await base(world, { x: 80, z: 80 })
+		Object.assign(world.player(ENEMY).resources, { gold: 9000, lumber: 9000 })
+		const ai = seat(world, { build: { wants: [{ id: 'many', type: 'barracks', count: 6 }] } })
+		run(world, 240, () => count(world, ENEMY, 'barracks') >= 6)
+		const spots = [...world.entities.values()].filter((entity) => entity.owner === ENEMY && entity.alive && entity.def.id === 'barracks')
+		expect(spots).toHaveLength(6)
+		for (const one of spots)
+			for (const other of spots)
+				if (one !== other) expect(Math.max(Math.abs(one.pos.x - other.pos.x), Math.abs(one.pos.z - other.pos.z))).toBeGreaterThanOrEqual(5)
+		// each spot sent for once: no builder came to find it taken
+		const sent = ai.decisions.list().flatMap(({ line }) => /^builds a barracks at (\(\d+, \d+\))/.exec(line)?.[1] ?? [])
+		expect(new Set(sent).size).toBe(sent.length)
 	})
 
 	it('puts nothing where no worker walks: not across the wood at the edge of its base, where the rings would look first (B1)', async () => {
@@ -701,6 +718,34 @@ describe('the production plan', () => {
 		world2.computers.seat(ENEMY, { every: 1, brain: producing({ production: { supplyAhead: false, counters: 0 } }, 'test.blind') })
 		run(world2, 60)
 		expect(trained2).toContain('soldier')
+	})
+
+	it('asks no more for a while for what the game keeps refusing by a rule of its own', async () => {
+		const ruled: Rules = {
+			...game,
+			hooks: [
+				...(game.hooks ?? []),
+				defineHook({
+					hook: 'requirement',
+					id: 'test.no-archers',
+					run: (_world, event) => {
+						if (event.kind === 'unit' && event.id === 'archer') event.cancel('No archers')
+					}
+				})
+			]
+		}
+		const world = await fixtureWorld(ruled, { terrain: flatTerrain(96) })
+		await base(world)
+		world.spawn('barracks', ENEMY, { x: 60, z: 62 })
+		world.spawn('smith', ENEMY, { x: 76, z: 60 })
+		const brain = producing({ production: { supplyAhead: false, counters: 0, composition: { archer: 3, soldier: 1 } } })
+		const ai = (world.computers.seat(ENEMY, { every: 1, brain }) as ComputerSystem<Brain>).computer
+		const trained = trainedBy(world, ENEMY)
+		run(world, 60)
+		expect(ai.plans.production.refused('archer')).toBe(true)
+		// three times, and three more every quarter of a minute: not sixty
+		expect(ai.stats.refused).toBeLessThan(20)
+		expect(trained).toContain('soldier')
 	})
 
 	it('keeps supply ahead of what it trains next: one more of what provides supply, wanted of the build plan', async () => {

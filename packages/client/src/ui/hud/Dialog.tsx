@@ -35,12 +35,17 @@ function DialogLine(props: { client: HudClient; line: LineInfo }) {
 	const shown = typed(client, line)
 	const look = () => client.ui.dialogLook()
 	const next = () => client.skipLine()
+	const hudShows = () => !client.ui.hudHidden() || !!client.ui.hudKept()
+	const subtitled = () => {
+		const { subtitles } = look()
+		return client.ui.dialogPrefs().subtitles ?? (subtitles === 'films' ? !hudShows() : subtitles)
+	}
 	const own = () => line.ui ?? (hasOwn(look()) ? look() : undefined)
 	return (
 		<Show
 			when={own()}
 			fallback={
-				<Show when={client.ui.dialogPrefs().subtitles ?? look().subtitles} fallback={<Box client={client} line={line} shown={shown} look={look()} />}>
+				<Show when={subtitled()} fallback={<Box client={client} line={line} shown={shown} look={look()} />}>
 					<Subtitle client={client} line={line} shown={shown} />
 				</Show>
 			}
@@ -292,7 +297,7 @@ function Face(props: { client: HudClient; face: PortraitSpec; color?: string; em
 	)
 }
 
-/** A line as a film's subtitle: the name and the words at the foot of the picture, no box */
+/** A line as a film's subtitle: the name and the words at the foot of the picture, as large as the window asks, no box */
 function Subtitle(props: { client: HudClient; line: LineInfo; shown: () => number }) {
 	const { client, line } = props
 	const box = () => client.ui.screenBox()
@@ -300,7 +305,7 @@ function Subtitle(props: { client: HudClient; line: LineInfo; shown: () => numbe
 	return (
 		<Button
 			variant='bare'
-			class='pointer-events-auto absolute -translate-x-1/2 text-center font-text text-[19px] leading-snug text-white [text-shadow:0_1px_3px_#000,0_0_8px_#000]'
+			class='pointer-events-auto absolute -translate-x-1/2 text-center font-text text-[clamp(19px,2.5vh,46px)] leading-snug text-white [text-shadow:0_1px_3px_#000,0_0_8px_#000]'
 			style={{ left: `${(box().x + box().w / 2) * 100}%`, bottom: `calc(${(1 - box().y - box().h) * 100}% + 5%)`, width: `${box().w * 70}%` }}
 			{...dataOf(line)}
 			data-subtitle

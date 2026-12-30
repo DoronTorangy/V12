@@ -12,6 +12,7 @@ import type { TaskCommon, TaskData, TaskDef, TaskDone, TaskOrder, TaskState } fr
 import { capturePointsOf } from './tasks/shared'
 import { heroOfState } from '#engine/hero'
 import { pair, plural, point, where } from './geometry'
+import { orderKey } from './checks'
 import { ENGAGED, FIGHT_REACH, RESEND } from './reach'
 
 /*
@@ -50,6 +51,8 @@ import { ENGAGED, FIGHT_REACH, RESEND } from './reach'
 
 /** Seconds a squad waits for its stragglers at most, regrouping, before it goes on with what it has */
 const REGROUP_FOR = 10
+/** How far it goes on after waiting in vain before it stops for its stragglers again, in spreads (`SquadOptions.spread`) */
+const WAITED = 3
 /** Seconds between two calls for reinforcements */
 const REINFORCE_EVERY = 5
 /** How far aside of the hottest place on its way a squad that avoids looks for a way round, then half as far again */
@@ -419,18 +422,20 @@ export class Squad {
 		return this.task(CAPTURE, { point: id, ...(found && { at: point({ x: found.x, z: found.z }) }) })
 	}
 
-	/** Sends its units, all or some, to fight at a place, or a target there: an attack-move, or an attack */
+	/**
+	 * Sends its units, all or some, to fight at a place, or a target there: an attack-move, or an attack. Those at that very
+	 * order already are left to it (another squad they were in sent it, a moment ago)
+	 */
 	fight(at: Vec2, units: readonly number[] = this.data.units, target?: number, queue = false): void {
+		const { ai } = this.squads
 		units = this.living(units)
 		if (!units.length) return
 		this.setStance(DEFAULT_STANCE, units)
-		this.squads.ai.send({
-			type: 'attack',
-			entities: [...units],
-			point: point(at),
-			...(target !== undefined && { target }),
-			...(queue && { queue: true })
-		})
+		const attack = { type: 'attack' as const, point: point(at), ...(target !== undefined && { target }), ...(queue && { queue: true }) }
+		const told = orderKey({ ...attack, entities: [] })
+		const kind = target === undefined ? 'attackMove' : 'attack'
+		const entities = queue ? [...units] : units.filter((id) => ai.sentTo(id)?.key !== told || ai.view.byId(id)?.own?.order !== kind)
+		if (entities.length) ai.send({ ...attack, entities })
 		this.sent()
 	}
 
@@ -855,7 +860,8 @@ export class Squads implements AiArea {
 
 	/**
 	 * Regroups a squad that is strung out on its way: too many of its units (`regroupWhen`) further than `spread` from its
-	 * middle, and no fight near. It gathers on its middle and goes on once together, or once it has waited long enough
+	 * middle, and no fight near. It gathers in its middle and goes on once together, or once it has waited long enough: then
+	 * it goes a good way before it stops for them again
 	 */
 	private regroup(squad: Squad, state: TaskState, def: TaskDef): void {
 		const { ai } = this
@@ -868,6 +874,7 @@ export class Squads implements AiArea {
 			if (together || ai.tick - state.phaseSince >= REGROUP_FOR * ai.session.tickRate) {
 				// on its way again: the task sends what it sends as it begins
 				def.start(ai, squad, state)
+				if (!together) state.waited = point(middle)
 				ai.decide(`squad ${squad.name} regrouped${together ? '' : ' as much as it waits for'}: on with ${state.kind}`, { kind: 'squad' })
 			}
 			return
@@ -877,10 +884,14 @@ export class Squads implements AiArea {
 		if (when === false) return
 		const strayed = units.filter((unit) => distSq(unit, middle) > spread * spread).length
 		if (strayed <= units.length * when) return
+		if (state.waited && distSq(state.waited, middle) < spread * spread * WAITED * WAITED) return
 		if (ai.view.hostile.alive().near(middle, FIGHT_REACH).length) return
 		state.phase = 'regrouping'
 		state.phaseSince = ai.tick
-		squad.order({ type: 'move', point: point(middle) })
+		// (the middle itself may be a wood or a cliff: as near to it as one on foot can come)
+		const walker = units.where((_, def) => !def.flying).nearest(middle)
+		const route = walker && ai.view.findPath(walker, middle)
+		squad.order({ type: 'move', point: point(route?.[route.length - 1] ?? middle) })
 		ai.decide(`squad ${squad.name} regroups at ${where(middle)}: ${strayed} of ${units.length} strung out`, { kind: 'squad' })
 	}
 
@@ -1064,17 +1075,20 @@ function sameData(a: unknown, b: unknown): boolean {
  * @beta
  */
 export const squads = (options: SquadsOptions = {}): AiModuleDef =>
-	defineModule({ id: 'squads', make: (ai: Brain): AiModule => {
-		for (const def of options.tasks ?? []) ai.squads.define(def)
-		const { tasks: _tasks, ...defaults } = options
-		ai.squads.configure(defaults)
-		return {
-			id: 'squads',
-			phase: 'act',
-			after: ['goals'],
-			think: () => ai.squads.think()
+	defineModule({
+		id: 'squads',
+		make: (ai: Brain): AiModule => {
+			for (const def of options.tasks ?? []) ai.squads.define(def)
+			const { tasks: _tasks, ...defaults } = options
+			ai.squads.configure(defaults)
+			return {
+				id: 'squads',
+				phase: 'act',
+				after: ['goals'],
+				think: () => ai.squads.think()
+			}
 		}
-	} })
+	})
 
 declare module './area' {
 	interface AreaMemories {

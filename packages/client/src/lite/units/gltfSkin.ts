@@ -22,6 +22,7 @@
  * One skin a file: the first (none of the games' models has two). No morph targets.
  */
 import { computeNormals, type Gltf, type ModelImage, type ModelMaterial, nodeMatrix, openGlb, times } from '../scenery/gltf'
+import { surfacesOf } from '../scenery/surfaces'
 import { type Clip, CLIP_FPS, CUBIC, LINEAR, POSE_FLOATS, type Rig, ROTATION, SCALE, STEP, type Track, TRANSLATION } from './skeleton'
 
 /** The triangles of one material of a skinned model, mirrored into the left-handed world, in the pose it was bound in */
@@ -36,6 +37,8 @@ export interface SkinnedPiece {
 	joints: Float32Array
 	weights: Float32Array
 	indices: Uint32Array
+	/** What of it is of which surface (`_SURFACE`, `scenery/surfaces.ts`), three floats a vertex: where its file says so alone */
+	surfaces?: Float32Array
 }
 
 export interface SkinnedFile {
@@ -46,6 +49,8 @@ export interface SkinnedFile {
 	clips: Clip[]
 	/** The files of clips its rig is played with (`asset.extras.clips`), beside it */
 	clipFiles: string[]
+	/** The surfaces it says it is made of, by their names (`asset.extras.surfaces`): what its pieces' `surfaces` count */
+	surfaces?: readonly string[]
 	/**
 	 * Every node of the file as it is written, the rig's and the others (a mesh's, a slot's): what an animation
 	 * file is retargeted by (`animationFile.ts`), which reads a rig as its file has it
@@ -76,7 +81,8 @@ export interface SkinGltf extends Gltf {
 	}[]
 }
 
-const MIRROR = [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+/** What stands a file in the left-handed world: its x mirrored */
+export const MIRROR = [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
 
 /** The inverse of a matrix by columns that has no perspective */
 export function inverseOf(m: ArrayLike<number>): number[] {
@@ -114,7 +120,17 @@ export function poseOf(node: NonNullable<Gltf['nodes']>[number]): number[] {
 	const sx = Math.hypot(m[0], m[1], m[2])
 	const sy = Math.hypot(m[4], m[5], m[6])
 	const sz = Math.hypot(m[8], m[9], m[10])
-	const [r00, r10, r20, r01, r11, r21, r02, r12, r22] = [m[0] / sx, m[1] / sx, m[2] / sx, m[4] / sy, m[5] / sy, m[6] / sy, m[8] / sz, m[9] / sz, m[10] / sz]
+	const [r00, r10, r20, r01, r11, r21, r02, r12, r22] = [
+		m[0] / sx,
+		m[1] / sx,
+		m[2] / sx,
+		m[4] / sy,
+		m[5] / sy,
+		m[6] / sy,
+		m[8] / sz,
+		m[9] / sz,
+		m[10] / sz
+	]
 	const trace = r00 + r11 + r22
 	let x: number
 	let y: number
@@ -164,7 +180,11 @@ export function fileNodes(gltf: SkinGltf, read: (index: number, floats: boolean)
 }
 
 /** A file's animations as clips on a rig: `nodeOf` says which of the rig's nodes a node of the file is (nothing: not of it) */
-function clipsOf(gltf: SkinGltf, read: (index: number, floats: boolean) => Float32Array | Uint32Array, nodeOf: (node: number) => number | undefined): Clip[] {
+export function clipsOf(
+	gltf: SkinGltf,
+	read: (index: number, floats: boolean) => Float32Array | Uint32Array,
+	nodeOf: (node: number) => number | undefined
+): Clip[] {
 	return (gltf.animations ?? []).map((animation, index) => {
 		const timelines: Float32Array[] = []
 		const timelineOf = new Map<number, number>()
@@ -173,7 +193,14 @@ function clipsOf(gltf: SkinGltf, read: (index: number, floats: boolean) => Float
 		let to = -Infinity
 		for (const channel of animation.channels) {
 			const sampler = animation.samplers[channel.sampler]
-			const path = channel.target.path === 'translation' ? TRANSLATION : channel.target.path === 'rotation' ? ROTATION : channel.target.path === 'scale' ? SCALE : -1
+			const path =
+				channel.target.path === 'translation'
+					? TRANSLATION
+					: channel.target.path === 'rotation'
+						? ROTATION
+						: channel.target.path === 'scale'
+							? SCALE
+							: -1
 			if (path < 0 || channel.target.node === undefined) continue
 			// (a clip's span is of all its keys, a track on a node the rig has not got among them: as Babylon's group's)
 			let timeline = timelineOf.get(sampler.input)
@@ -219,6 +246,19 @@ export interface SkinnedOptions {
 	 * (`false`: `ModelDef.merge`, a copy with its parts by name, what an editor picks a part of)
 	 */
 	merge?: boolean
+}
+
+/** The nodes of a file with nothing in them under the rig's: no pose is worked out for them, only their places are known (`pointOn`) */
+function emptiesOf(nodes: NonNullable<SkinGltf['nodes']>, parentOf: Int32Array, rigOf: Int32Array): NonNullable<Rig['empties']> {
+	const empties = new Map<string, { node: number; place: number[] }>()
+	nodes.forEach((node, index) => {
+		if (!node.name || rigOf[index] >= 0 || node.mesh !== undefined) return
+		let place = nodeMatrix(node)
+		let above = parentOf[index]
+		for (; above >= 0 && rigOf[above] < 0; above = parentOf[above]) place = times(nodeMatrix(nodes[above]), place)
+		if (above >= 0) empties.set(node.name, { node: rigOf[above], place })
+	})
+	return empties
 }
 
 /** Reads a model with a skeleton. Throws where the file has no skin, unless it is read as rigid */
@@ -289,7 +329,8 @@ export function parseSkinnedGlb(file: ArrayBuffer, options: SkinnedOptions = {})
 		rest,
 		joints: Int16Array.from(found.joints, (joint) => rigOf[joint]),
 		inverseBind,
-		base: Float32Array.from(MIRROR)
+		base: Float32Array.from(MIRROR),
+		empties: emptiesOf(nodes, parentOf, rigOf)
 	}
 
 	// every mesh of the file by material: the skinned as they are, the rigid under a joint bound to it
@@ -302,7 +343,9 @@ export function parseSkinnedGlb(file: ArrayBuffer, options: SkinnedOptions = {})
 		joints: number[]
 		weights: number[]
 		indices: number[]
+		surfaces?: number[]
 	}
+	const surfaces = surfacesOf(gltf.asset?.extras)
 	// (by material; by node and material where its parts are kept by name)
 	const gathered = new Map<unknown, Gathered>()
 	const byPart = options.merge === false
@@ -328,13 +371,32 @@ export function parseSkinnedGlb(file: ArrayBuffer, options: SkinnedOptions = {})
 			const key = byPart ? `${index}|${primitive.material ?? -1}` : material
 			let into = gathered.get(key)
 			if (!into)
-				gathered.set(key, (into = { material, ...(byPart && { part: node.name ?? `node ${index}` }), positions: [], normals: [], uvs: [], joints: [], weights: [], indices: [] }))
+				gathered.set(
+					key,
+					(into = {
+						material,
+						...(byPart && { part: node.name ?? `node ${index}` }),
+						positions: [],
+						normals: [],
+						uvs: [],
+						joints: [],
+						weights: [],
+						indices: []
+					})
+				)
 			const positions = read(primitive.attributes.POSITION, true) as Float32Array
 			const count = positions.length / 3
 			const first = into.positions.length / 3
-			const indices = primitive.indices === undefined ? Uint32Array.from({ length: count }, (_, i) => i) : (read(primitive.indices, false) as Uint32Array)
-			const normals = primitive.attributes.NORMAL === undefined ? computeNormals(positions, indices) : (read(primitive.attributes.NORMAL, true) as Float32Array)
+			const indices =
+				primitive.indices === undefined ? Uint32Array.from({ length: count }, (_, i) => i) : (read(primitive.indices, false) as Uint32Array)
+			const normals =
+				primitive.attributes.NORMAL === undefined ? computeNormals(positions, indices) : (read(primitive.attributes.NORMAL, true) as Float32Array)
 			const uvs = primitive.attributes.TEXCOORD_0 === undefined ? undefined : read(primitive.attributes.TEXCOORD_0, true)
+			// (what of it is of which surface; the parts before it of none)
+			const surfaceAt = surfaces ? primitive.attributes._SURFACE : undefined
+			const laid = surfaceAt === undefined ? undefined : read(surfaceAt, true)
+			const wide = laid ? laid.length / count : 0
+			if (laid && !into.surfaces) into.surfaces = Array.from({ length: first }, () => [0, 0, -1]).flat()
 			const joints = skinned ? read(primitive.attributes.JOINTS_0, false) : undefined
 			const weights = skinned ? read(primitive.attributes.WEIGHTS_0, true) : undefined
 			for (let i = 0; i < count; i++) {
@@ -357,6 +419,8 @@ export function parseSkinnedGlb(file: ArrayBuffer, options: SkinnedOptions = {})
 				into.positions.push(-x, y, z)
 				into.normals.push(-nx, ny, nz)
 				into.uvs.push(uvs ? uvs[i * 2] : 0, uvs ? uvs[i * 2 + 1] : 0)
+				if (laid) into.surfaces!.push(laid[i * wide] / surfaces!.per, laid[i * wide + 1] / surfaces!.per, laid[i * wide + 2])
+				else into.surfaces?.push(0, 0, -1)
 				if (joints && weights) {
 					// its four joints, their weights made to sum to one
 					const sum = weights[i * 4] + weights[i * 4 + 1] + weights[i * 4 + 2] + weights[i * 4 + 3] || 1
@@ -382,7 +446,8 @@ export function parseSkinnedGlb(file: ArrayBuffer, options: SkinnedOptions = {})
 			uvs: Float32Array.from(each.uvs),
 			joints: Float32Array.from(each.joints),
 			weights: Float32Array.from(each.weights),
-			indices: Uint32Array.from(each.indices)
+			indices: Uint32Array.from(each.indices),
+			...(each.surfaces && { surfaces: Float32Array.from(each.surfaces) })
 		}))
 	faceOut(pieces)
 	const min: [number, number, number] = [Infinity, Infinity, Infinity]
@@ -407,6 +472,7 @@ export function parseSkinnedGlb(file: ArrayBuffer, options: SkinnedOptions = {})
 		images,
 		clips: clipsOf(gltf, read, (node) => (rigOf[node] >= 0 ? rigOf[node] : undefined)),
 		clipFiles: gltf.asset?.extras?.clips ?? [],
+		...(surfaces && { surfaces: surfaces.names }),
 		min,
 		max,
 		triangles
@@ -539,7 +605,15 @@ export function boundTo(
 			joints[i * 4] = joint
 			weights[i * 4] = 1
 		}
-		return { material: piece.material, positions, normals, uvs: piece.uvs ?? new Float32Array(count * 2), joints, weights, indices: piece.indices.slice() }
+		return {
+			material: piece.material,
+			positions,
+			normals,
+			uvs: piece.uvs ?? new Float32Array(count * 2),
+			joints,
+			weights,
+			indices: piece.indices.slice()
+		}
 	})
 	faceOut(bound)
 	return bound

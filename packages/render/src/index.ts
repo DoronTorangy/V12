@@ -54,6 +54,7 @@ export { type Lamp, type LampOptions, type Lamps } from './lamps'
 export { type GlowSettings, OUTLINE_STYLES, type Outline, type OutlineLook, type Outlines } from './layers'
 export { LAYER, LAYER_GLOW, LAYER_OUTLINE, LAYER_VELOCITY, type LayerName } from './layerShaders'
 export { type MistArea, type MistGround, type MistState } from './mist'
+export { type WitherState } from './wither'
 export { POST_PASS_VALUES, POST_PASSES_AT, POST_PLACES, type PostPass, type PostPassOptions, type PostPlace } from './post/gamePasses'
 export { type PictureHas, type PictureLens, type PictureSettings, type PictureStage, type PictureStages, pictureStages, PLAIN_PICTURE, processesPicture } from './picture'
 export {

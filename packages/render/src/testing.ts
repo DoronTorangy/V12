@@ -84,7 +84,11 @@ import {
 	SHOW,
 	type Slot
 } from './post/shaders'
+import { glowDepth } from './layerShaders'
 import { LINES_WGSL } from './debugDraws'
+
+/** What a test of the client looks at by itself: a geometry let go of with no draw bound again */
+export { freeVertices } from './copies'
 
 /**
  * How a renderer for tests is made: the real one's options, the canvas's size, and a stand-in for the card
@@ -484,6 +488,8 @@ export function createTestRenderer(options: TestRendererOptions = {}): TestRende
 	const cloudPicture = texture({ label: 'clouds', width: 256, height: 256, format: 'rgba8unorm', mips: true })
 	const cloudMask = texture({ label: 'cloud mask', width: map.width, height: map.depth, format: 'rgba8unorm' })
 	cloudMask.write(new Uint8Array(map.width * map.depth * 4).fill(255))
+	const witherField = texture({ label: 'withering', width: map.width, height: map.depth, format: 'rgba8unorm' })
+	witherField.write(new Uint8Array(map.width * map.depth * 4))
 
 	const geometry = (data: GeometryData): TestGeometry => {
 		const { centre, radius } = sphereOf(data.positions)
@@ -556,6 +562,7 @@ export function createTestRenderer(options: TestRendererOptions = {}): TestRende
 				width: look.width ?? 2,
 				through: look.through ?? false,
 				glow: look.glow ?? false,
+				behind: look.behind ?? false,
 				at,
 				remove() {
 					if (made.at < 0) return
@@ -572,7 +579,7 @@ export function createTestRenderer(options: TestRendererOptions = {}): TestRende
 			return drawn
 		}
 	}
-	const glow: GlowSettings = { intensity: 1, kernel: 32, quality: 'high' }
+	const glow: GlowSettings = { intensity: 1, kernel: 32, quality: 'high', hidden: false }
 	const layersNow = { glow: false }
 
 	// ---- the lamps, as the real one keeps them (none binned)
@@ -610,10 +617,13 @@ export function createTestRenderer(options: TestRendererOptions = {}): TestRende
 	// ---- batches
 	const batch = (of: Geometry, given: Material, matrices: Float32Array, count: number, options: BatchOptions = {}): Batch => {
 		const geometry = of as TestGeometry
+		// (as the renderer refuses it: Lite's error 855, a draw of a buffer that is gone)
+		if (geometry.disposed) throw new Error('A batch of a geometry that was let go of')
 		const capacity = Math.floor(matrices.length / 16)
 		const { kind, flags } = given
 		const copyFloats = kind.copyFloats(flags)
-		if (copyFloats && !options.extra) throw new Error(`A batch of the material "${kind.name} ${flags}" needs ${copyFloats} more floats a copy (BatchOptions.extra)`)
+		if (copyFloats && !options.extra)
+			throw new Error(`A batch of the material "${kind.name} ${flags}" needs ${copyFloats} more floats a copy (BatchOptions.extra)`)
 		const view = options.view
 		const seen = options.seen !== false
 		const cascades = !options.castsShadows || given.blend ? 0 : view ? CASCADES : cascadeCount
@@ -642,7 +652,12 @@ export function createTestRenderer(options: TestRendererOptions = {}): TestRende
 			triangles: 0
 		}))
 		// (what blends stays out of the velocity's layer: the pixels behind it keep their own, `blendedOutOfVelocity`)
-		const velocity = !view && !given.blend && (options.velocity ?? options.moving) && seen && !options.parts && kind.layer?.(flags, 'velocity') !== undefined
+		const velocity =
+			!view &&
+			(given.blend ? options.velocity === true : (options.velocity ?? options.moving)) &&
+			seen &&
+			!options.parts &&
+			kind.layer?.(flags, 'velocity') !== undefined
 		if (velocity) {
 			state.previous = new Float32Array(capacity * 16)
 			state.previous.set(matrices.subarray(0, count * 16))
@@ -705,7 +720,9 @@ export function createTestRenderer(options: TestRendererOptions = {}): TestRende
 			use(next) {
 				if (next === kept.material) return
 				if (next.kind !== kind || kind.copyFloats(next.flags) !== copyFloats || next.blend || kept.material.blend)
-					throw new Error(`A batch of "${kind.name} ${flags}" is drawn with another material of its kind that reads the same of a copy and does not blend`)
+					throw new Error(
+						`A batch of "${kind.name} ${flags}" is drawn with another material of its kind that reads the same of a copy and does not blend`
+					)
 				if (seen) shaderOf('view', next)
 				if (cascades) shaderOf('cascade', next)
 				;(kept as { material: Material }).material = next
@@ -761,7 +778,16 @@ export function createTestRenderer(options: TestRendererOptions = {}): TestRende
 		const forward = [eye.target[0] - eye.position[0], eye.target[1] - eye.position[1], eye.target[2] - eye.position[2]]
 		const aspect = across / down
 		lookTo(eye.position, forward, eye.roll ? rolledUp(forward, eye.roll) : [0, 1, 0], viewMatrix)
-		if (eye.ortho) orthographic(-eye.ortho.halfHeight * aspect, eye.ortho.halfHeight * aspect, -eye.ortho.halfHeight, eye.ortho.halfHeight, eye.near, eye.far, projection)
+		if (eye.ortho)
+			orthographic(
+				-eye.ortho.halfHeight * aspect,
+				eye.ortho.halfHeight * aspect,
+				-eye.ortho.halfHeight,
+				eye.ortho.halfHeight,
+				eye.near,
+				eye.far,
+				projection
+			)
 		else perspective(eye.fov, aspect, eye.near, eye.far, projection)
 		multiply(viewMatrix, projection, plain)
 		sidePlanes(plain, planes)
@@ -845,9 +871,14 @@ export function createTestRenderer(options: TestRendererOptions = {}): TestRende
 			if (box) nearest = Math.min(nearest, nearestRead(readView, box[0], box[1], box[2], box[3], box[4], box[5], nearest))
 			else if (parts) {
 				const b = parts.boxes
-				for (let p = 0; p + 6 <= b.length; p += 6) nearest = Math.min(nearest, nearestRead(readView, b[p], b[p + 1], b[p + 2], b[p + 3], b[p + 4], b[p + 5], nearest))
+				for (let p = 0; p + 6 <= b.length; p += 6)
+					nearest = Math.min(nearest, nearestRead(readView, b[p], b[p + 1], b[p + 2], b[p + 3], b[p + 4], b[p + 5], nearest))
 			} else
-				nearest = nearestOfCopies(readView, { spheres: kept.spheres, matrices: kept.matrices, kept: kept.seen, count: kept.seenCount, box: state.geometry.box, margin: state.margin }, nearest)
+				nearest = nearestOfCopies(
+					readView,
+					{ spheres: kept.spheres, matrices: kept.matrices, kept: kept.seen, count: kept.seenCount, box: state.geometry.box, margin: state.margin },
+					nearest
+				)
 			if (nearest <= enough) return nearest
 		}
 		return nearest
@@ -1012,7 +1043,9 @@ export function createTestRenderer(options: TestRendererOptions = {}): TestRende
 		const worldView = given.shows === 'world'
 		const own = {
 			camera: { position: [0, 2, -6], target: [0, 0, 0], fov: 0.8, near: 0.1, far: 500, ...given.camera } as CameraState,
-			sun: worldView ? sun : ({ direction: [-0.5, -1, -0.4], colour: [1, 1, 1], shadowDistance: 120, lambda: 0.6, shadows: !!given.shadows } as SunState),
+			sun: worldView
+				? sun
+				: ({ direction: [-0.5, -1, -0.4], colour: [1, 1, 1], shadowDistance: 120, lambda: 0.6, shadows: !!given.shadows } as SunState),
 			sky: worldView ? sky : ({ direction: [0, 1, 0], colour: [0.5, 0.5, 0.5], ground: [0.2, 0.2, 0.2] } as SkyState)
 		}
 		const cull = createCull()
@@ -1139,7 +1172,14 @@ export function createTestRenderer(options: TestRendererOptions = {}): TestRende
 			},
 			// (no card: a pass's WGSL is said right once a promise has been waited for, or `checkPass` says else)
 			addPass: (place: PostPlace, wgsl: string, options: PostPassOptions = {}) =>
-				addPostPass(settings, place, wgsl, options, (body) => passSource(GAME_PASS_SLOTS, body), async (code) => fake.post.checkPass(code)),
+				addPostPass(
+					settings,
+					place,
+					wgsl,
+					options,
+					(body) => passSource(GAME_PASS_SLOTS, body),
+					async (code) => fake.post.checkPass(code)
+				),
 			checkPass: (_code: string): string | undefined => undefined
 		},
 		get map() {
@@ -1154,11 +1194,15 @@ export function createTestRenderer(options: TestRendererOptions = {}): TestRende
 			fogOfWar.write(new Uint8Array(across * depth).fill(255))
 			cloudMask.resize(across, depth)
 			cloudMask.write(new Uint8Array(across * depth * 4).fill(255))
+			witherField.resize(across, depth)
+			witherField.write(new Uint8Array(across * depth * 4))
 		},
 		fogOfWar,
 		cloudPicture,
 		cloudMask,
+		witherField,
 		texture: async (given: DataTextureOptions) => texture(given),
+		behind: async () => ({ texture: 'behind' }),
 		geometry,
 		uniforms(data: Float32Array): TestUniforms {
 			const made: TestUniforms = {
@@ -1240,12 +1284,13 @@ export function createTestRenderer(options: TestRendererOptions = {}): TestRende
 			running = false
 			callbacks.clear()
 			// (its own, as the real one frees them: what a caller asked for is the caller's to let go of)
-			for (const own of [fogOfWar, cloudPicture, cloudMask]) own.dispose()
+			for (const own of [fogOfWar, cloudPicture, cloudMask, witherField]) own.dispose()
 		},
 		stats: (): FrameStats => ({
 			...stats,
 			cascades: stats.cascades.map((each) => ({ ...each })),
-			...(timing.on && timing.passes && { passTimes: [...timing.passes].sort((a, b) => b.ms - a.ms).map((each) => ({ ...each })), gpuMs: timing.gpuMs }),
+			...(timing.on &&
+				timing.passes && { passTimes: [...timing.passes].sort((a, b) => b.ms - a.ms).map((each) => ({ ...each })), gpuMs: timing.gpuMs }),
 			...(timing.on && timing.cpu && { cpu: timing.cpu.map((each) => ({ ...each })) })
 		}),
 		timePasses(on: boolean) {
@@ -1271,12 +1316,22 @@ export function createTestRenderer(options: TestRendererOptions = {}): TestRende
 			const mine = recorded.batches.filter((each) => !each.disposed && !each.view && each.seenCount > 0)
 			const hiding = mine.filter((each) => !each.material.blend)
 			const blended = [
-				...mine.filter((each) => each.material.blend).map((each) => ({ item: each as TestBatch | TestStream, order: typeof each.material.order === 'number' ? each.material.order : 0, made: each.made })),
+				...mine
+					.filter((each) => each.material.blend)
+					.map((each) => ({
+						item: each as TestBatch | TestStream,
+						order: typeof each.material.order === 'number' ? each.material.order : 0,
+						made: each.made
+					})),
 				...recorded.streams
 					.filter((each) => !each.disposed && each.count > 0 && (each.options.views ?? ['main']).includes('main'))
 					.map((each) => ({ item: each as TestBatch | TestStream, order: each.options.order, made: each.made }))
 			].sort((a, b) => a.order - b.order || a.made - b.made)
-			return [...hiding.filter((each) => each.material.order !== 'last'), ...hiding.filter((each) => each.material.order === 'last'), ...blended.map((each) => each.item)]
+			return [
+				...hiding.filter((each) => each.material.order !== 'last'),
+				...hiding.filter((each) => each.material.order === 'last'),
+				...blended.map((each) => each.item)
+			]
 		}
 	}
 	const typed: TestRenderer = fake
@@ -1313,10 +1368,15 @@ export function rendererSources(): { name: string; source: string; entries: stri
 	for (const occluded of [false, true])
 		for (const bloomed of [false, true])
 			for (const glowing of [false, true])
-				passes.push({ name: `finish${occluded ? ' occluded' : ''}${bloomed ? ' bloomed' : ''}${glowing ? ' glowing' : ''}`, ...finish(occluded, bloomed, glowing) })
+				passes.push({
+					name: `finish${occluded ? ' occluded' : ''}${bloomed ? ' bloomed' : ''}${glowing ? ' glowing' : ''}`,
+					...finish(occluded, bloomed, glowing)
+				})
 	return [
 		...passes.map((pass) => ({ name: pass.name, source: passSource(pass.slots, pass.body), entries: ['vertexMain', 'fragmentMain'] })),
 		{ name: 'cascade restore', source: restoreSource, entries: ['vertexMain', 'fragmentMain'] },
+		...[2, 4].map((across) => ({ name: `glow depth ${across}`, source: glowDepth(across), entries: ['vertexMain', 'fragmentMain'] })),
 		{ name: 'wireframe sides', source: LINES_WGSL, entries: ['sides'] }
 	]
 }
+export { remember } from './deviceMemo'

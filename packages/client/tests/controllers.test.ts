@@ -3,9 +3,18 @@
  * made and used here where there is no page at all; its view draws it (`controllerViews.dom.test.tsx`)
  */
 import { fake } from '#client/api/testing'
-import { type MissionDef, wonMission } from '#client/app/campaign'
+import { heroesInto, type MissionDef, wonMission } from '#client/app/campaign'
 import { describe, expect, it, vi } from 'vitest'
-import { type CampaignProgress, type GameSession, newCampaignProgress, type Registry, type Replay, type ReplayPlayer } from '@v12-engine/engine'
+import {
+	type CampaignProgress,
+	type GameMap,
+	type GameSession,
+	type HeroRecord,
+	newCampaignProgress,
+	type Registry,
+	type Replay,
+	type ReplayPlayer
+} from '@v12-engine/engine'
 import {
 	CAMPAIGN_DIFFICULTIES,
 	campaignDifficulty,
@@ -280,5 +289,20 @@ describe('a mission won, and where its campaign goes (campaign plan CP2)', () =>
 		// after the last, or where next says none: the campaign ends there, at the mission it was
 		expect(wonMission(missions, missions[3], won({}), 90)).toMatchObject({ next: undefined, progress: { at: 'ford' } })
 		expect(wonMission(missions, { ...crossing, next: () => undefined }, won({}), 90).next).toBeUndefined()
+	})
+})
+
+describe('the heroes a mission takes', () => {
+	const hero = (type: string, name?: string) => ({ type, name, level: 3, xp: 0, points: 0, abilities: {} }) as unknown as HeroRecord
+	const [orsen, harrow, unnamed] = [hero('knight', 'orsen'), hero('knight', 'harrow'), hero('mage')]
+	const objects = [
+		{ type: 'knight', name: 'orsen', owner: 1 },
+		{ type: 'mage', owner: 1 },
+		{ type: 'knight', name: 'harrow', owner: 2 }
+	] as GameMap['objects']
+
+	it('are all of them, unless it asks for those its map places', () => {
+		expect(heroesInto({}, [orsen, harrow], { objects }, 1)).toEqual({ come: [orsen, harrow], wait: [] })
+		expect(heroesInto({ heroes: 'placed' }, [orsen, harrow, unnamed], { objects }, 1)).toEqual({ come: [orsen, unnamed], wait: [harrow] })
 	})
 })

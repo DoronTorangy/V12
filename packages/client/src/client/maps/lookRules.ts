@@ -179,10 +179,13 @@ const lookRules: MapRule = {
 				rule: 'shadows-range'
 			})
 		const seeThrough = map.environment?.seeThrough
-		const seeThroughBounds: ['opacity' | 'fade' | 'radius', number, number][] = [
+		const seeThroughBounds: ['opacity' | 'fade' | 'radius' | 'near' | 'pointer' | 'silhouettes', number, number][] = [
 			['opacity', 0, 1],
 			['fade', 0, 10],
-			['radius', 0, 20]
+			['radius', 0, 20],
+			['near', 0, 1],
+			['pointer', 0, 20],
+			['silhouettes', 0, 1]
 		]
 		for (const [key, low, high] of seeThroughBounds) {
 			const value = seeThrough?.[key]

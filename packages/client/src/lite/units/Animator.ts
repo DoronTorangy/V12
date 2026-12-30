@@ -66,6 +66,8 @@ const STRIDE = 5.5
 const BLEND_TIME = 0.16
 /** How long a frame is taken to be until the first one has been measured */
 const USUAL_FRAME = 1 / 60
+/** How far before its end, in seconds, a clip shown at its end stands (`show`) */
+const LAST_MOMENT = 1e-3
 
 type Loop = 'idle' | 'walk' | 'sleep'
 type Action = Exclude<AnimationKind, Loop>
@@ -294,7 +296,7 @@ export interface PlayState {
 	/** Still in the first frame of its loop (`stand`) */
 	stood?: boolean
 	/** What it plays once, as far as it has got (the clip that shows now) */
-	action?: { left: number; time: number; toHit?: number; after?: number; attack?: boolean; walks?: boolean; fire?: PlannedMark[] }
+	action?: { left: number; time: number; toHit?: number; after?: number; attack?: boolean; walks?: boolean; struck?: boolean; flinch?: boolean; fire?: PlannedMark[] }
 	dead?: boolean
 	lying?: boolean
 }
@@ -320,6 +322,10 @@ export class Animator {
 		attack?: boolean
 		/** Played while the unit walks: walking does not cut it */
 		walks?: boolean
+		/** The attack's blow has landed: what is left of it is the recovery, which a flinch may take the place of (`flinch`) */
+		struck?: boolean
+		/** A flinch: walking cuts it short, as whatever the unit does next does */
+		flinch?: boolean
 		/** Seconds to the blow, while it has not come: the clip is played at `after` from then */
 		toHit?: number
 		after?: number
@@ -338,6 +344,8 @@ export class Animator {
 	onMark?: (mark: string, clip: string) => void
 	/** A clip played over and over on demand: what the unit keeps doing waits until it is released */
 	private held?: AnimationGroup
+	/** Whether the held clip is one shown at a moment (`show`): it stands where it was put, and nothing sets it going (coming into view, the end of a hit-stop) */
+	private heldShown = false
 	/** The held clip plays on a part of the body (`ClipMask`): the loop goes on under it */
 	private heldLayered = false
 	/** Who is told as the held clip ends (`ClipOptions.onEnd`) */
@@ -361,6 +369,9 @@ export class Animator {
 	private stood?: AnimationGroup
 	/** Seconds it is held still for (`hold`): a hit-stop, on the screen alone */
 	private stopped = 0
+
+	/** Where in a loop that says so it starts (`ClipDef.scatter`), as a share of it: its unit's own */
+	apart = 0
 
 	constructor(
 		private readonly model: ModelDef,
@@ -458,7 +469,7 @@ export class Animator {
 		if (!group) return
 		const ratio = kind === 'walk' ? Math.min(Math.max(speed / ((this.model.stride ?? STRIDE) * this.model.scale), 0.5), 2.5) : 1
 		// (an attack on the upper body alone is walked with, not cut: that is what the mask is for)
-		if (kind === 'walk' && speed > 0 && this.action?.attack && !this.action.walks && !this.action.layered) this.cut()
+		if (kind === 'walk' && speed > 0 && ((this.action?.attack && !this.action.walks) || this.action?.flinch) && !this.action.layered) this.cut()
 		const stood = this.stood
 		this.stood = undefined
 		if (this.loop?.group !== group) {
@@ -565,6 +576,7 @@ export class Animator {
 		this.stop(this.action?.group)
 		this.stop(this.held)
 		this.held = undefined
+		this.heldShown = false
 		this.heldLayered = false
 		this.action = undefined
 		if (!loop) return
@@ -612,6 +624,20 @@ export class Animator {
 	/** Whether it plays something once now (a swing, a cast, a clip of the game's) or holds a clip over the whole body */
 	get acting(): boolean {
 		return !this.dead && (!!this.action || (!!this.held && !this.heldLayered))
+	}
+
+	/**
+	 * It flinches as it is struck: a clip played once where nothing is cut for it but what is left of an attack once its
+	 * blow has landed. What the unit does next (its next swing, on time) takes over from wherever the flinch is, blended.
+	 * On the upper body, or `whole` for all of it where it stands. Whether it did
+	 */
+	flinch(clip: string, whole = false): boolean {
+		const { action } = this
+		if (this.dead || this.lying || this.held || this.stopped > 0 || !this.find(clip)) return false
+		if (action && (!action.struck || action.fire?.length)) return false
+		if (!this.playClip(clip, { mask: whole && this.loop?.kind !== 'walk' ? null : 'upper' })) return false
+		if (this.action) this.action.flinch = true
+		return true
 	}
 
 	/** Whether it is playing an attack now: walking cuts it short */
@@ -686,6 +712,7 @@ export class Animator {
 		this.start(group, !!options.loop, ratio, false, into, mask)
 		if (options.loop) {
 			this.held = group
+			this.heldShown = false
 			this.heldLayered = !!mask
 			this.heldEnd = options.onEnd
 			this.phase = undefined
@@ -705,6 +732,37 @@ export class Animator {
 		return true
 	}
 
+	/**
+	 * Shows a clip at a moment of it (seconds in, at its own speed) and holds it there, whatever the unit is doing: an
+	 * actor of a film, posed frame by frame by what plays the film, so that slow motion, a freeze, a seek and a clip run
+	 * backwards are the caller's arithmetic and not the animator's. The first time a clip is shown it is blended into
+	 * from the pose before it, over `blend` seconds (the model's own blend when left out, none for 0); shown again it
+	 * only moves. Held until another clip is played, shown, or it is let go of (`release`). Whether the model has it
+	 */
+	show(clip: string, at: number, blend?: number): boolean {
+		const group = this.find(clip)
+		if (!group || this.dead) return false
+		if (this.held !== group || !group.isStarted) {
+			this.unhold()
+			this.layer(false)
+			this.lying = false
+			this.start(group, true, 1)
+			if (blend !== undefined) group.blendingSpeed = blend > 0 ? Math.min(Math.max(this.frame / blend, 0.01), 1) : 1
+			group.pause()
+			this.held = group
+			this.heldShown = true
+			this.heldLayered = false
+			this.heldEnd = undefined
+			this.tell()
+			// with no blend, the pose before it has no frame of its own: a blend's first frame is all of what it found
+			if (group.blendingSpeed >= 1) group.goToFrame(group.from)
+		}
+		group.goToFrame(group.from + Math.min(Math.max(at, 0), this.length(group) - LAST_MOMENT) * group.fps)
+		// (set going under it by something else, a body made again: it stands)
+		if (group.isPlaying) group.pause()
+		return true
+	}
+
 	/** Lets go of a clip played over and over: back to what the unit keeps doing. One played once goes on (`stopClip` stops either) */
 	release(): void {
 		if (!this.held) return
@@ -712,6 +770,7 @@ export class Animator {
 		this.ended('stopped')
 		this.stop(this.held)
 		this.held = undefined
+		this.heldShown = false
 		this.heldLayered = false
 		const loop = this.loop?.group
 		if (loop) {
@@ -782,7 +841,7 @@ export class Animator {
 		this.paused = !visible
 		// (held still by a hit-stop, it goes on as that ends)
 		if (this.stopped > 0) return
-		for (const group of [this.loop?.group, this.action?.group, this.held]) {
+		for (const group of [this.loop?.group, this.action?.group, this.going]) {
 			if (!group?.isStarted) continue
 			if (visible) group.restart()
 			else group.pause()
@@ -802,6 +861,11 @@ export class Animator {
 		for (const group of [this.loop?.group, this.action?.group, this.held]) if (group?.isPlaying) group.pause()
 	}
 
+	/** The held clip, where it is one that plays: one shown at a moment stands (`show`) */
+	private get going(): AnimationGroup | undefined {
+		return this.heldShown ? undefined : this.held
+	}
+
 	/** Whether it is held still now (`hold`) */
 	get holding(): boolean {
 		return this.stopped > 0
@@ -812,7 +876,7 @@ export class Animator {
 		if (this.stopped <= 0) return
 		this.stopped = 0
 		if (this.paused) return
-		for (const group of [this.loop?.group, this.action?.group, this.held]) if (group?.isStarted && !group.isPlaying) group.restart()
+		for (const group of [this.loop?.group, this.action?.group, this.going]) if (group?.isStarted && !group.isPlaying) group.restart()
 	}
 
 	/**
@@ -873,6 +937,8 @@ export class Animator {
 				after: action.after,
 				attack: action.attack,
 				walks: action.walks,
+				struck: action.struck,
+				flinch: action.flinch,
 				fire: action.fire && [...action.fire]
 			},
 			dead: this.dead,
@@ -948,6 +1014,7 @@ export class Animator {
 		// the one playing now carried on from its frame, and the loop under a layered one; the others only known
 		if (other.held) {
 			this.held = carry(other.held, true)
+			this.heldShown = other.heldShown
 			this.heldLayered = other.heldLayered
 			this.heldEnd = other.heldEnd
 			other.heldEnd = undefined
@@ -979,6 +1046,8 @@ export class Animator {
 			const rate = group.fps
 			group.start(loop, ratio, Math.min(from + into * rate, to), to)
 		} else group.start(loop, ratio, from, to)
+		// (a loop each starts somewhere of its own in)
+		if (loop && this.apart && this.model.clips?.[group.name]?.scatter) group.goToFrame(from + (to - from) * this.apart)
 		if (this.paused) group.pause()
 	}
 
@@ -1032,7 +1101,7 @@ export class Animator {
 			this.stopped -= dt
 			if (this.stopped > 0) return
 			this.stopped = 0
-			if (!this.paused) for (const group of [this.loop?.group, this.action?.group, this.held]) if (group?.isStarted && !group.isPlaying) group.restart()
+			if (!this.paused) for (const group of [this.loop?.group, this.action?.group, this.going]) if (group?.isStarted && !group.isPlaying) group.restart()
 			return
 		}
 		const action = this.action
@@ -1047,6 +1116,7 @@ export class Animator {
 		// past the blow: the rest of the clip as fast as the recovery takes
 		if (action.toHit !== undefined && (action.toHit -= dt) <= 0) {
 			action.toHit = undefined
+			if (action.attack) action.struck = true
 			if (action.after !== undefined) action.group.speedRatio = action.after
 		}
 		if (action.marks?.length) {

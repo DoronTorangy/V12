@@ -343,6 +343,13 @@ export interface MenuDef extends Own<MenuProps> {
 	 * scene's id from menu to menu, asleep where no menu shows it: gone as a game opens, or after a minute unused @beta
 	 */
 	behind?: GameScene<any> | { scene: GameScene<any>; loading?: LoadingLook }
+	/**
+	 * The pointer goes through the menu's screen to the game behind it (`behind`), but where a part of the screen takes
+	 * it (CSS `pointer-events: auto`, Tailwind's `pointer-events-auto`): a menu drawn in the game's world, whose buttons
+	 * are the game's to point at (`KitCopy.on`). A screen of the menu's own (`component`, `element`) is then the one
+	 * that says which of its parts take the pointer @beta
+	 */
+	pointerThrough?: boolean
 	/** How it comes in over the scene before (`SceneTransition`): as the app says when left out */
 	transition?: SceneTransition
 }

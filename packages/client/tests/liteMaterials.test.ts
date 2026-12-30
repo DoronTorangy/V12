@@ -20,12 +20,20 @@ import { readLooksEntry, readMaterialDef } from '#client/client/looksFile'
 import { materialDefKey, materialDefOf, modelMaterialsKey, withMaterials } from '#client/client/materialDefs'
 import type { ModelMaterial } from '#client/lite/scenery/gltf'
 import type { UnitVisual } from '#client/lite/units/looks'
-import { highlightsOf, materialSaid, modelKey } from '#client/lite/units/models'
+import { fileMaterial, highlightsOf, materialSaid, modelKey, rimOf } from '#client/lite/units/models'
 import { SceneryModels, sceneryMaterialSaid } from '#client/lite/scenery/models'
 import { UnitsView } from '#client/lite/units/UnitsView'
 import { PLAYER, testWorld } from './helpers'
 
-const file = (name = 'armor'): ModelMaterial => ({ name, colour: [1, 1, 1], image: 0, alpha: 'opaque', alphaCutOff: 0.5, doubleSided: false, emissive: [0, 0, 0] })
+const file = (name = 'armor'): ModelMaterial => ({
+	name,
+	colour: [1, 1, 1],
+	image: 0,
+	alpha: 'opaque',
+	alphaCutOff: 0.5,
+	doubleSided: false,
+	emissive: [0, 0, 0]
+})
 
 describe('modelMaterials.test.ts: what a look says of a material', () => {
 	const knight: ModelDef = { src: 'knight.glb', scale: 1, material: { '*': { color: [0.5, 0.5, 0.5], roughness: 0.4 }, armor: { color: [1, 0, 0] } } }
@@ -57,6 +65,17 @@ describe('modelMaterials.test.ts: a material dressed as its def says (the units�
 		expect(dressed.image).toBe(0)
 	})
 
+	it('has the colour its file multiplies its picture by only where the look asks for it, under what the look says', () => {
+		const leaves: ModelMaterial = { ...file('leaves'), pictureColour: [0.3, 0.6, 0.2] }
+		const oak: ModelDef = { src: 'oak.glb', scale: 1 }
+		expect(fileMaterial(oak, leaves).colour).toEqual([1, 1, 1])
+		const asked: ModelDef = { ...oak, fileColours: true }
+		expect(fileMaterial(asked, leaves).colour).toEqual([0.3, 0.6, 0.2])
+		expect(fileMaterial(asked, file()).colour).toEqual([1, 1, 1])
+		expect(materialSaid(fileMaterial(asked, leaves), { color: [1, 0, 0] }, 'oak.glb').colour).toEqual([1, 0, 0])
+		expect(modelKey(asked)).not.toBe(modelKey(oak))
+	})
+
 	it('leaves what it does not say as made', () => {
 		const made = { ...file(), colour: [0.3, 0.3, 0.3] as [number, number, number] }
 		const dressed = materialSaid(made, { emissive: [1, 1, 1] }, 'b.glb')
@@ -65,7 +84,14 @@ describe('modelMaterials.test.ts: a material dressed as its def says (the units�
 	})
 
 	it('takes a standard one’s highlights, a PBR one’s metal and roughness, each of its own sort alone, a normal map, how opaque', () => {
-		const def = { color: [0, 1, 0] as [number, number, number], specular: [0.2, 0.2, 0.2] as [number, number, number], metallic: 1, roughness: 0.25, normalTexture: 'bumps.png', alpha: 0.5 }
+		const def = {
+			color: [0, 1, 0] as [number, number, number],
+			specular: [0.2, 0.2, 0.2] as [number, number, number],
+			metallic: 1,
+			roughness: 0.25,
+			normalTexture: 'bumps.png',
+			alpha: 0.5
+		}
 		// a standard one (the units’ as the client makes them): its highlights; a PBR one’s metal and roughness left, as the units’ kind has none
 		const standard = materialSaid(file('plate'), def, 'c.glb')
 		expect(standard).toMatchObject({ colour: [0, 1, 0], specular: [0.2, 0.2, 0.2], opacity: 0.5, normalTexture: 'bumps.png' })
@@ -85,9 +111,30 @@ describe('modelMaterials.test.ts: a material dressed as its def says (the units�
 		expect(materialSaid(file(), { alpha: 1 }, 'c.glb').opacity).toBeUndefined()
 	})
 
+	it('has an edge of light round it, and its picture’s alpha blended, as the look says', () => {
+		const said = materialSaid(file('skin'), { rim: { color: [0.5, 0.6, 1], strength: 2, width: 0.2 }, soft: true }, 'd.glb')
+		expect(said).toMatchObject({ rim: { color: [0.5, 0.6, 1] }, soft: true })
+		// as bright as it is, the falloff the steeper the narrower
+		expect(rimOf(said.rim!)).toEqual([1, 1.2, 2, 5])
+		expect(rimOf({ color: [1, 1, 1], width: 1 })).toEqual([1, 1, 1, 1])
+		const plain = materialSaid(file('skin'), {}, 'd.glb')
+		expect(plain.rim).toBeUndefined()
+		expect(plain.soft).toBeUndefined()
+		// read from a file of looks as data
+		expect(readMaterialDef({ rim: { color: [1, 1, 1], width: 0.5 }, soft: true }, 'skin')).toEqual({
+			rim: { color: [1, 1, 1], width: 0.5 },
+			soft: true
+		})
+		expect(() => readMaterialDef({ soft: 1 }, 'skin')).toThrow(/soft/)
+	})
+
 	it('draws a scenery model’s def (an item’s, a shot’s) as far as the scenery’s kind goes, the rest said once', () => {
 		const warn = vi.spyOn(clientLog, 'warn').mockImplementation(() => undefined)
-		const made = sceneryMaterialSaid(file('gem'), { color: [1, 0, 1], emissive: [0, 0, 1], backFaces: true, specular: [1, 1, 1], alpha: 0.5 }, 'gem.glb')
+		const made = sceneryMaterialSaid(
+			file('gem'),
+			{ color: [1, 0, 1], emissive: [0, 0, 1], backFaces: true, specular: [1, 1, 1], alpha: 0.5 },
+			'gem.glb'
+		)
 		sceneryMaterialSaid(file('gem'), { color: [1, 0, 1], emissive: [0, 0, 1], backFaces: true, specular: [1, 1, 1], alpha: 0.5 }, 'gem.glb')
 		expect(made).toMatchObject({ colour: [1, 0, 1], emissive: [0, 0, 1], doubleSided: true })
 		expect(warn).toHaveBeenCalledTimes(1)
@@ -129,9 +176,16 @@ describe('modelMaterials.test.ts: one unit’s own materials, laid over its mode
 describe('modelMaterials.test.ts: a look’s materials, as data in looks.json', () => {
 	it('are read whole, their colours kept to 0..1', () => {
 		const entry = readLooksEntry({
-			model: { src: 'knight.glb', scale: 1, material: { '*': { roughness: 2, backFaces: true }, armor: { color: [1.5, 0.5, -1], emissive: [0, 0, 1], texture: 'gold.png' } } }
+			model: {
+				src: 'knight.glb',
+				scale: 1,
+				material: { '*': { roughness: 2, backFaces: true }, armor: { color: [1.5, 0.5, -1], emissive: [0, 0, 1], texture: 'gold.png' } }
+			}
 		})
-		expect(entry.model?.material).toEqual({ '*': { roughness: 1, backFaces: true }, armor: { color: [1, 0.5, 0], emissive: [0, 0, 1], texture: 'gold.png' } })
+		expect(entry.model?.material).toEqual({
+			'*': { roughness: 1, backFaces: true },
+			armor: { color: [1, 0.5, 0], emissive: [0, 0, 1], texture: 'gold.png' }
+		})
 	})
 
 	it('say what is wrong', () => {
@@ -169,7 +223,12 @@ async function units(material?: ModelDef['material']) {
 	state.apply(session.snapshot())
 	const model: ModelDef = { src: 'forest/common_tree_4.glb', scale: 1, ...(material && { material }) }
 	const visual: UnitVisual = { height: 4, shapes: [{ shape: 'cylinder', size: [0.5, 3, 0.5], offset: [0, 1.5, 0], color: [0.3, 0.6, 0.2] }], model }
-	const view = new UnitsView(renderer, { ground: session.terrain, state, visualOf: (entity) => (entity.def.id === 'soldier' ? visual : undefined), assets: { modelUrl: (src) => src, levelsOf: () => [] } })
+	const view = new UnitsView(renderer, {
+		ground: session.terrain,
+		state,
+		visualOf: (entity) => (entity.def.id === 'soldier' ? visual : undefined),
+		assets: { modelUrl: (src) => src, levelsOf: () => [] }
+	})
 	Object.assign(renderer.camera, { position: [24, 8, 18], target: [24, 0, 24] })
 	const tick = () => {
 		for (const taken of session.update(1 / 20)) view.sync(state.apply(taken))
@@ -181,8 +240,12 @@ async function units(material?: ModelDef['material']) {
 	}
 	/** The colours of the pieces of the model a unit is drawn with now, by its material block (rgb) */
 	const colours = (id: number) => {
-		const record = (view as unknown as { records: Map<number, { body?: { model: { pieces: { uniforms: { data: Float32Array }; held: boolean }[] } } }> }).records.get(id)
-		return record?.body?.model.pieces.filter((piece) => !piece.held).map((piece) => [...piece.uniforms.data.slice(0, 3)].map((each) => Math.round(each * 100) / 100))
+		const record = (
+			view as unknown as { records: Map<number, { body?: { model: { pieces: { uniforms: { data: Float32Array }; held: boolean }[] } } }> }
+		).records.get(id)
+		return record?.body?.model.pieces
+			.filter((piece) => !piece.held)
+			.map((piece) => [...piece.uniforms.data.slice(0, 3)].map((each) => Math.round(each * 100) / 100))
 	}
 	const recordOf = (id: number) => (view as unknown as { records: Map<number, { materials?: object; model?: ModelDef }> }).records.get(id)
 	return { world, view, model, tick, settle, colours, recordOf }
@@ -214,7 +277,21 @@ describe('modelMaterials.test.ts: the units’ models with a look’s def', () =
 		await view.prepare([model])
 		await settle()
 		tick()
-		const record = (view as unknown as { records: Map<number, { body?: { model: { pieces: { uniforms: { data: Float32Array }; blend?: boolean; held: boolean }[]; all: { batch?: { material: { blend: boolean; flags: string; order: unknown } } }[] } } }> }).records.get(a.id)
+		const record = (
+			view as unknown as {
+				records: Map<
+					number,
+					{
+						body?: {
+							model: {
+								pieces: { uniforms: { data: Float32Array }; blend?: boolean; held: boolean }[]
+								all: { batch?: { material: { blend: boolean; flags: string; order: unknown } } }[]
+							}
+						}
+					}
+				>
+			}
+		).records.get(a.id)
 		const pieces = record!.body!.model.pieces.filter((piece) => !piece.held)
 		expect(pieces.length).toBeGreaterThan(0)
 		for (const piece of pieces) {
@@ -279,7 +356,8 @@ describe('unitMaterials.test.ts: a unit’s own materials', () => {
 		expect(recordOf(a.id)?.model).toBe(recordOf(b.id)?.model)
 		expect(recordOf(a.id)?.model?.material?.['*']).toEqual({ color: [1, 0.8, 0] })
 		// what it was doing goes on: its animator's state handed to the new body
-		const records = (view as unknown as { records: Map<number, { body?: { animator: { resume: (state: unknown) => void; state: () => unknown } } }> }).records
+		const records = (view as unknown as { records: Map<number, { body?: { animator: { resume: (state: unknown) => void; state: () => unknown } } }> })
+			.records
 		const body = records.get(a.id)!.body!
 		vi.spyOn(body.animator, 'state').mockReturnValue({ now: { clip: 'Idle', at: 0.4 } })
 		const spy = vi.spyOn(Object.getPrototypeOf(body.animator), 'resume').mockImplementation(resume)

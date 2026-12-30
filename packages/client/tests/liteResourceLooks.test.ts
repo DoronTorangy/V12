@@ -16,9 +16,12 @@ import { flatTerrain, NEUTRAL, PLAYER, run } from './helpers'
 
 const STEP = 1 / 30
 
-const box = (height: number): UnitVisual => ({ height, shapes: [{ shape: 'box', size: [1, height, 1], offset: [0, height / 2, 0], color: [0.5, 0.5, 0.5] }] })
+const box = (height: number): UnitVisual => ({
+	height,
+	shapes: [{ shape: 'box', size: [1, height, 1], offset: [0, height / 2, 0], color: [0.5, 0.5, 0.5] }]
+})
 
-async function stage(looks: Record<string, UnitVisual>) {
+async function stage(looks: Record<string, UnitVisual>, unknown?: (entity: { id: number }) => boolean) {
 	const world: World = await engineWorld(fixtureGame(), { terrain: flatTerrain(32) })
 	world.fog.setRevealed(PLAYER, true)
 	const session = new LocalSession(world, PLAYER)
@@ -26,7 +29,7 @@ async function stage(looks: Record<string, UnitVisual>) {
 	state.apply(session.snapshot())
 	const renderer = createTestRenderer()
 	Object.assign(renderer.camera, { position: [16, 30, -4], target: [16, 0, 16] })
-	const units = new UnitsView(renderer, { ground: session.terrain, state, visualOf: (entity) => looks[entity.def.id], resources: true })
+	const units = new UnitsView(renderer, { ground: session.terrain, state, visualOf: (entity) => looks[entity.def.id], resources: true, unknown })
 	/** The world a tick on, the view told of it and a frame drawn */
 	const step = () => {
 		run(world, STEP)
@@ -71,6 +74,17 @@ describe('resources on the screen (resourceLooks.dom.test.ts)', () => {
 		expect(falling.height).toBeCloseTo(3, 5)
 		for (let t = 0; t < FELL_TIME; t += STEP) step()
 		expect(copyAt(renderer, 10, 10)).toBeUndefined()
+	})
+
+	it('are not drawn while the player knows nothing of them, and are there once their ground is found', async () => {
+		let found = false
+		const { world, renderer, step } = await stage({ tree: box(3) }, () => !found)
+		world.spawn('tree', NEUTRAL, { x: 10, z: 10 })
+		for (let i = 0; i < 10; i++) step()
+		expect(copyAt(renderer, 10, 10)).toBeUndefined()
+		found = true
+		for (let i = 0; i < 10; i++) step()
+		expect(copyAt(renderer, 10, 10)).toBeDefined()
 	})
 
 	it('sway when worked, or do as the game’s code says; die as their look says, the game’s own in code', async () => {

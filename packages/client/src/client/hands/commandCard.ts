@@ -19,6 +19,7 @@ import {
 	trainRefusal,
 	shopStock,
 	snapshotOf,
+	type UnitTypeDef,
 	upgradesOf
 } from '@v12-engine/engine'
 import { type Binding, binding, sameBinding } from '#client/client/actions'
@@ -80,7 +81,8 @@ export class CommandCard {
 		// what was pressed and not answered yet shows as waiting
 		if (this.hands.pending.size) for (const button of buttons) if (this.hands.isPending(button.id)) button.pending = true
 		const { cardButtons, editCard } = view.hud ?? {}
-		this.games.clear()
+		// (while something waits for its click, the card is Cancel alone: the game's buttons are kept, the one waiting among them)
+		if (modes.mode.kind === 'normal') this.games.clear()
 		if (!cardButtons && !editCard) return this.keyed(buttons)
 		const context = this.context()
 		if (cardButtons && modes.mode.kind === 'normal') {
@@ -149,12 +151,15 @@ export class CommandCard {
 
 	/**
 	 * The picture of a button the game gave none: its own by its id (`IconSet.commands`: `attack`, `train:footman`),
-	 * by what it is about (`commands.footman`), or the picture of the unit it makes, hires or builds
+	 * by what it is about (`commands.footman`), or the picture of the unit it makes, hires, builds or turns into, or of the ability it teaches
 	 */
 	private pictureOf(id: string): string | undefined {
 		const { icons } = this.hands
 		const about = id.slice(id.indexOf(':') + 1)
-		return icons.commands?.[id] ?? icons.commands?.[about] ?? (/^(train|build|hire|revive):/.test(id) ? icons.units?.[about] : undefined)
+		const own = icons.commands?.[id] ?? icons.commands?.[about]
+		if (own) return own
+		if (id.startsWith('learn:')) return icons.abilities?.[about]
+		return /^(train|build|hire|upgrade-building):/.test(id) ? icons.units?.[about] : undefined
 	}
 
 	private word(key: string, params?: Record<string, string | number>): string {
@@ -213,7 +218,7 @@ export class CommandCard {
 					buttons.push({
 						id: `build:${id}`,
 						label: this.hands.nameOf('unit', id),
-						description: refusal ?? this.word('card.build.about', { unit: id }),
+						description: refusal ?? this.unitAbout(def, 'card.build.about'),
 						hotkey: def.hotkey ?? '',
 						slot: free[index] ?? -1,
 						cost: def.cost,
@@ -304,7 +309,7 @@ export class CommandCard {
 				id: `train:${id}`,
 				label: this.hands.nameOf('unit', id),
 				refusal,
-				description: (blocking && refusal) || this.word(def.hero ? 'card.summon.about' : 'card.train.about', { unit: id }),
+				description: (blocking && refusal) || this.unitAbout(def, def.hero ? 'card.summon.about' : 'card.train.about'),
 				hotkey: def.hotkey ?? '',
 				slot: 0,
 				cost: taken ? undefined : def.cost,
@@ -324,7 +329,7 @@ export class CommandCard {
 				const button: CommandButton = {
 					id: `upgrade-building:${id}`,
 					label: this.hands.nameOf('unit', id),
-					description: busy ? this.word('card.inProgress') : (lacking ?? this.word('card.upgradeTo.about', { unit: id })),
+					description: busy ? this.word('card.inProgress') : (lacking ?? this.unitAbout(def, 'card.upgradeTo.about')),
 					...(index === 0 ? this.placeOf('upgrade-building') : { hotkey: '', slot: 0 }),
 					...(def.hotkey ? { hotkey: def.hotkey, action: undefined } : {}),
 					cost: def.cost,
@@ -340,6 +345,8 @@ export class CommandCard {
 				const def = registry.unit(hero.type)
 				made.push({
 					id: `revive:${hero.id}`,
+					// (the button is about one hero, not a type: whose face it is has to be said here)
+					icon: this.hands.icons.commands?.[`revive:${def.id}`] ?? this.hands.icons.units?.[def.id] ?? this.hands.icons.commands?.revive,
 					label: this.word('card.revive', { unit: def.id }),
 					description: this.word('card.revive.about', { unit: def.id, level: hero.level }),
 					// one key for the first: the rest are a click away
@@ -396,6 +403,11 @@ export class CommandCard {
 
 	private cancelButton(): CommandButton {
 		return this.command('cancel')
+	}
+
+	/** What the button that makes a unit or a building says of it: the game's words (`UnitTypeDef.description`), or only what it makes */
+	private unitAbout(def: UnitTypeDef, otherwise: string): string {
+		return this.hands.words.description('unit', def.id, def.description) ?? this.word(otherwise, { unit: def.id })
 	}
 
 	/** A button of one of the client's commands, in the game's words (`card.<command>`) where it has some */

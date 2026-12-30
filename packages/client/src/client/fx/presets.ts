@@ -1172,12 +1172,27 @@ const mist: FxDef = {
 	]
 }
 
+/** The brightest a pool's colour is: a little over the client's own blood */
+const POOL_BRIGHTEST = 0.24
+
+/** The colour of what lies deep on the ground: the drops' own, however bright they fly, no brighter than a pool of blood is */
+function pooled(color: FxColor, much: number, alpha: number): [number, number, number, number] {
+	const [r, g, b] = shade(color, 1)
+	const less = Math.min(1, POOL_BRIGHTEST / Math.max(r, g, b, 1e-6)) * much
+	return [r * less, g * less, b * less, alpha]
+}
+
 const bloodPool: FxDef = {
 	about: 'A pool of blood on the ground, drying away (the client’s blood plays it)',
 	tags: ['blood', 'decal'],
 	params: { size: 1.1, color: '#730508', seconds: 30 },
 	knobs: { size: SIZE, color: COLOR, seconds: { label: 'Seconds', about: 'How long it lies', min: 1, max: 300, step: 1 } },
-	parts: [{ decal: { texture: 'stain', size: (p) => p.size, color: (p) => shade(p.color, 1, 0.9), time: (p) => p.seconds } }]
+	parts: [
+		// what ran out from it, thin and ragged, and the pool itself, darker to its middle
+		{ decal: { texture: 'splat', size: (p) => 1.5 * p.size, color: (p) => pooled(p.color, 0.75, 0.6), time: (p) => p.seconds } },
+		{ decal: { texture: 'stain', size: (p) => p.size, color: (p) => pooled(p.color, 1, 0.8), time: (p) => p.seconds } },
+		{ decal: { texture: 'stain', size: (p) => 0.62 * p.size, color: (p) => pooled(p.color, 0.6, 0.7), time: (p) => p.seconds } }
+	]
 }
 
 /*

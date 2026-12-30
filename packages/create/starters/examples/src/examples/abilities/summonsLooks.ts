@@ -59,7 +59,7 @@ export const summonsLooks: FamilyLooks = {
 		abilitiesWard: { ...thing([1, 0.85, 0.3], 1), model: { src: 'dungeon-kit/torch.glb', scale: 0.8, raise: 0.55 } },
 		abilitiesShroom: {
 			height: 0.5,
-			model: { src: 'forest/mushroom_common.glb', scale: 2 },
+			model: { src: 'wilds/mushrooms_1.glb', scale: 1.2, fileColours: true },
 			shapes: [{ shape: 'sphere', size: [0.5, 0.3, 0.5], offset: [0, 0.25, 0], color: [0.7, 0.2, 0.6] }]
 		},
 		// ice and wind have no model in the shared art: a block of ice and a pale sheet, as parts

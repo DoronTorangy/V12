@@ -12,7 +12,17 @@ import {
 	TileCacheMeshProcess
 } from '@recast-navigation/core'
 import { createDefaultTileCacheMeshProcess } from '@recast-navigation/generators'
-import { addTileLayer, columnTileCache, groundMeshProcess, groundTileLayers, layerOf, setAreaCosts, type TileCut, tileGridOf, tileKey } from './groundAreas'
+import {
+	addTileLayer,
+	columnTileCache,
+	groundMeshProcess,
+	groundTileLayers,
+	layerOf,
+	setAreaCosts,
+	type TileCut,
+	tileGridOf,
+	tileKey
+} from './groundAreas'
 import {
 	buildNavigationData,
 	buildNavigationNow,
@@ -24,8 +34,8 @@ import {
 	type NavigationSpeeds,
 	navigationData
 } from './builds'
-import type { Rect, Vec2 } from '#engine/math'
-import { type Terrain, walkedCell } from '#engine/terrain'
+import { dist, distToSegment, type Rect, type Vec2 } from '#engine/math'
+import { type Terrain, walkedCell, WATER_DEEP } from '#engine/terrain'
 import type { AgentMirrors, AgentMotion, AgentParams, AgentSave, AgentState, CellArea, NavDebugGeometry, Navigation } from './navigation'
 
 /**
@@ -223,7 +233,32 @@ interface AgentEntry {
 	target: Vec2 | null
 	/** The flags it steers by now: with obstacle avoidance or without, as its neighbours are (`walls: 'soft'`) */
 	flags: number
+	/** The way planned to a target too far for the crowd to find at once, which it is led along (`lead`) */
+	way?: Way
 }
+
+/** A planned way: its corners, the first where it was planned from */
+interface Way {
+	corners: readonly Vec2[]
+	/** The corner it heads for */
+	at: number
+	/** Where on the way the crowd was sent: a stretch ahead */
+	stretch: Vec2
+	/** What the walkable space was when it was planned (`version`) */
+	version: number
+}
+
+/** How long a way is, along its corners */
+const lengthOf = (corners: readonly Vec2[]) => corners.reduce((length, corner, i) => (i ? length + dist(corners[i - 1], corner) : 0), 0)
+
+/** How far along its way an agent is sent at a time, in cells: near enough for the crowd to find its path there at once */
+const STRETCH = 12
+/** How many ways are planned in one update at most: the rest wait for the next, on their way to where the crowd thinks best */
+const WAYS_AN_UPDATE = 4
+/** Agents setting out from the same square this many cells wide to the same one share a way */
+const SHARED_WAY = 4
+/** How many ways are kept to be shared */
+const WAYS_KEPT = 64
 
 /**
  * Where the mirror of an agent that phases is kept (`setMirrorPhasing`): far from anyone, so that it is nobody's
@@ -268,8 +303,168 @@ const MAX_REQUESTS = 64
 /** Half of Detour's 64: a column of the tile grid may hold more than one layer, and each is a tile of its own */
 const MAX_HELD_COLUMNS = 32
 
+/** What a navigation is cut from: which cells are gone on, how high each corner of the cells is, and how fast each is walked */
+interface CutFrom {
+	walked: (ix: number, iz: number) => boolean
+	heights: Float32Array
+	speedAt?: (x: number, z: number) => number
+}
+
+/** The bounds of all that is gone on, and a cell that reaches each: the least x, y and z, then the greatest */
+interface GroundBounds {
+	min: number[]
+	max: number[]
+	by: number[]
+}
+
+/** These bounds, wider by one cell where it reaches past them */
+function reachTo(bounds: GroundBounds, { width, vertsX }: Terrain, heights: Float32Array, ix: number, iz: number): boolean {
+	const { min, max, by } = bounds
+	const cell = iz * width + ix
+	let wider = false
+	const least = (axis: number, value: number) => {
+		if (value >= min[axis]) return
+		min[axis] = value
+		by[axis] = cell
+		wider = true
+	}
+	const most = (axis: number, value: number) => {
+		if (value <= max[axis]) return
+		max[axis] = value
+		by[axis + 3] = cell
+		wider = true
+	}
+	least(0, ix)
+	most(0, ix + 1)
+	least(2, iz)
+	most(2, iz + 1)
+	const a = iz * vertsX + ix
+	for (let k = 0; k < 4; k++) {
+		const height = heights[a + (k & 1) + (k >> 1) * vertsX]
+		least(1, height)
+		most(1, height)
+	}
+	return wider
+}
+
 /**
- * The walkable ground about some tiles (their keys), as `Terrain.buildMesh(true)` and `speedsOf` give it whole: the
+ * The bounds of all that is gone on, as `tileGridOf` reads them off the whole mesh, without making it: what tells
+ * whether a part may be cut again alone. Undefined where nothing is gone on
+ */
+function boundsOf(terrain: Terrain, { walked, heights }: CutFrom): GroundBounds | undefined {
+	const bounds: GroundBounds = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity], by: [-1, -1, -1, -1, -1, -1] }
+	for (let iz = 0; iz < terrain.depth; iz++) for (let ix = 0; ix < terrain.width; ix++) if (walked(ix, iz)) reachTo(bounds, terrain, heights, ix, iz)
+	return bounds.min[0] === Infinity ? undefined : bounds
+}
+
+/**
+ * Whether the bounds are what they were after these parts of the ground changed, by those parts and the cells that reached
+ * the bounds alone, however big the map. No where it takes a look at all of it to know (`boundsOf`)
+ */
+function boundsStand(terrain: Terrain, { walked, heights }: CutFrom, was: GroundBounds, areas: readonly CellArea[]): boolean {
+	const { width, depth, vertsX } = terrain
+	const now: GroundBounds = { min: [...was.min], max: [...was.max], by: [...was.by] }
+	for (const area of areas) {
+		// (a vertex moved changes the cells round it, whose slope may shut or open them)
+		const [x1, z1] = [Math.min(width, Math.ceil(area.x + area.width) + 2), Math.min(depth, Math.ceil(area.z + area.depth) + 2)]
+		for (let iz = Math.max(0, Math.floor(area.z) - 2); iz < z1; iz++)
+			for (let ix = Math.max(0, Math.floor(area.x) - 2); ix < x1; ix++) if (walked(ix, iz) && reachTo(now, terrain, heights, ix, iz)) return false
+	}
+	return was.by.every((cell, i) => {
+		const ix = cell % width
+		const iz = (cell - ix) / width
+		if (!walked(ix, iz)) return false
+		if (i % 3 !== 1) return true
+		const a = iz * vertsX + ix
+		const corners = [heights[a], heights[a + 1], heights[a + vertsX], heights[a + vertsX + 1]]
+		return i === 1 ? Math.min(...corners) === was.min[1] : Math.max(...corners) === was.max[1]
+	})
+}
+
+/** The cells a tile of the grid is made of (its key): those under it and its border, and one more, as `[x0, z0, x1, z1]`, the last ones in it */
+function cellsOfTile(
+	{ width, depth }: Terrain,
+	key: number,
+	grid: { bbMin: readonly number[]; tileSize: number; border: number }
+): [number, number, number, number] {
+	const reach = grid.border + 1
+	const [x, z] = [grid.bbMin[0] + Math.floor(key / 65536) * grid.tileSize, grid.bbMin[2] + (key % 65536) * grid.tileSize]
+	return [
+		Math.max(0, Math.floor(x - reach)),
+		Math.max(0, Math.floor(z - reach)),
+		Math.min(width - 1, Math.ceil(x + grid.tileSize + reach)),
+		Math.min(depth - 1, Math.ceil(z + grid.tileSize + reach))
+	]
+}
+
+const speedBits = new Float64Array(1)
+const speedWords = new Uint32Array(speedBits.buffer)
+
+/**
+ * All that a tile is made of as one number: which of its cells are gone on, how high they lie, how fast they are. The same
+ * number, the same tile: it is not cut again (`settleGround`)
+ */
+function sumOfTile(
+	terrain: Terrain,
+	{ walked, heights, speedAt }: CutFrom,
+	key: number,
+	grid: { bbMin: readonly number[]; tileSize: number; border: number }
+): number {
+	const [x0, z0, x1, z1] = cellsOfTile(terrain, key, grid)
+	const { vertsX } = terrain
+	// the cells under the tile itself: past them a speed only counts as gone through or not (a tile keeps none of its border's)
+	const [left, near] = [grid.bbMin[0] + Math.floor(key / 65536) * grid.tileSize, grid.bbMin[2] + (key % 65536) * grid.tileSize]
+	const [right, far] = [left + grid.tileSize, near + grid.tileSize]
+	const bits = new Uint32Array(heights.buffer, heights.byteOffset, heights.length)
+	let one = 0x9e3779b9
+	let two = 0x41c6ce57
+	const take = (word: number) => {
+		one = Math.imul(one ^ word, 0x9e3779b1)
+		one ^= one >>> 15
+		two = Math.imul(two ^ word, 0x5f356495)
+		two ^= two >>> 13
+	}
+	for (let iz = z0; iz <= z1; iz++)
+		for (let ix = x0; ix <= x1; ix++) {
+			if (!walked(ix, iz)) {
+				take(1)
+				continue
+			}
+			const a = iz * vertsX + ix
+			take(bits[a])
+			take(bits[a + 1])
+			take(bits[a + vertsX])
+			take(bits[a + vertsX + 1])
+			if (!speedAt) continue
+			const speed = speedAt(ix + 0.5, iz + 0.5)
+			if (speed >= 0 && (ix + 1 <= left || ix >= right || iz + 1 <= near || iz >= far)) continue
+			speedBits[0] = speed
+			take(speedWords[0])
+			take(speedWords[1])
+		}
+	return (two >>> 11) * 4294967296 + (one >>> 0)
+}
+
+/** The grid the ground is cut on now, what reaches its bounds and what each of its tiles is made of: nothing where nothing is gone on */
+interface GroundLaid {
+	grid: ReturnType<typeof tileGridOf>
+	bounds: GroundBounds
+	sums: Map<number, number>
+}
+
+function laidOf(terrain: Terrain, of: CutFrom, build: NavigationBuild): GroundLaid | undefined {
+	const bounds = build.indices.length ? boundsOf(terrain, of) : undefined
+	if (!bounds) return undefined
+	const grid = tileGridOf(build)
+	const sums = new Map<number, number>()
+	for (let tx = 0; tx < grid.tileWidth; tx++)
+		for (let ty = 0; ty < grid.tileHeight; ty++) sums.set(tileKey(tx, ty), sumOfTile(terrain, of, tileKey(tx, ty), grid))
+	return { grid, bounds, sums }
+}
+
+/**
+ * The walkable ground about some tiles (their keys), as `Terrain.buildMesh(true)` and `speedsOf` give it whole (or the
+ * water, as `Terrain.buildWaterMesh` does): the
  * triangles of the cells within a tile's border (and a cell more) of each, in the whole mesh's order, and the speed of
  * the cell a point is in, so that each of those tiles is made from it as from the whole (`groundTileLayers` takes a
  * tile's triangles by where they reach). As much as those tiles need, however big the map
@@ -277,20 +472,14 @@ const MAX_HELD_COLUMNS = 32
 function groundPart(
 	terrain: Terrain,
 	config: NavigationBuildConfig,
-	speedAt: (x: number, z: number) => number,
+	{ walked, heights, speedAt }: CutFrom,
 	keys: readonly number[],
 	grid: { bbMin: readonly number[]; tileSize: number; border: number }
-): { build: NavigationBuild; speedOf: (x: number, z: number) => number } {
-	const { width, depth, vertsX } = terrain
-	const reach = grid.border + 1
+): { build: NavigationBuild; speedOf?: (x: number, z: number) => number } {
+	const { width, vertsX } = terrain
 	const near: number[] = []
 	for (const key of keys) {
-		const tx = Math.floor(key / 65536)
-		const ty = key % 65536
-		const x0 = Math.max(0, Math.floor(grid.bbMin[0] + tx * grid.tileSize - reach))
-		const x1 = Math.min(width - 1, Math.ceil(grid.bbMin[0] + (tx + 1) * grid.tileSize + reach))
-		const z0 = Math.max(0, Math.floor(grid.bbMin[2] + ty * grid.tileSize - reach))
-		const z1 = Math.min(depth - 1, Math.ceil(grid.bbMin[2] + (ty + 1) * grid.tileSize + reach))
+		const [x0, z0, x1, z1] = cellsOfTile(terrain, key, grid)
 		for (let iz = z0; iz <= z1; iz++) for (let ix = x0; ix <= x1; ix++) near.push(iz * width + ix)
 	}
 	// in the whole mesh's order, row by row, each cell once: as a tile cut alone from the whole is given them
@@ -304,7 +493,7 @@ function groundPart(
 		if (at === undefined) {
 			at = vertices.size
 			vertices.set(v, at)
-			positions.push(v % vertsX, terrain.heights[v], Math.floor(v / vertsX))
+			positions.push(v % vertsX, heights[v], Math.floor(v / vertsX))
 		}
 		return at
 	}
@@ -313,15 +502,15 @@ function groundPart(
 		if (cell === near[i - 1]) continue
 		const ix = cell % width
 		const iz = (cell - ix) / width
-		if (!walkedCell(terrain, ix, iz)) continue
-		speeds.set(cell, speedAt(ix + 0.5, iz + 0.5))
+		if (!walked(ix, iz)) continue
+		if (speedAt) speeds.set(cell, speedAt(ix + 0.5, iz + 0.5))
 		const a = iz * vertsX + ix
 		const [va, vb, vc, vd] = [vertex(a), vertex(a + 1), vertex(a + vertsX), vertex(a + vertsX + 1)]
 		indices.push(va, vc, vb, vb, vc, vd)
 	}
 	return {
 		build: { positions: Float32Array.from(positions), indices: Uint32Array.from(indices), config },
-		speedOf: (x, z) => speeds.get(Math.floor(z) * width + Math.floor(x)) ?? 1
+		...(speedAt && { speedOf: (x: number, z: number) => speeds.get(Math.floor(z) * width + Math.floor(x)) ?? 1 })
 	}
 }
 
@@ -386,6 +575,8 @@ interface GroundAsked {
 	whole: boolean
 	/** The tiles a part of the ground reshaped reaches (`reshape`): cut again from the whole ground as it is now */
 	reshaped: Set<number>
+	/** And those parts, in cells: whether the bounds of the whole are what they were is read off them (`boundsStand`) */
+	areas: CellArea[]
 	/** The tiles a slowing layer changed on (`groundChanged`): cut again from the ground about them alone, where nothing is reshaped */
 	painted: Set<number>
 }
@@ -415,6 +606,11 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 	/** Requests waiting while held, and the columns of the tile grid they touch (x * 65536 + z) */
 	private held = 0
 	private readonly heldColumns = new Set<number>()
+	/** The agents sent somewhere since, or led along a way: seen to as an update ends (`leadAll`) */
+	private readonly led = new Set<number>()
+	/** Ways planned while the walkable space was as it is, by where from and where to (`SHARED_WAY`) */
+	private readonly ways = new Map<string, readonly Vec2[]>()
+	private waysVersion = 0
 	/** Points handed to the module, which copies them in: one, and a second for a path's end */
 	private readonly scratch = { x: 0, y: 0, z: 0 }
 	private readonly scratchEnd = { x: 0, y: 0, z: 0 }
@@ -434,7 +630,11 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 	 */
 	private byColumn: Map<number, Set<number>> | undefined
 	/** The grid the whole was cut on (`tileGridOf`): a part is made again alone only where the ground is cut on the same */
-	private grid: ReturnType<typeof tileGridOf> | undefined
+	private get grid(): ReturnType<typeof tileGridOf> | undefined {
+		return this.laid?.grid
+	}
+	/** That grid, with what each tile was made of when it was last cut */
+	private laid: GroundLaid | undefined
 	/** Columns of the grid obstacles were put down or taken up on, while tiles are made alone: made again from theirs */
 	private readonly requested = new Set<number>()
 
@@ -464,6 +664,8 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 		private readonly heightAt: (x: number, z: number) => number = (x, z) => terrain.heightAt(x, z),
 		/** What a path weighs (`speedAt`), and how the ground was cut (`config`): to cut a part of it again (`groundChanged`) */
 		private readonly ground?: { speedAt: (x: number, z: number) => number; config: NavigationBuildConfig },
+		/** The same for any part of it, reshaped too, and of the water (`settleGround`) */
+		private readonly from?: { of: CutFrom; config: NavigationBuildConfig },
 		/** What it is cut from, the ground as it is now, the way it was first cut: to cut it again (`reshape`) */
 		private readonly cut?: () => { build: NavigationBuild; tiles: TileGrid }
 	) {
@@ -522,6 +724,13 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 		}
 		// slow ground, weighed by paths (EN2): the water is sailed at one speed
 		const speedAt = water ? undefined : options.speedAt
+		// (the heights are the terrain's own, written to in place as it is reshaped)
+		const from: CutFrom = water
+			? {
+					walked: (ix, iz) => terrain.water[iz * terrain.width + ix] === WATER_DEEP && terrain.inPlay(ix, iz),
+					heights: terrain.waterHeights
+				}
+			: { walked: (ix, iz) => walkedCell(terrain, ix, iz), heights: terrain.heights, speedAt }
 		// what it is cut from, the ground as it is: now, and again as it is reshaped
 		const cut = () => {
 			const { positions, indices } = water ? terrain.buildWaterMesh() : terrain.buildMesh(true)
@@ -532,6 +741,7 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 			}
 		}
 		const first = cut()
+		const laid = laidOf(terrain, from, first.build)
 		// built here or in a worker, or kept from a build of the same ground before (S37): read from what was built
 		// either way, so the two are the same navigation
 		const data = await navigationData(first.build, options.builds)
@@ -560,10 +770,11 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 			first.tiles,
 			water ? (x, z) => terrain.waterHeightAt(x, z) : undefined,
 			speedAt && { speedAt, config },
+			{ of: from, config },
 			cut
 		)
 		// the grid it is cut on, for a part reshaped to be cut again alone on it
-		if (first.build.indices.length) navigation.grid = tileGridOf(first.build)
+		navigation.laid = laid
 		return navigation
 	}
 
@@ -578,7 +789,7 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 	 * this thread, as it was cut first (its options, its slow ground); what is in the way put down again where it was, in
 	 * the order it was, and every agent moved over as it stood, as a crowd that grows is. Every machine cuts it the same.
 	 *
-	 * Told the part that changed (`area`, in cells), only the tiles it reaches are cut again (`reshapeTiles`), where the
+	 * Told the part that changed (`area`, in cells), only the tiles it reaches are cut again (`retile`), where the
 	 * ground is still cut on the same grid and that is under half of the tiles: the rest of the navmesh, what is in the
 	 * way and every agent stay as they are, and an agent whose way went over a tile cut again finds it again, as when a
 	 * building goes up on it.
@@ -598,6 +809,7 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 		}
 		// the tiles the part reaches: its cells grown by two (a vertex moved changes the cells round it, and the climb and
 		// the slope look a little further) and by a tile's border
+		asked.areas.push(area)
 		const reach = 2 + grid.border
 		const column = (x: number, origin: number, count: number) => Math.min(count - 1, Math.max(0, Math.floor((x - origin) / grid.tileSize)))
 		const tx0 = column(area.x - reach, grid.bbMin[0], grid.tileWidth)
@@ -611,7 +823,7 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 
 	/** What the ground's changes ask of it, one more ask */
 	private ask(): GroundAsked {
-		const asked = (this.asked ??= { asks: 0, whole: false, reshaped: new Set(), painted: new Set() })
+		const asked = (this.asked ??= { asks: 0, whole: false, reshaped: new Set(), areas: [], painted: new Set() })
 		asked.asks++
 		return asked
 	}
@@ -619,9 +831,9 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 	/**
 	 * Does what the ground's changes asked of it and it has not done yet (`reshape`, `groundChanged`), all together: a
 	 * tile reached by several once, from the ground as it is now. Each ask was weighed as it came (cut whole, or its
-	 * tiles), so that what comes out is what doing them one by one makes, tile for tile: where a part of the ground was
-	 * reshaped, the tiles it reaches cut again of the whole ground as it is now, with those a layer was painted on; a
-	 * layer painted alone, of the ground about its tiles (`groundPart`). The version goes up once for each ask, as it
+	 * tiles), so that what comes out is what doing them one by one makes, tile for tile: the tiles a reshaped part reaches
+	 * and those a layer was painted on, each made of the ground about it alone (`groundPart`), which is what a cut of the
+	 * whole has there as long as the whole's bounds are the same (`sameBounds`). The version goes up once for each ask, as it
 	 * would have. Asked before anything else is asked of it, and by the world as each tick ends
 	 */
 	settleGround(): void {
@@ -629,18 +841,24 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 		if (!asked) return
 		// let go of first: what is done below asks things of the navigation itself
 		this.asked = undefined
-		const grid = this.grid
-		if (!asked.whole && grid) {
-			if (asked.reshaped.size) {
-				const { build } = this.cut!()
-				if (this.reshapeTiles(build, [...asked.reshaped, ...asked.painted])) {
+		const { laid, from } = this
+		if (!asked.whole && laid && from) {
+			const { grid } = laid
+			// in order, so that every machine makes them the same way
+			let keys = [...new Set([...asked.reshaped, ...asked.painted])].sort((a, b) => a - b)
+			if (!asked.reshaped.size || this.sameBounds(from.of, asked.areas)) {
+				// (the tile a change was near, not in, is what it was)
+				keys = keys.filter((key) => {
+					const sum = sumOfTile(this.terrain, from.of, key, grid)
+					if (laid.sums.get(key) === sum) return false
+					laid.sums.set(key, sum)
+					return true
+				})
+				if (!keys.length) {
 					this.changes += asked.asks
 					return
 				}
-			} else {
-				// in order, so that every machine makes them the same way
-				const keys = [...asked.painted].sort((a, b) => a - b)
-				const { build, speedOf } = groundPart(this.terrain, this.ground!.config, this.ground!.speedAt, keys, grid)
+				const { build, speedOf } = groundPart(this.terrain, from.config, from.of, keys, grid)
 				if (this.retile(build, keys, grid.cut, speedOf)) {
 					this.changes += asked.asks
 					return
@@ -679,7 +897,7 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 		const agents = [...this.agents.keys()].map((id) => [id, this.saveAgent(id)!] as const)
 		// cut whole: nothing kept apart
 		this.dropOverridden()
-		this.grid = build.indices.length ? tileGridOf(build) : undefined
+		this.laid = this.from && laidOf(this.terrain, this.from.of, build)
 		const old = [this.crowd, this.query, this.tileCache, this.navMesh]
 		this.navMesh = made.navMesh
 		this.tileCache = made.tileCache
@@ -766,20 +984,16 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 		}
 	}
 
-	/**
-	 * Cuts again only these tiles (their keys: those a part of the ground reshaped reaches, `reshape`, and those a slowing
-	 * layer was painted on, `groundChanged`) of the whole ground as it is now (`retile`). False, with nothing changed,
-	 * where it cannot be (the ground cut on another grid now): it is cut whole
-	 */
-	private reshapeTiles(build: NavigationBuild, tiles: readonly number[]): boolean {
-		const grid = this.grid
-		if (!grid || !build.indices.length) return false
-		const now = tileGridOf(build)
-		const same = (a: readonly number[], b: readonly number[]) => a.every((value, i) => value === b[i])
-		if (now.tileWidth !== grid.tileWidth || now.tileHeight !== grid.tileHeight || !same(now.bbMin, grid.bbMin) || !same(now.bbMax, grid.bbMax)) return false
-		// each once, in order, so that every machine makes them the same way
-		const keys = [...new Set(tiles)].sort((a, b) => a - b)
-		return this.retile(build, keys, now.cut)
+	/** Whether the ground is still cut on the grid it was: only then is a part of it, reshaped, what the whole cut again would have there */
+	private sameBounds(of: CutFrom, areas: readonly CellArea[]): boolean {
+		const { laid } = this
+		if (!laid) return false
+		const was = laid.bounds
+		if (boundsStand(this.terrain, of, was, areas)) return true
+		const now = boundsOf(this.terrain, of)
+		if (!now || !now.min.every((value, i) => value === was.min[i]) || !now.max.every((value, i) => value === was.max[i])) return false
+		laid.bounds = now
+		return true
 	}
 
 	/**
@@ -1180,7 +1394,93 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 		this.wake(entry)
 		if (!entry.target && !entry.ghost && !entry.phasing) this.setFlags(entry, DEFAULT_FLAGS)
 		entry.target = snapped
+		delete entry.way
+		this.led.add(id)
 		return entry.agent.requestMoveTarget(this.toVec3(snapped))
+	}
+
+	/**
+	 * Leads the agents with far to go. The crowd (Detour's) finds a near target at once, but a far one in a queue all
+	 * agents share, a few steps a tick, and has them walk to the nearest point it knows of meanwhile: into the bend of
+	 * a bay, against the wall they are to go round. A crowd sent off together turned round there half a minute later,
+	 * and one sent again and again never did. So an agent whose path is not found at once has its whole way planned
+	 * here, and is sent along it a stretch at a time
+	 */
+	private leadAll(searches: number): void {
+		let left = searches
+		for (const id of this.led) {
+			const entry = this.agents.get(id)
+			if (!entry?.target) {
+				this.led.delete(id)
+				continue
+			}
+			const { way } = entry
+			if (!way) {
+				if (!PLANNING.has(entry.agent.raw.targetState)) this.led.delete(id)
+				else if (left > 0) left -= this.plan(id, entry, entry.target)
+				continue
+			}
+			const x = entry.agent.raw.get_npos(0)
+			const z = entry.agent.raw.get_npos(2)
+			if (dist({ x, z }, way.stretch) > STRETCH / 2) continue
+			// what was built or felled since may have changed the way
+			if (way.version === this.changes) this.lead(id, entry, way, { x, z }, entry.target)
+			else if (left > 0) left -= this.plan(id, entry, entry.target)
+		}
+	}
+
+	/** Plans an agent's way to its target and sends it off along it. How many paths were looked for: none for a way another planned */
+	private plan(id: number, entry: AgentEntry, target: Vec2): number {
+		const at = { x: entry.agent.raw.get_npos(0), z: entry.agent.raw.get_npos(2) }
+		if (this.waysVersion !== this.changes || this.ways.size >= WAYS_KEPT) this.ways.clear()
+		this.waysVersion = this.changes
+		const key = [at.x, at.z, target.x, target.z].map((v) => Math.floor(v / SHARED_WAY)).join()
+		const known = this.ways.get(key)
+		const corners = known ?? this.findPath(at, target)
+		if (corners) this.ways.set(key, corners)
+		// a way no longer than a stretch, or none (a target nobody can get to), is the crowd's to find
+		if (!corners || lengthOf(corners) <= STRETCH) {
+			this.led.delete(id)
+			return known ? 0 : 1
+		}
+		entry.way = { corners, at: 1, stretch: at, version: this.changes }
+		this.lead(id, entry, entry.way, at, target)
+		return known ? 0 : 1
+	}
+
+	/** Sends an agent a stretch further along its way, or to its target once that is within a stretch */
+	private lead(id: number, entry: AgentEntry, way: Way, from: Vec2, target: Vec2): void {
+		const { corners } = way
+		// the leg it is on: the one nearest it, of those within a stretch, so that it never skips to where the way comes back
+		let nearest = Infinity
+		let length = 0
+		let last = from
+		for (let i = way.at; i < corners.length && length < STRETCH; i++) {
+			const off = distToSegment(from, corners[i - 1], corners[i])
+			if (off < nearest) {
+				nearest = off
+				way.at = i
+			}
+			length += dist(last, corners[i])
+			last = corners[i]
+		}
+		let left = STRETCH
+		last = from
+		for (let i = way.at; i < corners.length; i++) {
+			const leg = dist(last, corners[i])
+			if (leg > left) {
+				const part = left / leg
+				way.stretch = { x: last.x + (corners[i].x - last.x) * part, z: last.z + (corners[i].z - last.z) * part }
+				entry.agent.requestMoveTarget(this.toVec3(way.stretch))
+				return
+			}
+			left -= leg
+			last = corners[i]
+		}
+		// the rest it finds itself; or, where the way planned ended short of it, has planned from here
+		delete entry.way
+		this.led.add(id)
+		entry.agent.requestMoveTarget(this.toVec3(target))
 	}
 
 	clearDestination(id: number): void {
@@ -1189,6 +1489,7 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 		if (!entry) return
 		if (entry.target && !entry.ghost && !entry.phasing) this.setFlags(entry, RESTING_FLAGS)
 		entry.target = null
+		delete entry.way
 		entry.agent.resetMoveTarget()
 	}
 
@@ -1197,6 +1498,8 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 		const entry = this.agents.get(id)
 		if (!entry) return
 		const snapped = this.closestPoint(position, 8) ?? position
+		delete entry.way
+		this.led.delete(id)
 		entry.agent.teleport(this.toVec3(snapped))
 		entry.anchorX = snapped.x
 		entry.anchorZ = snapped.z
@@ -1219,6 +1522,7 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 		entry.anchorZ = raw.get_npos(2)
 		if (entry.target && !entry.ghost && !entry.phasing) this.setFlags(entry, RESTING_FLAGS)
 		entry.target = null
+		delete entry.way
 		agent.resetMoveTarget()
 		// it stops dead: the velocity others steer around, and the one read back, are both nothing
 		for (let i = 0; i < 3; i++) raw.set_vel(i, 0)
@@ -1283,6 +1587,8 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 		this.maxAgents = this.firstMaxAgents
 		this.crowd = crowdOf(this.navMesh, this.maxAgents, this.agentRadius, this.avoidance, !!this.ground)
 		this.agents.clear()
+		this.led.clear()
+		this.ways.clear()
 		// (the mirrors come back from their own navigations' seats: `SizedNavigation.reseat`)
 		this.mirrors.clear()
 		old.destroy()
@@ -1328,6 +1634,7 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 		for (let i = 0; i < 1000 && [...this.agents.values()].some(({ agent }) => PLANNING.has(agent.raw.targetState)); i++) {
 			this.crowd.update(0)
 			this.phasers?.update(0)
+			this.leadAll(Infinity)
 		}
 	}
 
@@ -1389,6 +1696,7 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 		this.crowd.update(dt)
 		// those that phase, after: on their own, where nobody is in their way and they in nobody's
 		this.phasers?.update(dt)
+		this.leadAll(WAYS_AN_UPDATE)
 	}
 
 	/** The flags an agent steers by, set on the crowd only where they change: one call into WebAssembly */

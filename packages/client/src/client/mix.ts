@@ -147,6 +147,11 @@ export class AudioMix {
 		this.speaking = Math.max(0, this.speaking + (started ? 1 : -1))
 	}
 
+	/** How many lines are being said now, set where they are others from now on: the sound played into a film, and back */
+	spoken(count = this.speaking): number {
+		return (this.speaking = count)
+	}
+
 	/** Whether a line of speech is being said now */
 	get isSpeaking(): boolean {
 		return this.speaking > 0

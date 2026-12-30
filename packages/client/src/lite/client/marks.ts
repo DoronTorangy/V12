@@ -8,6 +8,7 @@
  * - `LitePlacementGhost` (`client/PlacementGhost.ts`): a building about to be put down, its own model seen through
  *   in the colour of whether it fits (a prop of the units' view: `GhostModels`), over its cells one by one; a box of
  *   its height for a type with no model, a unit's type, or while its model loads, as the client's;
+ * - `OrderMarks`, in a file of its own (`orderMarks.ts`): the mark where an order was given, and what it points at;
  * - `LiteAimIndicator` (`client/AimIndicator.ts`): what an ability being aimed covers, the way hero arena games draw
  *   it: a ring for its reach, the ground it covers filled in.
  *
@@ -20,6 +21,7 @@ import type { GroundRing } from '#client/client/groundMaterial'
 import type { PlacementLook, PlacementPreview } from '#client/client/PlacementGhost'
 import type { ModelDef } from '#client/client/looks'
 import type { RingLook } from '#client/client/render/kit'
+import type { WhoseColors } from '#client/client/view'
 import { box, disc, type KitCopy, type KitDraw, type KitLook, type KitPaint, type KitPlace, type KitRgb, type KitShapeSet, plane, torus } from '../kit'
 
 const RING_OWN: KitRgb = [0.2, 1, 0.25]
@@ -27,11 +29,26 @@ const RING_ENEMY: KitRgb = [1, 0.18, 0.15]
 const RING_NEUTRAL: KitRgb = [1, 0.85, 0.2]
 const RING_PREVIEW: KitRgb = [0.85, 1, 0.75]
 
-/** The colour of a ring by whose it is (`rings.ts`: `ringColor`) */
-export function ringColor(owner: { neutral?: boolean; color: KitRgb }, of: { mine: boolean; shared: boolean; friend: boolean }): KitRgb {
-	if (owner.neutral) return RING_NEUTRAL
+/** The colour of a ring by whose it is (`rings.ts`: `ringColor`), in the game's colours where it says them (`GameView.units.whose`) */
+export function ringColor(
+	owner: { neutral?: boolean; color: KitRgb },
+	of: { mine: boolean; shared: boolean; friend: boolean },
+	whose: WhoseColors = NO_WHOSE
+): KitRgb {
+	if (owner.neutral) return whose.neutral ?? RING_NEUTRAL
 	if (of.shared && !of.mine) return owner.color
-	return of.friend ? RING_OWN : RING_ENEMY
+	return of.friend ? (whose.own ?? RING_OWN) : (whose.enemy ?? RING_ENEMY)
+}
+const NO_WHOSE: WhoseColors = {}
+
+/** The colour of whose an entity is, to the player */
+export const whoseColor = (state: GameState, entity: EntityView, whose?: WhoseColors): KitRgb =>
+	ringColor(state.player(entity.owner), { mine: state.isMine(entity), shared: state.mayCommand(entity), friend: state.isFriend(entity) }, whose)
+
+/** How wide the ring round an entity is, across: a building's round its ground, a unit's a little wider than it */
+export function ringSize(entity: EntityView): number {
+	const fp = entity.def.footprint
+	return fp ? Math.max(fp.w, fp.d) * 1.25 : entity.def.radius * 2 + 0.35
 }
 
 /** Copies of one shape, as many as are shown this frame: those made before used again, the rest taken away */
@@ -79,6 +96,8 @@ export interface RingsHost {
 	ringLook?(entity: EntityView): RingLook | undefined
 	/** The colour of the ring under what a box would select, where the game says (`GameView.fx.marks.preview`) */
 	readonly preview?: KitRgb
+	/** The game's colours of whose a thing is (`GameView.units.whose`) */
+	whose?(): WhoseColors | undefined
 }
 
 export class LiteSelectionRings {
@@ -104,11 +123,6 @@ export class LiteSelectionRings {
 
 	private shownCopies = 0
 
-	private sizeOf(entity: EntityView): number {
-		const fp = entity.def.footprint
-		return fp ? Math.max(fp.w, fp.d) * 1.25 : entity.def.radius * 2 + 0.35
-	}
-
 	/** A frame: a ring under each selected entity, a paler one under each a box would add, where each is drawn between two ticks */
 	frame(alpha: number, selected: readonly number[], previewed: readonly number[]): void {
 		const { state, terrain } = this.host
@@ -120,17 +134,16 @@ export class LiteSelectionRings {
 			if (!entity || entity.hidden) continue
 			const look = this.host.ringLook?.(entity)
 			if (look?.hidden) continue
-			const colour =
-				look?.color ?? ringColor(state.player(entity.owner), { mine: state.isMine(entity), shared: state.mayCommand(entity), friend: state.isFriend(entity) })
+			const colour = look?.color ?? whoseColor(state, entity, this.host.whose?.())
 			seen.add(`ring:${id}`)
-			wanted.push({ name: `ring:${id}`, entity, colour, size: look?.size ?? this.sizeOf(entity) })
+			wanted.push({ name: `ring:${id}`, entity, colour, size: look?.size ?? ringSize(entity) })
 		}
 		for (const id of previewed) {
 			const entity = state.get(id)
 			// (already selected ones have a ring)
 			if (!entity || entity.hidden || seen.has(`ring:${id}`)) continue
 			seen.add(`preview:${id}`)
-			wanted.push({ name: `preview:${id}`, entity, colour: this.host.preview ?? RING_PREVIEW, size: this.sizeOf(entity) })
+			wanted.push({ name: `preview:${id}`, entity, colour: this.host.preview ?? RING_PREVIEW, size: ringSize(entity) })
 		}
 		// those gone since the last frame let go of the ground's room, before the rest ask for it
 		for (const name of this.onGround)
@@ -159,11 +172,11 @@ export class LiteSelectionRings {
 }
 
 /** The set that draws nothing: the rings where there is no kit (a test of the hands) */
-const NO_COPY: KitCopy = { set() {}, paint() {}, remove() {} }
-const NO_SET: KitShapeSet = { add: () => NO_COPY, count: 0, dispose() {} }
+const NO_COPY: KitCopy = { set() {}, paint() {}, remove() {}, on: () => () => {} }
+export const NO_SET: KitShapeSet = { add: () => NO_COPY, count: 0, dispose() {} }
 
 /** A mark for the player: its colour as it is, seen through, whatever is before it */
-const MARK: KitLook = { unlit: true, seenThrough: true, bothSides: true, overAll: true }
+export const MARK: KitLook = { unlit: true, seenThrough: true, bothSides: true, overAll: true }
 
 const FORMATION: KitRgb = [0.3, 1, 0.45]
 /** How far above the ground the formation's rings are drawn, not to flicker in it */
@@ -424,9 +437,9 @@ export class LiteAimIndicator {
 	}
 
 	/** Draws it. `pointer` is where on the ground the player points, when that is on the ground */
-	show(indicator: Indicator | undefined, pointer: Vec2 | null): void {
+	show(indicator: Indicator | undefined, pointer: Vec2 | null, colour: KitRgb = this.colour): void {
 		if (indicator) {
-			this.paint(this.colour, 1)
+			this.paint(colour, 1)
 			this.lay(indicator, pointer)
 		}
 		this.end()

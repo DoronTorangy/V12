@@ -807,7 +807,8 @@ function bushModel(renderer: TestRenderer) {
 		max: [0.5, 1, 0.5],
 		size: [1, 1, 1],
 		triangles: 2,
-		byName: new Map()
+		byName: new Map(),
+		sways: new Map()
 	}
 }
 

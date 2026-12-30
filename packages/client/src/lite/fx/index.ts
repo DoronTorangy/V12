@@ -17,6 +17,7 @@ export {
 	type Place,
 	PlayingFx
 } from './FxView'
+export { BAND_ORDER, BandRun, FxBands } from './bands'
 export { DECAL_ORDER, FxDecals, MOST_DECALS } from './decals'
 export { OVER_ORDER, PARTICLE_ORDER, ParticleDraw, type ParticleDrawOptions, type ParticleDrawStats } from './draw'
 export { FxGlow, GLOW_ORDER, PLATE_ORDER } from './glow'

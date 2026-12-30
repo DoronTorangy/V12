@@ -33,7 +33,7 @@ const BLUE: [number, number, number] = [0.2, 0.45, 0.95]
 const RED: [number, number, number] = [0.9, 0.2, 0.18]
 
 /** The trees a tree of the map is drawn as (the view's `looks` of the tree) */
-const TREES = ['common_tree_1', 'common_tree_2', 'common_tree_3', 'common_tree_5', 'pine_1', 'pine_2', 'pine_3', 'pine_5']
+const TREES = ['oak_1', 'oak_2', 'oak_3', 'oak_4', 'pine_1', 'pine_2', 'pine_3', 'pine_4']
 
 /** A map being laid out: what is placed on it, with ids of their own, and the cells kept clear of trees */
 class Layout {

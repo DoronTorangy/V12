@@ -584,6 +584,9 @@ export function checkRules(rules: Rules): RulesProblem[] {
 			...(unit.hero?.spells ?? []),
 			// its innate passive (`HeroDef.innate`)
 			...(unit.hero?.innate ? [unit.hero.innate] : []),
+			// what a trap or a keg goes off with (`groundObjectsPack`)
+			...(unit.trigger ? [unit.trigger.ability] : []),
+			...(unit.burst ? [unit.burst.ability] : []),
 			...Object.values(unit.hero?.forms ?? {}).flatMap((form) => form.learns ?? [])
 		])
 			had.add(id)

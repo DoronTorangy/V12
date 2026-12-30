@@ -468,6 +468,7 @@ function bridged(cinematics: Record<string, unknown> = {}) {
 		renderer: { post: { settings }, picture: async () => ({}), view: async () => ({}) } as never,
 		canvas: Object.assign(document.createElement('canvas'), { width: 1600, height: 900 }),
 		camera: camera as never,
+		started: () => true,
 		look: { now: {}, set: () => {}, replace: () => {} } as never,
 		projectTo: () => false,
 		eases: new EaseRegistry(),

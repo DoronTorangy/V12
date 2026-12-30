@@ -31,7 +31,18 @@ import type { FxDef, FxHandle, FxPlay } from '#client/client/fx/types'
 import { type MapEmitter, type MapWaterfall, WATER_FALLS, type WaterFalls } from '#client/client/maps/looks'
 import { type FallGround, findWaterfalls, placedWaterfall, type Waterfall } from '#client/client/waterfalls'
 import type { Rgb } from '../maths'
-import { fallMeshes, type FallParts, FOAM_CELLS, FOAM_SIZE, foamPixels, footOf, STREAK_DOWN, STREAK_HEIGHT, STREAK_WIDTH, streakPixels } from './fallShapes'
+import {
+	fallMeshes,
+	type FallParts,
+	FOAM_CELLS,
+	FOAM_SIZE,
+	foamPixels,
+	footOf,
+	STREAK_DOWN,
+	STREAK_HEIGHT,
+	STREAK_WIDTH,
+	streakPixels
+} from './fallShapes'
 
 /** How long after the ground or the water last changed the falls are found again, in seconds: once a stroke rests */
 const SETTLE = 0.15

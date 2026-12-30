@@ -47,7 +47,6 @@ import { Button } from '#client/ui/kit/index'
 import { useWords } from '#client/ui/words'
 import { centered } from './console'
 
-
 const DebugPanel = debugLazy('DebugPanel')
 
 /** A part of the client's own: where it goes and what draws it, and what is drawn around it (a separator) */

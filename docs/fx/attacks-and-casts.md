@@ -50,11 +50,33 @@ Mark the moment on the clip: `fx:<effect>` plays the game's effect on the unit, 
 
 ### Add a launch effect, an impact, sounds
 
-`launch: { fx: 'muzzleFlash' }` plays at the point the shot leaves from (`from`, a point or node of the model: `handslot.r`), or as the blow lands for an attack that shoots nothing. `impact: { fx: 'sparks' }` where it strikes; `false` for none. `sound` as the swing starts, `hitSound` as the blow lands ([Sounds](/ui/sounds)).
+`launch: { fx: 'muzzleFlash' }` plays at the point the shot leaves from (`from`, a point or node of the model: `handslot.r`), or as the blow lands for an attack that shoots nothing. A shot's `launch` is turned and tipped the way the shot goes: an effect that goes toward +z goes ahead of the muzzle. `impact: { fx: 'sparks' }` where it strikes; `false` for none. `sound` as the swing starts, `hitSound` as the blow lands ([Sounds](/ui/sounds)).
 
 ### Shoot something
 
 `shot` is the `ShotDef`: colour, size, arc, speed, a model, a trail, an effect on it as it flies, where it lands ([Ability visuals: shots](/fx/ability-visuals)). A unit's `shot` is for all its attacks; an attack's own `shot` is for that one.
+
+```ts no-check
+shot: { model: 'arrow.glb', arc: 0.12, from: 'launch', fx: 'streak' },
+attacks: [{ shot: { model: 'keg.glb', arc: 0.4, spin: { tumble: 1.2 } } }]
+```
+
+- **It points where it flies**: from the frame it leaves, up on the way up and down on the way down, towards the body of whom it is shot at. Make the model pointing ahead, +z of the glb. The effect it carries (`fx`) is turned and tipped with it.
+- **It leaves from** `from`, a point or node of the shooter's model (a muzzle, the string of a bow); the point named `launch` when left out.
+- **`arc`** is how high it rises on its way, as a share of the way. For a shot after a unit as for one at a spot.
+- **`spin`** (`ShotSpin`), in turns a second, turns it over from there: `tumble` head over heels (a keg), `whirl` flat round (a thrown ring), `roll` about its own length (a bolt).
+
+### Turn a part to whom it shoots at
+
+```ts no-check
+tower: { height: 5, model: { src: 'units/tower.glb', scale: 1 }, shapes: [], attacks: [{ clip: 'Shoot', from: 'muzzle' }], aim: { joint: 'turret', pitch: 0.5 } }
+```
+
+`UnitLook.aim` (`AimLook`) names one joint of the model. It turns about the vertical to its foe, with all that hangs from it, over whatever the clips do with it, and is there by the blow; `pitch` lets it tip up and down as well. A while after the last shot it goes home.
+
+- **The rest stands still**: a building stays the way it was put up, whatever its `facing` is. `aim: {}` does that alone, for one that shoots from all sides. What walks still turns whole, as the rules turn it: there the joint is for what shoots as it goes (`onTheMove`).
+- **Hang the muzzle under the joint** (`from`, `launch`), so that the shot leaves the turned mouth, and make the joint pointing ahead, +z of the glb.
+- A unit is drawn with a skeleton of its own while its joint is turned, a copy among a crowd again once it is home.
 
 ### Change the look with a buff or an item
 
@@ -81,7 +103,7 @@ The editor writes what the Attack tab sets into `looks.json` beside the code (`L
 ```ts no-check
 feel: {
 	flash: { color: [1, 1, 1], time: 0.12, strength: 0.35, crit: { color: [1, 0.8, 0.45], time: 0.18, strength: 0.7 } },
-	reaction: { clip: 'Hit_A', nudge: 0.12, heavy: 0.08, crits: true },
+	reaction: { clip: 'Hit_A', nudge: 0.12, heavy: 0.08, crits: true, whole: false, every: 0 },
 	hitStop: { crit: 0.07, kill: 0.09, heavy: 0 },
 	trails: { color: [1, 1, 1], width: 0.12, seconds: 0.16, at: 'handslot.r', melee: true, near: 45, most: 16 },
 	crit: { shake: 0.15, sound: 'critLayer', float: 'Crit!', who: 'all' },
@@ -89,6 +111,8 @@ feel: {
 	on: (hit) => (hit.target.def.id === 'critter' ? false : undefined) // your own: false for no feel on this hit
 }
 ```
+
+A flinch (`reaction`) never delays an attack: it plays while the unit does nothing else or once its own blow has landed, and its next swing takes over from it, blended and on time. `heavy: 0` flinches at every hit, `every: 0.8` no more often than that, `whole: true` with the legs too where the unit stands. Where it cannot, the unit is nudged.
 
 These are the defaults. `feel: false` turns all of it off; each piece `false` turns one off. All of it is on the screen only: the simulation goes on. A player turns hit-stop down or off (**Hit-stop**: full, less, off) and the shake's strength in the settings.
 
@@ -114,12 +138,22 @@ These are the defaults. `feel: false` turns all of it off; each piece `false` tu
 | `trail`     | The streak behind the swing (`SwingTrailLook`); `false` for none                         |
 | `whileBuff` | Another look while a buff is carried, by buff id, any field                               |
 
+### `AimLook` (`UnitLook.aim`)
+
+| Field    | What it does                                             |
+| -------- | -------------------------------------------------------- |
+| `joint`  | The joint that turns, by its name in the model; left out, a building only stands still |
+| `speed`  | Radians a second (7): faster where the blow comes sooner, a quarter of it on its way home |
+| `pitch`  | How far it tips up and down, in radians either way; not at all when left out |
+| `hold`   | Seconds it goes on aiming after a blow (3): longer than from one attack to the next |
+| `stands` | Which way a building stands, or a function of the way it faced when first seen; as it was first seen when left out |
+
 ### `CastLook` (`AbilityLook.cast`, `UnitLook.casts[id]`)
 
 | Field    | What it does                                             |
 | -------- | -------------------------------------------------------- |
 | `clip`, `order`, `speed` | As an attack's                                |
-| `fx`     | An effect while it winds up                               |
+| `fx`     | An effect while it winds up, stopped as it goes off, is called off or the caster dies; it knows the seconds as its knob `time` |
 | `at`     | The points it plays at (`handslot.r`); the middle when left out |
 | `sound`  | As it begins                                              |
 

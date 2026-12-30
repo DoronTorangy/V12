@@ -29,6 +29,8 @@ world.objectives.fail(DEFENDER, lives.id, 'outOfLives') // the defeat screen sho
 
 Add `detail: 'hold.detail'` to `defineObjective` for text that opens under it in the quest panel.
 
+A HUD of the game's own reads them from `client.ui.objectives()`: one that counts has its `progress` from 0 to 1 and its `count` (`{ value: 3, max: 10 }`), to write `3 / 10` where the client's quest panel draws a bar. A part of the game's HUD with the id `objectives` that is never shown (`{ id: 'objectives', when: () => false }`) leaves the client's panel out.
+
 ### Play a conversation
 
 ```ts no-check

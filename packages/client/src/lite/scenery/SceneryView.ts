@@ -30,7 +30,12 @@
  * A doodad that plays a clip (`play`, or one it or its model declares) is drawn on a skeleton of its own while it
  * does and after, until `settle`: a prop of the units' view (`props`), the scenery drawing no copy of it.
  *
- * Not here, with the tasks they belong to: its lights; the wind's sway (the foliage); picking (the data is kept: a
+ * What a model's file asks the wind to move sways with it (`sway.ts`), its shadow standing still.
+ *
+ * A gate the rules open (`openGate`) plays its model's clip `open` with its shadow, or goes down into the ground where
+ * the file has none (`swing.ts`); shut, it is drawn as the rest.
+ *
+ * Not here, with the tasks they belong to: its lights; picking (the data is kept: a
  * batch's `ids`, a chunk's `ranges`).
  */
 import { errorFields, type Logger, type MapDetail, type MapDetailLevel, type MapDoodad } from '@v12-engine/engine'
@@ -41,9 +46,14 @@ import type { DetailContext, DetailLook, DetailTarget } from '#client/client/Wor
 import { fadeIn, fadeOut, isNone, type LevelFile, levelFiles, PICTURE, pickLevelIn, resolveLevels, shadowLevel } from './levels'
 import type { ModelDef, ModelLightDef } from '#client/client/looks'
 import type { LightDef, LightHandle } from '#client/client/lights'
+import type { SceneWind } from '#client/client/wind'
 import { glowColour } from './glow'
-import { type DrawnImpostor, type DrawnModel, type Look, type SceneryAssets, SceneryModels } from './models'
+import { type DrawnImpostor, type DrawnModel, type Look, type SceneryAssets, SceneryModels, streamsOf } from './models'
 import { cardView, lookOf, mergeSources, type MergeSource, partOf, placeCard, placeDoodad } from './place'
+import type { SurfacesLook } from './surfaces'
+import type { WitherLook } from '../../client/wither'
+import { SWAY_REACH, writeSwayWind } from './sway'
+import { type ModelSwing, OPENED, OPENING, SINKS, type SwingWay, timesAt } from './swing'
 
 /** The ground scenery stands on */
 export interface SceneryGround {
@@ -80,8 +90,14 @@ export interface SceneryOptions {
 	 * `MapDoodad.light`: the world's `sceneryLightsOf`)
 	 */
 	lights?: { lamps: { add(def: LightDef): LightHandle }; of(doodad: MapDoodad): readonly ModelLightDef[] | undefined }
+	/** The scene's wind: what a model's file asks it to move (`extras.sway`) sways. None, and all of it stands still */
+	wind?: SceneWind
 	/** The see-through's holes (`Uniforms.resource` of `SEE_HOLE_FLOATS`), bound by the fading batches (`seeThrough`): none, and they are cut through nothing */
 	holes?: unknown
+	/** The repeating pictures what a model's file says so of is laid over with, seen from close (`GameView.world.surfaces`, `surfaces.ts`): none, and nothing is */
+	surfaces?: SurfacesLook
+	/** How what stands on dead land is drained, some of it by itself (`GameView.world.wither.drain`) */
+	drain?: WitherLook['drain']
 	log?: Logger
 }
 
@@ -102,6 +118,8 @@ export interface SceneryDetailSense {
  * clips of its model, a clip played (once, told as it ends, or over and over), held still where it is, taken away
  */
 export interface SceneryProp {
+	/** What `SceneryProps.seeThrough` knows it by */
+	readonly id?: number
 	readonly clips: readonly string[]
 	play(clip: string, loop?: boolean, options?: { onEnd?: (how: string) => void; from?: number; seconds?: number }): boolean
 	hold(): void
@@ -111,6 +129,8 @@ export interface SceneryProp {
 /** What draws a doodad playing a clip (the units' view: `UnitsView.prop`) */
 export interface SceneryProps {
 	prop(model: ModelDef, at: { x: number; z: number }, options: { facing?: number; scale?: number }): Promise<SceneryProp | undefined>
+	/** How much of one is drawn while it stands in the way (`SceneryView.seeThrough`) */
+	seeThrough?(id: number, share: number, hole?: boolean): void
 }
 
 /** What is drawn now, for a panel or a test */
@@ -170,6 +190,9 @@ interface CopyList {
 	/** Floats a copy carries beside its matrix: 4 (its tint and its share), 8 for a picture (then its view) */
 	floats: number
 	matrices: Float32Array
+	/** Of a gate that is not shut: how its model opens, and the matrices of each part that moves, laid as `matrices` are */
+	swing?: ModelSwing
+	parts: Float32Array[]
 	extra: Float32Array
 	batches: Batch[]
 	impostor?: DrawnImpostor
@@ -188,7 +211,7 @@ interface ModelEntry {
 	src: string
 	/** Its model, once loaded; null where it could not be */
 	full?: DrawnModel | null
-	/** The files of its levels there to draw, by their paths; the model's own by `''` */
+	/** The files of its levels there to draw, by their paths; the model's own by `''`, a gate's that is not shut by `OPENED` and `OPENING` */
 	variants: Map<string, DrawnModel>
 	impostor?: DrawnImpostor
 	/** Files and the picture asked for and not there yet */
@@ -252,6 +275,10 @@ interface State {
 	 * in its model's fading batch while it is said, merged again once it is whole and has been still a while
 	 */
 	through?: number
+	/** Seen through with the holes cut through it */
+	holed?: boolean
+	/** Of a gate: whether it is to be open, how far it is (0 shut, 1 open), and the clip it goes by */
+	gate?: { open: boolean; share: number; way: SwingWay }
 }
 
 /** One look's triangles of a chunk at a level, on the card */
@@ -315,6 +342,8 @@ export class SceneryView {
 	private readonly fading = new Set<State>()
 	private readonly fadingChunks = new Set<Chunk>()
 	private readonly settling = new Set<State>()
+	/** The gates opening or shutting now */
+	private readonly swinging = new Set<State>()
 	private readonly touchedLists = new Set<CopyList>()
 	private readonly pictureLists = new Set<CopyList>()
 	private readonly staleChunks = new Set<Chunk>()
@@ -348,7 +377,7 @@ export class SceneryView {
 		private readonly ground: SceneryGround,
 		private readonly options: SceneryOptions
 	) {
-		this.models = new SceneryModels(renderer, options.assets, options.holes)
+		this.models = new SceneryModels(renderer, options.assets, options.holes, options.surfaces, options.drain)
 		this.look = { ...BATCHING, ...options.batching }
 		this.shadows = { ...SHADOWS, ...options.shadows }
 		this.log = options.log ?? clientLog
@@ -403,7 +432,8 @@ export class SceneryView {
 			lists: [],
 			slots: [],
 			lifted,
-			through
+			through,
+			gate: doodad.gate ? { open: !!doodad.open, share: doodad.open ? 1 : 0, way: 'open' } : undefined
 		}
 		if (outlined) this.outlined.set(doodad.id, outlined)
 		this.order.push(state)
@@ -423,10 +453,13 @@ export class SceneryView {
 	remove(id: number): void {
 		const state = this.states.get(id)
 		if (!state) return
-		this.disown(state)
+		// (its own model taken away with it, and no copy laid in its place)
+		state.own?.prop?.remove()
+		state.own = undefined
 		this.leaveChunk(state)
 		this.unlay(state)
 		this.settling.delete(state)
+		this.swinging.delete(state)
 		const last = this.order.pop()!
 		if (last !== state) {
 			this.order[state.order] = last
@@ -440,6 +473,11 @@ export class SceneryView {
 		this.changes++
 		// (fewer than a forest's now: its doodads are merged again)
 		if (state.entry.full && state.entry.ids.size === this.look.instanced - 1) this.recheck(state.doodad.model)
+	}
+
+	/** The doodad of an id, as the map has it */
+	get(id: number): MapDoodad | undefined {
+		return this.doodads.get(id)
 	}
 
 	/** The doodad with a name */
@@ -464,6 +502,14 @@ export class SceneryView {
 	 */
 	modelOf(model: string): DrawnModel | null | undefined {
 		return this.entries.get(model)?.full
+	}
+
+	/**
+	 * A gate's model with its moving parts apart (`DrawnPiece.part`), once one of its gates stands: a pick by ray tries
+	 * an open gate's by it (`openShape`). Nothing while it is on its way, or where the model has no clip to open by
+	 */
+	openedOf(model: string): DrawnModel | undefined {
+		return this.entries.get(model)?.variants.get(OPENED)
 	}
 
 	/** How far from its middle a doodad reaches on the ground, in cells */
@@ -570,21 +616,24 @@ export class SceneryView {
 		this.unlay(state)
 		const { doodad } = state
 		// (its model at the doodad's size: the scenery draws it times its scale, as a unit's model is times the entity's)
-		void props.prop({ src: doodad.model, scale: 1 }, { x: doodad.x, z: doodad.z }, { facing: doodad.yaw, scale: Math.abs(doodad.scale[0]) }).then((prop) => {
-			if (this.disposed || state.own !== own || this.states.get(doodad.id) !== state) {
-				prop?.remove()
-				return
-			}
-			if (!prop) {
-				// (no model on a skeleton of it: drawn as it was, still)
-				state.playing = undefined
-				this.disown(state)
-				return
-			}
-			own.prop = prop
-			this.clipNames.set(doodad.model, prop.clips)
-			this.start(state)
-		})
+		void props
+			.prop({ src: doodad.model, scale: 1 }, { x: doodad.x, z: doodad.z }, { facing: doodad.yaw, scale: Math.abs(doodad.scale[0]) })
+			.then((prop) => {
+				if (this.disposed || state.own !== own || this.states.get(doodad.id) !== state) {
+					prop?.remove()
+					return
+				}
+				if (!prop) {
+					// (no model on a skeleton of it: drawn as it was, still)
+					state.playing = undefined
+					this.disown(state)
+					return
+				}
+				own.prop = prop
+				if (state.through !== undefined) this.thinOwn(state)
+				this.clipNames.set(doodad.model, prop.clips)
+				this.start(state)
+			})
 	}
 
 	/** The clip a doodad is to play, played on its own model: once, held at its end after, or over and over */
@@ -611,16 +660,99 @@ export class SceneryView {
 		if (!own) return
 		state.own = undefined
 		own.prop?.remove()
-		if (!this.states.has(state.doodad.id)) return
 		this.lookAt(state, this.renderer.camera.position, false)
 		this.release(state)
+	}
+
+	// ---- the gates
+
+	/**
+	 * Opens or shuts a gate by its name, as the rules did (`gateChanged`): by the clip `open` of its model, its shadow
+	 * with it, and back by `shut` (`close`) or `open` backwards; down into the ground where the model has no such clip.
+	 * One that is moving is turned round where it is. At once, with no movement, before the first frame is drawn
+	 */
+	openGate(name: string, open: boolean): void {
+		for (const state of this.order) {
+			const { gate, doodad } = state
+			if (!gate || doodad.name !== name || gate.open === open) continue
+			gate.open = open
+			state.doodad = { ...doodad, open }
+			this.doodads.set(doodad.id, state.doodad)
+			this.changes++
+			if (Number.isNaN(this.last[0])) gate.share = open ? 1 : 0
+			else {
+				// (the clip it shuts by is taken up from wide open alone: turned round on its way it goes back as it came)
+				if (gate.share === 1) gate.way = state.entry.full?.swing?.shuts ? 'shut' : 'open'
+				else if (gate.share === 0) gate.way = 'open'
+				this.swinging.add(state)
+			}
+			this.stirred(state)
+		}
+	}
+
+	/** The gates on their way, `dt` seconds on */
+	private stepGates(dt: number): void {
+		for (const state of this.swinging) {
+			const gate = state.gate!
+			const seconds = state.entry.full?.swing?.seconds(gate.way) ?? SINKS
+			gate.share = Math.min(Math.max(gate.share + ((gate.open ? 1 : -1) * dt) / seconds, 0), 1)
+			if (gate.share === (gate.open ? 1 : 0)) this.swinging.delete(state)
+			this.stirred(state)
+		}
+	}
+
+	/** A gate moved: drawn from what it is drawn from now, where its parts are now */
+	private stirred(state: State): void {
+		if (!state.entry.full) return
+		this.lookAt(state, this.renderer.camera.position, false)
+		for (let i = 0; i < state.lists.length; i++) this.write(state.lists[i], state.slots[i], state)
+		if (!state.entry.full.swing) this.light(state)
+	}
+
+	/** How far down in the ground a gate is, 0 to 1: one whose model has no clip to open by */
+	private down({ gate, entry }: State): number {
+		if (!gate || entry.full?.swing) return 0
+		return gate.share * gate.share * (3 - 2 * gate.share)
+	}
+
+	/** What a gate's model is drawn from while it is not shut: read again with its parts apart, or as it is where it has no clip */
+	private readyGate(entry: ModelEntry): void {
+		const full = entry.full!
+		if (entry.asked.has(OPENED)) return
+		entry.asked.add(OPENED)
+		const ready = (opened: DrawnModel) => {
+			if (this.disposed || this.entries.get(entry.src) !== entry) return
+			entry.variants.set(OPENING, opened)
+			if (opened.swing) entry.variants.set(OPENED, opened)
+			for (const id of entry.ids) {
+				const state = this.states.get(id)
+				if (state?.gate) this.stirred(state)
+			}
+			this.changes++
+		}
+		if (!full.swing) {
+			ready(full)
+			return
+		}
+		this.wait(
+			this.models.load(entry.src + OPENED).then(ready, (error) => {
+				if (this.disposed) return
+				this.log.warn('assets', `the gate ${entry.src} could not be read with its parts apart: it goes into the ground as it opens`, {
+					model: entry.src,
+					error: errorFields(error)
+				})
+				full.swing = undefined
+				ready(full)
+			})
+		)
 	}
 
 	/** The ground changed (all of it, or a rectangle of cells): what stands there stands on it again */
 	groundChanged(area?: { x: number; z: number; width: number; depth: number }): void {
 		for (const state of this.order) {
 			const { doodad } = state
-			if (area && (doodad.x < area.x - 1 || doodad.z < area.z - 1 || doodad.x > area.x + area.width + 1 || doodad.z > area.z + area.depth + 1)) continue
+			if (area && (doodad.x < area.x - 1 || doodad.z < area.z - 1 || doodad.x > area.x + area.width + 1 || doodad.z > area.z + area.depth + 1))
+				continue
 			this.light(state)
 			if (!state.entry.full) continue
 			this.measure(state)
@@ -700,9 +832,17 @@ export class SceneryView {
 		return stats
 	}
 
-	/** Once a frame, before the renderer culls: the levels looked at, what fades stepped, the pictures turned, the batches told */
-	frame(): void {
+	/**
+	 * Once a frame, before the renderer culls: the levels looked at, what fades stepped, the pictures turned, the batches
+	 * told, and the wind `dt` seconds on for what sways
+	 */
+	frame(dt = 0): void {
 		if (this.disposed) return
+		const { wind } = this.options
+		if (wind && this.models.swaying) {
+			writeSwayWind(this.models.windUniforms.data, wind, dt)
+			this.models.windUniforms.write()
+		}
 		const eye = this.renderer.camera.position
 		const moved = Math.hypot(eye[0] - this.last[0], eye[1] - this.last[1], eye[2] - this.last[2])
 		if (!(moved <= Math.max(1, JUMP * Math.abs(eye[1])))) this.dueAll = true
@@ -735,6 +875,7 @@ export class SceneryView {
 		this.levelledChunks.clear()
 		this.mergeStale(MERGE_MS)
 		this.stepFades(time)
+		if (this.swinging.size) this.stepGates(dt)
 		this.sweep(time)
 		this.flush()
 	}
@@ -770,7 +911,9 @@ export class SceneryView {
 			uniforms.data[1] = this.pictureLight
 			uniforms.write()
 		}
-		const turned = Math.abs(Math.atan2(Math.sin(look.yaw - this.seen.yaw), Math.cos(look.yaw - this.seen.yaw))) > TURNED || Math.abs(look.pitch - this.seen.pitch) > TURNED
+		const turned =
+			Math.abs(Math.atan2(Math.sin(look.yaw - this.seen.yaw), Math.cos(look.yaw - this.seen.yaw))) > TURNED ||
+			Math.abs(look.pitch - this.seen.pitch) > TURNED
 		const way = sun.direction
 		const sunTurned =
 			way[0] * this.sunSeen[0] + way[1] * this.sunSeen[1] + way[2] * this.sunSeen[2] <
@@ -798,7 +941,7 @@ export class SceneryView {
 			this.unlight(doodad.id)
 			return
 		}
-		placeDoodad(doodad, this.ground.heightAt(doodad.x, doodad.z), state.entry.full?.size[1] ?? 0, LIGHT_PLACE)
+		placeDoodad(doodad, this.ground.heightAt(doodad.x, doodad.z), state.entry.full?.size[1] ?? 0, LIGHT_PLACE, 0, this.down(state))
 		const m = LIGHT_PLACE
 		const placed: LightDef[] = wanted.map(({ offset, at: _at, ...def }) => {
 			const [ox, oy, oz] = offset ?? [0, 0, 0]
@@ -844,7 +987,17 @@ export class SceneryView {
 	private entryOf(model: string): ModelEntry {
 		let entry = this.entries.get(model)
 		if (entry) return entry
-		entry = { src: model, variants: new Map(), asked: new Set(), levels: [{}], files: [''], ids: new Set(), glows: false, lists: new Map(), look: this.options.scenery?.(model) }
+		entry = {
+			src: model,
+			variants: new Map(),
+			asked: new Set(),
+			levels: [{}],
+			files: [''],
+			ids: new Set(),
+			glows: false,
+			lists: new Map(),
+			look: this.options.scenery?.(model)
+		}
 		this.entries.set(model, entry)
 		const made = entry
 		this.levelsOf(made)
@@ -956,6 +1109,7 @@ export class SceneryView {
 		const idle = [...this.wanted].filter(([, at]) => time - at >= IDLE).sort((a, b) => a[1] - b[1])
 		for (const [file] of idle) {
 			if (bytes <= budget) break
+			if (!this.unused(file)) continue
 			bytes -= this.fileBytes.get(file) ?? 0
 			this.letGoOf(file)
 		}
@@ -971,15 +1125,35 @@ export class SceneryView {
 		entry.variants.delete(file)
 		entry.asked.delete(file)
 		for (const [key, list] of entry.lists) {
-			if (list.file !== file || list.ids.length) continue
-			for (const batch of list.batches) batch.dispose()
+			if (list.file !== file) continue
+			this.dropList(list)
 			entry.lists.delete(key)
-			this.pictureLists.delete(list)
-			this.touchedLists.delete(list)
-			this.marked.delete(list)
 		}
 		this.models.release(file)
 		this.released.push(file)
+	}
+
+	/** A list's batches let go of, and the list forgotten wherever it waited to be told of a change: made again by nobody, on triangles that are gone */
+	private dropList(list: CopyList): void {
+		for (const batch of list.batches) batch.dispose()
+		list.batches = []
+		this.pictureLists.delete(list)
+		this.touchedLists.delete(list)
+		this.marked.delete(list)
+	}
+
+	/**
+	 * Whether a level's file may be let go of: no copy is drawn from it (one that fades out of it among them), and no
+	 * other model has it, as a level of its own or as its own file
+	 */
+	private unused(file: string): boolean {
+		const entry = this.fileOf.get(file)
+		const model = entry?.variants.get(file)
+		for (const other of this.entries.values()) {
+			if (other === entry) for (const list of other.lists.values()) if (list.file === file && list.ids.length) return false
+			if (other !== entry && model) for (const variant of other.variants.values()) if (variant === model) return false
+		}
+		return true
 	}
 
 	/** The levels' files let go of over the budget, in order: for a panel or a test */
@@ -1024,7 +1198,11 @@ export class SceneryView {
 							entry.impostor = impostor
 							came()
 						},
-						(error) => this.log.warn('assets', `no picture of ${entry.src} was made: it is drawn at the nearest level there is`, { model: entry.src, error: errorFields(error) })
+						(error) =>
+							this.log.warn('assets', `no picture of ${entry.src} was made: it is drawn at the nearest level there is`, {
+								model: entry.src,
+								error: errorFields(error)
+							})
 					)
 				: this.loadLevel(entry, file, full).then(
 						(model) => {
@@ -1056,6 +1234,11 @@ export class SceneryView {
 	/** A doodad whose model is there stands: drawn as a copy now; merged at once (`settled`: with the map) or once it has been still */
 	private stand(state: State, came: boolean): void {
 		this.measure(state)
+		if (state.gate) {
+			this.readyGate(state.entry)
+			// (its lights were laid before it was known how tall it is, and so how far down one that begins open is)
+			if (state.gate.share > 0) this.light(state)
+		}
 		if (this.mergeable(state)) {
 			if (came && this.look.settle > 0) {
 				state.settles = now() + this.look.settle
@@ -1113,7 +1296,8 @@ export class SceneryView {
 	 */
 	async reload(files: readonly string[]): Promise<void> {
 		const changed = new Set(files)
-		const of = (entry: ModelEntry, among: ReadonlySet<string>) => among.has(entry.src) || entry.files.some((file) => !!file && file !== PICTURE && among.has(file))
+		const of = (entry: ModelEntry, among: ReadonlySet<string>) =>
+			among.has(entry.src) || entry.files.some((file) => !!file && file !== PICTURE && among.has(file))
 		if (![...this.entries.values()].some((entry) => of(entry, changed))) return
 		const reloaded = await this.models.reload(changed)
 		if (this.disposed) return
@@ -1121,7 +1305,7 @@ export class SceneryView {
 			if (!of(entry, reloaded.files)) continue
 			const doodads = [...entry.ids].map((id) => this.doodads.get(id)).filter((doodad): doodad is MapDoodad => !!doodad)
 			for (const doodad of doodads) this.remove(doodad.id)
-			for (const list of entry.lists.values()) for (const batch of list.batches) batch.dispose()
+			for (const list of entry.lists.values()) this.dropList(list)
 			this.entries.delete(entry.src)
 			for (const doodad of doodads) this.add(doodad)
 		}
@@ -1213,34 +1397,46 @@ export class SceneryView {
 		const through = share < 1 || hole ? Math.min(Math.max(share, 0), 1) : undefined
 		const was = state.through
 		if (through === was) return
-		state.through = through
+		// (its fade ended and its level looked at as it is drawn still: a copy leaves the batch it is in, not the one it goes to)
 		if (state.fade) this.endFade(state)
-		if (was === undefined) {
-			this.unmerge(state)
-			// (one drawn as a copy already: moved to the fading batch)
-			this.redraw(state, false)
-		} else if (through === undefined) {
-			this.redraw(state, true)
+		if (was === undefined) this.unmerge(state)
+		state.through = through
+		state.holed = hole
+		if (state.own) this.thinOwn(state)
+		if (was === undefined) this.redraw(state, false)
+		else if (through === undefined) {
+			this.redraw(state, true, was === 0)
 			if (!state.lifted) this.release(state)
-		} else {
+		} else if (was === 0 || through === 0) this.redraw(state, true, was === 0)
+		else {
 			const list = state.src !== undefined && state.src !== null ? this.listOf(state.entry, state.src, 'view', true) : undefined
 			if (list && state.lists.includes(list)) this.share(state, list, through)
 		}
 	}
 
-	/** A doodad's copy in the view moved between its plain batch and its fading one, as it is seen through or not */
-	private redraw(state: State, wasThrough: boolean): void {
+	/** The same of one drawn on a skeleton of its own: a lamp that swings */
+	private thinOwn(state: State): void {
+		const id = state.own?.prop?.id
+		if (id !== undefined) this.props?.seeThrough?.(id, state.through ?? 1, !!state.holed && state.through !== undefined)
+	}
+
+	/** A doodad's copy in the view moved between its plain batch and its fading one, as it is seen through or not (`gone`: it was drawn in none) */
+	private redraw(state: State, wasThrough: boolean, gone = false): void {
 		const { src } = state
 		if (src === undefined || src === null) return
 		const from = this.listOf(state.entry, src, 'view', wasThrough)
-		if (!state.lists.includes(from)) return
+		if (!gone && !state.lists.includes(from)) return
 		this.leave(state, from)
 		this.joinView(state, src)
 	}
 
-	/** A doodad's copy put in the view's batch of a file: its fading one at its share while it is seen through */
+	/**
+	 * A doodad's copy put in the view's batch of a file: its fading one at its share while it is seen through, and none
+	 * where nothing of it is left (its lamps would glow on: a glow knows no share)
+	 */
 	private joinView(state: State, src: string): void {
 		const { through } = state
+		if (through === 0) return
 		this.join(state, this.listOf(state.entry, src, 'view', through !== undefined), through ?? 1)
 	}
 
@@ -1303,8 +1499,15 @@ export class SceneryView {
 			if (changed) this.levelled(state.chunk)
 			if (!state.settles && state.merged) return
 		}
-		const src = this.drawable(entry, wanted)
-		const cast = shadow < 0 ? null : shadow === wanted ? src : this.drawable(entry, shadow)
+		let src = this.drawable(entry, wanted)
+		let cast = shadow < 0 ? null : shadow === wanted ? src : this.drawable(entry, shadow)
+		// a gate that is not shut: its parts apart, and its shadow with what moves while it does (never its picture, which
+		// is of it shut)
+		if (state.gate && (state.gate.share > 0 || state.gate.open)) {
+			const opened = entry.variants.has(OPENED) ? OPENED : undefined
+			if (src !== null) src = opened ?? (src === PICTURE ? '' : src)
+			if (cast !== null) cast = this.swinging.has(state) && entry.variants.has(OPENING) ? OPENING : (opened ?? (cast === PICTURE ? '' : cast))
+		}
 		this.drawAs(state, src, cast, fades)
 	}
 
@@ -1493,6 +1696,7 @@ export class SceneryView {
 		if (!list) {
 			const impostor = file === PICTURE ? entry.impostor : undefined
 			const floats = impostor ? 8 : 4
+			const swing = file === OPENED || file === OPENING ? entry.variants.get(file)?.swing : undefined
 			list = {
 				entry,
 				file,
@@ -1503,6 +1707,8 @@ export class SceneryView {
 				capacity: 0,
 				floats,
 				matrices: new Float32Array(0),
+				swing,
+				parts: Array.from({ length: swing?.parts ?? 0 }, () => new Float32Array(0)),
 				extra: new Float32Array(0),
 				batches: [],
 				impostor,
@@ -1553,6 +1759,11 @@ export class SceneryView {
 		extra.set(list.extra)
 		list.matrices = matrices
 		list.extra = extra
+		list.parts = list.parts.map((had) => {
+			const part = new Float32Array(capacity * 16)
+			part.set(had)
+			return part
+		})
 		list.capacity = capacity
 		list.remake = true
 		list.touched = true
@@ -1569,11 +1780,19 @@ export class SceneryView {
 		// (the doodad each copy is, for the game's code that decides what casts: `Renderer.casters.casts`)
 		const one: number[] = [0]
 		const caster = { doodads: (copy: number) => ((one[0] = list.ids[copy]), one) }
-		const given = { extra, seen, castsShadows: !seen, smallCasts: small, caster }
+		const given = { extra, seen, castsShadows: !seen, smallCasts: small, caster, ...(list.file === OPENING && { moving: true }) }
 		if (list.impostor) list.batches = [this.renderer.batch(list.impostor.card, list.impostor.material, matrices, 0, given)]
 		else {
 			const model = entry.variants.get(list.file)!
-			list.batches = model.pieces.map((piece) => this.renderer.batch(piece.geometry, piece.look.material(fading), matrices, 0, given))
+			list.batches = model.pieces.map((piece) =>
+				this.renderer.batch(
+					piece.geometry,
+					piece.look.material(fading),
+					piece.part ? list.parts[piece.part - 1] : matrices,
+					0,
+					seen && piece.swayReach ? { ...given, margin: piece.swayReach * SWAY_REACH } : given
+				)
+			)
 			if (seen) this.glowOf(list)
 		}
 		list.remake = false
@@ -1609,6 +1828,7 @@ export class SceneryView {
 			list.ids[slot] = list.ids[last]
 			list.states[slot] = moved
 			list.matrices.copyWithin(slot * 16, last * 16, last * 16 + 16)
+			for (const part of list.parts) part.copyWithin(slot * 16, last * 16, last * 16 + 16)
 			list.extra.copyWithin(slot * list.floats, last * list.floats, (last + 1) * list.floats)
 			moved.slots[moved.lists.indexOf(list)] = slot
 			this.moved(list, slot)
@@ -1627,14 +1847,24 @@ export class SceneryView {
 		if (impostor) {
 			placeCard(doodad, ground, impostor.size, impostor.middle, this.seen, list.role === 'cast' ? this.sunSeen : undefined, list.matrices, slot * 16)
 			extra[slot * floats + 4] = cardView(this.seen.pitch, doodad.yaw)
-		} else placeDoodad(doodad, ground, entry.full!.size[1], list.matrices, slot * 16)
+		} else placeDoodad(doodad, ground, entry.full!.size[1], list.matrices, slot * 16, this.down(state))
+		// (a gate that is not shut: each part that moves where it is now, in the gate's own place)
+		if (list.swing && state.gate) {
+			if (this.posed.length < list.swing.parts * 16) this.posed = new Float32Array(list.swing.parts * 16)
+			list.swing.pose(state.gate.way, state.gate.share, this.posed)
+			for (let part = 0; part < list.parts.length; part++) timesAt(list.matrices, slot * 16, this.posed, part * 16, list.parts[part], slot * 16)
+		}
 		const tint = doodad.tint
-		extra[slot * floats] = tint?.[0] ?? 1
+		// (put out, `MapDoodad.light`: what shines in its model is out as well, said by its red's sign)
+		const red = tint?.[0] ?? 1
+		extra[slot * floats] = doodad.light?.on === false ? -Math.max(red, 0.001) : red
 		extra[slot * floats + 1] = tint?.[1] ?? 1
 		extra[slot * floats + 2] = tint?.[2] ?? 1
 		if (share !== undefined) extra[slot * floats + 3] = share
 		this.moved(list, slot)
 	}
+
+	private posed = new Float32Array(32)
 
 	private moved(list: CopyList, slot: number): void {
 		if (slot < list.movedFrom) list.movedFrom = slot
@@ -1678,7 +1908,17 @@ export class SceneryView {
 		const key = `${cx},${cz}`
 		let chunk = this.chunks.get(key)
 		if (!chunk) {
-			chunk = { key, x: (cx + 0.5) * size, z: (cz + 0.5) * size, members: new Set(), stale: false, levelled: false, level: -1, castLevel: -1, built: new Map() }
+			chunk = {
+				key,
+				x: (cx + 0.5) * size,
+				z: (cz + 0.5) * size,
+				members: new Set(),
+				stale: false,
+				levelled: false,
+				level: -1,
+				castLevel: -1,
+				built: new Map()
+			}
 			this.chunks.set(key, chunk)
 		}
 		return chunk
@@ -1809,7 +2049,18 @@ export class SceneryView {
 				const name = `${piece.look.key}:${small ? 's' : 'b'}:${tint.join(',')}`
 				let bucket = buckets.get(name)
 				if (!bucket) buckets.set(name, (bucket = { look: piece.look, small, tint, sources: [] }))
-				bucket.sources.push({ id, place, part: partOf(doodad.x, doodad.z), positions: piece.positions, normals: piece.normals, uvs: piece.uvs, colours: piece.colours, indices: piece.indices })
+				bucket.sources.push({
+					id,
+					place,
+					part: partOf(doodad.x, doodad.z),
+					positions: piece.positions,
+					normals: piece.normals,
+					uvs: piece.uvs,
+					colours: piece.colours,
+					sways: piece.sways,
+					surfaces: piece.surfaces,
+					indices: piece.indices
+				})
 			}
 		}
 		const meshes: ChunkMesh[] = []
@@ -1821,9 +2072,15 @@ export class SceneryView {
 				indices: merged.indices,
 				normals: merged.normals,
 				uvs: merged.uvs,
-				streams: merged.colours && { colour: merged.colours }
+				streams: streamsOf(merged)
 			})
-			const size = merged.positions.byteLength * 2 + (merged.uvs?.byteLength ?? 0) + (merged.colours?.byteLength ?? 0) + merged.indices.byteLength
+			const size =
+				merged.positions.byteLength * 2 +
+				(merged.uvs?.byteLength ?? 0) +
+				(merged.colours?.byteLength ?? 0) +
+				(merged.sways?.byteLength ?? 0) +
+				(merged.surfaces?.byteLength ?? 0) +
+				merged.indices.byteLength
 			bytes += size
 			meshes.push({ look, geometry, parts: merged.parts, ranges: merged.ranges, small, tint, bytes: size })
 		}
@@ -1840,7 +2097,8 @@ export class SceneryView {
 		const unused: { chunk: Chunk; key: number; level: ChunkLevel }[] = []
 		for (const chunk of this.chunks.values())
 			for (const [key, level] of chunk.built)
-				if (level !== but && ![chunk.view, chunk.cast, chunk.fade?.from, chunk.fade?.to].some((drawn) => drawn?.level === level)) unused.push({ chunk, key, level })
+				if (level !== but && ![chunk.view, chunk.cast, chunk.fade?.from, chunk.fade?.to].some((drawn) => drawn?.level === level))
+					unused.push({ chunk, key, level })
 		unused.sort((a, b) => a.level.used - b.level.used)
 		for (const { chunk, key, level } of unused) {
 			if (this.keptBytes <= KEPT_BYTES) break

@@ -15,11 +15,12 @@
 import type { Geometry, Material, Outline, Renderer } from '@v12-engine/render'
 import type { ShapeDef, ShapeKind } from '#client/client/looks'
 import { Copies } from './copies'
+import type { MeshPick } from './drawnMesh'
 import type { Rgb } from './looks'
 import { partInto, underInto } from './place'
 import { PART_BINDINGS, PART_FLOATS, PART_HOLES_AT, UNIT_PARTS } from './shaders'
 import { seeHolesBinding } from './seeThrough'
-import { solid, type SolidKind } from './solids'
+import { type Solid, solid, type SolidKind } from './solids'
 
 /** How the units' small parts leave the shadows (the client's `SHADOW_DEFAULTS`) */
 export interface PartShadows {
@@ -245,6 +246,20 @@ export class UnitParts {
 			set.touched()
 		}
 	}
+
+	/** A unit's parts that stand, as they do now, tried against the ray of a pick */
+	pick(body: PartsBody, pick: MeshPick): void {
+		const { parts } = body.look
+		for (let i = 0; i < parts.length; i++) {
+			const set = body.sets[i]
+			if (!set) continue
+			const { shape } = parts[i]
+			let made = this.solids.get(shape)
+			if (!made) this.solids.set(shape, (made = solid(shape)))
+			pick.solid(made.positions, made.indices, set.matrices, set.place(body.handles[i]) * 16)
+		}
+	}
+	private readonly solids = new Map<SolidKind, Solid>()
 
 	/** What the parts that stand carry, written: their colours (the team's where a part is `team`), their share, what is laid over them */
 	carry(body: PartsBody, carried: PartCarried): void {

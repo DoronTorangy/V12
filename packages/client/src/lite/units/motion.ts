@@ -42,6 +42,10 @@ export interface Moving {
 	raised?: number
 	/** How far it is sunk under that by whoever placed it (a prop going into the ground: an effect's rubble) */
 	under?: number
+	/** How far it is tipped down from level by whoever placed it, its front first, in radians (an effect's arrow on its way down) */
+	tip?: number
+	/** The way it stands whichever way it faces: what does not walk and aims with a joint of its model (`aiming.ts`) */
+	stands?: number
 	down?: boolean
 	nudge?: { x: number; z: number; time: number }
 	last?: { x: number; z: number }
@@ -127,9 +131,9 @@ export class UnitMotion {
 		const y = base + raised + (record.raised ?? 0) - (record.under ?? 0) + record.altitude + thrown + lift + (flies && !thrown ? Math.sin(this.now / 600 + entity.id) * (motion?.bob ?? 0.12) : 0)
 		record.lift = y - floor - record.altitude - raised
 		const roll = motion?.roll ?? 1
-		place.pitch = thrown ? Math.sin(throwTime * Math.PI) * 0.7 * roll : 0
+		place.pitch = (thrown ? Math.sin(throwTime * Math.PI) * 0.7 * roll : 0) + (record.tip ?? 0)
 		place.roll = thrown ? Math.sin(throwTime * Math.PI * 2) * 0.35 * roll : 0
-		const facing = lerpAngle(entity.prevFacing, entity.facing, alpha)
+		const facing = record.stands ?? lerpAngle(entity.prevFacing, entity.facing, alpha)
 		let offset = 0
 		if (record.lunge > 0 && !record.animated && entity.def.stats.moveSpeed) offset = Math.sin(record.lunge * Math.PI) * (motion?.lunge ?? 0.3)
 		let nudgeX = 0

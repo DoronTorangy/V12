@@ -82,7 +82,10 @@ describe('the environment on the renderer (environmentLooks.dom.test.ts)', () =>
 		expect(environment.easingNow).toBe(false)
 		told.length = 0
 		// a storm coming on over ten seconds
-		environment.apply({ fog: { start: 0, end: 20 }, sky: [0.6, 0.6, 0.6], weather: { kind: 'rain', amount: 1 }, cloudLayer: { cover: 0.9 } }, { over: 10 })
+		environment.apply(
+			{ fog: { start: 0, end: 20 }, sky: [0.6, 0.6, 0.6], weather: { kind: 'rain', amount: 1 }, cloudLayer: { cover: 0.9 } },
+			{ over: 10 }
+		)
 		expect(environment.easingNow).toBe(true)
 		// (what does not ease, at once)
 		expect(told).toEqual(['slow 0.6'])
@@ -122,7 +125,13 @@ describe('the environment on the renderer (environmentLooks.dom.test.ts)', () =>
 			}
 		}) as never
 		const babylons = (() => ({})) as never
-		const part = new WeatherPart(fx, { ...PRESET_WEATHER, ash: babylons, blizzard: babylons }, {}, { storm, blizzard: storm }, (message) => void said.push(message))
+		const part = new WeatherPart(
+			fx,
+			{ ...PRESET_WEATHER, ash: babylons, blizzard: babylons },
+			{},
+			{ storm, blizzard: storm },
+			(message) => void said.push(message)
+		)
 		part.apply({ weather: { kind: 'storm', amount: 0.5 } } as MapEnvironment)
 		part.apply({ weather: { kind: 'storm', amount: 0.8 } } as MapEnvironment)
 		part.frame(0.1, { x: 16, z: 16 }, 0, { x: 0, z: 0, strength: 0, blowing: false })
@@ -146,7 +155,21 @@ describe('the environment on the renderer (environmentLooks.dom.test.ts)', () =>
 	it('draws a sky of the game’s own in code in the place of the dome: told the map’s look, each frame of an easing, the frames', () => {
 		const told: string[] = []
 		const renderer = createTestRenderer()
-		const sky = ownSkyPart(() => ({ set: (look) => void told.push(`sky ${look.sky?.[0]}`), frame: (dt) => void told.push(`frame ${dt}`), dispose: () => void told.push('gone') }), renderer)
+		const terrain = flatTerrain(4)
+		const sky = ownSkyPart(
+			(given) => {
+				// what it is made from: the renderer, and the ground its far land begins at
+				expect(given).toEqual({ renderer, terrain })
+				return {
+					set: (look) => void told.push(`sky ${look.sky?.[0]}`),
+					frame: (dt) => void told.push(`frame ${dt}`),
+					groundChanged: (area) => void told.push(`ground ${area?.x}`),
+					dispose: () => void told.push('gone')
+				}
+			},
+			renderer,
+			terrain
+		)
 		const { environment } = stage({ parts: [sky] })
 		environment.apply({ sky: [0.2, 0.2, 0.2] })
 		environment.frame({ x: 16, z: 16 }, 0, 0.5)
@@ -154,6 +177,9 @@ describe('the environment on the renderer (environmentLooks.dom.test.ts)', () =>
 		environment.frame({ x: 16, z: 16 }, 0, 0.5)
 		environment.frame({ x: 16, z: 16 }, 0, 0.6)
 		expect(told).toEqual(['sky 0.2', 'frame 0.5', 'sky 0.4', 'frame 0.5', 'sky 0.6', 'frame 0.6'])
+		// and where the ground or the water changed, for a sky that draws a far land and water of its own
+		environment.groundChanged({ x: 3, z: 4, width: 2, depth: 2 })
+		expect(told.at(-1)).toBe('ground 3')
 		environment.dispose()
 		expect(told.at(-1)).toBe('gone')
 	})

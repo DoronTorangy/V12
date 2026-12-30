@@ -104,6 +104,29 @@ describe('crowdPoint.test.ts: the points of a crowd’s copies', () => {
 		}
 	})
 
+	it('are the empties of the file too, which no skin has: under the node they hang from', () => {
+		// the knight with an empty half over its head, and another beside that
+		const file = Buffer.from(art('characters/models/characters/knight.glb'))
+		const long = file.readUInt32LE(12)
+		const gltf = JSON.parse(file.toString('utf8', 20, 20 + long))
+		const head = gltf.nodes.find((node: { name?: string }) => node.name === 'head')
+		head.children = [...(head.children ?? []), gltf.nodes.length]
+		gltf.nodes.push({ name: 'over', translation: [0, 0.5, 0], children: [gltf.nodes.length + 1] }, { name: 'beside', translation: [0.25, 0, 0] })
+		const text = Buffer.from(JSON.stringify(gltf))
+		const json = Buffer.concat([text, Buffer.alloc((4 - (text.length % 4)) % 4, 0x20)])
+		const start = Buffer.from(file.subarray(0, 20))
+		start.writeUInt32LE(file.length - long + json.length, 8)
+		start.writeUInt32LE(json.length, 12)
+		const { rig } = parseSkinnedGlb(new Uint8Array(Buffer.concat([start, json, file.subarray(20 + long)])).buffer)
+		expect(rig.names).not.toContain('over')
+		const rest = pointOn(rig, {}, 'head', [0, 0.5, 0])!
+		expect(pointOn(rig, {}, 'over')!.joint).toBe(rest.joint)
+		pointOn(rig, {}, 'over')!.at.forEach((value, axis) => expect(value).toBeCloseTo(rest.at[axis], 5))
+		const beside = pointOn(rig, {}, 'head', [0.25, 0.5, 0])!
+		pointOn(rig, { points: { hat: { at: 'beside' } } }, 'hat')!.at.forEach((value, axis) => expect(value).toBeCloseTo(beside.at[axis], 5))
+		expect(pointOn(rig, {}, 'nowhere')).toBeUndefined()
+	})
+
 	it('are answered by a copy among the crowd where it stands, and it stays a copy', async () => {
 		const { world, view, ready, stats, tick } = await stage()
 		const unit = world.spawn('soldier', PLAYER, { x: 24, z: 24 })

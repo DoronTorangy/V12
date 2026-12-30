@@ -50,6 +50,10 @@ Every hint, refusal and label is a message key (`moveHint`, `mustTargetUnit`, `c
 
 `icons.charged` and `sounds.charged`, by ability id, say how an ability looks and sounds when charged.
 
+### Give the buttons pictures
+
+`hud.icons.commands` has them by the button's id (`attack`, `train:footman`) or by what it is about (`footman`, an upgrade's id). A button with none there takes the picture of what it makes or teaches: `icons.units` for what it trains, builds, hires, brings back or turns a building into, `icons.abilities` for what a hero learns.
+
 ### Check your card for clashes
 
 `apps/example/tests/card.test.ts` builds the card of every unit type and fails on two buttons with the same key or place. Copy it for your game.

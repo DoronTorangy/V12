@@ -46,6 +46,13 @@ class FakeAudio {
 	readonly destination = {}
 	readonly currentTime = 0
 	state = 'suspended'
+	createDynamicsCompressor() {
+		return {
+			...{ threshold: { value: 0 }, knee: { value: 0 }, ratio: { value: 0 }, attack: { value: 0 }, release: { value: 0 } },
+			connect() {},
+			disconnect() {}
+		}
+	}
 	createGain() {
 		return { gain: { value: 1, setValueAtTime() {}, linearRampToValueAtTime() {} }, connect() {}, disconnect() {} }
 	}
@@ -171,8 +178,13 @@ describe('the lite client’s kit (renderKit.test.ts: the client’s renderers p
 
 	it('draws none of the units, statics, rings and marks a game takes away, and asks its own in their place (C16)', async () => {
 		const asked: string[] = []
-		const own = (name: string, made: object): LiteRendererFactory => (kit) => (kit.provide(liteService(name), made), { frame() {}, dispose() {} })
-		const rings = { setSelection: (before: ReadonlySet<number>) => void asked.push(`rings: selection, ${before.size} before`), setPreview: () => void asked.push('rings: preview') }
+		const own =
+			(name: string, made: object): LiteRendererFactory =>
+			(kit) => (kit.provide(liteService(name), made), { frame() {}, dispose() {} })
+		const rings = {
+			setSelection: (before: ReadonlySet<number>) => void asked.push(`rings: selection, ${before.size} before`),
+			setPreview: () => void asked.push('rings: preview')
+		}
 		const marks = { ring: () => void asked.push('marks: ring') }
 		const looks = fixtureView().units.looks
 		const make = async (replace: GameView['replace'], lite: Record<string, LiteRendererFactory | null> = {}) => {
@@ -203,7 +215,11 @@ describe('the lite client’s kit (renderKit.test.ts: the client’s renderers p
 		expect(() => none.kit.require(LITE_UNITS)).toThrow(/no renderer provides `units`/)
 		none.client.dispose()
 		// the game's own for this renderer: theirs asked, the client's not drawn, the statics still the client's
-		const theirs = await make(undefined, { units: own('units', { drawn: () => ({ x: 0, y: 0, z: 0, visible: true }) }), rings: own('rings', rings), marks: own('marks', marks) })
+		const theirs = await make(undefined, {
+			units: own('units', { drawn: () => ({ x: 0, y: 0, z: 0, visible: true }) }),
+			rings: own('rings', rings),
+			marks: own('marks', marks)
+		})
 		expect([theirs.drawn(theirs.soldier.id), theirs.drawn(theirs.tree.id)]).toEqual([false, true])
 		expect(theirs.kit.require(LITE_UNITS).drawn(theirs.soldier.id)).toEqual({ x: 0, y: 0, z: 0, visible: true })
 		// a ring on the ground: the game's marks; the selection and a box's preview: the game's rings, none drawn by the client

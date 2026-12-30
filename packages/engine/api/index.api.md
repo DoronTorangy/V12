@@ -1760,6 +1760,9 @@ export function changedStats(world: World, entity: Entity): Partial<Stats> | und
 export function changePool(world: World, entity: Entity, pool: string, amount: number): number;
 
 // @beta
+export function changeScenery(world: World, change: SceneryChange): void;
+
+// @beta
 export const channelEnded: EventKey<    {
 caster: Entity;
 ability: AbilityDef;
@@ -1937,6 +1940,9 @@ export interface CinematicOptions {
 
 // @beta
 export type CinematicOutcome = 'ended' | 'skipped' | 'stopped' | 'replaced' | 'ignored';
+
+// @beta
+export const cinematicPlayed: EventKey<CinematicCue>;
 
 // @beta
 export const cinematicPlayingCommand: DefinedCommand<"cinematicPlaying", {
@@ -4036,7 +4042,9 @@ export class FogOfWar {
     isExplored(team: number, x: number, z: number): boolean;
     isRevealed(team: number): boolean;
     isVisible(team: number, x: number, z: number): boolean;
-    levelsChanged(): void;
+    levelsChanged(area?: SightArea): void;
+    // @internal
+    lookAhead(x: number, z: number, radius: number, level: number): void;
     restore(save: FogSave): void;
     reveal(team: number, x: number, z: number, radius: number, level?: number): void;
     save(): FogSave;
@@ -4044,6 +4052,8 @@ export class FogOfWar {
     // @internal
     sightBits(team: number): Uint32Array | undefined;
     stateAt(team: number, x: number, z: number): number;
+    // @internal
+    stops?: SightStops;
     teamBit(team: number): number;
     get teams(): number[];
     version: number;
@@ -4055,7 +4065,12 @@ export interface FogSettings {
     explored?: 'remembered' | 'nothing';
     mask?: 'black' | 'dim';
     nightSight: number;
+    sightGap?: number;
+    sightStops?: 'trees' | 'blocked' | {
+        layer: string;
+    };
     startExplored?: boolean;
+    startKnown?: boolean;
 }
 
 // @beta
@@ -9858,6 +9873,27 @@ export function scenarioOfWorld(world: World, name: string, description?: string
 export function scenarioWorld(scenario: ScenarioFile, game: Rules): Promise<World>;
 
 // @beta
+export interface SceneryChange {
+    falls?: {
+        how: SceneryFall;
+        time?: number;
+        to?: {
+            x: number;
+            z: number;
+        };
+        pieces?: number;
+    };
+    put?: readonly MapDoodad[];
+    remove?: readonly number[];
+}
+
+// @beta
+export const sceneryChanged: EventKey<SceneryChange>;
+
+// @beta
+export type SceneryFall = 'crumble' | 'cave' | 'topple' | 'slide' | 'sink';
+
+// @beta
 class Scheduler_2 {
     constructor(systems: System[]);
     add(system: System): void;
@@ -10438,6 +10474,11 @@ export interface SessionEvents {
         type: 'trained';
         id: number;
         building?: number;
+    };
+    unseen: {
+        type: 'unseen';
+        id: number;
+        on: boolean;
     };
     upgradeCancelled: {
         type: 'upgradeCancelled';
@@ -11796,6 +11837,7 @@ export interface UnitTypeDef {
     construction?: 'builder' | 'self' | 'instant';
     corpse?: boolean | ((world: World, entity: Entity) => boolean | number);
     cost?: Cost;
+    description?: string;
     destructible?: boolean;
     dropOff?: boolean | ResourceId[];
     drops?: {

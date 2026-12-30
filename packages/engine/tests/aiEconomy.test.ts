@@ -117,6 +117,24 @@ describe('the economy', () => {
 		expect(working.every((each) => dist(each.pos, expansionMine.pos) < 24)).toBe(true)
 	}, 30_000)
 
+	it('counts two halls twenty apart as two bases, and nobody as working at a tower that stands alone', async () => {
+		const { world } = await worldOf()
+		const near = { x: HOME.x - 20, z: HOME.z }
+		world.spawn('hall', ENEMY, near)
+		const mine = world.spawn('mine', NEUTRAL, { x: near.x - 12, z: near.z })
+		// nearer the mine than its hall is
+		world.spawn('tower', ENEMY, { x: mine.pos.x - 6, z: near.z - 25 })
+		const workers = row(world, ENEMY, 4, { x: near.x - 4, z: near.z + 5 }, 'worker')
+		run(world, 1)
+		world.issue({ type: 'order', player: ENEMY, entities: workers, order: { type: 'harvest', target: mine.id } })
+		const ai = seat(world, { settings: { economy: { trainWorkers: false, builders: 0 } } })
+		run(world, 3)
+		const [home, second, ...rest] = ai.area(Economy).bases()
+		expect([home.base.at, second.base.at]).toEqual([HOME, near])
+		expect([home.serves.gold! > 0, second.serves.gold! > 0]).toEqual([true, true])
+		expect(rest.flatMap((each) => Object.values(each.working).flat())).toEqual([])
+	})
+
 	it('flees a raid on workers its fighters do not hold, to a base no enemy is at, and goes back once it is over', async () => {
 		const { world, expansionMine } = await worldOf({ expansion: true })
 		world.player(ENEMY).resources.gold = 0
@@ -243,6 +261,8 @@ describe('the economy, when lumber holds it up', () => {
 		world.player(ENEMY).resources.lumber = 5000
 		run(world, 120)
 		expect(ai.area(Economy).save().material).toBeUndefined()
+		expect(chopping()).toBe(0)
+		expect(lines(ai).some((line) => /^moves a worker from lumber to gold at home$/.test(line))).toBe(true)
 	}, 60_000)
 })
 

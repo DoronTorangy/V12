@@ -190,6 +190,23 @@ describe('the scenery’s levels’ files (sceneDetail.test.ts)', () => {
 		expect(drawn()[0]).toBeLessThan(full)
 	})
 
+	it('keeps a level’s file another model is drawn by, whatever the budget: its triangles are not gone under it', async () => {
+		const { view, settled, drawn, move } = world({ models: { [FIR]: [{}, { ratio: 0.4, from: 40 }] }, budgetMB: 0.001 })
+		// the lighter file a doodad's own model too
+		view.set([fir(1, 30), { ...fir(2, 30), model: LOD1 }])
+		await settled()
+		await settled()
+		move(20)
+		time += 120
+		await settled()
+		await settled()
+		expect(view.released).toEqual([])
+		// (another of it: its batches made again, on triangles that are there)
+		for (let id = 3; id < 14; id++) view.add({ ...fir(id, 30), model: LOD1 })
+		await settled()
+		expect(drawn()).toHaveLength(2)
+	})
+
 	it('loads a level said to be loaded by code only when code asks', async () => {
 		const { view, settled } = world({ models: { [FIR]: [{}, { ratio: 0.4, from: 40, load: 'never' }] } })
 		view.set([fir(1, 100)])

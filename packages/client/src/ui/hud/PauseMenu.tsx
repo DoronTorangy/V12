@@ -23,6 +23,7 @@ import { actionApplies } from '#client/client/gameActions'
 import { SavesList } from './Saves'
 import { useWords } from '#client/ui/words'
 import { ScoreBoard } from './Score'
+import { Pages } from './Pages'
 
 /**
  * The client's pause menu (`client.menu`): its lines (Resume, Settings, Keys, Save and load, Score, Pause the game, Give up, the game's own, Restart, Leave),
@@ -52,6 +53,8 @@ export function PauseMenuScreen(props: { client: HudClient }) {
 			{ defer: true }
 		)
 	)
+	/** On pages, with their names beside them (`GameSettings.pages`) */
+	const wide = () => !!props.client.settings.pages && (menu.page() === 'settings' || menu.page() === 'keys')
 	const title = () => words.text(menu.page() === 'main' ? 'ui.menu.title' : `ui.menu.${menu.page()}`)
 	return (
 		<Dialog
@@ -73,7 +76,17 @@ export function PauseMenuScreen(props: { client: HudClient }) {
 					</Show>
 				</span>
 			}
-			class={menu.page() === 'score' ? 'max-w-4xl!' : menu.page() === 'keys' ? 'max-w-2xl!' : menu.page() === 'settings' ? 'max-w-lg' : 'max-w-sm'}
+			class={
+				menu.page() === 'score'
+					? 'max-w-4xl!'
+					: wide()
+						? 'max-w-3xl!'
+						: menu.page() === 'keys'
+							? 'max-w-2xl!'
+							: menu.page() === 'settings'
+								? 'max-w-lg'
+								: 'max-w-sm'
+			}
 			footer={
 				<Show when={menu.page() !== 'main'}>
 					<Button onClick={() => menu.go('main')}>{words.text('ui.back')}</Button>
@@ -88,7 +101,11 @@ export function PauseMenuScreen(props: { client: HudClient }) {
 								<SettingsList client={props.client} />
 							</Match>
 							<Match when={page === 'keys'}>
-								<KeysList keys={props.client.keys} applies={(def) => actionApplies(def, props.client.session.registry)} />
+								<KeysList
+									keys={props.client.keys}
+									paged={!!props.client.settings.pages}
+									applies={(def) => actionApplies(def, props.client.session.registry)}
+								/>
 							</Match>
 							<Match when={page === 'saves' && props.client.saves}>{(saves) => <SavesList saves={saves()} />}</Match>
 							<Match when={page === 'score'}>
@@ -135,10 +152,10 @@ export function PauseMenuScreen(props: { client: HudClient }) {
 	)
 }
 
-/** Every setting, by section, each with the kit's field for its kind; and putting them all back */
 /**
- * The settings, each with the kit's field for its kind, under the heading of its section: a game's while it runs
- * (`client`), or kept with no game running (`settings`, a `StoredSettings` for a screen before the game)
+ * The settings, each with the kit's field for its kind, under the heading of its section, or on the pages the game lays
+ * them out on (`GameSettings.pages`): a game's while it runs (`client`), or kept with no game running (`settings`, a
+ * `StoredSettings` for a screen before the game)
  *
  * @beta
  */
@@ -161,19 +178,52 @@ export function SettingsList(props: { client?: HudClient; settings?: SettingsLik
 			defs: by.get(section)!
 		}))
 	})
+	const test = () => <Show when={props.client?.quality && props.client}>{(client) => <TestLine client={client()} />}</Show>
+	const back = () => (
+		<div class='flex justify-end'>
+			<Button size='sm' variant='ghost' onClick={() => settings.reset()}>
+				{words.text('ui.settings.reset')}
+			</Button>
+		</div>
+	)
+	const slow = () => <Show when={props.client}>{(client) => <SlowLine client={client()} />}</Show>
+	if (settings.pages) {
+		const listed = settings.pages
+		const on = new Set(listed.flatMap((page) => page.settings))
+		const pages = createMemo(() => {
+			const shown = settings.list().filter((def) => settings.shown(def))
+			const rest = shown.filter((def) => !on.has(def.id))
+			return [
+				...listed.map((page) => ({
+					id: page.id,
+					label: words.textOr(`setting.page.${page.id}`, page.label ?? page.id),
+					defs: page.settings.flatMap((id) => shown.find((def) => def.id === id) ?? [])
+				})),
+				{ id: 'more', label: words.text('ui.settings.more'), defs: rest }
+			].filter((page) => page.defs.length)
+		})
+		return (
+			<div data-settings='pages'>
+				{slow()}
+				<Pages pages={pages()} label={words.text('ui.menu.settings')}>
+					{(page) => (
+						<>
+							<For each={page().defs}>{(def) => <SettingRow settings={settings} def={def} steps />}</For>
+							<Show when={page().id === 'more'}>
+								{test()}
+								{back()}
+							</Show>
+						</>
+					)}
+				</Pages>
+			</div>
+		)
+	}
 	return (
 		// no scroll of its own: what holds it scrolls (the menu's dialog, the settings screen's page), one scrollbar
 		<div class='grid gap-4' data-settings>
-			<Show when={props.client}>
-				{(client) => (
-					<>
-						<SlowLine client={client()} />
-						<Show when={client().quality}>
-							<TestLine client={client()} />
-						</Show>
-					</>
-				)}
-			</Show>
+			{slow()}
+			{test()}
 			<For each={sections()}>
 				{(group) => (
 					<section class='grid gap-2'>
@@ -182,11 +232,7 @@ export function SettingsList(props: { client?: HudClient; settings?: SettingsLik
 					</section>
 				)}
 			</For>
-			<div class='flex justify-end'>
-				<Button size='sm' variant='ghost' onClick={() => settings.reset()}>
-					{words.text('ui.settings.reset')}
-				</Button>
-			</div>
+			{back()}
 		</div>
 	)
 }
@@ -250,7 +296,10 @@ function TestLine(props: { client: HudClient }) {
 	)
 }
 
-function SettingRow(props: { settings: SettingsLike; def: SettingDef }) {
+/** A choice of so many at most is gone through with an arrow on each side (`steps`); one of more opens its list */
+const STEPPED = 6
+
+function SettingRow(props: { settings: SettingsLike; def: SettingDef; steps?: boolean }) {
 	const { settings } = props
 	const def = props.def
 	const value = () => settings.get(def.id)
@@ -262,6 +311,25 @@ function SettingRow(props: { settings: SettingsLike; def: SettingDef }) {
 		def.id === 'language'
 			? choice.options
 			: choice.options.map((option) => ({ ...option, label: words.textOr(`setting.${def.id}.${option.value}`, option.label) }))
+	if (props.steps && def.kind === 'choice' && def.options.length <= STEPPED) {
+		const at = () => def.options.findIndex((option) => option.value === value())
+		const step = (by: number) => settings.set(def.id, def.options[(at() + by + def.options.length) % def.options.length].value)
+		return (
+			// (no label round it: a press on the words would press the first arrow)
+			<div role='group' aria-label={label()} class='grid grid-cols-[1fr_minmax(0,220px)] items-center gap-3' data-tip={hint()} data-setting={def.id}>
+				<span class='text-[14px]'>{label()}</span>
+				<span class='flex items-center justify-between gap-2' data-stepper>
+					<Button size='sm' variant='ghost' aria-label={words.text('ui.settings.previous', { name: label() })} onClick={() => step(-1)}>
+						‹
+					</Button>
+					<output class='text-[14px]'>{options(def)[at()]?.label}</output>
+					<Button size='sm' variant='ghost' aria-label={words.text('ui.settings.next', { name: label() })} onClick={() => step(1)}>
+						›
+					</Button>
+				</span>
+			</div>
+		)
+	}
 	return (
 		<Label class='grid grid-cols-[1fr_minmax(0,220px)] items-center gap-3' data-tip={hint()} data-setting={def.id}>
 			<span class='text-[14px]'>{label()}</span>

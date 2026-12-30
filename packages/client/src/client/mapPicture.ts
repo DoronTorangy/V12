@@ -84,6 +84,8 @@ export interface GroundPictureOptions {
 	 * each pixel (the minimap's); flat, a colour a cell, when left out (the lists' pictures)
 	 */
 	relief?: boolean
+	/** Only this part of the map, in cells, with the far side of the part at the top: all of it when left out */
+	area?: { x: number; z: number; width: number; depth: number }
 	ground?: GroundColoring
 	water?: WaterLook
 }
@@ -97,18 +99,18 @@ export interface GroundPictureOptions {
  */
 export function groundPicture(terrain: Terrain, colors: ReturnType<typeof tileColors>, options: GroundPictureOptions = {}): MapPixels {
 	const resolution = Math.max(1, Math.round(options.resolution ?? 1))
-	const { width, depth } = terrain
-	const columns = width * resolution
-	const rows = depth * resolution
+	const area = options.area ?? { x: 0, z: 0, width: terrain.width, depth: terrain.depth }
+	const columns = area.width * resolution
+	const rows = area.depth * resolution
 	const pixels = new Uint8Array(columns * rows * 4)
 	const step = 1 / resolution
 	const look = { ground: options.ground, water: options.water }
 	for (let row = 0; row < rows; row++) {
-		const z = Math.floor(row / resolution)
-		const cz = options.relief ? (row + 0.5) * step : z + 0.5
+		const z = area.z + Math.floor(row / resolution)
+		const cz = options.relief ? area.z + (row + 0.5) * step : z + 0.5
 		for (let column = 0; column < columns; column++) {
-			const x = Math.floor(column / resolution)
-			const cx = options.relief ? (column + 0.5) * step : x + 0.5
+			const x = area.x + Math.floor(column / resolution)
+			const cx = options.relief ? area.x + (column + 0.5) * step : x + 0.5
 			const color = cellColor(terrain, x, z, terrain.heightAt(cx, cz), colors, look)
 			// light from the top left, so hills read as hills
 			const shade = options.relief

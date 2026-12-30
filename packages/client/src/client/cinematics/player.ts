@@ -2,10 +2,12 @@ import type { CinematicOutcome, Logger } from '@v12-engine/engine'
 import { errorFields } from '@v12-engine/engine'
 import { type Cinematic, Cut, type CutHooks, type PlayOptions, Skipped, type Stage } from '#client/client/cinematic'
 import type { CameraPose } from '#client/client/RtsCamera'
+import { DEFAULT_SCREEN } from '#client/client/screenState'
 import type { CinematicInfo } from '#client/client/ui'
 import type { HudWidget } from '#client/client/view'
 import { CutClock } from './clock'
 import { seedOf } from './following'
+import type { FilmedStage, FilmMade, FilmOptions, FilmSink } from '#client/client/film/film'
 import { type CinematicDef, cinematicDefOf, type CinematicEntry, cinematicScriptOf, isCinematicDef } from './def'
 
 /**
@@ -77,6 +79,8 @@ export interface CinematicHost {
 	hideHud(kept?: readonly HudWidget[]): () => void
 	/** Puts the letterbox and the skip hint on the screen, or takes them off (null) */
 	frame(info: CinematicInfo | null): void
+	/** What a video of a cinematic is made from (`record`): none where the host has no picture of its own to film */
+	filmed?(): FilmedStage
 	/** The camera: its pose read and set at once, and eased to a pose */
 	readonly camera: { pose(): CameraPose; setPose(pose: CameraPose): void; easeTo(pose: CameraPose): void }
 	/** Whether something holds every cinematic: the pause menu open */
@@ -126,6 +130,19 @@ export class CinematicPlayer {
 	private readonly listeners = new Set<(playing: Playing | null) => void>()
 
 	constructor(private readonly host: CinematicHost) {}
+
+	/**
+	 * Whether the one playing has made the picture its own: covered the screen (a fade), or taken the camera from where
+	 * the game had it. Until then what is drawn is still the game as it lay before, under the bars: what a loading
+	 * screen waits out (`runGame`), as a cinematic may fetch what it needs before its first shot
+	 */
+	get shown(): boolean {
+		const { current, started, host } = this
+		if (!current || !started) return false
+		if ((host.stage.screen?.get().fade.opacity ?? 0) > 0) return true
+		const [was, now] = [started.pose, host.camera.pose()]
+		return (['x', 'z', 'distance', 'yaw', 'pitch'] as const).some((part) => Math.abs(was[part] - now[part]) > 1e-4)
+	}
 
 	/** What waits its turn: the ids of those that have one */
 	get queued(): readonly (string | undefined)[] {
@@ -200,8 +217,50 @@ export class CinematicPlayer {
 	/** Moves the cinematic playing on by a frame of the screen, unless something holds it (the pause menu) */
 	frame(dt: number): void {
 		const playing = this.current
-		if (!playing || this.host.held()) return
+		if (!playing || this.host.held() || this.beforeFrame?.(playing) === false) return
 		playing.cut.frame(dt)
+	}
+
+	/**
+	 * Told before each frame of a cinematic; `false` holds it back: what films one that plays by itself starts here
+	 *
+	 * @internal
+	 */
+	beforeFrame?: (playing: Playing) => boolean
+
+	/**
+	 * Plays a cinematic as `play` does and makes a video of it, an MP4 (H.264 and AAC): every frame drawn in its turn at the
+	 * size asked and sent to the file, with the whole mix of the sound, however long the drawing takes. What moves in the
+	 * page goes by the film's time until it is done. Needs WebGPU and WebCodecs, on a page of `https` or `localhost`
+	 *
+	 *     const film = await client.cinematics.record('intro', { width: 1920, height: 1080, fps: 60 })
+	 *     link.href = URL.createObjectURL(film)
+	 *
+	 * The film is kept in memory: `recordTo` writes a long one out as it is made
+	 */
+	async record(what: Cinematic | CinematicDef | string, options: FilmOptions = {}): Promise<Blob> {
+		const { Mp4Memory } = await import('#client/client/film/mp4')
+		const memory = new Mp4Memory()
+		await this.recordTo(what, memory, options)
+		return memory.file()
+	}
+
+	/** Makes a video of a cinematic as `record` does, handing the file over in pieces as it is made. Gives what was made */
+	async recordTo(what: Cinematic | CinematicDef | string, sink: FilmSink, options: FilmOptions = {}): Promise<FilmMade> {
+		const stage = this.stage()
+		const { recordCinematic } = await import('#client/client/film/record')
+		return recordCinematic(this, stage, what, sink, options)
+	}
+
+	/**
+	 * What a video is made from here
+	 *
+	 * @internal
+	 */
+	stage(): FilmedStage {
+		const stage = this.host.filmed?.()
+		if (!stage) throw new Error('There is no picture here to make a video of')
+		return stage
 	}
 
 	/** Stops the one playing and empties the queue: the game is over, or the scene is left */
@@ -284,7 +343,11 @@ export class CinematicPlayer {
 		const stop = (reason: CinematicOutcome) => {
 			if (outcome) return
 			outcome = reason
-			if (reason === 'skipped') cut.emit('skip')
+			if (reason === 'skipped') {
+				cut.emit('skip')
+				// skipped inside a fade of its own, the step that would clear it never runs: clear, unless what ends it says otherwise
+				host.stage.screen?.set({ fade: DEFAULT_SCREEN.fade })
+			}
 			cut.skip()
 		}
 		let settle!: (outcome: CinematicOutcome) => void

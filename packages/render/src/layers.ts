@@ -12,7 +12,8 @@
  *   a depth of the mask's own (what is outlined is drawn whole, hidden or not); the edge pass (post/layers.ts) draws
  *   the line where the number changes, dimmed where the view's depth says the thing is hidden.
  * - **glow**: the batches given a glow (`Batch.glow`) drawn in their glow's colour at a half or a quarter of the
- *   picture, with a depth of the glow's own (a wall does not hide the glow of a lamp behind it, as in the client);
+ *   picture, with a depth of the glow's own (a wall does not hide the glow of a lamp behind it, as in the client,
+ *   unless `glow.hidden` says so: the view's depth is laid into it first);
  *   blurred and added in the finish.
  *
  * A layer's draw of a batch is the batch's own geometry with another shader of its kind (`MaterialKind.layer`). The
@@ -36,7 +37,6 @@ import {
 	createStorageBuffer,
 	createUniformBuffer,
 	disposeRenderBindingSet,
-	disposeStorageBuffer,
 	disposeUniformBuffer,
 	type EngineContext,
 	invalidateComputeTextureResource,
@@ -54,10 +54,11 @@ import {
 	updateStorageBuffer,
 	updateUniformBuffer
 } from '@babylonjs/lite'
+import { freeVertices } from './copies'
 import type { Mat4 } from './math'
-import { GLOW_FORMAT, type LayerFrame, type LayerTargets, MASK_FORMAT, VELOCITY_FORMAT } from './post/layers'
+import { EDGE_STYLES, GLOW_FORMAT, type LayerFrame, type LayerTargets, MASK_FORMAT, VELOCITY_FORMAT } from './post/layers'
 import type { BatchState, Material } from './renderer'
-import { LAYER_FLOATS, type LayerName, NO_VELOCITY } from './layerShaders'
+import { glowDepth, LAYER_FLOATS, type LayerName, NO_VELOCITY } from './layerShaders'
 import { type MaterialKind, vertexBuffers } from './shaders'
 
 /**
@@ -65,7 +66,7 @@ import { type MaterialKind, vertexBuffers } from './shaders'
  *
  * @beta
  */
-export const OUTLINE_STYLES = 8
+export const OUTLINE_STYLES = EDGE_STYLES
 
 /**
  * A layer's vertex buffers for a kind: the view's, and what the layer adds to a copy. `reads`: the locations of the
@@ -110,6 +111,11 @@ export interface OutlineLook {
 	through?: boolean
 	/** A soft glow out from its silhouette, as far as `width` reaches, fading (Babylon's `HighlightLayer` with no inner glow), not a line */
 	glow?: boolean
+	/**
+	 * Not a line round the thing but the thing itself where something hides it: its shape in the colour, thin within and
+	 * strong at its rim, over what stands before it; nothing where it is seen. `width` is how strong, 0..1
+	 */
+	behind?: boolean
 }
 
 /**
@@ -126,6 +132,8 @@ export interface Outline {
 	through: boolean
 	/** A glow out from the silhouette, not a line (`OutlineLook.glow`) */
 	glow: boolean
+	/** The thing's shape where something hides it, nothing where it is seen (`OutlineLook.behind`); `width` is how strong, 0..1 */
+	behind: boolean
 	/** Given back: the copies still marked with it are no longer outlined */
 	remove(): void
 	/** @internal Its place among the styles, -1 once removed */
@@ -156,6 +164,8 @@ export interface GlowSettings {
 	kernel: number
 	/** At a quarter of the picture's pixels a side, at a half, or not drawn */
 	quality: 'off' | 'low' | 'high'
+	/** What stands before a thing that glows hides its glow: false, and a lamp shows through the wall before it */
+	hidden: boolean
 }
 
 /** The least glow, times the intensity, that is drawn (the client's `GLOW_SEEN`) */
@@ -221,7 +231,9 @@ export interface Layers {
 	/** The picture's chain is another: the view's depth the velocity reads is that one's */
 	chain(targets: LayerTargets): void
 	/** The main view's frame, once its copies are kept: each layer's draws set, each pass on or off; what the chain reads of them */
-	frame(viewProjection: Mat4, plain: Mat4, last: Mat4, targets: LayerTargets, width: number, height: number): LayerFrame
+	frame(viewProjection: Mat4, plain: Mat4, last: Mat4, targets: LayerTargets, width: number, height: number, fogHides: number): LayerFrame
+	/** The fog of war's texture, which the glow of what stands on land never seen goes by: given once it is made, before anything glows */
+	fogOfWar?: ComputeTextureResource
 	dispose(): void
 }
 
@@ -267,7 +279,11 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 			computeTextureBinding('sceneDepth', { group: 0, binding: 1, sampleType: 'depth' })
 		],
 		outline: [computeUniformBufferBinding('layer', { group: 0, binding: 0 })],
-		glow: [computeUniformBufferBinding('layer', { group: 0, binding: 0 }), computeUniformBufferBinding('glow', { group: 0, binding: 1 })]
+		glow: [
+			computeUniformBufferBinding('layer', { group: 0, binding: 0 }),
+			computeUniformBufferBinding('glow', { group: 0, binding: 1 }),
+			computeTextureBinding('fogOfWar', { group: 0, binding: 2 })
+		]
 	}
 	const shaders = new Map<string, RenderShader | undefined>()
 	/** The shaders whose pipelines were asked for ahead (`prepare`) */
@@ -331,6 +347,25 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 		draw.enabled = copies > 0
 	}
 
+	// ---- what hides the glow: the view's depth, the first draw of the glow's pass, one for each of the glow's sizes
+	const hides = Object.values(GLOW_SIZES).map((ratio) => {
+		const shader = createRenderShader(engine, {
+			name: `glow depth ${ratio}`,
+			renderSource: glowDepth(1 / ratio),
+			bindings: [computeTextureBinding('sceneDepth', { group: 0, binding: 0, sampleType: 'depth' })],
+			primitive: { topology: 'triangle-list' },
+			depth: { depthWriteEnabled: true, depthCompare: 'always' }
+		})
+		return { ratio, shader, draw: undefined as RenderDraw | undefined }
+	})
+	void depthReady.then((sceneDepth) => {
+		for (const each of hides) {
+			each.draw = createRenderDraw(each.shader, createRenderBindingSet(each.shader, { sceneDepth }), { vertexCount: 3 })
+			each.draw.enabled = false
+			addRenderDraw(passes.glow, each.draw)
+		}
+	})
+
 	// ---- the batches in each layer
 	const moving = new Set<BatchState>()
 	const outlined = new Set<BatchState>()
@@ -338,7 +373,7 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 	const styles: (Outline | undefined)[] = Array.from({ length: OUTLINE_STYLES }, () => undefined)
 	const styleData = new Float32Array(4 + OUTLINE_STYLES * 8)
 	let drawn = 0
-	const glow: GlowSettings = { intensity: 1, kernel: 32, quality: 'high' }
+	const glow: GlowSettings = { intensity: 1, kernel: 32, quality: 'high', hidden: false }
 	const frameOut: LayerFrame = { velocity: false, outlines: undefined, glow: undefined }
 	const glowOut = { strength: 1, kernel: 16 }
 
@@ -352,6 +387,7 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 				width: look.width ?? 2,
 				through: look.through ?? false,
 				glow: look.glow ?? false,
+				behind: look.behind ?? false,
 				at,
 				remove() {
 					if (made.at < 0) return
@@ -367,7 +403,7 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 		}
 	}
 
-	const frame: Layers['frame'] = (viewProjection, plain, last, chain, width, height) => {
+	const frame: Layers['frame'] = (viewProjection, plain, last, chain, width, height, fogHides) => {
 		// ---- the velocity: the batches touched since the last frame, each copy the view keeps with its matrix of then
 		let any = false
 		const velocityTarget = moving.size && depthResource ? chain.velocity() : undefined
@@ -419,7 +455,7 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 				if (o.room < o.copies.length || !o.buffer) {
 					// (room for the copies marked and as many again, in a buffer of its own: its draw is made on it)
 					o.made = unmake('outline', o.made)
-					if (o.buffer) disposeStorageBuffer(o.buffer)
+					if (o.buffer) freeVertices(engine, o.buffer)
 					o.room = Math.max(8, o.copies.length * 2)
 					o.data = new Float32Array(o.room * stride)
 					o.buffer = createStorageBuffer(engine, o.data, { vertex: true })
@@ -454,7 +490,7 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 				const style = styles[at]
 				if (!style) continue
 				most = at + 1
-				styleData.set([style.colour[0], style.colour[1], style.colour[2], style.width, style.through ? 1 : 0, style.glow ? 1 : 0, 0, 0], 4 + at * 8)
+				styleData.set([style.colour[0], style.colour[1], style.colour[2], style.width, style.through ? 1 : 0, style.glow ? 1 : 0, style.behind ? 1 : 0, 0], 4 + at * 8)
 			}
 			styleData[0] = most
 			frameOut.outlines = styleData
@@ -464,13 +500,14 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 		any = false
 		let strongest = 0
 		const ratio = glow.quality === 'off' ? 0 : GLOW_SIZES[glow.quality]
-		const glowTarget = glowing.size && ratio ? chain.glow(ratio) : undefined
+		// (not before the view's depth is there to be read: what lays it down is the first of the pass's draws)
+		const glowTarget = glowing.size && ratio && depthResource ? chain.glow(ratio) : undefined
 		for (const state of glowing) {
 			const g = state.glowing!
 			const own = state.kept[0]
 			const copies = glowTarget && own ? own.count : 0
 			if (copies && own) {
-				g.made ??= make('glow', state, { glow: g.uniform }, own.buffer)
+				g.made ??= make('glow', state, { glow: g.uniform, fogOfWar: layers.fogOfWar }, own.buffer)
 				if (g.made) {
 					if (own.runs) {
 						// (a batch in parts: the runs the view keeps, recorded as the view's draw records them)
@@ -486,6 +523,7 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 		}
 		any = strongest * glow.intensity >= GLOW_SEEN
 		passes.glow.executionEnabled = any && aim('glow', glowTarget)
+		for (const each of hides) if (each.draw) each.draw.enabled = glow.hidden && each.ratio === ratio
 		if (passes.glow.executionEnabled) {
 			glowOut.strength = glow.intensity
 			// (Babylon's glow layer blurs with half the kernel it is given, at both its sizes)
@@ -497,13 +535,13 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 			data.set(viewProjection, 0)
 			data.set(plain, 16)
 			data.set(last, 32)
-			data.set([width, height, 1 / width, 1 / height], 48)
+			data.set([width, height, 1 / width, 1 / height, fogHides], 48)
 			updateUniformBuffer(engine, uniform, data)
 		}
 		return frameOut
 	}
 
-	return {
+	const layers: Layers = {
 		tasks: [passes.velocity, passes.outline, passes.glow],
 		outlines,
 		glow,
@@ -567,8 +605,8 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 			moving.delete(state)
 			outlined.delete(state)
 			glowing.delete(state)
-			if (m) disposeStorageBuffer(m.buffer)
-			if (o?.buffer) disposeStorageBuffer(o.buffer)
+			if (m) freeVertices(engine, m.buffer)
+			if (o?.buffer) freeVertices(engine, o.buffer)
 			if (g) disposeUniformBuffer(g.uniform)
 			state.velocity = state.outlined = state.glowing = undefined
 		},
@@ -605,4 +643,5 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 			disposeUniformBuffer(uniform)
 		}
 	}
+	return layers
 }

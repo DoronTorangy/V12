@@ -62,6 +62,8 @@ describe('the names of the library', () => {
 		// the map editor, a package of its own: a game without it installs none of it
 		expect(given('packages/editor').sort()).toEqual([
 			'@v12-engine/editor',
+			// the `v12 film` command, which the vite plugin's server and the command line share
+			'@v12-engine/editor/film-command',
 			// the editor's stage on the renderer, fetched as it opens
 			'@v12-engine/editor/lite',
 			'@v12-engine/editor/map-command',

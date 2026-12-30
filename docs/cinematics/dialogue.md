@@ -82,7 +82,11 @@ All of it is taken away when the cinematic ends, is skipped, or a seek passes th
 By default a line shows as a small transmission above the console's left: the portrait, the name, the words, about 420 pixels wide. The box is drawn at the HUD's scale (`client.hud.scale()`), so its width and place are the HUD's pixels on any screen.
 
 ```ts no-check
-cinematics: { dialog: { position: 'right' } } // or 'bottom', 'top', 'center'
+cinematics: {
+	dialog: {
+		position: 'right'
+	}
+} // or 'bottom', 'top', 'center'
 client.setDialogLook({ position: 'bottom', width: 640 })
 ```
 
@@ -91,7 +95,16 @@ While a cinematic hides the HUD, a `left` or `right` box goes to the foot of the
 ### Use subtitles instead of the box
 
 ```ts no-check
-cinematics: { dialog: { subtitles: true } }
+cinematics: {
+	dialog: {
+		subtitles: true
+	}
+}
+cinematics: {
+	dialog: {
+		subtitles: 'films'
+	}
+} // while a cinematic hides the HUD; the box in play
 client.setDialogLook({ subtitles: true }) // or the player's setting
 ```
 
@@ -107,18 +120,18 @@ client.setDialogLook({ subtitles: true }) // or the player's setting
 
 ### A dialogue clip
 
-| Field       | What                                                                                  |
-| ----------- | ------------------------------------------------------------------------------------- |
-| `speaker`   | a speaker of the view's (`GameView.cinematics.speakers`)                              |
-| `text`      | the words                                                                             |
-| `key`       | a message of the game's said in the player's language                                 |
-| `for`       | seconds (or as long as it takes to read and type)                                     |
-| `waits`     | stays until the player moves it on (Enter, a click: `client.skipLine`)               |
-| `holds`     | also stands the clock still once its time is up (true on the lane; scripts' don't)   |
-| `side`      | `left`, `right`, `center`                                                             |
-| `pace`      | typewriter, characters a second                                                       |
-| `voice`, `emotion`, `portrait`, `color` |                                                           |
-| `skippable` | false: can't be moved on (a line that waits always can)                               |
+| Field                                   | What                                                                               |
+| --------------------------------------- | ---------------------------------------------------------------------------------- |
+| `speaker`                               | a speaker of the view's (`GameView.cinematics.speakers`)                           |
+| `text`                                  | the words                                                                          |
+| `key`                                   | a message of the game's said in the player's language                              |
+| `for`                                   | seconds (or as long as it takes to read and type)                                  |
+| `waits`                                 | stays until the player moves it on (Enter, a click: `client.skipLine`)             |
+| `holds`                                 | also stands the clock still once its time is up (true on the lane; scripts' don't) |
+| `side`                                  | `left`, `right`, `center`                                                          |
+| `pace`                                  | typewriter, characters a second                                                    |
+| `voice`, `emotion`, `portrait`, `color` |                                                                                    |
+| `skippable`                             | false: can't be moved on (a line that waits always can)                            |
 
 The first Enter shows the rest of a line being typed; the next moves on. `seconds: Infinity` is a line that waits.
 
@@ -128,15 +141,15 @@ Every line goes into one queue: a cinematic's and the rules' (`talk`, `world.dia
 
 ### The dialog box (`DialogLook`)
 
-| Declared (`GameView.cinematics.dialog`)                  | What                                                               |
-| -------------------------------------------------------- | ------------------------------------------------------------------ |
-| `position`                                               | `left` (the default), `right`: a compact transmission above the HUD's console, at its left or right edge; `bottom` (above the console, across as the line's side says), `top`, `center` |
-| `width`                                                  | in the HUD's pixels, scaled with it: 420 for `left` and `right`, 520 for the rest |
-| `portrait`, `name`                                       | shown unless false                                                 |
-| `DialogLook.portraitIn`                                             | `'hud'` (the HUD's portrait box) or `'box'`                       |
-| `typewriter`                                             | characters a second for lines that don't say                       |
-| `subtitles`                                              | the name and words at the foot of the picture, no box              |
-| `history`                                                | lines kept                                                         |
+| Declared (`GameView.cinematics.dialog`) | What                                                                                                                                                                                    |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `position`                              | `left` (the default), `right`: a compact transmission above the HUD's console, at its left or right edge; `bottom` (above the console, across as the line's side says), `top`, `center` |
+| `width`                                 | in the HUD's pixels, scaled with it: 420 for `left` and `right`, 520 for the rest                                                                                                       |
+| `portrait`, `name`                      | shown unless false                                                                                                                                                                      |
+| `DialogLook.portraitIn`                 | `'hud'` (the HUD's portrait box) or `'box'`                                                                                                                                             |
+| `typewriter`                            | characters a second for lines that don't say                                                                                                                                            |
+| `subtitles`                             | the name and words at the foot of the picture, no box; `'films'` only while a cinematic hides the HUD                                                                                   |
+| `history`                               | lines kept                                                                                                                                                                              |
 
 The box has `data-emotion`, `data-side`, `data-speaker`, `data-from` for your styles. Your own box: `dialog: { component: MyBox }` (given `DialogProps`: `line`, `shown()`, `next()`, `look`, `client`), `dialog: { mount(element, props) }`, a line's `ui: { component }`, or the HUD part `dialog`. In code: `client.setDialogLook(look)` (`null` for the view's again).
 

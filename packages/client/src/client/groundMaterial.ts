@@ -23,7 +23,7 @@ export interface GroundLayout {
  * WebGPU's. Each point of the ground is the tiles of the four cells around it, blended by how near it is to each and
  * by how high each picture stands there (its alpha, `heightBlend`): the higher over the lower, within a depth of the
  * highest (`repeatTexel`'s blue), so that grass reaches over dirt in tufts, a crisp, ragged edge, not a fade. The border
- * also wanders a little (`WOBBLE`) so that it is no straight line along the cells. Where a cell has no
+ * also wanders a little (`GroundBorders.wander`) so that it is no straight line along the cells. Where a cell has no
  * paint, the ground is what it was: the colour of its slope and height.
  *
  * The tiles are a texture of their own, a byte per cell (`tiles`), so that painting is a change to that texture, not

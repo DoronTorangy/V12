@@ -5,11 +5,12 @@
  * and buttons over a stand-in of the screen), here with the pointer on real places of the screen. A click selects the
  * unit under it and Shift adds; a second click soon after selects its kind in view; a box dragged selects what is in
  * it; a right click orders what is selected to the ground under it; a group kept under a number comes back; with the
- * hands taken off nothing answers; and what is selected is ringed on the ground, an order's ring fading after
+ * hands taken off nothing answers; what is selected is ringed on the ground; an order leaves one mark where it was given,
+ * or inks, lights and rings what it points at, as the game's view says; a dragged one alone shows where each will stand
  */
 import { testClient } from '#client/api/testing'
 import { afterEach, describe, expect, it } from 'vitest'
-import { LocalSession, type PlayerCommand } from '@v12-engine/engine'
+import { LocalSession, type PlayerCommand, Terrain } from '@v12-engine/engine'
 import { Actions, setLayoutMap } from '#client/client/actions'
 import { actionsOf } from '#client/client/gameActions'
 import type { GameClient } from '#client/client/GameClient'
@@ -18,6 +19,7 @@ import type { GroundRing } from '#client/client/groundMaterial'
 import { Hands } from '#client/client/hands/hands'
 import { PingWheel } from '#client/client/game/pingWheel'
 import { PlayerPings } from '#client/client/game/playerPings'
+import type { OutlineLook } from '#client/client/looks'
 import type { PlayerController } from '#client/client/PlayerController'
 import { pageRuntime } from '#client/client/runtime'
 import { createPauseMenu } from '#client/client/screens/menu'
@@ -25,13 +27,14 @@ import { createUi } from '#client/client/ui'
 import type { GameView } from '#client/client/view'
 import { CameraMaths, RtsCamera } from '#client/lite/camera/index'
 import { LiteClientInput, type LiteInputHost } from '#client/lite/client/index'
+import type { KitDraw, KitPlace } from '#client/lite/kit/index'
 import { PickIndex, ScreenPick } from '#client/lite/picking/index'
-import { PLAYER, run, testWorld } from './helpers'
+import { ENEMY, NEUTRAL, PLAYER, run, testWorld } from './helpers'
 
 const WIDTH = 800
 const HEIGHT = 600
 // (a click on bare ground puts the selection away here: the client keeps it unless the game says)
-const view: GameView = { units: { looks: {} }, input: { selection: { clickEmpty: 'clear' } } }
+const plain: GameView = { units: { looks: {} }, input: { selection: { clickEmpty: 'clear' } } }
 
 let undo: (() => void)[] = []
 afterEach(() => {
@@ -41,8 +44,30 @@ afterEach(() => {
 })
 
 /** A game as far as the hands go, on the lite screen: three soldiers and a worker of the player's in view of the lite camera */
-async function setup() {
-	const world = await testWorld()
+/** The kit's shapes by their names, each copy the place it was last put */
+function drawnShapes() {
+	const shapes = new Map<string, Set<{ place: KitPlace }>>()
+	const draw = {
+		shape: (key: string) => {
+			const copies = shapes.get(key) ?? new Set()
+			shapes.set(key, copies)
+			return {
+				add: (place: KitPlace) => {
+					const copy = { place }
+					copies.add(copy)
+					return { set: (next: KitPlace) => (copy.place = next), paint: () => {}, remove: () => copies.delete(copy), on: () => () => {} }
+				},
+				count: 0,
+				dispose: () => {}
+			}
+		}
+	} as unknown as KitDraw
+	return { draw, of: (key: string) => [...(shapes.get(key) ?? [])].map(({ place }) => place) }
+}
+
+async function setup(said: Omit<Partial<GameView>, 'units'> & { units?: Partial<GameView['units']> } = {}, ground?: Terrain) {
+	const view: GameView = { ...plain, ...said, units: { ...plain.units, ...said.units } }
+	const world = await testWorld(ground)
 	const soldiers = [0, 1, 2].map((n) => world.spawn('soldier', PLAYER, { x: 18 + n * 2.5, z: 20 }))
 	const worker = world.spawn('worker', PLAYER, { x: 21, z: 24 })
 	run(world, 0.2)
@@ -112,7 +137,15 @@ async function setup() {
 	const pings = new PlayerPings({ send: () => {}, allowed: () => [], warn: () => {}, now: () => 0 }, undefined)
 	Object.assign(client, { stopped: null, controller, menu: createPauseMenu(client), pings, pingWheel: new PingWheel(pings, undefined) })
 	keys.context = client
+	const shapes = drawnShapes()
+	const outlined = new Map<number, OutlineLook>()
+	const lit: [number, readonly number[]][] = []
+	const hovered: (OutlineLook | undefined)[] = []
+	Object.assign(client, { renderer: { kit: { hover: (_id: number | undefined, look: OutlineLook | undefined) => hovered.push(look) } } })
 	const input = new LiteClientInput(client as unknown as LiteInputHost, {
+		draw: shapes.draw,
+		outline: (id, look) => (outlined.set(id, look), { remove: () => outlined.delete(id) }),
+		light: (id, colour) => lit.push([id, colour]),
 		canvas,
 		audio: { respond: () => {}, click: () => {} },
 		hud: () => ({ minimapView: undefined }),
@@ -155,7 +188,7 @@ async function setup() {
 		document.body.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true, cancelable: true }))
 	}
 	const frame = (dt = 1 / 60) => input.drawMarks({ dt, alpha: 1, frozen: false } as never)
-	return { input, controller, sent, soldiers, worker, state, screen, rings, at, click, drag, key, frame, camera }
+	return { world, session, shapes, outlined, lit, hovered, pointer, input, controller, sent, soldiers, worker, state, screen, rings, at, click, drag, key, frame, camera }
 }
 
 describe('the hands on the lite screen', () => {
@@ -240,6 +273,127 @@ describe('the hands on the lite screen', () => {
 		click(0, { x: 40, y: 40 })
 		frame()
 		expect(rings.has(`ring:${soldiers[0].id}`)).toBe(false)
+	})
+
+	it('marks a plain click on the ground once, however many go, and is gone in half a second', async () => {
+		const { controller, soldiers, worker, click, frame, rings, shapes } = await setup()
+		controller.select([...soldiers.map((each) => each.id), worker.id])
+		click(2, { x: 600, y: 200 })
+		frame()
+		const marks = () => [...rings.keys()].filter((name) => name.startsWith('order '))
+		expect(marks()).toHaveLength(1)
+		expect(shapes.of('order-arrow')).toHaveLength(4)
+		// (no place for each of them: not while the button is held still, nor after)
+		expect(shapes.of('formation-ghost')).toHaveLength(0)
+		// the arrows close on the point, and the ring with them
+		const { x, z } = rings.get(marks()[0])!
+		const out = () => shapes.of('order-arrow').map((place) => Math.hypot(place.x - x, place.z - z))
+		const [wide, first] = [rings.get(marks()[0])!.radius, out()]
+		for (let i = 0; i < 10; i++) frame()
+		expect(rings.get(marks()[0])!.radius).toBeLessThan(wide / 2)
+		out().forEach((far, i) => expect(far).toBeLessThan(first[i] - 0.5))
+		for (let i = 0; i < 25; i++) frame()
+		expect(marks()).toHaveLength(0)
+		expect(shapes.of('order-arrow')).toHaveLength(0)
+	})
+
+	it('shows where each would stand while a right click is dragged, and not once it is let go', async () => {
+		const { controller, soldiers, pointer, frame, shapes, sent } = await setup()
+		controller.select(soldiers.map((each) => each.id))
+		const held = { buttons: 2 }
+		pointer('pointerdown', 2, { x: 500, y: 250 }, held)
+		frame()
+		expect(shapes.of('formation-ghost')).toHaveLength(0)
+		pointer('pointermove', -1, { x: 600, y: 250 }, held)
+		frame()
+		expect(shapes.of('formation-ghost')).toHaveLength(3)
+		pointer('pointerup', 2, { x: 600, y: 250 })
+		frame()
+		expect(shapes.of('formation-ghost')).toHaveLength(0)
+		expect(shapes.of('order-arrow')).toHaveLength(4)
+		expect(sent.at(-1)).toMatchObject({ type: 'smart', facing: expect.any(Number) })
+	})
+
+	it('lays the arrows on the ground as it slopes', async () => {
+		// (a hill that rises a half to a cell the way of x)
+		const heights = new Float32Array(49 * 49)
+		for (let z = 0; z < 49; z++) for (let x = 0; x < 49; x++) heights[z * 49 + x] = x / 2
+		const { controller, soldiers, click, frame, shapes } = await setup({}, new Terrain(48, 48, heights))
+		controller.select([soldiers[0].id])
+		click(2, { x: 450, y: 250 })
+		frame()
+		const arrows = shapes.of('order-arrow')
+		expect(arrows).toHaveLength(4)
+		for (const { x, y, yaw = 0, pitch = 0, roll = 0 } of arrows) {
+			expect(y).toBeCloseTo(x / 2 + 0.08, 3)
+			expect(Math.tan(-pitch)).toBeCloseTo(Math.sin(yaw) / 2, 3)
+			expect(Math.tan(roll)).toBeCloseTo(Math.cos(yaw) / 2, 3)
+		}
+	})
+
+	it('answers an order at something on that thing: inked, lit up and ringed in the colour of whose it is, then let go', async () => {
+		const { world, session, state, controller, soldiers, worker, frame, rings, shapes, outlined, lit } = await setup({
+			units: { whose: { own: [0, 0.5, 0], neutral: [0.5, 0.5, 0] } }
+		})
+		const foe = world.spawn('soldier', ENEMY, { x: 24, z: 26 })
+		const beast = world.spawn('soldier', NEUTRAL, { x: 27, z: 26 })
+		state.apply(session.snapshot())
+		controller.select([soldiers[0].id])
+		const ringed = () => [...rings].filter(([name]) => name.startsWith('order ')).map(([, ring]) => ring)
+		controller.smart(foe.pos, state.get(foe.id), false)
+		frame()
+		expect([...outlined.keys()]).toEqual([foe.id])
+		expect(lit[0][0]).toBe(foe.id)
+		expect(ringed()).toHaveLength(1)
+		expect(ringed()[0]).toMatchObject({ x: foe.pos.x, z: foe.pos.z })
+		// (red, and no mark of the ground's beside)
+		expect(ringed()[0].color[0]).toBeGreaterThan(ringed()[0].color[1] * 5)
+		expect(shapes.of('order-arrow')).toHaveLength(0)
+		// (pointed at again: one line, one ring)
+		controller.smart(foe.pos, state.get(foe.id), false)
+		frame()
+		expect(ringed()).toHaveLength(1)
+		for (let i = 0; i < 40; i++) frame()
+		expect([outlined.size, ringed().length]).toEqual([0, 0])
+		controller.smart(worker.pos, state.get(worker.id), false)
+		frame()
+		expect(ringed()[0].color).toEqual([0, 0.5, 0])
+		controller.smart(beast.pos, state.get(beast.id), false)
+		frame()
+		expect(ringed().at(-1)!.color).toEqual([0.5, 0.5, 0])
+	})
+
+	it('marks as the game says: another size and time, a ring alone, or nothing', async () => {
+		const ring = await setup({ pings: { mark: { style: 'ring', size: 2, lasts: 1 }, target: false } })
+		ring.controller.select([ring.soldiers[0].id])
+		ring.click(2, { x: 600, y: 200 })
+		for (let i = 0; i < 40; i++) ring.frame()
+		expect([...ring.rings.keys()].filter((name) => name.startsWith('order '))).toHaveLength(1)
+		expect(ring.shapes.of('order-arrow')).toHaveLength(0)
+		// (nothing of what is pointed at: the ground's mark in its place)
+		ring.controller.smart(ring.worker.pos, ring.state.get(ring.worker.id), false)
+		expect(ring.outlined.size).toBe(0)
+		const none = await setup({ pings: { mark: false } })
+		none.controller.select([none.soldiers[0].id])
+		none.click(2, { x: 600, y: 200 })
+		none.frame()
+		expect([...none.rings.keys()].some((name) => name.startsWith('order '))).toBe(false)
+	})
+
+	it('draws a fine line round what the pointer is over where the game says none, and none where it says so', async () => {
+		const usual = await setup()
+		usual.input.pointer = usual.at(usual.soldiers[0].id)
+		usual.input.pick()
+		expect(usual.hovered.at(-1)).toMatchObject({ color: [0.2, 1, 0.25], width: 1.5 })
+		// (an order just given it: its own line is the one to see)
+		usual.controller.select([usual.soldiers[1].id])
+		usual.controller.smart(usual.soldiers[0].pos, usual.state.get(usual.soldiers[0].id), false)
+		usual.input.pick()
+		expect(usual.hovered.at(-1)).toBeUndefined()
+		const none = await setup({ units: { hover: false } })
+		none.input.pointer = none.at(none.soldiers[0].id)
+		none.input.pick()
+		expect(none.hovered.at(-1)).toBeUndefined()
 	})
 
 	it('finds the unit under a still pointer, and keeps the answer until the pointer, the tick or the camera moves', async () => {

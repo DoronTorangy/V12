@@ -4,6 +4,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import { testClient } from '#client/api/testing'
+import { filming } from '#client/client/film/filming'
 import { PRESETS } from '#client/client/quality'
 import { Quality } from '#client/client/qualityClass'
 import { Settings } from '#client/client/settings'
@@ -52,9 +53,29 @@ describe('the quality with a knob left out of the settings', () => {
 		expect(quality.preset()).toBe('custom')
 		quality.set({ shadows: PRESETS.low.shadows })
 		expect(quality.preset()).toBe('low')
-		// what is lower, from a custom render resolution
-		quality.set({ renderScale: 0.9 })
-		expect(quality.lower()).toBeDefined()
+		// what is lower, from knobs of the player's own: below the preset most of them are of
+		quality.set('high')
+		quality.set({ shadows: 'off' })
+		expect(quality.preset()).toBe('custom')
+		expect(quality.lower()).toBe('medium')
+		unlisten()
+	})
+})
+
+describe('the offer of a lower preset', () => {
+	it('is not made while a video is, whose pictures take as long as they take', async () => {
+		const { quality, settings, unlisten } = setup({})
+		await settings.ready
+		quality.set('high')
+		const slowly = () => {
+			for (let i = 0; i < 1200; i++) quality.frame(0.1)
+		}
+		filming.now = { wait: () => {} }
+		slowly()
+		expect(quality.slow()).toBeNull()
+		filming.now = null
+		slowly()
+		expect(quality.slow()).toBe('medium')
 		unlisten()
 	})
 })

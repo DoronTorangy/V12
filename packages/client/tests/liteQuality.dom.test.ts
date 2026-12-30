@@ -27,6 +27,13 @@ class FakeAudio {
 	readonly destination = {}
 	readonly currentTime = 0
 	state = 'suspended'
+	createDynamicsCompressor() {
+		return {
+			...{ threshold: { value: 0 }, knee: { value: 0 }, ratio: { value: 0 }, attack: { value: 0 }, release: { value: 0 } },
+			connect() {},
+			disconnect() {}
+		}
+	}
 	createGain() {
 		return { gain: { value: 1, setValueAtTime() {}, linearRampToValueAtTime() {} }, connect() {}, disconnect() {} }
 	}
@@ -124,8 +131,8 @@ describe('the quality on the lite client (quality.dom.test.ts)', () => {
 		expect(quality.preset()).toBe('low')
 		expect(quality.get()).toEqual(PRESETS.low)
 		expect(renderer.sun.shadows).toBe(false)
-		expect([client.renderScale, client.debrisMost, client.decalsAmount]).toEqual([0.6, 0, 0.4])
-		expect(renderer.post.settings.renderScale).toBe(0.6)
+		expect([client.renderScale, client.debrisMost, client.decalsAmount]).toEqual([1, 0, 0.4])
+		expect(renderer.post.settings.renderScale).toBe(1)
 		expect(client.fxAmount).toBeCloseTo(0.35)
 	})
 
@@ -163,10 +170,12 @@ describe('the quality on the lite client (quality.dom.test.ts)', () => {
 		quality.set('medium')
 		expect(quality.get()).toEqual(PRESETS.medium)
 		expect([renderer.sun.shadows, renderer.shadows.size, renderer.shadows.cascades]).toEqual([true, 2048, 2])
-		expect(client.renderScale).toBe(0.8)
+		expect(client.renderScale).toBe(1)
 		quality.set({ renderScale: 0.5 })
 		expect(quality.preset()).toBe('custom')
-		settings.set('renderScale', 0.8)
+		// nothing lower: every preset would draw more pixels than the player's own
+		expect(quality.lower()).toBeUndefined()
+		settings.set('renderScale', 1)
 		expect(quality.preset()).toBe('medium')
 		settings.set('quality', 'high')
 		expect(quality.get()).toEqual(PRESETS.high)
@@ -257,7 +266,13 @@ describe('the frame budget on the lite client (quality.dom.test.ts)', () => {
 		run(own.quality, 45, 1 / 20)
 		expect(told).toEqual(['medium'])
 		expect(own.quality.slow()).toBeNull()
-		const adapting = await lite({ adapt: true, budget: 50 })
+		// the presets are all at the screen's own resolution: straight to the next
+		const sharp = await lite({ adapt: true, budget: 50 })
+		run(sharp.quality, 45, 1 / 40)
+		expect(sharp.quality.preset()).toBe('medium')
+		expect(sharp.settings.get('renderScale')).toBe(1)
+		// a game whose lower presets draw fewer pixels: a tenth at a time on the way
+		const adapting = await lite({ adapt: true, budget: 50, presets: { medium: { renderScale: 0.8 }, low: { renderScale: 0.6 } } })
 		run(adapting.quality, 45, 1 / 40)
 		expect(adapting.quality.preset()).toBe('custom')
 		expect(adapting.settings.get('renderScale')).toBe(0.9)

@@ -134,6 +134,22 @@ describe('a plate', () => {
 		expect(ofKind(drawn, 'rect').some((op) => op.color === (hurt.health / hurt.maxHealth > 0.9 ? '#0000ff' : '#ff00ff'))).toBe(true)
 	})
 
+	it('tells an enemy’s health from the player’s own by its colour, where the look says so', async () => {
+		const { state, world } = await setup()
+		const layer = new UnitHudLayer(state, world.terrain, () => 2, {
+			game: { items: [{ bar: 'health' }] },
+			look: { barColors: { health: [{ above: -1, color: '#00ff00' }], enemyHealth: [{ above: -1, color: '#ff0000' }] } }
+		})
+		const ops = layer.collect(1, new Set(), undefined, true, projectTo)
+		const bars = ofKind(ops.items.slice(0, ops.count), 'rect').filter((op) => op.tag === 'health' || op.color === '#ff0000' || op.color === '#00ff00')
+		// the hero's at x 10, the enemy soldier's at x 20
+		const colourNear = (x: number) => bars.filter((op) => Math.abs(op.x + op.width / 2 - x * 20) < 60).map((op) => op.color)
+		expect(colourNear(10)).toContain('#00ff00')
+		expect(colourNear(10)).not.toContain('#ff0000')
+		expect(colourNear(20)).toContain('#ff0000')
+		expect(colourNear(20)).not.toContain('#00ff00')
+	})
+
 	it('is kept, laid out once, while what the game’s bars say of the unit stays the same (CL3)', async () => {
 		const { state, world, champion } = await setup()
 		let charge = 0.5

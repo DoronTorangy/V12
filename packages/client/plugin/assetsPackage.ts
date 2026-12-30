@@ -15,7 +15,7 @@
  * The package is found from the project (`node_modules/@v12-engine/assets`); a project without it has nothing served
  * and is told once.
  */
-import { createReadStream, existsSync } from 'node:fs'
+import { createReadStream, existsSync, statSync } from 'node:fs'
 import { readdir, readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, extname, join, resolve } from 'node:path'
@@ -53,6 +53,12 @@ export interface AssetsPackageOptions {
 	search?: string[]
 	/** The package's `manifest.json`, for a package found elsewhere: found from the project when left out */
 	manifest?: string
+	/**
+	 * Folders laid out as `public/` is (`models/`, `textures/`, `sounds/`) that several games of a repository share, from
+	 * the project's root: served behind the project's own `public/` and before the package's, the first folder's where two have a file,
+	 * and copied whole into a build
+	 */
+	shared?: string[]
 }
 
 /**
@@ -313,12 +319,12 @@ const quoted = (name: string) => new RegExp(`['"\`]${name.replace(/[.*+?^${}()|[
 
 /**
  * What `models/levels.json` says: each model's lighter levels, by its path in `models/`, each by its file and the part
- * of the triangles it keeps. The package's models (those of `files`), and the project's own shared ones in
- * `public/models` (`<model>.lod<n>.glb` beside it), the project's where both have one
+ * of the triangles it keeps. The package's models (those of `files`), and those of each folder laid out as `public/` is
+ * (`models/<model>.lod<n>.glb` beside its model), a later folder's where two have one
  *
  * @internal
  */
-export async function levelsText(files: readonly PackageFile[], publicDir?: string): Promise<string> {
+export async function levelsText(files: readonly PackageFile[], ...publicDirs: (string | undefined)[]): Promise<string> {
 	const levels: Record<string, { src: string; ratio?: number }[]> = {}
 	const inModels = (path: string) => path.slice('models/'.length)
 	for (const file of files)
@@ -327,8 +333,10 @@ export async function levelsText(files: readonly PackageFile[], publicDir?: stri
 				src: inModels(level.path),
 				...(level.ratio !== undefined && { ratio: level.ratio })
 			}))
-	const own = publicDir ? join(publicDir, 'models') : undefined
-	if (own && existsSync(own)) {
+	// (the last named is the project's own: it has the last word)
+	for (const publicDir of publicDirs) {
+		const own = publicDir ? join(publicDir, 'models') : undefined
+		if (!own || !existsSync(own)) continue
 		const found: Record<string, { src: string; ratio?: number; n: number }[]> = {}
 		const walk = async (folder: string, under: string): Promise<void> => {
 			for (const entry of await readdir(folder, { withFileTypes: true })) {
@@ -360,11 +368,26 @@ function ratioOf(bytes: Uint8Array): number | undefined {
 	}
 }
 
-/** The sounds of the project's `public/sounds/sounds.json` and the package's together: the project's where both have one */
-async function mergedSounds(publicDir: string, sounds: Record<string, number>): Promise<string> {
-	const own = join(publicDir, SOUNDS_FILE)
-	const project = existsSync(own) ? (JSON.parse(await readFile(own, 'utf8')) as Record<string, number>) : {}
-	return `${JSON.stringify({ ...sounds, ...project }, null, '\t')}\n`
+/** The sounds of the package and of each folder's `sounds/sounds.json` together: a later folder's where two have one */
+async function mergedSounds(sounds: Record<string, number>, ...publicDirs: string[]): Promise<string> {
+	const all = { ...sounds }
+	for (const publicDir of publicDirs) {
+		const own = join(publicDir, SOUNDS_FILE)
+		if (existsSync(own)) Object.assign(all, JSON.parse(await readFile(own, 'utf8')) as Record<string, number>)
+	}
+	return `${JSON.stringify(all, null, '\t')}\n`
+}
+
+/** Every file under a folder, by its path from there */
+async function filesUnder(folder: string, under = ''): Promise<string[]> {
+	const out: string[] = []
+	for (const entry of await readdir(join(folder, under), { withFileTypes: true })) {
+		if (entry.name.startsWith('.')) continue
+		const path = under ? `${under}/${entry.name}` : entry.name
+		if (entry.isDirectory()) out.push(...(await filesUnder(folder, path)))
+		else out.push(path)
+	}
+	return out
 }
 
 /**
@@ -384,6 +407,8 @@ export function assetsPackage(options: AssetsPackageOptions = {}): Plugin & { ap
 			if (!found.found) loaded = undefined
 			return found
 		}))
+	/** The folders several games share (`shared`), where they are on the disk: the first one's file is taken where two have it */
+	const shared = () => (options.shared ?? []).map((folder) => resolve(config?.root ?? process.cwd(), folder)).filter((folder) => existsSync(folder))
 	return {
 		name: ASSETS_PLUGIN,
 		api: { files },
@@ -423,6 +448,19 @@ export function assetsPackage(options: AssetsPackageOptions = {}): Plugin & { ap
 				if (!path.startsWith(base)) return next()
 				path = path.slice(base.length)
 				if (!SHARED.test(path) || path.includes('..')) return next()
+				const publicDir = server.config.publicDir
+				if (path !== SOUNDS_FILE && path !== LEVELS_FILE && !(publicDir && existsSync(join(publicDir, path)))) {
+					const file = shared()
+						.map((folder) => join(folder, path))
+						.find((each) => statSync(each, { throwIfNoEntry: false })?.isFile())
+					if (file) {
+						res.setHeader('Content-Type', TYPES[extname(path).toLowerCase()] ?? 'application/octet-stream')
+						res.setHeader('Content-Length', String(statSync(file).size))
+						res.setHeader('Cache-Control', 'no-cache')
+						if (req.method === 'HEAD') return res.end()
+						return void createReadStream(file).on('error', next).pipe(res)
+					}
+				}
 				files().then(
 					async (known) => {
 						if (!known.found) {
@@ -430,9 +468,9 @@ export function assetsPackage(options: AssetsPackageOptions = {}): Plugin & { ap
 							told = true
 							return next()
 						}
-						const publicDir = server.config.publicDir
 						if (path === SOUNDS_FILE || path === LEVELS_FILE) {
-							const body = path === SOUNDS_FILE ? await mergedSounds(publicDir, known.sounds) : await levelsText(known.files, publicDir)
+							const folders = [...shared().reverse(), publicDir]
+							const body = path === SOUNDS_FILE ? await mergedSounds(known.sounds, ...folders) : await levelsText(known.files, ...folders)
 							res.setHeader('Content-Type', TYPES['.json'])
 							res.setHeader('Cache-Control', 'no-cache')
 							return res.end(body)
@@ -474,11 +512,13 @@ export function assetsPackage(options: AssetsPackageOptions = {}): Plugin & { ap
 						? await usedFiles(config.root, known.files, known.names, options.search)
 						: known.files.filter((file) => copy(file))
 			const publicDir = config.publicDir
+			const folders = shared()
+			// what is taken already: the project's own is copied from its public/, and a shared folder's is before the package's
+			const has = (folder: string | undefined, path: string) => !!folder && existsSync(join(folder, path))
 			let bytes = 0
 			let count = 0
 			for (const file of picked) {
-				// the project's own is copied from its public/ already
-				if (publicDir && existsSync(join(publicDir, file.path))) continue
+				if (has(publicDir, file.path) || folders.some((folder) => has(folder, file.path))) continue
 				this.emitFile({ type: 'asset', fileName: file.path, source: await readFile(file.file) })
 				bytes += file.bytes
 				count++
@@ -488,9 +528,16 @@ export function assetsPackage(options: AssetsPackageOptions = {}): Plugin & { ap
 					bytes += level.bytes
 				}
 			}
-			this.emitFile({ type: 'asset', fileName: LEVELS_FILE, source: await levelsText(picked, publicDir) })
+			for (const [i, folder] of folders.entries())
+				for (const path of await filesUnder(folder)) {
+					if (path === SOUNDS_FILE || path === LEVELS_FILE || has(publicDir, path) || folders.slice(0, i).some((before) => has(before, path)))
+						continue
+					this.emitFile({ type: 'asset', fileName: path, source: await readFile(join(folder, path)) })
+				}
+			const merged = [...folders].reverse()
+			this.emitFile({ type: 'asset', fileName: LEVELS_FILE, source: await levelsText(picked, ...merged, publicDir) })
 			// written when there are none too (`{}`): the client asks for it, and a page that answers 404 looks broken
-			this.emitFile({ type: 'asset', fileName: SOUNDS_FILE, source: await mergedSounds(publicDir, known.sounds) })
+			this.emitFile({ type: 'asset', fileName: SOUNDS_FILE, source: await mergedSounds(known.sounds, ...merged, publicDir) })
 			const total = known.files.reduce((sum, file) => sum + file.bytes + (file.levels ?? []).reduce((more, level) => more + level.bytes, 0), 0)
 			const mb = (value: number) => `${(value / 1024 / 1024).toFixed(1)} MB`
 			config.logger.info(`[v12-assets] ${count} files of @v12-engine/assets, ${mb(bytes)} (of ${known.files.length}, ${mb(total)}, in its groups)`)

@@ -1,19 +1,17 @@
-import { createMemo, For, Index, Show } from 'solid-js'
+import { createMemo, Index, Show } from 'solid-js'
 import type { HudClient } from '#client/client/hudClient'
 import type { Cost } from '@v12-engine/engine'
 import type { CommandButton } from '#client/client/ui'
-import { ResourceChip } from '#client/ui/ResourceChip.tsx'
-import { drop, loaf } from './format'
 import { AbilityTooltip } from './AbilityTooltip'
 import { Callings } from './pieces/Callings'
 import { glyphOf } from './pieces/glyphs'
 import { frame } from './pieces/looks'
 import { Corners } from './pieces/Buttons'
 import { Slot } from './pieces/Slot'
+import { TipCard, type TipFact } from './pieces/TipCard'
+import { ResourcePicture } from './pieces/ResourcePicture'
 import { CARD_GAP, CARD_KEY } from './console'
 import { useWords } from '#client/ui/words'
-
-const tipCost = 'flex items-center gap-1.5 font-bold tabular-nums'
 
 /**
  * The colours of the card's own orders, each its face and its picture: the move a dull brass, the stop a dried red,
@@ -41,9 +39,11 @@ const COMMAND_LOOK = { tint: '#22324a', ink: '#cfe0f7' }
  * @beta
  */
 export function CommandCard(props: { client: HudClient }) {
-	/** The parts of a cost, in the order of the game's resources, with their chips */
+	/** The parts of a cost, in the order of the game's resources, with what shows them */
 	const costOf = (cost?: Cost) =>
-		props.client.ui.resources().amounts.flatMap((resource) => (cost?.[resource.id] ? [{ chip: resource.chip, amount: cost[resource.id] }] : []))
+		props.client.ui
+			.resources()
+			.amounts.flatMap((resource) => (cost?.[resource.id] ? [{ id: resource.id, chip: resource.chip, amount: cost[resource.id] }] : []))
 	// the game's grid (`GameView.hud.cardSize`): its columns and rows, of keys of 52 pixels
 	const size = () => props.client.ui.cardSize()
 	const words = useWords()
@@ -84,7 +84,7 @@ export function CommandCard(props: { client: HudClient }) {
 								size='md'
 								tint={orderLook(command().id)?.tint ?? (command().icon ? undefined : COMMAND_LOOK.tint)}
 								ink={(orderLook(command().id) ?? COMMAND_LOOK).ink}
-								tip={() => <Tip client={props.client} command={command()} costOf={costOf} />}
+								tip={() => <Tip client={props.client} command={button} costOf={costOf} />}
 								tipOptions={{ placement: 'top-end' }}
 								onPress={(event) => props.client.controller.press(command().id, event.shiftKey)}
 								onAlt={() => props.client.controller.toggleAutocast(command().id)}
@@ -98,9 +98,26 @@ export function CommandCard(props: { client: HudClient }) {
 }
 
 /** What a button of the card does and costs, worked out as the pointer comes to rest on it */
-function Tip(props: { client: HudClient; command: CommandButton; costOf: (cost?: Cost) => { chip?: string; amount: number }[] }) {
-	const command = () => props.command
+function Tip(props: {
+	client: HudClient
+	command: () => CommandButton | undefined
+	costOf: (cost?: Cost) => { id: string; chip?: string; amount: number }[]
+}) {
+	// (a button that goes while its tooltip is up keeps its words until the tooltip has gone too)
+	const command = createMemo<CommandButton>((before) => props.command() ?? before, props.command()!)
 	const words = useWords()
+	const facts = (): TipFact[] => [
+		...props.costOf(command().cost).map((part) => ({ picture: <ResourcePicture id={part.id} chip={part.chip} size={16} />, text: part.amount })),
+		...(command().supply ? [{ glyph: 'supply', text: command().supply }] : []),
+		...(command().mana ? [{ glyph: 'mana', text: words.text('ui.commandCard.mana', { mana: command().mana! }), class: 'text-tone-resist' }] : [])
+	]
+	// how it is used besides a click
+	const uses = () => [
+		...(command().autocast === undefined ? [] : [words.text(command().autocast ? 'ui.commandCard.autocast.on' : 'ui.commandCard.autocast.off')]),
+		...(command().passive ? [words.text('ui.commandCard.passive')] : [])
+	]
+	// why it cannot be pressed now, where the description does not say it already (RV89)
+	const notes = () => [...(command().refusal !== undefined && command().refusal !== command().description ? [command().refusal!] : []), ...uses()]
 	return (
 		<>
 			<Show when={command().ability}>
@@ -113,54 +130,28 @@ function Tip(props: { client: HudClient; command: CommandButton; costOf: (cost?:
 						extra={{
 							icon: command().icon,
 							hotkey: command().hotkey || undefined,
-							notes: command().refusal ? [command().refusal!] : []
+							notes: [...(command().refusal ? [command().refusal!] : []), ...uses()]
 						}}
 					/>
 				)}
 			</Show>
 			<Show when={!command().ability}>
-				<strong class='block font-display text-[16px] leading-[normal] font-bold'>{command().label}</strong>
-				{/* a hero's callings, what it is good at */}
-				<Callings callings={command().callings} named class='my-0.5' />
-				<Show when={command().cost || command().supply}>
-					<span class={tipCost}>
-						<For each={props.costOf(command().cost)}>
-							{(part) => (
-								<>
-									<ResourceChip chip={part.chip} />
-									{part.amount}
-								</>
-							)}
-						</For>
-						<Show when={command().supply}>
-							<i class={loaf} />
-							{command().supply}
-						</Show>
-					</span>
-				</Show>
-				<Show when={command().mana}>
-					<span class={tipCost}>
-						<i class={drop} />
-						{words.text('ui.commandCard.mana', { mana: command().mana! })}
-					</span>
-				</Show>
-				<Show when={command().description}>
-					<span>{command().description}</span>
-				</Show>
-				{/* why it cannot be pressed now, where the description does not say it already (RV89) */}
-				<Show when={command().refusal !== undefined && command().refusal !== command().description}>
-					<span class='block text-[13px] text-muted-foreground' data-refusal>
-						{command().refusal}
-					</span>
-				</Show>
-			</Show>
-			<Show when={command().autocast !== undefined}>
-				<span class='block text-[13px] text-muted-foreground'>
-					{words.text(command().autocast ? 'ui.commandCard.autocast.on' : 'ui.commandCard.autocast.off')}
-				</span>
-			</Show>
-			<Show when={command().passive}>
-				<span class='block text-[13px] text-muted-foreground'>{words.text('ui.commandCard.passive')}</span>
+				<TipCard
+					name={command().label}
+					icon={command().icon}
+					glyph={glyphOf(command().id) ? command().id : undefined}
+					hotkey={command().hotkey || undefined}
+					facts={facts()}
+					notes={notes()}
+				>
+					{command().description || command().callings?.length ? (
+						<>
+							{/* a hero's callings, what it is good at */}
+							<Callings callings={command().callings} named class='my-0.5' />
+							{command().description}
+						</>
+					) : undefined}
+				</TipCard>
 			</Show>
 		</>
 	)

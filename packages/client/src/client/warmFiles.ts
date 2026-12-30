@@ -36,7 +36,8 @@ export async function filesToWarm(game: WarmedGame, assets: Assets): Promise<str
 	const start = rules.startingBase && 'hall' in rules.startingBase ? rules.startingBase : undefined
 	const seeds = typesOfMap(map, start)
 	const later = new Set(view.files?.later)
-	const scope = view.files?.preload === 'all' || !seeds.size ? undefined : scopedTypes(seeds, unit)
+	const asked = view.files?.preload
+	const scope = typeof asked === 'object' ? new Set(asked) : asked === 'all' || !seeds.size ? undefined : scopedTypes(seeds, unit)
 	const models = Object.entries(view.units?.looks ?? {}).flatMap(([type, look]) =>
 		later.has(type) || (scope && !scope.has(type)) ? [] : modelsOfLook(look, (src) => ({ src, scale: 1 }))
 	)

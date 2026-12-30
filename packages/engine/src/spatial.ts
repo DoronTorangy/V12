@@ -25,6 +25,8 @@ const BIG_RADIUS = 1
 const MAX_BIG = 32
 
 export class SpatialIndex {
+	/** Told of every structure and tree that comes to stand, or goes */
+	onStatic?: (entity: Entity, stands: boolean) => void
 	private readonly cols: number
 	private readonly rows: number
 	private readonly cells: Entity[][]
@@ -131,10 +133,12 @@ export class SpatialIndex {
 
 	/** Files a structure under every cell it covers, for as long as it stands */
 	insertStatic(entity: Entity): void {
+		this.onStatic?.(entity, true)
 		this.forCellsOf(entity, (cell) => cell.push(entity))
 	}
 
 	removeStatic(entity: Entity): void {
+		this.onStatic?.(entity, false)
 		this.forCellsOf(entity, (cell) => {
 			const index = cell.indexOf(entity)
 			if (index < 0) return

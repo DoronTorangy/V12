@@ -22,8 +22,11 @@ import { an } from '../geometry'
  * @beta
  */
 export interface MeleeHeroesOptions {
-	/** Heroes it has once the game is under way (`secondFrom`): one before. 2 when left out */
-	most?: number
+	/**
+	 * Heroes it has once the game is under way (`secondFrom`): one before. 2 when left out. A function of the brain for a
+	 * game whose rule for the next hero is its own (one to a tier of the hall)
+	 */
+	most?: number | ((ai: Brain) => number)
 	/** Seconds into the game from which it wants every hero it may have: one before. 240 when left out */
 	secondFrom?: number
 	/**
@@ -76,12 +79,13 @@ function run(ai: Brain, options: MeleeHeroesOptions): void {
 		return
 	}
 	// the second hero can wait until there is an army
-	const most = options.most ?? 2
+	const most = typeof options.most === 'function' ? options.most(ai) : (options.most ?? 2)
 	const wanted = ai.time > (options.secondFrom ?? 240) ? most : Math.min(1, most)
 	if (me.heroes.length >= wanted) return
 	const candidates = (view.def(idle).trains ?? [])
 		.map((id) => registry.unit(id))
-		.filter((def) => def.hero && availableToPlayer(def, { race: me.race, availability: me.availability }, def.id))
+		// (one the game keeps refusing, by a rule of its own, is not saved up for)
+		.filter((def) => def.hero && !ai.plans.production.refused(def.id) && availableToPlayer(def, { race: me.race, availability: me.availability }, def.id))
 	const next = ai.area(Micro).nextHero(
 		candidates,
 		me.heroes.map((hero) => hero.type)

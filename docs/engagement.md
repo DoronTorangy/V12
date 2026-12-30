@@ -272,6 +272,8 @@ An attack order works in any stance. `stanceOf(entity)` reads it; `stanceBadge(e
 
 When a unit is hit (`damaged`), every idle unit of the same owner within `combat.helpRange` takes the attacker, lowest id first, at most once every three seconds per attacker (`CombatState.helpedAt`). Units with a player's order, `CombatState.passive`, no attack, already fighting, asleep, or unable to see or attack it do not help; `canAttack` and `targetScore` have the last word. Creeps use their camp's own rule instead ([Creeps](./creeps.md)).
 
+An idle unit that chased something 6 cells past its acquisition range from its post goes home, but not out of a fight: while it was hurt in the last 4 seconds, has its target in reach, or an ally within 9 cells is fighting, it stays, and with no target of its own takes that ally's. It goes home once the fight is over. The computer's defenders (the `defend` task) are called back by the same rule.
+
 ### Veterancy
 
 `veterancy` component (`{ xp, rank }`, everyone sees it, saved), `rankedUp` event, `rankOf(unit, ranks)`, `veterancyRank(unit)` on the screen, `veterancyMark({ color, size, ranks })` for a plate. Kills give what they would give a hero (`xpWorth`).
@@ -282,6 +284,25 @@ When a unit is hit (`damaged`), every idle unit of the same owner within `combat
 | --------------- | -------------- | -------------------------------------------------------------------- |
 | `explored`      | `'remembered'` | Seen ground stays dim with buildings as last seen; `'nothing'` forgets |
 | `startExplored` | `false`        | Whole map explored at the start, neutral things seen (`TeamMemory.startKnown`); a map can override (`MapDef.explored`) |
+| `startKnown`    | `false`        | Trees, mines and other neutral things known to the screen from the start, the ground not: a wood doesn't pop up as a unit walks into it |
 | `mask`          | `'black'`      | Never-seen ground is black; `'dim'` for dim                          |
+| `sightStops`    | nothing        | What a unit can't see past besides cliffs: `'trees'`, `'blocked'` or `{ layer }` ([Sight that stops at trees](./abilities/vision.md#stop-sight-at-trees-and-walls)) |
+| `sightGap`      | `3`            | How far apart, in cells, trees stand and still count as one wood     |
 
 The screen reads `fogBrightnessOf(settings.fog)`, with your view's own over it (`GameView.world.fog`, `client.setFog`). The debug panel's **Map explored (the fog stays)** toggles exploring for everyone (`exploreCommand.make({ on })`).
+
+For the classic look, black and hiding everything in it, use the view's `shroud`. Nothing on land never seen shines through or sticks up out of it, ground seen once loses its colours, and the minimap follows:
+
+```ts no-check
+world: {
+	fog: {
+		explored: 0.5, // seen once: how bright
+		unexplored: 0,
+		softness: 1, // of its edges, in cells
+		open: 0.3, // seconds to lift, and to come back
+		close: 0.45,
+		shroud: true, // or { drain, ragged, murk }
+		liftedInFilms: true // a film shows the land whole; what the player knows stays as it was
+	}
+}
+```

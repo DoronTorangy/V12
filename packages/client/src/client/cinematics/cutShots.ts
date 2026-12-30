@@ -124,7 +124,7 @@ export class CutShots {
 			return { ...pose, lookAt: at ? { x: at.x, z: at.z, y: (pose.lookAt && 'y' in pose.lookAt && pose.lookAt.y) || 0 } : undefined }
 		}
 		if (seconds <= 0) {
-			if (!this.cut.skipped) camera.setPose(watching(poses[poses.length - 1]))
+			if (!this.cut.skipped) camera.setPose(watching(poses[poses.length - 1]), true)
 			this.cut.emit('shot')
 			return this.cut.step((done) => (done(), () => {}))
 		}
@@ -160,12 +160,12 @@ export class CutShots {
 			return { ...base, x: spot.x, z: spot.z, yaw: yaw === 'along' ? spot.facing : yaw }
 		}
 		if (seconds <= 0) {
-			if (!this.cut.skipped) camera.setPose(on(1))
+			if (!this.cut.skipped) camera.setPose(on(1), true)
 			this.cut.emit('shot')
 			return this.cut.step((done) => (done(), () => {}))
 		}
 		// on the tracks at once: the run starts where they do
-		if (!this.cut.skipped) camera.setPose(on(0))
+		if (!this.cut.skipped) camera.setPose(on(0), true)
 		return this.move(seconds, this.cut.eases.of(options.ease ?? curves.linear), (t) => camera.setPose(on(t)))
 	}
 

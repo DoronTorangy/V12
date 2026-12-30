@@ -1,5 +1,5 @@
 import { distanceToEdge, edgeDistance, type Entity } from '#engine/entity'
-import { closestPointOnRect, dist, rotateTowards, type Vec2 } from '#engine/math'
+import { closestPointOnRect, dist, distToSegment, rotateTowards, type Vec2 } from '#engine/math'
 import type { AgentState, Navigation } from '#engine/navigation/navigation'
 import type { System } from '#engine/registry'
 import type { World } from '#engine/world'
@@ -90,15 +90,6 @@ function planRoute(world: World, entity: Entity, team: number): void {
 	}
 	const route = paths.route(team, entity.pos, m.navGoal)
 	m.route = route && route.length > 1 ? route.map(({ x, z }) => ({ x, z })) : undefined
-}
-
-/** How far a point is from a segment */
-function distToSegment(p: Vec2, a: Vec2, b: Vec2): number {
-	const dx = b.x - a.x
-	const dz = b.z - a.z
-	const length = dx * dx + dz * dz
-	const t = length > 0 ? Math.min(Math.max(((p.x - a.x) * dx + (p.z - a.z) * dz) / length, 0), 1) : 0
-	return hypot(p.x - (a.x + dx * t), p.z - (a.z + dz * t))
 }
 
 /** The point a stretch ahead of a unit along its route; its goal itself once that is within the stretch */

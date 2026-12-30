@@ -12,6 +12,7 @@ import { climb, highGround, resetHighGround, underCliff } from './highGround'
 import { crate, maze, newMaze, run } from './maze'
 import { ordersExample, raid, resetOrders, resume, stopAll } from './orders'
 import { selection } from './selection'
+import { fellTrees, resetWood, walkPath, woodPath } from './woodPath'
 
 export { ranks } from './battle'
 
@@ -28,6 +29,9 @@ export const category: ExampleCategory = {
 			climb,
 			underCliff,
 			resetHighGround,
+			walkPath,
+			fellTrees,
+			resetWood,
 			raid,
 			stopAll,
 			resume,
@@ -40,5 +44,5 @@ export const category: ExampleCategory = {
 		])
 			game.command(command)
 	},
-	examples: [battle, selection, formations, maze, ordersExample, highGround, damage, flying]
+	examples: [battle, selection, formations, maze, ordersExample, highGround, woodPath, damage, flying]
 }

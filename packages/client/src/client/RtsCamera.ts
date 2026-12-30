@@ -133,6 +133,11 @@ export interface CinematicPose extends CameraPose {
 	fov?: number
 	/** The horizon tilted, in radians: a Dutch angle. Positive tilts it clockwise as the player sees it */
 	roll?: number
+	/**
+	 * Nothing nearer to the camera than this is drawn, in cells: 1 when left out, as in the RTS view. A camera that comes
+	 * closer than that to somebody's face needs less (0.2), or it looks through what it stands before
+	 */
+	near?: number
 	/** How far above the ground the point looked at is: a unit's head rather than its feet, a tower's top */
 	height?: number
 	/**

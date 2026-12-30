@@ -40,13 +40,13 @@ describe('the detailed maps', () => {
 		// the Tor stands on the mountain: its top well over the camps
 		const height = (name: string) => world.terrain.heightAt(placeOf(name).x, placeOf(name).z)
 		expect(height('tor') - height('campHarrow')).toBeGreaterThan(8)
-		expect(world.map.doodads.filter((each) => each.model.startsWith('nature/fir')).length).toBeGreaterThan(2000)
+		expect(world.map.doodads.filter((each) => each.model.startsWith('wilds/fir')).length).toBeGreaterThan(2000)
 	})
 
 	it('II.2: the leads, the Cross and the kraal are walked to through the woods', async () => {
 		world = await mission('b2-02-well')
 		for (const name of ['wagons', 'barrels', 'riderLead', 'farms', 'kraal', 'cross', 'northRoad']) expect(shortOf(name), name).toBeLessThan(4)
-		const trees = world.map.doodads.filter((each) => /nature\/(broadleaf|birch|fir)/.test(each.model))
+		const trees = world.map.doodads.filter((each) => /wilds\/(oak|pine|fir)/.test(each.model))
 		expect(trees.length).toBeGreaterThan(1200)
 	})
 })

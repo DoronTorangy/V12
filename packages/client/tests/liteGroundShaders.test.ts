@@ -44,7 +44,8 @@ async function ground(terrain: Terrain, looks?: GroundLooks) {
 		renderer.frame()
 		return block.data
 	}
-	const texture = (label: string) => renderer.recorded.textures.filter((each) => each.options.label === label && !each.disposed).at(-1) as TestTexture | undefined
+	const texture = (label: string) =>
+		renderer.recorded.textures.filter((each) => each.options.label === label && !each.disposed).at(-1) as TestTexture | undefined
 	return { renderer, view, sent, texture }
 }
 
@@ -114,11 +115,12 @@ describe('groundSharp.test.ts: the side of the ground’s textures', () => {
 		const layers = texture('ground layers')!
 		expect(layers.options).toMatchObject({ width: 512, height: 512, layers: 3 })
 		// the rock, the tile, the unpainted ground: each layer written whole
-		expect(layers.writes.filter((write) => write.region?.layer !== undefined).slice(0, 3).map((write) => write.length)).toEqual([
-			512 * 512 * 4,
-			512 * 512 * 4,
-			512 * 512 * 4
-		])
+		expect(
+			layers.writes
+				.filter((write) => write.region?.layer !== undefined)
+				.slice(0, 3)
+				.map((write) => write.length)
+		).toEqual([512 * 512 * 4, 512 * 512 * 4, 512 * 512 * 4])
 	})
 
 	it('comes from the game’s look, and the preset is a game’s to take', () => {
@@ -175,6 +177,32 @@ describe('groundSharp.test.ts: the tint over many cells', () => {
 		const registry = createRegistry({ id: 'g', name: 'G', units: [], tiles: [defineTile({ id: 'grass', name: 'Grass' })] })
 		expect(groundLooks(registry, { ...LITE_SHARP_GROUND }).tint).toEqual({ amount: 1 })
 		expect(groundLooks(registry, {}).tint).toBeUndefined()
+	})
+})
+
+describe('the borders between tiles', () => {
+	it('are handed the shader as the look says them, and run as ever where it says nothing', async () => {
+		const { view, sent } = await ground(sixteen(), { ...SHARP_LOOKS, borders: { wander: 0.5, ragged: 0.25, round: true } })
+		expect(at(sent(), GROUND_AT.info, 4)[3]).toBe(0.5)
+		expect(at(sent(), GROUND_AT.tint, 4).slice(2)).toEqual([0.25, 1])
+		view.setLooks({ colors: [[0, 0, 0]], textures: [] })
+		await view.texturesReady
+		expect(at(sent(), GROUND_AT.info, 4)[3]).toBeCloseTo(0.8)
+		expect(at(sent(), GROUND_AT.tint, 4).slice(2)).toEqual([0, 0])
+	})
+})
+
+describe('a slope as steep as a wall', () => {
+	it('is one from the angles the look says, and from the ones it ever was where it says nothing', async () => {
+		const degrees = (sent: Float32Array) =>
+			at(sent, GROUND_AT.cliffLooks, 3)
+				.slice(1)
+				.map((angle) => Math.round((angle * 180) / Math.PI))
+		const { view, sent } = await ground(sixteen(), { ...SHARP_LOOKS, steep: [40, 52] })
+		expect(degrees(sent())).toEqual([40, 52])
+		view.setLooks({ colors: [[0, 0, 0]], textures: [] })
+		await view.texturesReady
+		expect(degrees(sent())).toEqual([55, 70])
 	})
 })
 

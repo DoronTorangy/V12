@@ -132,6 +132,9 @@ const SUPPLY_MARGIN = 4
 /** The id of the build plan's want of supply */
 const SUPPLY_WANT = 'production.supply'
 const RESEARCH_SPARE = 200
+/** After so many refusals in a row a type is not asked for again for so many seconds */
+const REFUSED_TIMES = 3
+const REFUSED_FOR = 15
 
 /**
  * What the production plan remembers between thinks, for a save: what its want of supply was set with
@@ -160,6 +163,10 @@ export class ProductionPlan {
 	private wantedNow: string[] = []
 	/** What the supply want was last set with (`supplyAhead`): kept in a save, for a loaded game to have it again */
 	private supply: { type: string; need: number; most: number } | undefined
+	/** What it asked to be trained and has no answer for yet, by the command's number */
+	private readonly asked = new Map<number, string>()
+	/** How many times in a row the game refused to train a type, and when last (a rule of its own the picture says nothing of) */
+	private readonly refusals = new Map<string, { times: number; tick: number }>()
 
 	constructor(
 		/** The brain it plans for */
@@ -192,6 +199,29 @@ export class ProductionPlan {
 		return count
 	}
 
+	/** The answers to what it asked to be trained: whether each was refused */
+	private hear(): void {
+		const { ai } = this
+		for (const { seq, refusal } of ai.view.events.of('command')) {
+			const type = this.asked.get(seq)
+			if (type === undefined) continue
+			this.asked.delete(seq)
+			if (refusal) this.refusals.set(type, { times: (this.refusals.get(type)?.times ?? 0) + 1, tick: ai.tick })
+			else this.refusals.delete(type)
+		}
+	}
+
+	/**
+	 * Whether the game keeps refusing to train a type, by a rule of its own that the picture says nothing of (a second
+	 * hero only with the next tier of the hall): asked every think, it would hold the money for what never comes. It is
+	 * asked again every so often
+	 */
+	refused(type: string): boolean {
+		this.hear()
+		const refusals = this.refusals.get(type)
+		return !!refusals && refusals.times >= REFUSED_TIMES && this.ai.tick - refusals.tick < REFUSED_FOR * this.ai.session.tickRate
+	}
+
 	/**
 	 * Trains a unit at a building, when it fits the supply, the queue has room and the purse allows: whether it was
 	 * sent. The supply used is bumped on the view's `me` at once, so that the next call this think does not queue past
@@ -201,12 +231,13 @@ export class ProductionPlan {
 		const { ai } = this
 		const { me } = ai.view
 		const supply = supplyOf(type)
+		if (this.refused(type.id)) return false
 		if (supply > 0 && me.supplyUsed + supply > me.supplyCap) return false
 		if (queueOf(building).length >= (this.options.queue ?? QUEUE)) return false
 		if (!ai.purse.affords(type.cost, 0, priority)) return false
 		ai.purse.spend(type.cost, priority)
 		me.supplyUsed += supply
-		ai.send({ type: 'train', building: building.id, unitType: type.id })
+		this.asked.set(ai.send({ type: 'train', building: building.id, unitType: type.id }), type.id)
 		return true
 	}
 
@@ -345,6 +376,7 @@ export class ProductionPlan {
 		const { ai } = this
 		if (this.thoughtAt === ai.tick) return
 		this.thoughtAt = ai.tick
+		this.hear()
 		this.trained = []
 		this.researched = []
 		this.wantedNow = []

@@ -83,7 +83,8 @@ export interface QualityKnobs {
 
 /**
  * What each preset sets, before a game changes them (`GameView.world.quality.presets`). Edges are smoothed by the last
- * frames blended (TAA) on medium and high (PF5), by a cheap pass (FXAA) on low; MSAA is a choice of the player's or the game's
+ * frames blended (TAA) on medium and high (PF5), by a cheap pass (FXAA) on low; MSAA is a choice of the player's or the game's.
+ * Every one draws at the screen's own resolution: fewer pixels are the player's choice (the setting `renderScale`) or the game's
  *
  * @beta
  */
@@ -91,7 +92,7 @@ export const PRESETS: Readonly<Record<QualityPreset, QualityKnobs>> = {
 	low: {
 		shadows: 'off',
 		antialias: 'fxaa',
-		renderScale: 0.6,
+		renderScale: 1,
 		fx: 'low',
 		debris: 'off',
 		decals: 'low',
@@ -105,7 +106,7 @@ export const PRESETS: Readonly<Record<QualityPreset, QualityKnobs>> = {
 	medium: {
 		shadows: 'medium',
 		antialias: 'taa',
-		renderScale: 0.8,
+		renderScale: 1,
 		fx: 'medium',
 		debris: 'low',
 		decals: 'low',

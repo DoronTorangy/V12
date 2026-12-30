@@ -57,7 +57,7 @@ A `shape` gives places in the formation's own space (`x` right, `z` forward, the
 client.controller.setFormation('wedge') // every order to a point now carries it; undefined for the rules' default
 ```
 
-A right-click held on the ground shows a ring where each unit will stand, until it is let go. Ctrl with it (`order.circle`, the player's to rebind) makes that one order a circle, whatever the formation chosen: pressed or let go while the button is held, the rings change with it. Dragged, the right-click turns the formation (as in AoE4): rings show where each unit will stand, and the order is sent with that `facing`. `controller.formationGhosts(point, facing)` gives the places for your own drawing.
+A plain right-click on the ground leaves one mark where it was given ([Mark an order](./ui/selection.md#mark-an-order-and-what-it-points-at)). Dragged, the right-click turns the formation: rings show where each unit will stand until it is let go, and the order is sent with that `facing`. Ctrl with it (`order.circle`, the player's to rebind) makes that one order a circle, whatever the formation chosen: pressed or let go during the drag, the rings change with it. `controller.formationGhosts(point, facing)` gives the places for your own drawing.
 
 ### Make mud slow units and roads speed them up
 
@@ -73,7 +73,11 @@ Paths weigh slow ground too, so units take the road round the mud where it is qu
 ### Speed a unit by where it stands, in code
 
 ```ts no-check
-settings: { movement: { moveSpeed: (world, entity, speed) => speed * groundSpeedAt(world, entity) * (onRoad(entity) ? 1.2 : 1) } }
+settings: {
+	movement: {
+		moveSpeed: (world, entity, speed) => speed * groundSpeedAt(world, entity) * (onRoad(entity) ? 1.2 : 1)
+	}
+}
 ```
 
 Multiply by `groundSpeedAt` to keep the ground's own effect.
@@ -137,31 +141,31 @@ A unit walking past four standing footmen keeps about 96% of its speed. One sent
 
 ### Movement rules (`Rules.settings.movement`)
 
-| Rule                                                 | Default                                    | What it says                                                    |
-| ---------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------- |
-| `lookAhead(world, mover)`                            | `3`                                        | How far ahead it looks; `0` only at its nose                    |
-| `goesAround(world, mover, around, longer, straight)` | `longer <= 1.5 + straight * 0.25`          | Whether it goes round the knot                                  |
-| `makesWay(world, mover, other)`                      | Idle allies, and allies waiting by a fight | Whether an ally steps aside                                     |
-| `moveSpeed(world, entity, speed)`                    | Speed × the ground's                       | Speed where it is                                               |
-| `together`                                           | `false`                                    | Right-click moves of a group go at the slowest one's pace       |
-| `formation`                                          | `rows`                                     | The formation when an order names none                          |
+| Rule                                                 | Default                                    | What it says                                              |
+| ---------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------- |
+| `lookAhead(world, mover)`                            | `3`                                        | How far ahead it looks; `0` only at its nose              |
+| `goesAround(world, mover, around, longer, straight)` | `longer <= 1.5 + straight * 0.25`          | Whether it goes round the knot                            |
+| `makesWay(world, mover, other)`                      | Idle allies, and allies waiting by a fight | Whether an ally steps aside                               |
+| `moveSpeed(world, entity, speed)`                    | Speed × the ground's                       | Speed where it is                                         |
+| `together`                                           | `false`                                    | Right-click moves of a group go at the slowest one's pace |
+| `formation`                                          | `rows`                                     | The formation when an order names none                    |
 
 ### Hooks
 
-| Hook        | Asked                                         | Change                                               |
-| ----------- | --------------------------------------------- | ---------------------------------------------------- |
+| Hook        | Asked                                                                        | Change                                                       |
+| ----------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | `detour`    | A unit is about to go round a knot (`around`, `straight`, `longer`, `point`) | `point`, or `null` to go straight through and ask them aside |
-| `makeWay`   | An ally is about to be asked aside (`mover`, `other`, `direction`, `point`) | `point`, or `null` to leave it standing |
-| `formation` | Places are worked out (`units`, `target`, `formation`, `points`) | Any of them                          |
+| `makeWay`   | An ally is about to be asked aside (`mover`, `other`, `direction`, `point`)  | `point`, or `null` to leave it standing                      |
+| `formation` | Places are worked out (`units`, `target`, `formation`, `points`)             | Any of them                                                  |
 
 ### Crowd options (`Rules.navigation`)
 
-| Option       | Default    | What it does                                                                          |
-| ------------ | ---------- | ------------------------------------------------------------------------------------- |
-| `separation` | `0.5`      | How hard walking agents push apart (Detour's own is 1.5); `0` for not at all          |
+| Option       | Default    | What it does                                                                                                                                             |
+| ------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `separation` | `0.5`      | How hard walking agents push apart (Detour's own is 1.5); `0` for not at all                                                                             |
 | `avoidance`  | `'medium'` | `'low'`, `'medium'`, `'high'` (`AVOIDANCE_LEVELS`) or weights (`AvoidanceParams`). `'low'` is a quarter cheaper with 1000 walking, and plays differently |
-| `radii`      | `'auto'`   | Unit sizes the ground is cut for (below); `false` for one cut at 0.5; a list of radii |
-| `walls`      | `'soft'`   | Steer against walls only when other agents are near (`SOFT_WALLS`); `'detour'` for Detour's every-tick steering |
+| `radii`      | `'auto'`   | Unit sizes the ground is cut for (below); `false` for one cut at 0.5; a list of radii                                                                    |
+| `walls`      | `'soft'`   | Steer against walls only when other agents are near (`SOFT_WALLS`); `'detour'` for Detour's every-tick steering                                          |
 
 **Several sizes.** With `'auto'`, ground units are grouped by radius (up to 0.5, up to 0.75, over 0.75) and each group with a unit type gets its own navigation, cut for its largest radius. Every unit stands as a mirror in the other sizes' crowds, so big and small push each other properly. Each size costs about 75 ms to build and 74 KB on a 128-cell map (cached by ground hash). Changing this changes the determinism hash.
 
@@ -188,29 +192,31 @@ Those of a formation never step aside for each other. 20 to 150 footmen in a cir
 
 Walkers and flyers are laid out apart; each place is snapped to standable ground. Spacing is twice the biggest radius plus `FORMATION_GAP`. `OrderInit.facing` turns the formation (0 is +z). `together: true` caps everyone at the slowest one's speed for the move (`OrderParams.speedCap`, `MovementState.cap`); attack-moves always go at their own speed.
 
-| Call                                                                  | What it does                                                     |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `formationPoints(world, units, target, formation, facing?)`           | The places, for your own order                                   |
-| `formationPreview(registry, units, target, navs, formationId, facing)` | The same from what a player's screen knows                      |
-| `GameSession.formationPlaces(units, point, facing, formation)`        | The same, over a session (works over a wire)                     |
-| `fitToPlaces`                                                         | Fits units to a shape's places with the fewest crossings         |
-| `world.registry.formation(id)`, `world.registry.formations`           | Find them                                                        |
-| `rowsFormation`, `circleFormation`, `squareFormation`, `noneFormation`, `coreFormations` | The engine's own                         |
+| Call                                                                                     | What it does                                             |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `formationPoints(world, units, target, formation, facing?)`                              | The places, for your own order                           |
+| `formationPreview(registry, units, target, navs, formationId, facing)`                   | The same from what a player's screen knows               |
+| `GameSession.formationPlaces(units, point, facing, formation)`                           | The same, over a session (works over a wire)             |
+| `fitToPlaces`                                                                            | Fits units to a shape's places with the fewest crossings |
+| `world.registry.formation(id)`, `world.registry.formations`                              | Find them                                                |
+| `rowsFormation`, `circleFormation`, `squareFormation`, `noneFormation`, `coreFormations` | The engine's own                                         |
 
 `FormationContext` has the group's middle, the way of travel, `place(x, z)`, `snap` and `turned`. The debug panel has a **Formation** list (`client.debugTools.choices`).
 
 ### Moving units in code
 
-| Call                                                     | What it does                                                    |
-| -------------------------------------------------------- | --------------------------------------------------------------- |
-| `moveTo`, `moveToEntity`, `halt`, `faceTowards`          | What orders move units with; `moveTo` takes `aside: true`       |
-| `setAnchored`, `setGhost`                                | Pin a unit, or let others walk through it                       |
-| `standsInWay(world, mover, other)`                       | Whether another unit is in the way                              |
-| `stepAside(world, mover, other, direction, agent)`       | Ask one aside; `makeWay(world, mover)` asks everyone at its nose |
-| `lookAhead(world, entity, agent)`                        | The look ahead, for your own movement system                    |
-| `groundSpeedAt(world, entity)`, `groundSpeedOfCell(world, x, z)` | The ground's speed factor                               |
+| Call                                                             | What it does                                                     |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `moveTo`, `moveToEntity`, `halt`, `faceTowards`                  | What orders move units with; `moveTo` takes `aside: true`        |
+| `setAnchored`, `setGhost`                                        | Pin a unit, or let others walk through it                        |
+| `standsInWay(world, mover, other)`                               | Whether another unit is in the way                               |
+| `stepAside(world, mover, other, direction, agent)`               | Ask one aside; `makeWay(world, mover)` asks everyone at its nose |
+| `lookAhead(world, entity, agent)`                                | The look ahead, for your own movement system                     |
+| `groundSpeedAt(world, entity)`, `groundSpeedOfCell(world, x, z)` | The ground's speed factor                                        |
 
 `entity.get(moving)` has `detour`, `detourAim`, `slowTime` and `aside`. `AgentState.nx`, `nz` (`Navigation.readAgent`) is the corner after the next. A slowing layer painted in play (`world.setCells`) recuts the navigation's tiles it reaches, so the paths part where it does, exactly as in a world loaded from a save made afterwards (under a millisecond for a 10 × 10 patch, about a third of a millisecond a tile a unit size on a large paint; never the whole navigation, whose cut costs twice as much as all its tiles one by one); a layer with a thicket among its styles recuts the tiles beside the painted ones too, where the ground units keep from a thicket reaches over a tile's edge; `world.reshapeGround` recuts the paths where the patch reaches (`Navigation.reshape`): only the navigation's tiles under it, or all of them where the ground's bounds moved (its edge flooded or raised past the rest). The paints and reshapes of one tick are recut together, each tile once, as the tick ends, or before that as soon as anything asks the navigation (a path, a unit put down), so that nothing finds its way on the ground as it was. A paint made during a tick reaches the navigation with the tick's events, as the tick ends, so what asks the navigation later in that tick still finds the ground as it was before the paint; a reshape reaches it at once.
+
+**Far to go.** A way too long to be found at once (across a large map, round a bay) is planned whole when the units set out, shared by those who set out together, and walked a stretch at a time. Nothing to set: a unit told to go to the far corner walks towards the first bend of its way from the first tick.
 
 ### Walk while facing a unit
 
@@ -221,4 +227,3 @@ world.issue({ type: 'order', player: 1, entities: [archer.id], order: { type: 'm
 ```
 
 On the screen, `locomotion` in `@v12-engine/client` picks a forward, back, left or right clip from the way the unit goes against the way it faces.
-

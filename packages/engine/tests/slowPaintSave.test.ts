@@ -28,7 +28,15 @@ import { checkDeterminism, order } from '@v12-engine/engine/testing'
 const SIZE = 96
 const knight = { id: 'knight', name: 'Knight', kind: 'unit' as const, radius: 0.5, stats: { health: 400, moveSpeed: 4 }, sight: 12 }
 const giant = { id: 'giant', name: 'Giant', kind: 'unit' as const, radius: 1.2, stats: { health: 900, moveSpeed: 3 }, sight: 12 }
-const boat = { id: 'boat', name: 'Boat', kind: 'unit' as const, naval: true, radius: 0.8, stats: { health: 300, moveSpeed: 3 }, sight: 12 } as UnitTypeDef
+const boat = {
+	id: 'boat',
+	name: 'Boat',
+	kind: 'unit' as const,
+	naval: true,
+	radius: 0.8,
+	stats: { health: 300, moveSpeed: 3 },
+	sight: 12
+} as UnitTypeDef
 const hall = { id: 'hall', name: 'Hall', kind: 'building', radius: 1.5, footprint: { w: 3, d: 3 }, stats: { health: 1000 }, sight: 4 } as UnitTypeDef
 const players = [
 	{ id: 1, name: 'Red', team: 1, color: [1, 0, 0] as [number, number, number] },
@@ -62,7 +70,13 @@ function ground(): Terrain {
 		for (let x = 0; x < SIZE; x++) {
 			if ((x - 48) ** 2 + (z - 78) ** 2 < 64) {
 				terrain.water[z * SIZE + x] = WATER_DEEP
-				for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1]]) terrain.waterHeights[(z + dz) * (SIZE + 1) + x + dx] = 1.5
+				for (const [dx, dz] of [
+					[0, 0],
+					[1, 0],
+					[0, 1],
+					[1, 1]
+				])
+					terrain.waterHeights[(z + dz) * (SIZE + 1) + x + dx] = 1.5
 			}
 			if (z >= 60 && z < 64) terrain.tiles[z * SIZE + x] = 2
 		}
@@ -296,10 +310,10 @@ describe('a slowing layer painted in play', () => {
 		const wholeCuts = whole.mock.calls.length
 		retile.mockRestore()
 		whole.mockRestore()
-		// each navigation cut its tiles once (the two sizes' and the water's), none of them whole: one by one, each of the
-		// two sizes' would have been cut four times
-		expect(cut.length).toBe(3)
-		expect(new Set(cut).size).toBe(3)
+		// each of the two sizes' navigations cut its tiles once, none of them whole: one by one, each would have been cut four
+		// times. The water's has nothing of its own in the field: it is not cut at all
+		expect(cut.length).toBe(2)
+		expect(new Set(cut).size).toBe(2)
 		expect(wholeCuts).toBe(0)
 		// the version up by one for each ask, as one by one
 		expect(world.nav.version).toBe(before + 4)

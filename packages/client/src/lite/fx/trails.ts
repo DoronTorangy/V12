@@ -85,7 +85,7 @@ const QUAD = array<vec2u, 6>(vec2u(0u, 0u), vec2u(0u, 1u), vec2u(1u, 1u), vec2u(
 		let along = pow(in.uv.y, 1.6) * min(1.0, (1.0 - in.uv.y) / 0.06 + 0.15);
 		a *= along * pow(abs(sin(in.uv.x * 6.2831853)), 1.5);
 	}
-	let rgb = worldFogOfWar(worldSpace(in.colour.rgb), in.world.xz);
+	let rgb = worldFogOfGlow(worldSpace(in.colour.rgb), in.world.xz);
 	return vec4f(rgb * a, select(a, 0.0, (in.flags & 2u) != 0u));
 }
 `
@@ -98,6 +98,32 @@ export interface TrailRun {
 	setVisible(visible: boolean): void
 	readonly finished: boolean
 	dispose(): void
+}
+
+/** In how many parts a piece beside a section is drawn, by how sharply the way turns there: a swing faster than the frames would show its corners */
+function partsAt(sections: Float32Array, i: number, last: number): number {
+	if (i <= 0 || i >= last) return 1
+	const at = i * SECTION
+	const [ax, ay, az] = [sections[at] - sections[at - SECTION], sections[at + 1] - sections[at - SECTION + 1], sections[at + 2] - sections[at - SECTION + 2]]
+	const [bx, by, bz] = [sections[at + SECTION] - sections[at], sections[at + SECTION + 1] - sections[at + 1], sections[at + SECTION + 2] - sections[at + 2]]
+	const long = Math.sqrt((ax * ax + ay * ay + az * az) * (bx * bx + by * by + bz * bz))
+	// (less than some five centimetres from one to the next: too small a corner to see)
+	if (long < 0.0025) return 1
+	const straight = (ax * bx + ay * by + az * bz) / long
+	return straight > 0.992 ? 1 : straight > 0.94 ? 3 : 5
+}
+
+/** The section `t` of the way from one to the next, on the curve through them and the ones beside them (Catmull and Rom's) */
+function curved(sections: Float32Array, i: number, last: number, t: number, out: Float32Array, to: number): void {
+	const [b, c] = [i * SECTION, (i + 1) * SECTION]
+	const [a, d] = [Math.max(0, i - 1) * SECTION, Math.min(last, i + 2) * SECTION]
+	for (let k = 0; k < SECTION; k++) {
+		const [p0, p1, p2, p3] = [sections[a + k], sections[b + k], sections[c + k], sections[d + k]]
+		out[to + k] =
+			k < 3
+				? 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t)
+				: p1 + (p2 - p1) * t
+	}
 }
 
 class Trail implements TrailRun {
@@ -370,46 +396,71 @@ export class FxTrails {
 		if (free.length < 16) free.push(sections)
 	}
 
-	/** @internal A trail's pieces into this frame's records */
+	/** @internal A trail's pieces into this frame's records: where it bends, each in a few, along a curve through its sections */
 	write(sections: Float32Array, colour: readonly number[], alpha: number, flags: number): void {
 		if (alpha <= 0) return
-		const floats = this.made()
-		const count = sections.length / SECTION
-		const last = count - 1
-		for (let i = 0; i < last && this.count < this.capacity; i++) {
-			const from = i * SECTION
-			const to = from + SECTION
-			let o = this.count++ * PIECE
-			// (a section narrowed past nothing is a point)
-			floats[o++] = sections[from]
-			floats[o++] = sections[from + 1]
-			floats[o++] = sections[from + 2]
-			floats[o++] = Math.max(0, sections[from + 9])
-			floats[o++] = sections[from + 3]
-			floats[o++] = sections[from + 4]
-			floats[o++] = sections[from + 5]
-			floats[o++] = i / last
-			floats[o++] = sections[from + 6]
-			floats[o++] = sections[from + 7]
-			floats[o++] = sections[from + 8]
-			floats[o++] = alpha
-			floats[o++] = sections[to]
-			floats[o++] = sections[to + 1]
-			floats[o++] = sections[to + 2]
-			floats[o++] = Math.max(0, sections[to + 9])
-			floats[o++] = sections[to + 3]
-			floats[o++] = sections[to + 4]
-			floats[o++] = sections[to + 5]
-			floats[o++] = (i + 1) / last
-			floats[o++] = sections[to + 6]
-			floats[o++] = sections[to + 7]
-			floats[o++] = sections[to + 8]
-			floats[o++] = flags
-			floats[o++] = colour[0]
-			floats[o++] = colour[1]
-			floats[o++] = colour[2]
-			floats[o] = 1
+		const last = sections.length / SECTION - 1
+		for (let i = 0; i < last; i++) {
+			const parts = Math.max(partsAt(sections, i, last), partsAt(sections, i + 1, last))
+			if (parts === 1) {
+				this.piece(sections, i * SECTION, sections, (i + 1) * SECTION, i / last, (i + 1) / last, colour, alpha, flags)
+				continue
+			}
+			curved(sections, i, last, 0, this.ends, 0)
+			for (let part = 1; part <= parts; part++) {
+				const [older, newer] = part % 2 ? [0, SECTION] : [SECTION, 0]
+				curved(sections, i, last, part / parts, this.ends, newer)
+				this.piece(this.ends, older, this.ends, newer, (i + (part - 1) / parts) / last, (i + part / parts) / last, colour, alpha, flags)
+			}
 		}
+	}
+	/** The two ends of a part of a piece */
+	private readonly ends = new Float32Array(SECTION * 2)
+
+	/** One record: from a section to the next */
+	private piece(
+		a: Float32Array,
+		from: number,
+		b: Float32Array,
+		to: number,
+		start: number,
+		end: number,
+		colour: readonly number[],
+		alpha: number,
+		flags: number
+	): void {
+		if (this.count >= this.capacity) return
+		const floats = this.made()
+		let o = this.count++ * PIECE
+		// (a section narrowed past nothing is a point)
+		floats[o++] = a[from]
+		floats[o++] = a[from + 1]
+		floats[o++] = a[from + 2]
+		floats[o++] = Math.max(0, a[from + 9])
+		floats[o++] = a[from + 3]
+		floats[o++] = a[from + 4]
+		floats[o++] = a[from + 5]
+		floats[o++] = start
+		floats[o++] = a[from + 6]
+		floats[o++] = a[from + 7]
+		floats[o++] = a[from + 8]
+		floats[o++] = alpha
+		floats[o++] = b[to]
+		floats[o++] = b[to + 1]
+		floats[o++] = b[to + 2]
+		floats[o++] = Math.max(0, b[to + 9])
+		floats[o++] = b[to + 3]
+		floats[o++] = b[to + 4]
+		floats[o++] = b[to + 5]
+		floats[o++] = end
+		floats[o++] = b[to + 6]
+		floats[o++] = b[to + 7]
+		floats[o++] = b[to + 8]
+		floats[o++] = flags
+		floats[o++] = colour[0]
+		floats[o++] = colour[1]
+		floats[o++] = colour[2]
+		floats[o] = 1
 	}
 
 	/** A frame's end: what the trails wrote, sent and drawn */

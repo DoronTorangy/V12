@@ -45,7 +45,7 @@ const ENTRY_FIELDS = [
 	'offset'
 ]
 /** What a part of an effect may be in a file: every kind but the game's own in code (`make`) */
-const PART_KINDS = ['particles', 'model', 'light', 'decal', 'sound', 'shake', 'flash', 'trail', 'fx']
+const PART_KINDS = ['particles', 'model', 'light', 'decal', 'sound', 'shake', 'flash', 'trail', 'band', 'fx']
 const NAME = /^[a-z0-9][a-z0-9_.:-]*$/i
 
 /** A value of JSON, checked: numbers, words, yes or no, lists and objects of them, not too deep. Throws on what is not */

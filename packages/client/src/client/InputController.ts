@@ -209,13 +209,14 @@ export class InputController {
 	}
 
 	/**
-	 * An order held, for the ghosts of where each unit would stand, from the moment it is pressed: the ground it was
-	 * pressed on, the formation it takes now, and the way the drag points (a direction as an entity's `facing` is, 0
-	 * along +z); `facing` none while it is not dragged far enough from where it began to point anywhere
+	 * An order dragged, for the ghosts of where each unit would stand: the ground it was pressed on, the formation it
+	 * takes now, and the way the drag points (a direction as an entity's `facing` is, 0 along +z); `facing` none while
+	 * it is not dragged far enough from where it began to point anywhere. None for a press that has not moved: a plain
+	 * click is one mark where it was (`OrderMarks`), not a place for each unit
 	 */
 	get formationDrag(): { point: Vec2; facing: number | undefined; formation?: string } | undefined {
 		const drag = this.orderDrag
-		if (!drag) return undefined
+		if (!drag?.dragging) return undefined
 		return { point: drag.from, facing: this.dragFacing(drag), formation: drag.formation }
 	}
 

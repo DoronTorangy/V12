@@ -162,6 +162,22 @@ describe('a squad on its task', () => {
 		expect(squad.current!.sent).toBe(sent)
 	}, 30_000)
 
+	it('goes well on before it stops again, where it has waited in vain for one who cannot come', async () => {
+		const world = await worldOf()
+		const ahead = row(world, ENEMY, 2, { x: 60, z: 40 })
+		// (towers: they never walk)
+		const behind = row(world, ENEMY, 2, { x: 84, z: 84 }, 'tower')
+		const ai = seat(world)
+		const squad = ai.squads.make('column', [...ahead, ...behind]).attack({ x: 16, z: 16 })
+		run(world, 25)
+		const stops = lines(ai).flatMap((line) => {
+			const at = /^squad column regroups at \((\d+), (\d+)\)/.exec(line)
+			return at ? [{ x: Number(at[1]), z: Number(at[2]) }] : []
+		})
+		expect(lines(ai)).toContain('squad column regrouped as much as it waits for: on with attack')
+		for (const [i, stop] of stops.slice(1).entries()) expect(dist(stop, stops[i])).toBeGreaterThan(squad.spread())
+	}, 30_000)
+
 	it('defends a place: fights what comes within its reach, goes back once it is gone, and is never over by itself', async () => {
 		const world = await worldOf()
 		const guards = row(world, ENEMY, 4, { x: 60, z: 60 })

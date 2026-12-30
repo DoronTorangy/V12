@@ -1044,7 +1044,7 @@ function mistAreaFields(of: AreaOf<MapMistArea>): LookSetting[] {
 
 const GLOW = 'Glow'
 /** The map's glow with a change: what is as by default left out, none left none */
-function withGlow(environment: MapEnvironment, key: keyof MapGlow, value: number): Partial<MapEnvironment> {
+function withGlow(environment: MapEnvironment, key: 'strength' | 'night' | 'spread', value: number): Partial<MapEnvironment> {
 	const glow: MapGlow = { ...environment.glow, [key]: value }
 	if (glow[key] === 1 && key !== 'night') delete glow[key]
 	return { glow: Object.keys(glow).length ? glow : undefined }
@@ -1288,6 +1288,22 @@ export const seeThroughSettings = (context: LookContext = {}): LookSetting[] => 
 		write: (environment, value) => withSeeThroughChange(environment, { [key]: value as boolean }),
 		name: 'Change what is seen through'
 	})
+	const amount = (
+		key: 'near' | 'pointer' | 'silhouettes',
+		label: string,
+		hint: string,
+		max: number,
+		step: number,
+		show: (value: number) => string,
+		cut: boolean
+	): LookSetting => ({
+		def: { id: `seeThrough${label}`, label, hint, kind: 'number', min: 0, max, step, show, default: SEE_THROUGH_DEFAULTS[key] },
+		fold: SEE_THROUGH,
+		when: (environment) => on(environment) && (!cut || seeThroughRead(environment, context, 'style') === 'cutout'),
+		read: (environment) => seeThroughRead(environment, context, key) as number,
+		write: (environment, value) => withSeeThroughChange(environment, { [key]: value as number }),
+		name: 'Change what is seen through'
+	})
 	return [
 		{
 			def: {
@@ -1398,6 +1414,9 @@ export const seeThroughSettings = (context: LookContext = {}): LookSetting[] => 
 			write: (environment, value) => withSeeThroughChange(environment, { radius: value as number }),
 			name: 'Change what is seen through'
 		},
+		amount('pointer', 'Pointer', 'A hole round the ground under the pointer too, this far around it, in cells: 0 for none', 6, 0.1, cells, true),
+		amount('near', 'Near', 'What stands this near the camera is not drawn: a share of the way to the ground it looks at', 1, 0.05, percent, true),
+		amount('silhouettes', 'Shapes', "Where a unit is still hidden, its shape is drawn in its owner's colour, this strong", 1, 0.05, percent, false),
 		toggle('trees', 'Trees', 'Trees, mines and the other resources drawn as copies are seen through'),
 		toggle('doodads', 'Scenery', "The map's scenery (doodads) is seen through"),
 		toggle('buildings', 'Buildings', 'Buildings are seen through')

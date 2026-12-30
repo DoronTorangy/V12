@@ -124,8 +124,11 @@ export interface DialogLook extends DialogQueueLook, Own<DialogProps> {
 	portrait?: boolean
 	/** The speaker's name over the words: true when left out */
 	name?: boolean
-	/** Lines drawn as a film's subtitles: a line of words at the foot of the picture, no box, no portrait */
-	subtitles?: boolean
+	/**
+	 * Lines drawn as a film's subtitles: a line of words at the foot of the picture, no box, no portrait. `'films'`: only
+	 * while a cinematic hides the HUD, the box in play
+	 */
+	subtitles?: boolean | 'films'
 	/**
 	 * Where a speaker's face shows while their line is said: in the HUD's portrait box (`'hud'`: the selection's sheet,
 	 * the group's panel or the hero's, the classic RTS way, the box's own words without it; the dialog box where none is

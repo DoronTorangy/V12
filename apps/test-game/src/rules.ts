@@ -71,10 +71,10 @@ export const game = createGame({
 	 * (`presetGenerator(...).passes`, or a `MapGenerator` of its own: `terrainPass`, `scatterPass`…)
 	 */
 	generator: presetGenerator({
-		trees: ['forest/common_tree_1.glb', 'forest/common_tree_2.glb', 'forest/common_tree_5.glb', 'forest/pine_1.glb', 'forest/pine_3.glb'],
+		trees: ['wilds/oak_1.glb', 'wilds/oak_2.glb', 'wilds/oak_4.glb', 'wilds/pine_1.glb', 'wilds/pine_3.glb'],
 		rocks: ['forest/rock_medium_1.glb', 'forest/rock_medium_2.glb', 'forest/rock_medium_3.glb'],
-		// the forest's trees are near 4 high as they are
-		treeScale: { scale: 1, vary: 0.2 }
+		// the trees are near 5 high as they are
+		treeScale: { scale: 0.85, vary: 0.2 }
 	}),
 	// nobody wins or loses yet. `coreVictory` (the last side with something wins) or a system of your own decides it
 	victory: null

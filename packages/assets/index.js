@@ -73,6 +73,10 @@ export const groups = {
 	"weapons": {
 		"name": "Weapons",
 		"description": "Blades to hold: axes, a cleaver, a dagger, a talwar, a trident, and a devil’s sword and axe"
+	},
+	"wilds": {
+		"name": "Wilds",
+		"description": "V12's own nature: pines, firs, broad and bare trees, green, in autumn and under snow, logs, stumps, bushes, grass, flowers and mushrooms"
 	}
 }
 
@@ -1010,5 +1014,75 @@ export const weapons = {
 		"devilsSword": "weapons/devils_sword.glb",
 		"talwar": "weapons/talwar.glb",
 		"trident": "weapons/trident.glb"
+	}
+}
+
+/** Wilds: V12's own nature: pines, firs, broad and bare trees, green, in autumn and under snow, logs, stumps, bushes, grass, flowers and mushrooms */
+export const wilds = {
+	"models": {
+		"bareTree1": "wilds/bare_tree_1.glb",
+		"bareTree2": "wilds/bare_tree_2.glb",
+		"bareTree3": "wilds/bare_tree_3.glb",
+		"bareTree4": "wilds/bare_tree_4.glb",
+		"bareTreeSnowy1": "wilds/bare_tree_snowy_1.glb",
+		"bareTreeSnowy2": "wilds/bare_tree_snowy_2.glb",
+		"branch1": "wilds/branch_1.glb",
+		"branch2": "wilds/branch_2.glb",
+		"branch3": "wilds/branch_3.glb",
+		"bush1": "wilds/bush_1.glb",
+		"bush2": "wilds/bush_2.glb",
+		"bush3": "wilds/bush_3.glb",
+		"bushAutumn1": "wilds/bush_autumn_1.glb",
+		"bushAutumn2": "wilds/bush_autumn_2.glb",
+		"bushBerries": "wilds/bush_berries.glb",
+		"bushFlowers": "wilds/bush_flowers.glb",
+		"bushSnowy1": "wilds/bush_snowy_1.glb",
+		"fern1": "wilds/fern_1.glb",
+		"fern2": "wilds/fern_2.glb",
+		"fir1": "wilds/fir_1.glb",
+		"fir2": "wilds/fir_2.glb",
+		"fir3": "wilds/fir_3.glb",
+		"fir4": "wilds/fir_4.glb",
+		"flowers1": "wilds/flowers_1.glb",
+		"flowers2": "wilds/flowers_2.glb",
+		"flowers3": "wilds/flowers_3.glb",
+		"grass1": "wilds/grass_1.glb",
+		"grass2": "wilds/grass_2.glb",
+		"grass3": "wilds/grass_3.glb",
+		"grassDry1": "wilds/grass_dry_1.glb",
+		"grassDry2": "wilds/grass_dry_2.glb",
+		"grassDry3": "wilds/grass_dry_3.glb",
+		"log1": "wilds/log_1.glb",
+		"log2": "wilds/log_2.glb",
+		"log3": "wilds/log_3.glb",
+		"logPile1": "wilds/log_pile_1.glb",
+		"logPileSnowy": "wilds/log_pile_snowy.glb",
+		"logSnowy": "wilds/log_snowy.glb",
+		"mushroomGiant": "wilds/mushroom_giant.glb",
+		"mushrooms1": "wilds/mushrooms_1.glb",
+		"mushrooms2": "wilds/mushrooms_2.glb",
+		"oak1": "wilds/oak_1.glb",
+		"oak2": "wilds/oak_2.glb",
+		"oak3": "wilds/oak_3.glb",
+		"oak4": "wilds/oak_4.glb",
+		"oakAutumn1": "wilds/oak_autumn_1.glb",
+		"oakAutumn2": "wilds/oak_autumn_2.glb",
+		"oakAutumn3": "wilds/oak_autumn_3.glb",
+		"pine1": "wilds/pine_1.glb",
+		"pine2": "wilds/pine_2.glb",
+		"pine3": "wilds/pine_3.glb",
+		"pine4": "wilds/pine_4.glb",
+		"pineAutumn1": "wilds/pine_autumn_1.glb",
+		"pineAutumn2": "wilds/pine_autumn_2.glb",
+		"pineAutumn3": "wilds/pine_autumn_3.glb",
+		"pineSnowy1": "wilds/pine_snowy_1.glb",
+		"pineSnowy2": "wilds/pine_snowy_2.glb",
+		"pineSnowy3": "wilds/pine_snowy_3.glb",
+		"reeds1": "wilds/reeds_1.glb",
+		"reeds2": "wilds/reeds_2.glb",
+		"stump1": "wilds/stump_1.glb",
+		"stump2": "wilds/stump_2.glb",
+		"stumpAxe": "wilds/stump_axe.glb",
+		"stumpSnowy": "wilds/stump_snowy.glb"
 	}
 }

@@ -70,7 +70,11 @@ editor.paintCliffLook(north) // the brush
 ```ts no-check
 import { defineCliffStyle } from '@v12-engine/client/ground'
 
-ground: { cliffStyles: { ridges: defineCliffStyle({ name: 'Ridges', params: {}, push: (params, noise) => (at) => Math.sin(at.y * 4) }) } }
+ground: {
+	cliffStyles: {
+		ridges: defineCliffStyle({ name: 'Ridges', params: {}, push: (params, noise) => (at) => Math.sin(at.y * 4) })
+	}
+}
 ```
 
 `at` is a point of the wall and how far up it is; `noise` has value, layered, ridged and Worley noise in 3D; return about −1 to 1.
@@ -87,7 +91,11 @@ Drawn by the ground's material, so a circle across a cliff lies on its wall. Up 
 ### Colour unpainted ground
 
 ```ts no-check
-ground: { colors: { lush, dry, dirt, rock, bed, dryHeight } } // or a function of slope and height
+ground: {
+	colors: {
+		;(lush, dry, dirt, rock, bed, dryHeight)
+	}
+} // or a function of slope and height
 ```
 
 Unpainted ground is lush low down, dry high up, dirt on slopes, rock on the steepest, a bed under water.
@@ -111,30 +119,32 @@ They blend by height, as remastered classic RTS ground does: each picture's alph
 
 ### Cliffs
 
-Walls are the cells below a level's edge (`cliffCells`, `CLIFF_RISE`); a slope that is no cliff turns to rock only when as steep as a wall (55° to 70°). The top's ground hangs over the lip, ragged, down to 30% of the wall (`cliffUp`); below it, rock to the foot, laid from three planes so it never stretches. Every cliff's look is `GameView.ground.cliff` (a map's `MapEnvironment.cliff`), or a tile's own (`TileLook.cliff`; a map's `MapCliff.tiles` over it; `MapEditor.look.setCliff({ pattern: 'cobbles' }, 'grass')`).
+Walls are the cells below a level's edge (`cliffCells`, `CLIFF_RISE`); a slope that is no cliff turns to rock only when as steep as a wall (55° to 70°; `ground.steep`). The top's ground hangs over the lip, ragged, down to 30% of the wall (`cliffUp`); below it, rock to the foot, laid from three planes so it never stretches. Every cliff's look is `GameView.ground.cliff` (a map's `MapEnvironment.cliff`), or a tile's own (`TileLook.cliff`; a map's `MapCliff.tiles` over it; `MapEditor.look.setCliff({ pattern: 'cobbles' }, 'grass')`).
 
 ### Sharper ground (`SHARP_GROUND`)
 
-| Field          | What                                                                                                    |
-| -------------- | ------------------------------------------------------------------------------------------------------- |
-| `textureSize`  | side of every ground texture, 64 to 2048 (`TEXTURE_SIZE`, 256). Costs memory, not frames: melee's 9 layers are 48 MB at 1024 |
-| `relief`       | light the ground by its pictures' normals (`<texture>_n.png`, or made from height: `heightNormals`, `RELIEF_SCALE`); 0 flat |
-| `tint`         | `GroundTint`: breaks repeats with a slow noise between two colours (`low`, `high`, `size` 24, `amount` 1) |
-| `cliffShape`   | `CliffShape`: walls as meshes (below)                                                                   |
+| Field         | What                                                                                                                                                                                                                          |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `textureSize` | side of every ground texture, 64 to 2048 (`TEXTURE_SIZE`, 256). Costs memory, not frames: melee's 9 layers are 48 MB at 1024                                                                                                  |
+| `relief`      | light the ground by its pictures' normals (`<texture>_n.png`, or made from height: `heightNormals`, `RELIEF_SCALE`); 0 flat                                                                                                   |
+| `tint`        | `GroundTint`: breaks repeats with a slow noise between two colours (`low`, `high`, `size` 24, `amount` 1)                                                                                                                     |
+| `borders`     | `GroundBorders`: how tiles meet: `wander` (0.8) how far a border strays from the cells it was painted along, `ragged` (0) how far it breaks up in small tatters, `round` (false) the steps of a slanting border made one line |
+| `steep`       | `[from, to]` in degrees (55, 70): from how steep a slope that is no cliff is drawn as a wall, its rock laid along its face; lower where paint is seen drawn out in streaks down a bank                                        |
+| `cliffShape`  | `CliffShape`: walls as meshes (below)                                                                                                                                                                                         |
 
 Change them in code like the rest of the ground's looks: `terrainView.setLooks({ ...looks, tint })` (`GroundLooks`).
 
 ### Cliff shape (`CliffShape`)
 
-| Field       | What                                                                                     |
-| ----------- | ---------------------------------------------------------------------------------------- |
-| `detail`    | each wall cell cut this many times each way (4, from 2 to 8)                             |
-| `roughness` | how far a style pushes, in cells (0.18; 0 smooth)                                        |
-| `round`     | round outer and inner corners (yes)                                                      |
+| Field       | What                                                                                                                                                                        |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `detail`    | each wall cell cut this many times each way (4, from 2 to 8)                                                                                                                |
+| `roughness` | how far a style pushes, in cells (0.18; 0 smooth)                                                                                                                           |
+| `round`     | round outer and inner corners (yes)                                                                                                                                         |
 | `style`     | `rough` (default), `strata` (`thickness`, `jag`), `columns` (`width`, `seams`), `boulders` (`size`), `eroded` (`width`, `length`), or yours (`GameView.ground.cliffStyles`) |
-| `params`    | the style's parameters                                                                   |
-| `seed`      | another of the same                                                                      |
-| `rocks`     | rocks along walls: `density`, `size`, `lumpiness`, `variants`, `where` (`foot`, `wall`, `both`) |
+| `params`    | the style's parameters                                                                                                                                                      |
+| `seed`      | another of the same                                                                                                                                                         |
+| `rocks`     | rocks along walls: `density`, `size`, `lumpiness`, `variants`, `where` (`foot`, `wall`, `both`)                                                                             |
 
 Only what is drawn changes: units stand, walk and are picked on the grid's heights, and a push never puts a wall over walkable ground. Walls meet with no gap.
 

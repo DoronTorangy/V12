@@ -116,6 +116,7 @@ export const MODULE_STATE = {
 	'orders/build.ts': { near: 'scratch of who stands at a site', inside: 'scratch of who stands inside a site' },
 	'orders/harvest.ts': { nearby: 'scratch of resources near a worker' },
 	'orders/idle.ts': {
+		around: 'scratch of who stands near one deciding whether to stay in a fight, emptied after each',
 		searches: 'how far the call for help looks, by world: worked out again from the unit types',
 		idleOf: "a player's idle units by world, listed again from the entities at the first hit of each tick",
 		helpers: 'scratch of which of them answer it'

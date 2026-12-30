@@ -14,6 +14,7 @@
  * `info` reads a file's own animations, not those of a rig beside it (`clipFilesOf`).
  */
 import type { Batch, Renderer, SideView } from '@v12-engine/render'
+import { readModelFile } from '../scenery/beside'
 import { openGlb, parseGlb } from '../scenery/gltf'
 import { type DrawnModel, type SceneryAssets, SceneryModels } from '../scenery/models'
 import { PICTURE_SHOT, PREVIEW_LIGHT, PREVIEW_SHOT, type PreviewShot, shotCamera, turnedBox, turnMatrix } from './framing'
@@ -179,9 +180,7 @@ export class ModelPreviews {
 
 	/** What there is in a model file: its triangles, meshes and bones, its animations by name, how big it is made */
 	async info(url: string): Promise<ModelInfo> {
-		const response = await fetch(url)
-		if (!response.ok) throw new Error(`${url}: ${response.status}`)
-		const bytes = await response.arrayBuffer()
+		const bytes = await readModelFile(url)
 		const file = parseGlb(bytes)
 		const said = openGlb(bytes).gltf as { skins?: { joints?: number[] }[]; animations?: { name?: string }[] }
 		const some = file.pieces.length > 0

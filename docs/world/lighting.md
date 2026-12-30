@@ -224,12 +224,14 @@ Lights are clustered (`@v12-engine/render`'s lamps): the screen is cut into tile
 
 What a model's maker made emissive (a lamp's glass, a skeleton's eyes) glows past its edges. Only glowing meshes are drawn again, so a map with nothing glowing pays nothing.
 
-| Where                                | What                                                                                                                |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| `ModelDef.glow`                      | a number, `false`, or `{ day, night, color }`                                                                       |
-| `GameView.ground.scenery[file].glow` | the same for scenery                                                                                                |
-| `GameView.world.glow`                | `{ strength, night, spread }`, or a function given the world's glow once (`LiteGlow`: `look`, `quality`, `night`)   |
-| `MapEnvironment.glow`                | times the game's                                                                                                    |
+| Where                                | What                                                                                                                      |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `ModelDef.glow`                      | a number, `false`, or `{ day, night, color }`                                                                             |
+| `GameView.ground.scenery[file].glow` | the same for scenery                                                                                                      |
+| `GameView.world.glow`                | `{ strength, night, spread, hidden }`, or a function given the world's glow once (`LiteGlow`: `look`, `quality`, `night`) |
+| `MapEnvironment.glow`                | times the game's                                                                                                          |
+
+A glow shows through what stands before it (a window's through its own roof) unless `hidden: true` is said beside `strength` and `spread`, by the game or by a map over it: walls, roofs and hills then hide it. A lamp's glass behind its own bars still glows.
 
 The quality's `glow` draws it at half the pixels, a quarter, or off.
 
@@ -243,7 +245,7 @@ After the scene is drawn: tone mapping (`none`, `standard`, `aces`, `neutral`), 
 
 `picture.addPass(pass, options)` adds a pass: its WGSL (a string, or `{ wgsl }`), or what makes it (`PicturePassMaker`: told where it goes and whether it sees the picture `linear`; it may return a promise). `GameView.world.passes` (`PicturePassDef`: `wgsl` or `make`, and the options) adds them to every scene of the world, the editor's too.
 
-The WGSL writes `fn shade(uv: vec2f, colour: vec4f) -> vec4f`: `colour` is the picture at `uv` (from the top left), what it returns is written there. It may read `source` (the picture, `texture_2d<f32>`), `linear` (a sampler), `depth` (the view's depth, `texture_depth_2d`), `post.size` and `post.camera` (near, far, the view's tangents), and `game.size` and `game.time` (seconds since the page began, and the frame's count). What the card refuses is said once and the pass left out; the rest of the picture is drawn. Options (`PicturePassOptions`):
+The WGSL writes `fn shade(uv: vec2f, colour: vec4f) -> vec4f`: `colour` is the picture at `uv` (from the top left), what it returns is written there. It may read `source` (the picture, `texture_2d<f32>`), `linear` (a sampler), `depth` (the view's depth, `texture_depth_2d`), `post.size` and `post.camera` (near, far, the view's tangents), and `game.size` and `game.time` (seconds since the page began, and the frame's count). For the world under a pixel: `placeAt(uv)` is the point the view drew there, `game.eye` the camera, and `fogAt(place.xz)` how bright the fog of war leaves it. What the card refuses is said once and the pass left out; the rest of the picture is drawn. Options (`PicturePassOptions`):
 
 | Option      | What it does                                                                                     | Default    |
 | ----------- | ------------------------------------------------------------------------------------------------ | ---------- |
@@ -302,6 +304,41 @@ Particles move on the processor and are drawn by the effects. A weather kind in 
 ### Sky and mist by the hour
 
 `GameView.world.daylight` (`DaylightLook`: `sky(hour, day)`, `mist(hour, day)`) colours the sky dome and the mist by the hour where a map names no colour. `DAYLIGHT_COLORS` is the client's preset (`skyAtHour`, `mistAtHour`). A sky of your own in code replaces the client's clouds (`GameView.world.sky`).
+
+### Past the bounds (`MapEnvironment.beyond`, `MapBeyond`)
+
+What lies between a map's bounds and its edge fades into a colour.
+
+| Field        | What                                                                                 | Default                               |
+| ------------ | ------------------------------------------------------------------------------------ | ------------------------------------- |
+| `color`      | the colour it fades into; `false`: no fade, the scenery goes on as it is to the edge | the mist's; black where there is none |
+| `brightness` | how bright it is at the bounds, 0..1                                                 | 0.42, as explored ground              |
+| `fade`       | how many cells before the edge the fade starts                                       | all the way from the bounds           |
+
+`color: false` is for a game that draws land of its own past the edge, as below.
+
+### A sky of your own (`GameView.world.sky`, `LiteSkyFactory`)
+
+A sky in code takes the place of the client's dome. It is made from the `renderer` and the map's `terrain`, so it can also draw a far land that begins at the heights the map ends at, and the sea to its horizon.
+
+```ts no-check
+import type { LiteSkyFactory } from '@v12-engine/client'
+
+const horizon: LiteSkyFactory = ({ renderer, terrain }) => {
+	const dome = drawDome(renderer) // batches of your own `MaterialKind`s (`@v12-engine/render`)
+	const land = drawFarLand(renderer, terrain)
+	return {
+		set: (environment) => dome.colours(environment), // the map's look, and each frame it is eased into another
+		frame: (dt) => dome.drift(dt),
+		groundChanged: (area) => land.fit(area), // the ground or its water changed: in these cells, or anywhere
+		setDetail: (amount) => land.fineness(amount), // may be left out: the effects' share of the quality, 0 to 1
+		dispose: () => (dome.dispose(), land.dispose())
+	}
+}
+export const view: GameView = { units: { looks: {} }, world: { sky: horizon, environment: { beyond: { color: false } } } }
+```
+
+Oathbone's is in `apps/oathbone/src/look/horizon`: clouds, stars, a far country of mountains and woods, its own water.
 
 ### Cloud layer (`MapEnvironment.cloudLayer`, `MapCloudLayer`)
 

@@ -19,7 +19,7 @@ describe('the client as a HUD has it', () => {
 
 	it('reads each member through to the client as it is now, and sets the speed on it', () => {
 		const ran: string[] = []
-		const client = testClient<Pick<GameClient, 'attachMinimap'>>({ saves: undefined, speed: 1, runAction: (id: string) => void ran.push(id) })
+		const client = testClient<Pick<GameClient, 'attachMinimap'>>({ saves: undefined, speed: 1, runAction: (id: string) => void ran.push(id), freeze: () => (ran.push('still'), () => void ran.push('on')) })
 		const hud = hudClientOf(client)
 		expect(hud.saves).toBeUndefined()
 		const saves = {} as GameClientApi['saves']
@@ -29,5 +29,8 @@ describe('the client as a HUD has it', () => {
 		expect(client.speed).toBe(0)
 		hud.runAction('call')
 		expect(ran).toEqual(['call'])
+		// a screen of the game's own holds the picture, and lets it go
+		hud.freeze()()
+		expect(ran).toEqual(['call', 'still', 'on'])
 	})
 })

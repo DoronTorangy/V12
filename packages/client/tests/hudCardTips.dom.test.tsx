@@ -7,6 +7,7 @@ import { render } from 'solid-js/web'
 import { testHudClient } from '#client/api/testing'
 import type { CommandButton } from '#client/client/ui'
 import { CommandCard } from '#client/ui/hud/CommandCard.tsx'
+import { glyphOf, registerGlyph } from '#client/ui/hud/pieces/index'
 import { createOverlays, OverlayRoot } from '#client/ui/kit/index'
 
 const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -101,6 +102,26 @@ describe("the command card's tips", () => {
 		// (gold before wood: the game’s order, not the cost's)
 		expect(await tipOf(page, 0)).toBe('Footman135202Holds the line')
 		expect(await tipOf(page, 1)).toBe('Blink40 mana')
+	})
+
+	it('shows a cost by the picture the game put under the resource’s name, as the purse does', async () => {
+		const before = glyphOf('gold')!
+		undo.push(() => registerGlyph('gold', before))
+		registerGlyph('gold', () => Object.assign(new Image(), { className: 'painted-gold' }))
+		const { page } = card([button(0, { label: 'Footman', cost: { gold: 135 }, supply: 2 })])
+		page.querySelector('section button')!.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }))
+		const facts = await until(() => document.querySelector('[role="tooltip"] [data-tip-facts]'))
+		expect(facts.querySelectorAll('.painted-gold')).toHaveLength(1)
+		expect(facts.querySelector('[data-tip-fact="supply"] svg')).toBeTruthy()
+	})
+
+	it('keeps its words when the button goes while the tooltip is up, as when another unit is selected', async () => {
+		const { client, page } = card([button(0, { label: 'Footman', cost: { gold: 135 } })])
+		page.querySelector('section button')!.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }))
+		const tip = await until(() => document.querySelector<HTMLElement>('[role="tooltip"]'))
+		await wait(20)
+		expect(() => client.ui.setCommands([])).not.toThrow()
+		expect(tip.textContent).toContain('Footman')
 	})
 
 	it('says whether a button is used on its own, and that a passive is always active', async () => {

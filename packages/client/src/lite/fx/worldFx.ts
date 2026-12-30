@@ -8,7 +8,7 @@
  *   const drawn = await createWorldFx({ renderer, canvas, terrain, defs, weather })
  *   const world = createLiteWorldView({ ..., fx: drawn.slot, environmentParts: drawn.parts })
  */
-import type { MapEnvironment, MapRegion, Terrain, Vec2 } from '@v12-engine/engine'
+import type { CellRect, MapEnvironment, MapRegion, Terrain, Vec2 } from '@v12-engine/engine'
 import type { Renderer } from '@v12-engine/render'
 import type { FxDef, FxHandle, FxPlay } from '#client/client/fx/types'
 import type { DecalLook } from '#client/client/mapDecals'
@@ -75,12 +75,20 @@ export interface LiteSkyView {
 	set(environment: MapEnvironment): void
 	/** Every frame: `dt` seconds of it (0 while the game is frozen) */
 	frame?(dt: number): void
+	/** The ground or its water changed, in the cells given or anywhere: for a sky that draws the land or the water too */
+	groundChanged?(area?: CellRect): void
+	/** How much detail the quality's effects allow, 0 to 1: told before the first frame and as the setting changes */
+	setDetail?(amount: number): void
 	/** Takes the sky's batches and materials away */
 	dispose(): void
 }
 
 /** What a game's own sky is made from on this renderer @beta */
-export type LiteSkyFactory = (context: { renderer: Renderer }) => LiteSkyView
+export type LiteSkyFactory = (context: {
+	renderer: Renderer
+	/** The ground under it: its heights at the map's edge are where a sky with a far land of its own begins */
+	terrain: Terrain
+}) => LiteSkyView
 
 /**
  * A game's own sky as one of the environment's parts (in the place of the dome): told the map's look as it is put on and
@@ -88,12 +96,14 @@ export type LiteSkyFactory = (context: { renderer: Renderer }) => LiteSkyView
  *
  * @internal
  */
-export function ownSkyPart(make: LiteSkyFactory, renderer: Renderer): EnvironmentPart {
-	const sky = make({ renderer })
+export function ownSkyPart(make: LiteSkyFactory, renderer: Renderer, terrain: Terrain): EnvironmentPart & { setDetail(amount: number): void } {
+	const sky = make({ renderer, terrain })
 	return {
+		setDetail: (amount) => sky.setDetail?.(amount),
 		apply: (environment) => sky.set(environment),
 		ease: (environment) => sky.set(environment),
 		frame: (dt) => sky.frame?.(dt),
+		groundChanged: (area) => sky.groundChanged?.(area),
 		dispose: () => sky.dispose()
 	}
 }
@@ -109,6 +119,8 @@ export interface WorldFx {
 	readonly fx: FxView
 	/** The sky's dome: none where `WorldFxOptions.sky` is false */
 	readonly sky?: SkyView
+	/** The game's own sky, where it has one (`WorldFxOptions.ownSky`) */
+	readonly ownSky?: { setDetail(amount: number): void }
 	/** The cloud layer over the map */
 	readonly clouds: CloudLayerView
 	/** What falls from the sky: rain and snow */
@@ -158,9 +170,15 @@ export async function createWorldFx(options: WorldFxOptions): Promise<WorldFx> {
 	if (options.defs) fx.defs = options.defs
 	// (the game's own sky in the place of the dome, where it gives one)
 	const sky = options.sky === false || options.ownSky ? undefined : new SkyView(renderer, options.sky)
-	const skyPart = options.ownSky && ownSkyPart(options.ownSky, renderer)
+	const skyPart = options.ownSky && ownSkyPart(options.ownSky, renderer, terrain)
 	const clouds = new CloudLayerView(renderer, { size, canvas, regions: options.regions })
-	const weather = new WeatherPart(fx, options.weather ?? {}, { ground: () => world?.paint, regions: options.regions, size }, options.ownWeather, options.said)
+	const weather = new WeatherPart(
+		fx,
+		options.weather ?? {},
+		{ ground: () => world?.paint, regions: options.regions, size },
+		options.ownWeather,
+		options.said
+	)
 	const hour = {
 		get level() {
 			return world?.daylight.level ?? 1
@@ -169,11 +187,16 @@ export async function createWorldFx(options: WorldFxOptions): Promise<WorldFx> {
 			return world?.daylight.hour
 		}
 	}
-	const mapFx = new MapFxPart(() => fx, (x, z) => terrain.heightAt(x, z), hour)
+	const mapFx = new MapFxPart(
+		() => fx,
+		(x, z) => terrain.heightAt(x, z),
+		hour
+	)
 	const mapDecals = new MapDecals(renderer, fx.sheets, (x, z) => terrain.heightAt(x, z), options.decals)
 	return {
 		fx,
 		sky,
+		ownSky: skyPart,
 		clouds,
 		weather,
 		mapFx,

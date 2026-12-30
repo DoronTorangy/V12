@@ -2,12 +2,13 @@ import { createSignal, lazy } from 'solid-js'
 import { appBase, Assets, isAddress } from '#client/client/assets'
 import { type CampaignWorkerArgs, isMissionWin, type MissionWin, playMission, startMission } from './campaignWorker'
 import { asGameScene } from './gameSceneShape'
-import { prepareGame } from '#client/client/prepare'
+import { APP_COMPONENTS, prepareGame } from '#client/client/prepare'
 import {
 	type CampaignProgress,
 	createRegistry,
 	type Game,
 	type GameMap,
+	type HeroRecord,
 	isGame,
 	missionWon,
 	newCampaignProgress,
@@ -90,8 +91,11 @@ export interface MissionDef<D extends object = Record<string, unknown>> {
 	 * teaches, always easy. The campaign's when left out
 	 */
 	difficulty?: string
-	/** The map it is played on: a new copy each time, as a game changes it */
-	map: () => GameMap
+	/**
+	 * The map it is played on: a new copy each time, as a game changes it. A promise where the map is fetched as the
+	 * mission opens (`LazyMaps`): its loading screen is then the mission's own (`loading`), its map not being there yet
+	 */
+	map: () => GameMap | Promise<GameMap>
 	/** Who the player at the screen is. The first player with a start when left out */
 	player?: (map: GameMap) => PlayerId
 	/**
@@ -101,6 +105,12 @@ export interface MissionDef<D extends object = Record<string, unknown>> {
 	onStart?: (world: World, context: MissionContext<D>) => void | Promise<void>
 	/** Where heroes carried in come in, when the map places none for them. The player's start when left out */
 	heroesAt?: Vec2
+	/**
+	 * Which of the heroes carried come into it: `all`, or only those the map has a place for (`placed`: a hero of the
+	 * player's of the same name or type), for a mission told of others than the one before. Those left out wait with what
+	 * they have, and are carried on once it is won. `all` when left out
+	 */
+	heroes?: 'all' | 'placed'
 	/**
 	 * What goes on to the next mission besides the heroes, once this one is won (asked once, as the game is over and
 	 * before the progress is kept): of the campaign's data (`D`), the keys it gives over the ones kept, the rest kept as
@@ -247,7 +257,7 @@ export interface CampaignFromFile<D extends object = Record<string, unknown>> ex
 	/** The campaign's name where the file has none; the file's name is over it */
 	name?: string
 	/** A map by the name the file gives it (a mission's `map`): a new copy each time, as a game changes it */
-	maps: (name: string) => GameMap
+	maps: (name: string) => GameMap | Promise<GameMap>
 	/** What is code of its missions, by id */
 	missions?: MissionCode<D>[]
 }
@@ -334,6 +344,28 @@ export function wonMission<D extends object>(
 	return { next, progress: next ? { ...progress, at: next.id } : progress }
 }
 
+/**
+ * The heroes carried, as a mission takes them (`MissionDef.heroes`): those who come into it, and those who wait for a
+ * mission of theirs
+ *
+ * @internal
+ */
+export function heroesInto(
+	mission: Pick<MissionDef, 'heroes'>,
+	carried: readonly HeroRecord[],
+	map: Pick<GameMap, 'objects'>,
+	player: PlayerId
+): { come: HeroRecord[]; wait: HeroRecord[] } {
+	if (mission.heroes !== 'placed') return { come: [...carried], wait: [] }
+	const own = map.objects.filter(({ owner }) => owner === player)
+	const placed = (hero: HeroRecord) => own.some((object) => sameHero(hero, object))
+	return { come: carried.filter(placed), wait: carried.filter((hero) => !placed(hero)) }
+}
+
+/** Whether two are the same hero: by name where both have one, else by type */
+const sameHero = (one: { name?: string; type: string }, other: { name?: string; type: string }) =>
+	one.name && other.name ? one.name === other.name : one.type === other.type
+
 /** A picture as a loading screen's background: darkened under its words */
 const shade = (url: string) => `linear-gradient(rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.75)), center / cover url("${url}")`
 
@@ -399,10 +431,10 @@ export function defineCampaign<D extends object = Record<string, unknown>>(given
 		if (briefing && 'text' in briefing) goTo(briefingScene, { mission: id })
 		else play(goTo, id)
 	}
-	/** The game as its saves are checked against, made the first time a list of them asks */
+	/** The game as its saves are checked against, with what the app keeps in its worlds; made the first time a list of them asks */
 	let rules: Registry | undefined
 	const gameRules = isGame(def.game) ? def.game.toRules() : def.game.rules
-	const registry = () => (rules ??= createRegistry(gameRules))
+	const registry = () => (rules ??= createRegistry(gameRules, APP_COMPONENTS))
 	/** Its look: fetched once, the first time the menu or a mission asks (`Game.view`); kept once it is here */
 	let looks: GameView | undefined = isGame(def.game) ? undefined : def.game.view
 	let fetching: Promise<GameView> | undefined
@@ -479,6 +511,7 @@ export function defineCampaign<D extends object = Record<string, unknown>>(given
 				return shown && !look.background ? { ...look, background: shade(pictureOf(shown)) } : look
 			}
 			const map = playing.map()
+			if (map instanceof Promise) return undefined
 			return map.loading || map.preview
 				? {
 						...(map.loading && { text: map.loading }),
@@ -497,8 +530,9 @@ export function defineCampaign<D extends object = Record<string, unknown>>(given
 			let next = playing.next ? undefined : def.missions[index + 1]
 			/** How it went, once it is won: for its debrief */
 			let outcome: MissionOutcome | undefined
-			const map = playing.map()
+			const map = await playing.map()
 			const player = (playing.player ?? firstPlayer)(map)
+			const heroes = heroesInto(playing, progress.heroes, map, player)
 			const debug = def.debug ?? runtime.dev
 			const own = await viewOf()
 			let share: GameShare | undefined
@@ -514,7 +548,7 @@ export function defineCampaign<D extends object = Record<string, unknown>>(given
 			const start: CampaignWorkerArgs<D> = {
 				campaign: def.id,
 				mission: playing.id,
-				progress,
+				progress: { ...progress, heroes: heroes.come },
 				difficulty: chosen,
 				heroesAt: playing.heroesAt ?? map.players.find((other) => other.id === player)?.start ?? { x: map.width / 2, z: map.depth / 2 },
 				...(playing.briefing && 'cinematic' in playing.briefing && { cinematic: playing.briefing.cinematic }),
@@ -523,10 +557,11 @@ export function defineCampaign<D extends object = Record<string, unknown>>(given
 			// won: kept at once, whether or not the player goes on, with what the mission carries on
 			const won = (win: MissionWin<D>) => {
 				outcome = { seconds: win.seconds, stats: win.stats }
+				const waited = heroes.wait.filter((hero) => !win.heroes.some((other) => sameHero(hero, other)))
 				const after = wonMission(
 					def.missions,
 					playing,
-					missionWon(progressOf(store), playing.id, win.seconds, win.heroes, undefined, win.carried),
+					missionWon(progressOf(store), playing.id, win.seconds, [...win.heroes, ...waited], undefined, win.carried),
 					win.seconds
 				)
 				next = after.next

@@ -250,7 +250,7 @@ export class CommandDispatcher {
 			...(facing !== undefined && !target && { facing })
 		})
 		if (decided && typeof decided === 'object') {
-			if (decided.ping) this.hands.onPing?.(target?.pos ?? point, decided.ping)
+			if (decided.ping) this.hands.onPing?.(target?.pos ?? point, decided.ping, target)
 			return
 		}
 
@@ -262,7 +262,7 @@ export class CommandDispatcher {
 			ping = 'rally'
 		} else if (this.threatens(units, target)) ping = 'attack'
 		else if ((target?.def.resource || target?.state.on !== undefined) && units.some((unit) => unit.def.harvester)) ping = 'gather'
-		this.hands.onPing?.(target?.pos ?? point, ping)
+		this.hands.onPing?.(target?.pos ?? point, ping, target)
 	}
 
 	/** Left-click while a command is waiting for its target */
@@ -271,7 +271,7 @@ export class CommandDispatcher {
 		const mode = modes.mode
 		if (mode.kind !== 'target') return
 		const units = selection.mobile()
-		const ping = (at: Vec2, kind: PingMode) => this.hands.onPing?.(at, kind)
+		const ping = (at: Vec2, kind: PingMode, on?: EntityView) => this.hands.onPing?.(at, kind, on)
 		const game = this.hands.commandCard.gameButton(mode.command)?.target
 		if (game) {
 			if (game.unit && !target?.isUnit) {
@@ -285,7 +285,7 @@ export class CommandDispatcher {
 		switch (mode.command) {
 			case 'move':
 				this.hands.order(units, target ? { type: 'move', target: target.id } : { type: 'move', point }, queue)
-				ping(target?.pos ?? point, 'move')
+				ping(target?.pos ?? point, 'move', target)
 				break
 			case 'attack': {
 				// whoever has an attack takes it, a tower too: not only what moves
@@ -293,7 +293,7 @@ export class CommandDispatcher {
 				if (attackers.length) this.hands.send({ type: 'attack', entities: attackers.map((entity) => entity.id), point, target: target?.id, queue })
 				// one's own side's too, which the game may let be attacked when told to (`friendlyFirePack`): the simulation says
 				const aimed = this.threatens(attackers, target) || (!!target && this.hands.state.isFriend(target) && this.reaches(attackers, target))
-				ping(aimed ? target!.pos : point, 'attack')
+				ping(aimed ? target!.pos : point, 'attack', aimed ? target : undefined)
 				break
 			}
 			case 'attackGround': {
@@ -302,7 +302,7 @@ export class CommandDispatcher {
 				const tree =
 					target?.def.fellable && artillery.some((unit) => unit.def.attacks!.some((attack) => attack.ground && attack.fells)) ? target : undefined
 				this.hands.order(artillery, { type: 'attackGround', point: tree?.pos ?? point, target: tree?.id }, queue)
-				ping(tree?.pos ?? point, 'attack')
+				ping(tree?.pos ?? point, 'attack', tree)
 				break
 			}
 			case 'patrol':
@@ -319,7 +319,7 @@ export class CommandDispatcher {
 					{ type: 'follow', target: target.id },
 					queue
 				)
-				ping(target.pos, 'move')
+				ping(target.pos, 'move', target)
 				break
 			case 'repair':
 				if (!target?.isBuilding || state.isEnemy(target) || !target.operational || target.health >= target.maxHealth) {
@@ -327,7 +327,7 @@ export class CommandDispatcher {
 					return
 				}
 				this.hands.order(units, { type: 'repair', target: target.id }, queue)
-				ping(target.pos, 'gather')
+				ping(target.pos, 'gather', target)
 				break
 			case 'harvest': {
 				// what stands on a resource (a cursed mine) is clicked for the resource under it
@@ -337,14 +337,14 @@ export class CommandDispatcher {
 					return
 				}
 				this.hands.order(units, { type: 'harvest', target: source.id }, queue)
-				ping(source.pos, 'gather')
+				ping(source.pos, 'gather', source)
 				break
 			}
 			case 'rally': {
 				const buildings = selection.commandable().filter((entity) => entity.def.trains?.length)
 				if (buildings.length) {
 					this.hands.send({ type: 'rally', buildings: buildings.map((entity) => entity.id), point, target: target?.id })
-					ping(point, 'rally')
+					ping(point, 'rally', target)
 				}
 				break
 			}
@@ -385,7 +385,7 @@ export class CommandDispatcher {
 		if (item !== undefined && casters.length) {
 			const aim = kind === 'unit' ? { target: target?.id } : { point, ...(to && { to }) }
 			this.hands.order(casters, { type: 'cast', item, ...aim }, queue)
-			this.hands.onPing?.(at, 'ability')
+			this.hands.onPing?.(at, 'ability', kind === 'unit' ? target : undefined)
 		} else if (casters.length) {
 			// the ground it covers shows until the simulation answers
 			const level = casters[0].own?.abilities?.find((ability) => ability.id === def.id)?.level || 1
@@ -404,7 +404,7 @@ export class CommandDispatcher {
 			} finally {
 				this.hands.casting = undefined
 			}
-			this.hands.onPing?.(at, 'ability')
+			this.hands.onPing?.(at, 'ability', kind === 'unit' ? target : undefined)
 		}
 		modes.finish(queue)
 	}
@@ -457,7 +457,7 @@ export class CommandDispatcher {
 				receiver ? { type: 'dropItem', item: mode.item, target: receiver.id } : { type: 'dropItem', item: mode.item, point },
 				queue
 			)
-			this.hands.onPing?.(receiver?.pos ?? point, 'move')
+			this.hands.onPing?.(receiver?.pos ?? point, 'move', receiver)
 		}
 		modes.reset()
 	}

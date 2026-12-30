@@ -95,7 +95,7 @@ export class LiteCellLayers {
 	private walkerList: readonly CellWalker[] | undefined
 	private walkersOf: () => readonly CellWalker[] = () => []
 	/** The frame told to the parts: one object, written again each frame */
-	private readonly told: { dt: number; focus: Vec2; wind: WindNow; walkers: () => readonly CellWalker[] } = {
+	private readonly told: { dt: number; focus: Vec2; wind: WindNow; walkers: () => readonly CellWalker[]; cleared?: CellLayerFrame['cleared'] } = {
 		dt: 0,
 		focus: { x: 0, z: 0 },
 		wind: { blowing: false, strength: 0, x: 0, z: 0 },
@@ -324,13 +324,14 @@ export class LiteCellLayers {
 	}
 
 	/** Every frame: the parts hear of it, and of who walks about when they ask (`walkers`, worked out once at most) */
-	frame(dt: number, focus: Vec2, walkers: () => readonly CellWalker[], wind: WindNow): void {
+	frame(dt: number, focus: Vec2, walkers: () => readonly CellWalker[], wind: WindNow, cleared?: CellLayerFrame['cleared']): void {
 		this.walkerList = undefined
 		this.walkersOf = walkers
 		const frame = this.told
 		frame.dt = dt
 		frame.focus = focus
 		frame.wind = wind
+		frame.cleared = cleared
 		const told: CellLayerFrame = frame
 		for (const parts of this.parts.values()) for (const part of parts) part.frame?.(told)
 	}

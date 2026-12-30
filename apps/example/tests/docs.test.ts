@@ -130,6 +130,7 @@ const NOT_REPORTED = new Set<string>([
 	'packageManager',
 	'productName',
 	'recordOf',
+	'requestAnimationFrame',
 	'setPointerCapture',
 	'setTimeout',
 	'structuredClone',

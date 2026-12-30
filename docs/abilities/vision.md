@@ -26,10 +26,69 @@ The caster's team sees an 8-cell circle anywhere on the map for 8 seconds. Every
 ```ts
 import type { BuffDef } from '@v12-engine/engine'
 
-const windWalk: BuffDef = { id: 'windWalk', name: 'Wind Walk', duration: 20, invisible: true, breaksOn: ['attack', 'cast'], percent: { moveSpeed: 0.3 } }
+const windWalk: BuffDef = {
+	id: 'windWalk',
+	name: 'Wind Walk',
+	duration: 20,
+	invisible: true,
+	breaksOn: ['attack', 'cast'],
+	percent: { moveSpeed: 0.3 }
+}
 ```
 
 A unit type can be invisible too: `invisible: { after: 1 }` (a ward, a trap).
+
+### Choose how the unseen fade
+
+A unit gone unseen (invisible or camouflaged) fades: its own side sees it through from then on, its edges shining, an enemy sees it go to nothing. As it comes back it fades in. Its shadow, what it holds, its bar and its lights go along, and turned back halfway it goes on from where it is.
+
+```ts no-check
+import type { GameView } from '@v12-engine/client'
+
+const units: GameView['units'] = {
+	looks: {
+		moth: { unseen: { opacity: 0.65, rim: { color: [0.72, 1, 0.74] }, fx: 'moth-dust' } }
+	},
+	unseen: { out: 0.8 }
+}
+```
+
+`units.unseen` is for every unit, a look's own `unseen` over it field by field (`UnseenLook`):
+
+| Field       | Default        | What it does                                                                                      |
+| ----------- | -------------- | ------------------------------------------------------------------------------------------------- |
+| `opacity`   | 0.58           | How much of it its own side sees                                                                  |
+| `out`, `in` | 0.6, 0.35      | Seconds it takes to fade out, and to come back                                                    |
+| `rim`       | pale blue, 0.8 | How its edges shine for its own side (`color`, `strength`); `false` for none                      |
+| `fx`        | none           | An effect on it as it goes and as it comes back, or `{ out, in }`: made for a body 1.8 cells tall |
+
+A screen of your own is told by the session's event `unseen` (`{ id, on }`) before the enemy leaves its snapshot.
+
+### Stop sight at trees and walls
+
+By default a unit sees everything in its sight radius except higher ground. With `sightStops`, it sees along the open ground, so a path through a wood lights up as a path:
+
+```ts
+import { createGame } from '@v12-engine/engine'
+
+const game = createGame({ id: 'wood', name: 'Wood', settings: { fog: { sightStops: 'trees' } } })
+```
+
+| `sightStops` | What a unit can't see past                                                                                 |
+| ------------ | ---------------------------------------------------------------------------------------------------------- |
+| `'trees'`    | Trees (`UnitTypeDef.fellable`)                                                                             |
+| `'blocked'`  | Trees, scenery that blocks walking (`MapDoodad.blocks: 'walk'`) and cells painted unwalkable               |
+| `{ layer }`  | Trees and the cells of one of your cell layers (`defineCellLayer`), so that you decide what is tall enough |
+
+- The first trees at the edge are seen; what's behind them is not.
+- Only trees that stand close together count: three or more, up to `sightGap` cells apart (3). A tree on its own hides nothing.
+- Units within 3 cells are always seen.
+- Flyers and units a level higher see over it. So do `reveal` and `World.reveal`.
+- A felled or burnt tree opens the view at the next fog update.
+- On the same level, if you see a unit it can see you, as far as its own sight reaches.
+- Attacks, target search and computer players use the same fog, so nobody shoots through a wood.
+
+Try it in the example [A path through a wood](https://v12-docs.vercel.app/examples).
 
 ### Find invisible enemies
 
@@ -80,16 +139,16 @@ const oracleLens: BuffDef = { id: 'oracleLens', name: 'Oracle Lens', duration: 1
 
 ## Reference
 
-| Field or effect          | Pack   | What it does                                                                          |
-| ------------------------ | ------ | ------------------------------------------------------------------------------------- |
-| `reveal` effect          |        | The team sees a spot: `radius`, `duration`                                            |
-| `detect` effect          |        | Finds invisible enemies around the spot: `radius`, `duration` (how long they stay seen) |
-| buff `invisible`         |        | Unseen by enemies unless detected; `true` or a function                               |
-| unit `invisible: { after }` |     | Unseen after so many seconds                                                          |
-| buff `revealed`          | vision | Seen by the team of who put it on, wherever it stands                                 |
-| `revealUnit` effect      | vision | The team sees each unit reached for `duration` (4) seconds, wherever it goes          |
-| buff `camouflage`        | vision | Seen only from within this many cells; a number or function                           |
-| `trueSight`              | vision | Unit type or buff: finds invisible and camouflaged enemies within this range          |
+| Field or effect             | Pack   | What it does                                                                            |
+| --------------------------- | ------ | --------------------------------------------------------------------------------------- |
+| `reveal` effect             |        | The team sees a spot: `radius`, `duration`                                              |
+| `detect` effect             |        | Finds invisible enemies around the spot: `radius`, `duration` (how long they stay seen) |
+| buff `invisible`            |        | Unseen by enemies unless detected; `true` or a function                                 |
+| unit `invisible: { after }` |        | Unseen after so many seconds                                                            |
+| buff `revealed`             | vision | Seen by the team of who put it on, wherever it stands                                   |
+| `revealUnit` effect         | vision | The team sees each unit reached for `duration` (4) seconds, wherever it goes            |
+| buff `camouflage`           | vision | Seen only from within this many cells; a number or function                             |
+| `trueSight`                 | vision | Unit type or buff: finds invisible and camouflaged enemies within this range            |
 
 ### Notes
 

@@ -10,7 +10,7 @@ export type LayerName = 'velocity' | 'outline' | 'glow'
 export const NO_VELOCITY = 100
 
 /** How many floats the layers' block of uniforms is */
-export const LAYER_FLOATS = 16 * 3 + 4
+export const LAYER_FLOATS = 16 * 3 + 4 * 2
 
 /**
  * What every kind's shader of a layer begins with: the layers' group (0). A kind's own group (1) is its material's,
@@ -27,6 +27,8 @@ struct Layer {
 	last: mat4x4f,
 	// the picture's width and height in pixels, and 1 / them
 	size: vec4f,
+	// x: how bright the fog of war has to leave a place for what stands on it to be drawn (WorldState.fogHides), 0 for whatever it is
+	fog: vec4f,
 }
 @group(0) @binding(0) var<uniform> layer: Layer;
 `
@@ -72,6 +74,49 @@ export const LAYER_GLOW = /* wgsl */ `
 ${LAYER}
 struct Glow { colour: vec4f }
 @group(0) @binding(1) var<uniform> glow: Glow;
+@group(0) @binding(2) var fogOfWar: texture_2d<f32>;
+// How much of a thing whose foot is at a place glows, by the fog of war there, as the view's fogRisen has it: 0 where the land was never
+// seen, the thing not drawn
+fn glowRisen(foot: vec2f) -> f32 {
+	if (layer.fog.x <= 0.0) { return 1.0; }
+	let cell = clamp(vec2i(foot), vec2i(0), vec2i(textureDimensions(fogOfWar)) - 1);
+	return smoothstep(layer.fog.x, layer.fog.x * 2.4, textureLoad(fogOfWar, cell, 0).r);
+}
+`
+
+/**
+ * The view's depth laid into the glow's own before anything glows (`GlowSettings.hidden`). A pixel of the glow's is
+ * `across` of the view's a side: it takes the farthest of those and of the ones round them, and a little farther yet, so
+ * that what glows is not cut by the thing it sits in nor by a bar before it, whichever pixels the camera's move puts them
+ * on; a wall hides it
+ *
+ * @internal
+ */
+export const glowDepth = (across: number): string => /* wgsl */ `
+@group(0) @binding(0) var sceneDepth: texture_depth_2d;
+struct Out {
+	@location(0) colour: vec4f,
+	@builtin(frag_depth) depth: f32,
+}
+@vertex fn vertexMain(@builtin(vertex_index) index: u32) -> @builtin(position) vec4f {
+	let at = vec2f(f32((index << 1u) & 2u), f32(index & 2u));
+	return vec4f(at * 2.0 - 1.0, 0.0, 1.0);
+}
+@fragment fn fragmentMain(@builtin(position) at: vec4f) -> Out {
+	let last = vec2i(textureDimensions(sceneDepth)) - 1;
+	let first = vec2i(at.xy) * ${across};
+	var farthest = 0.0;
+	for (var y = -1; y <= ${across}; y++) {
+		for (var x = -1; x <= ${across}; x++) {
+			farthest = max(farthest, textureLoad(sceneDepth, clamp(first + vec2i(x, y), vec2i(0), last), 0));
+		}
+	}
+	var out: Out;
+	out.colour = vec4f(0.0, 0.0, 0.0, 1.0);
+	// (1 less a depth is one part in how far away it is: this is a third of a hundredth of the way farther)
+	out.depth = 1.0 - (1.0 - farthest) * 0.997;
+	return out;
+}
 `
 
 /** The standard kind's shaders of the layers (`STANDARD.layer`): its view's vertex stage, and each layer's fragment */

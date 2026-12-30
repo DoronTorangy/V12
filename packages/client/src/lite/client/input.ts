@@ -7,13 +7,13 @@
  * What it draws in the world is the client's, on the ground's circles and the kit's shapes (`marks.ts`): a ring
  * under each of what is selected in the colour of whose it is and a paler one under what a box would select (as many
  * as there are: the ground's sixteen circles first, copies of a torus past them), the rings of a formation dragged,
- * the ghost of a building being placed, the aim of an ability as hero arena games draw it; and on the ground's
- * circles alone an order's ring growing and fading, the ground a spell waits to be cast on, the circle of an attack
- * at the ground and the spawn tool's brush.
+ * the ghost of a building being placed, the aim of an ability as hero arena games draw it; one mark where an order was
+ * given, or what it points at inked, lit up and ringed (`OrderMarks`); and on the ground's circles alone the ground a
+ * spell waits to be cast on, the circle of an attack at the ground and the spawn tool's brush.
  *
  * Copied from `ClientInput` less Babylon (the frame's logic, 250 lines of it the same): to be one file again once
  * the client is on the renderer. The line around what the pointer is over is the kit's (`kit.hover`, asked in `pick`:
- * `UnitOutlines`). TODO(lite): a game's own preview of a building (`GameView.input.placement` as code: made for
+ * `UnitOutlines`): the game's, or a fine one in the colour of whose it is. TODO(lite): a game's own preview of a building (`GameView.input.placement` as code: made for
  * Babylon's scene).
  */
 import { siteOf, type Vec2, wallLine } from '@v12-engine/engine'
@@ -26,16 +26,21 @@ import type { GroundRing } from '#client/client/groundMaterial'
 import { type InputHost, InputController } from '#client/client/InputController'
 import { KeyboardLock, type LockHost, PointerLock } from '#client/client/locks'
 import type { ScreenRect } from '#client/client/Overlay'
+import type { OutlineLook } from '#client/client/looks'
 import type { PingMode } from '#client/client/PlayerController'
 import type { RtsCamera } from '../camera'
 import type { KitDraw } from '../kit'
-import { type GhostModelHost, LiteAimIndicator, LiteFormationRings, LitePlacementGhost, LiteSelectionRings } from './marks'
+import { type GhostModelHost, LiteAimIndicator, LiteFormationRings, LitePlacementGhost, LiteSelectionRings, whoseColor } from './marks'
 import { notYet } from './notYet'
+import { OrderMarks, type OrderMarksHost } from './orderMarks'
 
 /** Milliseconds between picks under a still pointer while only the camera moves: about a tick (the client's) */
 const HOVER_EVERY = 50
 
-/** The colour of the ring an order is marked with on the ground, by what the order is, where the game's view says none (the client's) */
+/** The line round what the pointer is over, where the game's view says none: fine, in the colour of whose it is (`whoseColor`) */
+const HOVER_WIDTH = 1.5
+
+/** The colour of the mark an order leaves on the ground, by what the order is, where the game's view says none (the client's) */
 const PING_COLORS: Record<PingMode, [number, number, number]> = {
 	move: [0.25, 1, 0.3],
 	attack: [1, 0.2, 0.15],
@@ -43,8 +48,6 @@ const PING_COLORS: Record<PingMode, [number, number, number]> = {
 	rally: [0.4, 0.75, 1],
 	ability: [0.8, 0.6, 1]
 }
-/** Seconds an order's ring is on the ground, growing as it fades */
-const PING_LASTS = 0.45
 
 /** The circles of the ground, as the hands lay them (`GroundView.rings`) */
 export interface GroundRings {
@@ -65,6 +68,9 @@ export interface LiteInputParts {
 	 * building and the aim are drawn with. None (a test of the hands): the ground's circles alone
 	 */
 	draw?: KitDraw
+	/** Puts a line round an entity's silhouette (`UnitOutlines.outline`), and lights it up for a moment (`UnitsView.flash`): what an order points at */
+	outline?: OrderMarksHost['outline']
+	light?: OrderMarksHost['light']
 	/** How tall a unit type stands, as its look says: what the ghost of a building is as tall as */
 	heightOf?: (type: string) => number | undefined
 	/**
@@ -74,6 +80,8 @@ export interface LiteInputParts {
 	ringsOf?: () => { setSelection(before: ReadonlySet<number>): void; setPreview(ids: number[]): void } | undefined
 	/** What draws a building being placed as its own model, seen through (the units' view's props): none, a box of its height */
 	ghostModels?: GhostModelHost
+	/** The cursor of the kit's copy the pointer is over (`KitPointer.cursor`): shown over the hands' own */
+	kitCursor?: () => string | undefined
 }
 
 /** What the hands' side uses of its client: what the input and the locks use, and the game's functions take */
@@ -116,9 +124,10 @@ export class LiteClientInput {
 	private readonly previewed: number[] = []
 	/** What a box would select as a game's own rings were last told it */
 	private toldPreview = ''
-	/** The orders' rings on the ground, each with how long it has been there */
-	private readonly orderRings: { name: string; x: number; z: number; color: readonly [number, number, number]; age: number }[] = []
-	private orders = 0
+	/** Where the orders were given and what they point at, shown for a moment */
+	private readonly orderMarks: OrderMarks
+	/** The line of what the pointer is over, by its colour: the client's own */
+	private readonly hoverLooks = new Map<readonly number[], OutlineLook>()
 	/** The ground each spell waits to be cast on, by the command's number */
 	private readonly pending = new Set<number>()
 
@@ -147,8 +156,21 @@ export class LiteClientInput {
 			const at = this.pointer
 			return at ? { point: client.groundAt(at.x, at.y) ?? undefined, target: client.entityAt(at.x, at.y) } : undefined
 		}
-		controller.onPing = (point, kind) => {
-			this.orderRings.push({ name: `order ${this.orders++}`, x: point.x, z: point.z, color: view.pings?.orderColors?.[kind] ?? PING_COLORS[kind], age: 0 })
+		this.orderMarks = new OrderMarks(
+			{
+				state: client.state,
+				terrain: client.session.terrain,
+				rings,
+				draw: parts.draw,
+				outline: parts.outline,
+				light: parts.light,
+				still: () => getComputedStyle(root).getPropertyValue('--vg-motion').trim() === '0'
+			},
+			() => view.pings,
+			() => view.units.whose
+		)
+		controller.onPing = (point, kind, target) => {
+			this.orderMarks.add(point, view.pings?.orderColors?.[kind] ?? PING_COLORS[kind], kind, target)
 			audio.click()
 			const unit = controller.selection.find((id) => client.state.get(id)?.isUnit)
 			if (unit !== undefined) audio.respond(unit, 'order', kind)
@@ -166,13 +188,14 @@ export class LiteClientInput {
 		const { terrain } = client.session
 		const aim = view.fx?.marks?.aim
 		this.selectionRings = new LiteSelectionRings(
-			{ state: client.state, terrain, ringLook: view.units.ring && ((entity) => view.units.ring!(entity)), preview: view.fx?.marks?.preview },
+			{ state: client.state, terrain, ringLook: view.units.ring && ((entity) => view.units.ring!(entity)), preview: view.fx?.marks?.preview, whose: () => view.units.whose },
 			rings,
 			draw
 		)
 		if (draw) {
-			this.formation = new LiteFormationRings(draw, terrain, aim)
-			this.indicator = new LiteAimIndicator(draw, terrain, aim)
+			const colour = aim === 'ability' ? undefined : aim
+			this.formation = new LiteFormationRings(draw, terrain, colour)
+			this.indicator = new LiteAimIndicator(draw, terrain, colour)
 			const placement = view.input?.placement
 			if (typeof placement === 'function') notYet(client.log, "the game's own preview of a building being placed (GameView.input.placement as code)")
 			this.ghost = new LitePlacementGhost(draw, terrain, parts.heightOf ?? (() => undefined), typeof placement === 'function' ? {} : placement, parts.ghostModels)
@@ -338,16 +361,7 @@ export class LiteClientInput {
 		}
 		this.updateGhost()
 		this.updateFormation()
-		// an order's ring, growing as it fades
-		for (let i = this.orderRings.length - 1; i >= 0; i--) {
-			const ring = this.orderRings[i]
-			ring.age += frame.dt
-			const t = ring.age / PING_LASTS
-			if (t >= 1) {
-				rings.set(ring.name, null)
-				this.orderRings.splice(i, 1)
-			} else rings.set(ring.name, { x: ring.x, z: ring.z, radius: 0.35 + t * 0.9, width: 0.14, color: ring.color, alpha: 1 - t })
-		}
+		this.orderMarks.frame(frame.dt, frame.alpha)
 		const { spawnTool } = debugTools
 		const brushAt = spawnTool?.brush && this.pointer ? client.groundAt(this.pointer.x, this.pointer.y) : null
 		rings.set('brush', brushAt ? { x: brushAt.x, z: brushAt.z, radius: spawnTool!.brush!, width: 0.1, color: [1, 1, 1], alpha: 0.7 } : null)
@@ -360,7 +374,7 @@ export class LiteClientInput {
 		rings.set('aim', circle ? { x: circle.at.x, z: circle.at.z, radius: circle.radius, width: 0.1, color: PING_COLORS.ability, alpha: 0.85 } : null)
 		// what a selected unit aims as it goes (a hold, a channel aimed) follows the pointer, and is drawn at it
 		const aiming = controller.mode.kind === 'normal' && controller.aiming()
-		this.indicator?.show(indicator, controller.mode.kind === 'ability' || aiming ? pointed : this.ahead(indicator))
+		this.indicator?.show(indicator, controller.mode.kind === 'ability' || aiming ? pointed : this.ahead(indicator), this.aimColour())
 		if (this.pointer && aiming) controller.aimHeld(pointed ?? client.groundAt(this.pointer.x, this.pointer.y))
 		if (this.pointer && controller.steering()) controller.steer(pointed ?? client.groundAt(this.pointer.x, this.pointer.y))
 	}
@@ -426,6 +440,13 @@ export class LiteClientInput {
 		ghost.show(def, point, asked.fits, asked.blocked)
 	}
 
+	/** The colour an ability is aimed in where the game leaves it to each one's look: none, the indicator's own */
+	private aimColour(): [number, number, number] | undefined {
+		const { fx } = this.client.view
+		const id = fx?.marks?.aim === 'ability' ? this.client.controller.indicated() : undefined
+		return id === undefined ? undefined : fx?.abilities?.looks?.[id]?.color
+	}
+
 	/** Where an ability that is only looked at, not aimed yet, is drawn pointing: straight ahead of the caster, as far as it reaches */
 	private ahead(indicator: ReturnType<LiteInputHost['controller']['indicator']>): Vec2 | null {
 		if (!indicator || indicator.at === 'caster') return null
@@ -445,11 +466,23 @@ export class LiteClientInput {
 		const { mode } = this.client.controller
 		const aimed = hovered && this.hoverOutline && mode.kind === 'ability' && units.target
 		const targeted = aimed ? (typeof aimed === 'function' ? aimed(hovered, mode.ability) : aimed) : undefined
-		const declared = units.hover
-		const look = targeted || (hovered && this.hoverOutline && declared ? (typeof declared === 'function' ? declared(hovered) : declared) : undefined)
+		const declared = units.hover ?? this.usualHover
+		// (inked for an order just given: that line is the one to see)
+		const inked = hovered && this.orderMarks.inks(hovered.id)
+		const look = inked ? undefined : targeted || (hovered && this.hoverOutline && declared ? (typeof declared === 'function' ? declared(hovered) : declared) : undefined)
 		// (a host that draws no line has no kit to tell)
 		;(this.client.renderer as Partial<LiteInputHost['renderer']> | undefined)?.kit?.hover(look ? hovered!.id : undefined, look || undefined)
 		return hovered
+	}
+
+	/** The client's own line round what the pointer is over: what stands for someone, and what is gathered while someone who gathers is selected */
+	private readonly usualHover = (entity: EntityView): OutlineLook | undefined => {
+		const { state, controller } = this.client
+		if (entity.isResource && !controller.selection.some((id) => state.get(id)?.def.harvester)) return undefined
+		const colour = whoseColor(state, entity, this.client.view.units.whose)
+		let look = this.hoverLooks.get(colour)
+		if (!look) this.hoverLooks.set(colour, (look = { color: [colour[0], colour[1], colour[2]], width: HOVER_WIDTH }))
+		return look
 	}
 
 	/** The cursor for what the next click would do, and the kept pointer drawn with it: the frame's `hud` phase, before the HUD's own */
@@ -457,7 +490,7 @@ export class LiteClientInput {
 		const { canvas } = this.parts
 		const pointer = this.cursor()
 		if (canvas.dataset.cursor !== pointer) canvas.dataset.cursor = pointer
-		const cursor = this.client.view.input?.cursor?.(this.client.controller.mode, this.hovered) ?? ''
+		const cursor = this.parts.kitCursor?.() ?? this.client.view.input?.cursor?.(this.client.controller.mode, this.hovered) ?? ''
 		if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor
 		this.pointerLock.refresh()
 	}
@@ -472,7 +505,7 @@ export class LiteClientInput {
 		this.formation?.dispose()
 		this.ghost?.dispose()
 		this.indicator?.dispose()
-		for (const ring of this.orderRings) rings.set(ring.name, null)
+		this.orderMarks.dispose()
 		for (const seq of this.pending) rings.set(`cast ${seq}`, null)
 		rings.set('aim', null)
 		rings.set('brush', null)

@@ -6,6 +6,7 @@ import type { HudWidget } from '#client/client/view'
 import type { InkLook } from '#client/client/looks'
 import type { PropClipOptions } from '#client/client/cinematics/props'
 import type { Ease } from '#client/client/viewTimers'
+import type { LiteBones } from '#client/lite/units/bones'
 
 /*
  * Time and the world's look in a cinematic, on the screen alone (cinematic plan B6): slow motion and a freeze (the
@@ -62,8 +63,31 @@ export interface CutProp {
 	 * Whether the model has it
 	 */
 	play(clip: string, loop?: boolean, options?: PropClipOptions): boolean
+	/**
+	 * Shows a clip of its model at a moment of it (seconds in, at the clip's own speed) and holds it there: an actor posed
+	 * frame by frame by the cinematic, so slow motion, a freeze and a seek are arithmetic on that moment. Blended into over
+	 * `blend` seconds the first time a clip is shown (the model's own blend when left out). Whether the model has it
+	 */
+	show(clip: string, at: number, blend?: number): boolean
+	/** The clips its model has, by name */
+	readonly clips: readonly string[]
+	/** Seconds a clip of its model takes at its own speed, by its name or kind; nothing where the model has none such */
+	seconds(clip: string): number | undefined
+	/** Its id among what the screen draws (below every entity's): what an effect is put on (`cut.fx(name, { on: prop.id })`) */
+	readonly id: number
+	/** How much of it is there, 0 to 1: less is dithered away (somebody coming out of nowhere) */
+	alpha: number
+	/** How far it is sunk into the ground or the water, in cells: 0 stands on it (`root.position.y` only raises it) */
+	under: number
 	/** Puts it at a spot on the ground, turned there (radians): where the props lane moves it */
 	place(at: Vec2, facing?: number): void
+	/**
+	 * Turns its bones in code each frame after its clip has posed them, before it is drawn: a mouth that speaks, a head that
+	 * looks round, over whatever it plays (`LiteBones`). One turn at a time; null for none
+	 */
+	bones?(turn: ((bones: LiteBones, dt: number) => void) | null): void
+	/** Where a point of its model is now, by its name (`ModelDef.points`: `launch`, `hand`): in the world, `y` up. Nothing where it has none such */
+	point?(name: string): { x: number; y: number; z: number } | undefined
 	/** Takes the prop out of the scene */
 	remove(): void
 }
@@ -164,12 +188,15 @@ export class CutEnv {
 
 	/** The look changed at once, as `look` does, with no step to wait on: what the env lane does */
 	apply(change: Partial<MapEnvironment>, seconds = 0): void {
+		// (a script that was loading as the player skipped comes here after all is put back: nothing would put this back)
+		if (this.cut.skipped) return
 		this.cut.stage.env?.look(change, seconds)
 		this.changed = true
 	}
 
 	/** The hour drawn set at once, as `hour` does with no seconds: what the env lane does each frame */
 	showHour(hour: number): void {
+		if (this.cut.skipped) return
 		this.cut.stage.env?.hour(((hour % 24) + 24) % 24)
 		this.hourSet = true
 	}
@@ -306,13 +333,13 @@ export class CutThings {
 
 	/**
 	 * A model placed for the cinematic alone: a model of the game's (`ModelDef`) or a unit type's, at a spot, turned
-	 * (`facing`, radians), sized; playing a clip where given. Settles with it once its model has loaded; taken away when
+	 * (`facing`, radians), sized, in a player's colour (`owner`); playing a clip where given. Settles with it once its model has loaded; taken away when
 	 * the cinematic is over (or by `remove`). Nothing on a stage that places none
 	 */
 	async prop(
 		model: Parameters<NonNullable<Cut['stage']['prop']>>[0],
 		at: Vec2,
-		options: { facing?: number; scale?: number; clip?: string; loop?: boolean } = {}
+		options: { facing?: number; scale?: number; clip?: string; loop?: boolean; owner?: number } = {}
 	): Promise<CutProp | undefined> {
 		const placed = await this.cut.stage.prop(model, at, options)
 		if (!placed) return undefined
@@ -324,7 +351,27 @@ export class CutThings {
 		const prop: CutProp = {
 			root: placed.root,
 			play: placed.play,
+			show: placed.show,
+			get clips() {
+				return placed.clips
+			},
+			seconds: placed.seconds,
+			id: placed.id,
+			get alpha() {
+				return placed.alpha
+			},
+			set alpha(alpha: number) {
+				placed.alpha = alpha
+			},
+			get under() {
+				return placed.under
+			},
+			set under(depth: number) {
+				placed.under = depth
+			},
 			place: placed.place,
+			bones: placed.bones,
+			point: placed.point,
 			remove: () => {
 				this.props.delete(prop)
 				placed.remove()
@@ -334,11 +381,14 @@ export class CutThings {
 		return prop
 	}
 
-	/** An effect of the game's played at a spot or on a unit (a name, a ref, an id); stopped when the cinematic is over */
+	/**
+	 * An effect of the game's played at a spot or on a unit (a name, a ref, an id); stopped when the cinematic is over. At a spot it shows
+	 * over the fog of war, as a prop does: a film is seen whole, wherever the player has eyes
+	 */
 	fx(name: string, options: Omit<FxPlay, 'on'> & { on?: string | number } = {}): FxHandle | undefined {
 		const { on, ...rest } = options
 		const entity = on === undefined ? undefined : typeof on === 'number' ? on : this.cut.entity(on)
-		const handle = this.cut.stage.fx(name, { ...rest, ...(entity !== undefined && { on: entity }) } as FxPlay)
+		const handle = this.cut.stage.fx(name, { overFog: entity === undefined, ...rest, ...(entity !== undefined && { on: entity }) } as FxPlay)
 		if (handle) this.effects.add(handle)
 		return handle
 	}
@@ -348,5 +398,6 @@ export class CutThings {
 		for (const effect of this.effects) effect.stop()
 		this.props.clear()
 		this.effects.clear()
+		this.cut.stage.sight?.clear(null)
 	}
 }

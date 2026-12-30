@@ -201,6 +201,8 @@ const CHANGED_AT_ONCE = 8
 /** How much farther than its feet and tips a copy may be drawn (the sway, a shake, the far ones widened), in cells */
 const REACH = 2.5
 const NONE: readonly CellWalker[] = Object.freeze([]) as readonly CellWalker[]
+/** Nothing of the layer taken out for a cinematic */
+const NOWHERE: NonNullable<CellLayerFrame['cleared']> = []
 /** Where a walker is looked for in the layer: where it stands, and `reach` each way along the axes */
 const AROUND_X = new Int8Array([0, 1, -1, 0, 0])
 const AROUND_Z = new Int8Array([0, 0, 0, 1, -1])
@@ -1844,6 +1846,14 @@ export class FoliageView implements CellLayerView {
 				state.clearings[n * 4 + 2] = CLEAR_RADIUS
 				state.clearings[n * 4 + 3] = 1
 			}
+		}
+		// what a cinematic has out of its camera's way comes before anybody who walks in it
+		const cleared = frame.cleared ?? NOWHERE
+		for (let n = 0; n < cleared.length && n < CLEARINGS; n++) {
+			state.clearings[n * 4] = cleared[n].x
+			state.clearings[n * 4 + 1] = cleared[n].z
+			state.clearings[n * 4 + 2] = cleared[n].radius
+			state.clearings[n * 4 + 3] = 1
 		}
 		if (this.chunks) this.solidify()
 		this.send()

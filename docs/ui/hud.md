@@ -351,3 +351,17 @@ What the view runs each frame (renderers, `framePhases`, `hud.status`, plates, f
 ### Abilities in tooltips
 
 An ability's tooltip shows its numbers for the caster now (`AbilityDef.values`, `describe`; see [Abilities](/abilities/#write-the-tooltip)). `GameView.hud.abilityTip(tip, caster, client)` changes it or draws your own.
+
+### Dress the HUD in your own pictures
+
+The theme's tokens colour the HUD; where the look needs pictures (an edging cut in nine, a worn key), your own CSS lays them on by these attributes:
+
+| Attribute                                                                                                                                                   | On                                                                                                                                                                                             |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-key`                                                                                                                                                  | Every key of the card and the items (`Slot`): the words of its state (`disabled`, `cooling`, `unlearned`, `passive`, `autocast`, `charged`, `pending`, `picture`), for `[data-key~='cooling']` |
+| `data-key-letter`, `data-key-sweep`, `data-key-seconds`                                                                                                     | In a key: its hotkey, the shade of its cooldown, the seconds left                                                                                                                              |
+| `data-tip-card`, `data-tip-head`, `data-tip-picture`, `data-tip-name`, `data-tip-kind`, `data-tip-facts`, `data-tip-fact`, `data-tip-text`, `data-tip-note` | A tooltip of the HUD, laid out the same for an ability, a command, an item, a buff and a resource (`TipCard`)                                                                                  |
+
+`TipCard` (`@v12-engine/client/hud`) is for tooltips of your own: `<TipCard name='Undertow' icon={…} facts={[{ glyph: 'mana', text: 75 }]}>What it does</TipCard>`. The glyphs `mana`, `health`, `cooldown` and `range` can be your own (`registerGlyph`).
+
+A screen of your own over the world, as the end of a mission (`hud.outcome.mount`), holds the picture still with `client.freeze()`, which gives back what lets it go on; the game itself is held with `client.speed`.

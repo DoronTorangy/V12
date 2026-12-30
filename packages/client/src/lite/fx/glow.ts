@@ -59,7 +59,7 @@ const QUAD = array<vec2u, 6>(vec2u(0u, 0u), vec2u(0u, 1u), vec2u(1u, 1u), vec2u(
 	return out;
 }
 @fragment fn fragmentMain(in: Out) -> @location(0) vec4f {
-	let rgb = worldFogOfWar(worldSpace(in.colour.rgb), in.world.xz);
+	let rgb = worldFogOfGlow(worldSpace(in.colour.rgb), in.world.xz);
 	return vec4f(rgb * in.colour.a, select(in.colour.a, 0.0, in.add > 0.5));
 }
 `
@@ -98,7 +98,7 @@ const CORNER = array<vec2f, 6>(vec2f(-1.0, -1.0), vec2f(1.0, -1.0), vec2f(1.0, 1
 	let off = abs(length(in.across) - in.line.x);
 	let soft = max(length(fwidth(in.across)) * 0.75, 0.0001);
 	let a = (1.0 - smoothstep(in.line.y * 0.5 - soft, in.line.y * 0.5 + soft, off)) * in.line.z;
-	let rgb = worldFogOfWar(worldSpace(in.colour.rgb), in.world.xz);
+	let rgb = worldFogOfGlow(worldSpace(in.colour.rgb), in.world.xz);
 	return vec4f(rgb * a, a);
 }
 `

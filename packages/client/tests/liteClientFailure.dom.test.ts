@@ -27,6 +27,13 @@ class FakeAudio {
 	readonly destination = {}
 	readonly currentTime = 0
 	state = 'suspended'
+	createDynamicsCompressor() {
+		return {
+			...{ threshold: { value: 0 }, knee: { value: 0 }, ratio: { value: 0 }, attack: { value: 0 }, release: { value: 0 } },
+			connect() {},
+			disconnect() {}
+		}
+	}
 	createGain() {
 		return { gain: { value: 1, setValueAtTime() {}, linearRampToValueAtTime() {} }, connect() {}, disconnect() {} }
 	}
@@ -146,7 +153,9 @@ describe('a lite client made whole on the test renderer, taken apart', () => {
 describe('the lite client’s layers of cells (foliageStyles.test.ts: client.foliage, client.cellLayers.set, client.setEnvironment)', () => {
 	it('a screen’s handle on a layer of grass, a look set in code taken in place, and the map’s bushes said anew laid over the game’s', async () => {
 		const size = 32
-		const terrain = new Terrain(size, size, new Float32Array((size + 1) * (size + 1)), undefined, { cells: { grass: new Uint8Array(size * size).fill(2) } })
+		const terrain = new Terrain(size, size, new Float32Array((size + 1) * (size + 1)), undefined, {
+			cells: { grass: new Uint8Array(size * size).fill(2) }
+		})
 		const world = await testWorld(terrain)
 		const session = new LocalSession(world, PLAYER, { ownsWorld: true })
 		const renderer = createTestRenderer({ card: true, map: { width: size, depth: size } })

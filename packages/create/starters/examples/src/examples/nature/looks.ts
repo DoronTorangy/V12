@@ -30,7 +30,7 @@ const grassLook: FoliageLook = {
 		[STYLE.tallGrass]: presetFoliage.tallGrass,
 		[STYLE.dryGrass]: presetFoliage.dryGrass,
 		[STYLE.wheat]: presetFoliage.wheat,
-		[STYLE.thicket]: { draw: 'models', models: [{ src: 'forest/bush_common_flowers.glb' }], density: 1, height: 1.2 },
+		[STYLE.thicket]: { draw: 'models', models: [{ src: 'wilds/bush_flowers.glb', scale: 0.65 }], density: 1, height: 1.2 },
 		[STYLE.reeds]: presetFoliage.reeds,
 		[STYLE.snowGrass]: presetFoliage.snowGrass,
 		// a meadow thick with flowers: yellow, white, pink and blue among shorter blades
@@ -55,17 +55,22 @@ const grassLook: FoliageLook = {
 	}
 }
 
-/** The trees a tree is drawn as, one picked for each: the shared art's oaks, pines, columnar and common trees */
-const TREES: Record<string, ModelDef> = {
-	oak: { src: 'trees/oak_5.glb', scale: 0.62 },
-	pine: { src: 'trees/pine_5.glb', scale: 1.05 },
-	pineTall: { src: 'trees/pine_4.glb', scale: 1 },
-	columnar: { src: 'trees/columnar_1.glb', scale: 1 },
-	columnar2: { src: 'trees/columnar_2.glb', scale: 1 },
-	common: { src: 'forest/common_tree_1.glb', scale: 1.05 },
-	common2: { src: 'forest/common_tree_2.glb', scale: 1.05 },
-	common5: { src: 'forest/common_tree_5.glb', scale: 1 }
+/** Their leaves and bark are pale pictures, coloured by the file (`ModelDef.fileColours`): grey without */
+function ownColours(models: Record<string, ModelDef>): Record<string, ModelDef> {
+	return Object.fromEntries(Object.entries(models).map(([name, model]) => [name, { ...model, fileColours: true }]))
 }
+
+/** The trees a tree is drawn as, one picked for each: V12's own pines and oaks */
+const TREES: Record<string, ModelDef> = ownColours({
+	oak: { src: 'wilds/oak_1.glb', scale: 0.82 },
+	oakTall: { src: 'wilds/oak_2.glb', scale: 0.82 },
+	oakLow: { src: 'wilds/oak_3.glb', scale: 0.88 },
+	oakSlim: { src: 'wilds/oak_4.glb', scale: 0.8 },
+	pine: { src: 'wilds/pine_1.glb', scale: 0.84 },
+	pineTall: { src: 'wilds/pine_2.glb', scale: 0.8 },
+	pineLow: { src: 'wilds/pine_3.glb', scale: 0.9 },
+	pineSlim: { src: 'wilds/pine_4.glb', scale: 0.82 }
+})
 
 /** A tree as parts while its model loads: a trunk and two cones */
 const treeShapes: UnitLook['shapes'] = [
@@ -85,7 +90,7 @@ const treeLook: UnitLook = {
 
 const deadTreeLook: UnitLook = {
 	...treeLook,
-	looks: Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`dead${n}`, { src: `forest/dead_tree_${n}.glb`, scale: 1 }])),
+	looks: ownColours(Object.fromEntries([1, 2, 3, 4].map((n) => [`bare${n}`, { src: `wilds/bare_tree_${n}.glb`, scale: 1 }]))),
 	shapes: [{ shape: 'cylinder', size: [0.3, 2.4, 0.3], offset: [0, 1.2, 0], color: [0.4, 0.36, 0.32] }]
 }
 

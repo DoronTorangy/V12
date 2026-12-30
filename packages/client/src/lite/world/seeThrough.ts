@@ -33,6 +33,9 @@ export interface SeenUnits {
 
 /** How far outside the view a unit's middle may be and still be seen to: the client's 40 pixels, in world units */
 const SLACK = 2
+/** How many times a unit is placed by the box it had, before its box is asked again: a pose moves it little, and asking costs */
+const BOXED_EVERY = 10
+const MOST_BOXES = 2000
 
 export function seeThroughHost(
 	renderer: Renderer,
@@ -42,11 +45,17 @@ export function seeThroughHost(
 	selected: () => ReadonlySet<number>,
 	/** The scenery, once there is one (it is made after the units) */
 	scenery?: () => SeenScenery | undefined,
-	holes?: SeeThroughHost['holes']
+	holes?: SeeThroughHost['holes'],
+	/** The camera's way to the ground it looks at, nothing while a film has it; the ground under the pointer */
+	view: Pick<SeeThroughHost, 'away' | 'pointer'> = {}
 ): SeeThroughHost {
 	const eye = { x: 0, y: 0, z: 0 }
+	/** How high a unit's box starts over its feet and how tall it is, by its id: looked at again one time in `BOXED_EVERY` */
+	const boxes = new Map<number, { low: number; height: number; turn: number }>()
 	return {
 		holes,
+		...view,
+		viewProjection: () => renderer.viewProjection,
 		get doodads() {
 			const doodads = scenery?.()
 			return doodads && { version: doodads.version, all: doodads.all, reach: (d: SeenDoodad) => doodads.reach(d), sizeOf: (model: string) => doodads.sizeOf(model) }
@@ -64,11 +73,20 @@ export function seeThroughHost(
 		place: (entity, out) => {
 			const view = entity as EntityView
 			const at = units.drawn(view.id)
-			const box = units.boxOf(view.id)
 			out.x = at?.x ?? view.pos.x
 			out.z = at?.z ?? view.pos.z
-			out.y = box ? box.min[1] : terrain.heightAt(out.x, out.z)
-			out.height = box ? box.max[1] - box.min[1] : view.def.radius * 2
+			const feet = at?.y ?? terrain.heightAt(out.x, out.z)
+			let kept = boxes.get(view.id)
+			if (!kept || --kept.turn <= 0) {
+				if (boxes.size > MOST_BOXES) boxes.clear()
+				const box = units.boxOf(view.id)
+				if (!kept) boxes.set(view.id, (kept = { low: 0, height: 0, turn: view.id % BOXED_EVERY }))
+				else kept.turn = BOXED_EVERY
+				kept.low = box ? box.min[1] - feet : 0
+				kept.height = box ? box.max[1] - box.min[1] : view.def.radius * 2
+			}
+			out.y = feet + kept.low
+			out.height = kept.height
 			out.radius = view.def.radius
 			return out
 		},

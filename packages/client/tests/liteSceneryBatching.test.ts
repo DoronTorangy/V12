@@ -51,7 +51,15 @@ function world(options: Partial<SceneryOptions> = {}) {
 }
 
 let ids = 0
-const doodad = (model: string, x: number, z: number, more: Partial<MapDoodad> = {}): MapDoodad => ({ id: ++ids, model, x, z, yaw: 0, scale: [1, 1, 1], ...more })
+const doodad = (model: string, x: number, z: number, more: Partial<MapDoodad> = {}): MapDoodad => ({
+	id: ++ids,
+	model,
+	x,
+	z,
+	yaw: 0,
+	scale: [1, 1, 1],
+	...more
+})
 
 describe('the scenery merged by chunks (doodadBatching.test.ts: DoodadView batching)', () => {
 	it('draws a doodad as a copy until it has been still a while, then merged with the rest of its chunk', async () => {
@@ -193,7 +201,8 @@ describe('the rest of DoodadView batching (doodadBatching.test.ts: the sceneryâ€
 	})
 
 	it('merges small things apart from big ones, for the shadows; together where small things cast at any distance', async () => {
-		const casters = (renderer: ReturnType<typeof world>['renderer']) => renderer.live((batch) => !!batch.options.parts && batch.options.seen === false)
+		const casters = (renderer: ReturnType<typeof world>['renderer']) =>
+			renderer.live((batch) => !!batch.options.parts && batch.options.seen === false)
 		const split = world({ shadows: { small: 2 } })
 		split.view.set([doodad('items/sword.glb', 1, 1), doodad('items/sword.glb', 10, 10, { scale: [8, 8, 8] })])
 		await split.settled()
@@ -247,7 +256,11 @@ describe('the rest of DoodadView batching (doodadBatching.test.ts: the sceneryâ€
 		const ground = { height: 0 }
 		const renderer = createTestRenderer()
 		Object.assign(renderer.camera, { position: [8, 20, -8], target: [8, 0, 8] })
-		const view = new SceneryView(renderer, { heightAt: (x) => (x < 15 ? ground.height : 0) }, { assets: { modelUrl: (src) => src, levelsOf: () => undefined } })
+		const view = new SceneryView(
+			renderer,
+			{ heightAt: (x) => (x < 15 ? ground.height : 0) },
+			{ assets: { modelUrl: (src) => src, levelsOf: () => undefined } }
+		)
 		const near = doodad('items/sword.glb', 10, 10)
 		const far = doodad('items/glove.glb', 40, 40)
 		view.set([near, far])
@@ -370,7 +383,10 @@ describe('the rest of DoodadView batching (doodadBatching.test.ts: the sceneryâ€
 		view.outline(a.id, style)
 		frame()
 		expect([view.drawnAs(a.id), view.drawnAs(b.id)]).toEqual(['copies', 'chunk'])
-		const marks = () => renderer.live((batch) => !batch.options.parts && batch.options.seen !== false).flatMap((batch) => [...batch.outlined.entries()].map(([copy, mark]) => [copy, mark.thing]))
+		const marks = () =>
+			renderer
+				.live((batch) => !batch.options.parts && batch.options.seen !== false)
+				.flatMap((batch) => [...batch.outlined.entries()].map(([copy, mark]) => [copy, mark.thing]))
 		expect(marks().length).toBeGreaterThan(0)
 		expect(marks().every(([, thing]) => thing === a.id)).toBe(true)
 		// another lifted beside it, then the first's copy leaves: the mark goes with the copy that moves into its place
@@ -393,7 +409,10 @@ describe('the rest of DoodadView batching (doodadBatching.test.ts: the sceneryâ€
 		view.outline(a.id, style)
 		view.lift(b.id)
 		frame()
-		const marks = () => renderer.live((batch) => !batch.options.parts && batch.options.seen !== false).flatMap((batch) => [...batch.outlined.values()].map((mark) => mark.thing))
+		const marks = () =>
+			renderer
+				.live((batch) => !batch.options.parts && batch.options.seen !== false)
+				.flatMap((batch) => [...batch.outlined.values()].map((mark) => mark.thing))
 		expect(marks().length).toBeGreaterThan(0)
 		// both set again where they stand no more, one tinted: still copies of their own, never merged
 		view.add({ ...a, x: 1.5 })
@@ -417,7 +436,11 @@ describe('the rest of DoodadView batching (doodadBatching.test.ts: the sceneryâ€
 		const renderer = createTestRenderer()
 		Object.assign(renderer.camera, { position: [8, 20, -8], target: [8, 0, 8] })
 		const holes = renderer.uniforms(new Float32Array(4))
-		const view = new SceneryView(renderer, { heightAt: () => 0 }, { assets: { modelUrl: (src) => src, levelsOf: () => undefined }, holes: holes.resource })
+		const view = new SceneryView(
+			renderer,
+			{ heightAt: () => 0 },
+			{ assets: { modelUrl: (src) => src, levelsOf: () => undefined }, holes: holes.resource }
+		)
 		const frame = () => {
 			view.frame()
 			renderer.frame()
@@ -447,6 +470,14 @@ describe('the rest of DoodadView batching (doodadBatching.test.ts: the sceneryâ€
 		time = 10
 		frame()
 		expect(view.drawnAs(a.id)).toBe('copies')
+		// nothing of it left: no copy in the view at all (a lamp of it would glow on), and there again as more of it is seen
+		view.seeThrough(a.id, 0)
+		frame()
+		expect(faded()).toEqual([])
+		view.seeThrough(a.id, 0.3)
+		frame()
+		expect(faded().length).toBeGreaterThan(0)
+		expect(faded().every((share) => Math.abs(share - 0.3) < 1e-6)).toBe(true)
 		// the cutout's: whole, the holes cut through it by its fading batch's `hole` variant, which binds them
 		view.seeThrough(a.id, 1, true)
 		frame()
@@ -465,10 +496,26 @@ describe('the rest of DoodadView batching (doodadBatching.test.ts: the sceneryâ€
 
 	/** Props as the units' view makes them, each with what was played on it */
 	const propsOf = () => {
-		const made: { model: string; at: { x: number; z: number }; how: object; played: string[]; held: number; removed: boolean; onEnd?: (how: string) => void }[] = []
+		const made: {
+			model: string
+			at: { x: number; z: number }
+			how: object
+			played: string[]
+			held: number
+			removed: boolean
+			onEnd?: (how: string) => void
+		}[] = []
 		const props: SceneryProps = {
 			prop: async (model, at, how) => {
-				const prop = { model: model.src, at, how, played: [] as string[], held: 0, removed: false, onEnd: undefined as ((how: string) => void) | undefined }
+				const prop = {
+					model: model.src,
+					at,
+					how,
+					played: [] as string[],
+					held: 0,
+					removed: false,
+					onEnd: undefined as ((how: string) => void) | undefined
+				}
 				made.push(prop)
 				return {
 					clips: ['Chest_Open', 'Chest_Opened'],
@@ -499,7 +546,9 @@ describe('the rest of DoodadView batching (doodadBatching.test.ts: the sceneryâ€
 		await settled()
 		// a model of its own on a skeleton (the units' prop), where the doodad stands, turned and sized: no copy, no chunk
 		expect(view.drawnAs(chest.id)).toBe('own')
-		expect(made.map(({ model, at, how }) => ({ model, at, how }))).toEqual([{ model: 'items/sword.glb', at: { x: 4, z: 4 }, how: { facing: 1, scale: 2 } }])
+		expect(made.map(({ model, at, how }) => ({ model, at, how }))).toEqual([
+			{ model: 'items/sword.glb', at: { x: 4, z: 4 }, how: { facing: 1, scale: 2 } }
+		])
 		expect(view.playing(chest.id)).toBe('Chest_Open')
 		expect(made[0].played).toEqual(['Chest_Open'])
 		expect(view.clipsOf('items/sword.glb')).toEqual(['Chest_Open', 'Chest_Opened'])
@@ -524,6 +573,18 @@ describe('the rest of DoodadView batching (doodadBatching.test.ts: the sceneryâ€
 		time = 13
 		frame()
 		expect(view.drawnAs(chest.id)).toBe('chunk')
+		// in the way: what draws it on its skeleton is told how much of it is left, also where that is made only after
+		const thinned: unknown[] = []
+		view.props = { prop: async (...asked) => ({ ...(await props.prop(...asked))!, id: -7 }), seeThrough: (...told) => void thinned.push(told) }
+		view.play(chest.id, 'Chest_Open')
+		view.seeThrough(chest.id, 0)
+		await settled()
+		view.seeThrough(chest.id, 1)
+		expect(thinned).toEqual([
+			[-7, 0, false],
+			[-7, 1, false]
+		])
+		view.settle(chest.id)
 		// nothing draws props: nothing plays
 		view.props = undefined
 		expect(view.play(chest.id, 'Chest_Open')).toBe(false)
@@ -561,7 +622,12 @@ describe('the rest of DoodadView batching (doodadBatching.test.ts: the sceneryâ€
 
 	it('says nothing of a model that loads after the view was let go', async () => {
 		const warned: unknown[] = []
-		const log = { warn: (...said: unknown[]) => void warned.push(said), info: () => undefined, error: () => undefined, debug: () => undefined } as never
+		const log = {
+			warn: (...said: unknown[]) => void warned.push(said),
+			info: () => undefined,
+			error: () => undefined,
+			debug: () => undefined
+		} as never
 		const { view } = world({ log, assets: { modelUrl: () => 'items/none.glb', levelsOf: () => undefined } })
 		view.set([doodad('items/sword.glb', 1, 1)])
 		view.dispose()

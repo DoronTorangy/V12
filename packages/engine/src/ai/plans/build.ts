@@ -139,6 +139,24 @@ export interface BuildPlanMemory {
 	added?: number
 	/** The want saving up as of the last think (`savingFor`): what a loaded game reads until it thinks again */
 	saving?: string
+	/** The spots builders are on their way to */
+	promised?: PromisedSite[]
+}
+
+/**
+ * A spot a builder was sent to build a type at, from when it is sent until it begins or is given something else to do
+ *
+ * @beta
+ */
+export interface PromisedSite {
+	/** The builder's entity id */
+	builder: number
+	/** The id of the unit type to go up there */
+	type: string
+	/** The middle of the spot */
+	at: Vec2
+	/** The tick the builder was sent at */
+	since: number
 }
 
 /**
@@ -230,6 +248,7 @@ export class BuildPlan {
 	private onWay = new Map<string, number>()
 	/** The builders sent this think: not sent twice */
 	private sent = new Set<number>()
+	private promises: PromisedSite[] = []
 	/** The want saving up this think, if one is */
 	private saving: string | undefined
 	private warned = new Set<string>()
@@ -321,6 +340,9 @@ export class BuildPlan {
 			else if (upgradeOf(entity)?.to === type) count++
 			for (const item of queueOf(entity)) if ((item.kind === 'morph' || item.kind === 'unit') && item.id === type) count++
 		}
+		// a builder sent a moment ago, whose order the picture does not show yet and whose building does not stand
+		for (const { builder, type: promised, at } of this.promises)
+			if (promised === type && this.ai.view.byId(builder)?.own?.build !== type && !this.ai.view.mine.ofType(type).some((one) => distSq(one, at) < 1)) count++
 		this.onWay.set(type, count)
 		return count
 	}
@@ -358,6 +380,9 @@ export class BuildPlan {
 		this.paths.clear()
 		this.onWay.clear()
 		this.sent.clear()
+		// (the picture is a little behind the orders: a builder just sent does not show it yet)
+		const told = ai.tick - ai.session.tickRate
+		this.promises = this.promises.filter((each) => each.since > told || ai.view.byId(each.builder)?.own?.build === each.type)
 		this.saving = undefined
 		// the game's build order, where there is one: its next item is a want before all others, and the only one
 		// advanced while the order is followed
@@ -472,8 +497,7 @@ export class BuildPlan {
 				const builder = this.builderFor(type, site)
 				if (!builder) return `no builder for ${an(step.type)}`
 				this.ai.purse.spend(type.cost, def.priority ?? 0)
-				this.sent.add(builder.id)
-				ai.send({ type: 'order', entities: [builder.id], order: { type: 'build', unitType: step.type, point: site } })
+				this.sendBuilder(builder, step.type, site)
 				if (last) live.memory.made++
 				ai.decide(`builds ${an(step.type)} at ${where(site)}${def.by ? `, for ${def.by}` : ''}${last ? '' : `, on the way to ${def.type}`}`, {
 					kind: 'build'
@@ -578,6 +602,18 @@ export class BuildPlan {
 		return placementNamed(chosen ?? 'nearHome')
 	}
 
+	/** The spots builders are on their way to: free ground still, but not for another building */
+	promised(): readonly PromisedSite[] {
+		return this.promises
+	}
+
+	private sendBuilder(builder: EntityState, type: string, at: Vec2): void {
+		this.sent.add(builder.id)
+		this.onWay.delete(type)
+		this.promises = [...this.promises.filter((each) => each.builder !== builder.id), { builder: builder.id, type, at, since: this.ai.tick }]
+		this.ai.send({ type: 'order', entities: [builder.id], order: { type: 'build', unitType: type, point: at } })
+	}
+
 	/** The workers sent to look at the ground somewhere, by any want: not builders while they go */
 	private settlers(): Set<number> {
 		const ids = new Set<number>()
@@ -667,8 +703,7 @@ export class BuildPlan {
 		if (!site) return false
 		const builder = this.builderFor(def, site)
 		if (!builder || !purse.spend(def.cost)) return false
-		this.sent.add(builder.id)
-		ai.send({ type: 'order', entities: [builder.id], order: { type: 'build', unitType: def.id, point: site } })
+		this.sendBuilder(builder, def.id, site)
 		ai.decide(`builds ${an(def.id)} at ${where(site)}${options.by ? `, for ${options.by}` : ''}`, { kind: 'build' })
 		return true
 	}
@@ -686,7 +721,8 @@ export class BuildPlan {
 			const maxHp = building.maxHealth ?? baseStats(def, registry).health
 			if (!(building.health < maxHp * MEND_UNDER) || !def.cost) continue
 			if (ai.threat.at(building).enemy > 0) continue
-			const menders = view.mine.where((entity, each) => !!each.builds?.length && entity.own?.order === 'repair' && distSq(entity, building) < 36)
+			// (one on its way counts: its goal is here, wherever it is yet)
+			const menders = view.mine.where((entity, each) => !!each.builds?.length && entity.own?.order === 'repair' && distSq(entity.own.goal ?? entity, building) < 36)
 			if (menders.length) continue
 			const missing = 1 - building.health / maxHp
 			const price: Cost = {}
@@ -738,7 +774,13 @@ export class BuildPlan {
 		}
 		for (const id in this.pending) wants.push({ id, memory: { ...this.pending[id] } })
 		wants.sort((a, b) => a.memory.order - b.memory.order)
-		return { v: 1, wants, added: this.added, ...(this.saving !== undefined && { saving: this.saving }) }
+		return {
+			v: 1,
+			wants,
+			added: this.added,
+			...(this.saving !== undefined && { saving: this.saving }),
+			...(this.promises.length && { promised: structuredClone(this.promises) })
+		}
 	}
 
 	/** Takes back what `save` gave: whether it was read. The data wants are had again; memory waits for the wants code adds */
@@ -748,6 +790,7 @@ export class BuildPlan {
 		this.pending = {}
 		if (typeof given.added === 'number') this.added = Math.max(this.added, given.added)
 		this.saving = typeof given.saving === 'string' ? given.saving : undefined
+		this.promises = Array.isArray(given.promised) ? structuredClone(given.promised) : []
 		for (const entry of given.wants) {
 			if (!entry || typeof entry.id !== 'string') continue
 			const live = this.wants.get(entry.id)

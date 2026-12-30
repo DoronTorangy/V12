@@ -163,6 +163,11 @@ export interface HudClient {
 	abilityTip: GameClient['abilityTip']
 	/** How fast the game goes, 0 paused; set where the player may */
 	speed: number
+	/**
+	 * Holds the picture still, as the pause menu does, until what it gives back is called: units, effects and weather stay where they are. For a
+	 * screen of the game's own over the world (its end); the game itself is held with `speed`
+	 */
+	freeze(): () => void
 	/** What the game is heard through */
 	readonly sounds: SoundPlayer
 	/** The talk: its lines, the next, its look */
@@ -271,6 +276,7 @@ export function hudClientOf(client: GameClientApi & Pick<GameClient, 'attachMini
 		get portraits() {
 			return client.portraits
 		},
+		freeze: () => client.freeze(),
 		skipCinematic: () => client.skipCinematic(),
 		runAction: (id) => client.runAction(id),
 		get logs() {

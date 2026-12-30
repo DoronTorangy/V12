@@ -36,7 +36,16 @@ import type { TeamMemory } from './memory'
 import { LocalDebug } from './debug'
 import { deposit } from '../entity'
 import { SessionView, type SnapshotField } from '#engine/replication'
-import { checkTold, commonEntityState, commonStillTold, hasOnePlayersPart, playerEntityState, sharedStillTold, type Told } from './entityState'
+import {
+	checkTold,
+	commonEntityState,
+	commonStillTold,
+	hasOnePlayersPart,
+	playerEntityState,
+	sharedStillTold,
+	type Told,
+	unseenByFoes
+} from './entityState'
 import { shownFx } from '#engine/effects'
 
 /**
@@ -84,6 +93,8 @@ interface SideSeen {
 	readonly entities: readonly EntityState[]
 	readonly inSight: ReadonlySet<EntityId>
 	readonly mine: readonly number[]
+	/** What stands unseen where the side sees the ground (`LocalSession.unseen`) */
+	readonly unseen: ReadonlySet<EntityId>
 }
 const SHARED = new WeakMap<World, Round>()
 
@@ -146,7 +157,11 @@ export class LocalSession implements GameSession {
 		return this.view.memory
 	}
 	/** Ids of what made it into the snapshot being put together as in sight. Kept to be cleared, not made anew */
-	private readonly inSight = new Set<EntityId>()
+	private inSight = new Set<EntityId>()
+	/** The same of the snapshot before it: what of it went unseen since is told (`tellUnseen`) */
+	private wasInSight = new Set<EntityId>()
+	/** Others' that stand unseen where the player sees the ground, as of the last snapshot: never told as such */
+	private unseen: ReadonlySet<EntityId> = new Set()
 	/** The names the map or the rules gave entities, by id, as of the snapshot being put together (`world.named`) */
 	private readonly namesNow = new Map<EntityId, string>()
 	private readonly disposers: (() => void)[] = []
@@ -431,13 +446,13 @@ export class LocalSession implements GameSession {
 	}
 
 	/**
-	 * On a map explored from the start, what stands on it and belongs to no player (trees, mines, rocks, neutral
+	 * On a map explored from the start (or where the rules have it known all the same, `FogSettings.startKnown`), what stands on it and belongs to no player (trees, mines, rocks, neutral
 	 * buildings, the creeps' own) known to the team from the first snapshot, as it stands, out of sight: the genre's melee
 	 * maps. Once for a team (`TeamMemory.startKnown`); units, and players' buildings, only once seen
 	 */
 	private knowStart(remembered: Record<EntityId, EntityState>): void {
 		const { world } = this
-		if (this.observer || !world.fog.exploredFromStart) return
+		if (this.observer || !(world.fog.exploredFromStart || world.settings.fog?.startKnown)) return
 		const memory = this.memory
 		if (memory.startKnown) return
 		memory.startKnown = true
@@ -470,7 +485,9 @@ export class LocalSession implements GameSession {
 		// the fog back after it was lifted: what was seen only while it was (ground never explored) is not known after all
 		const revealed = this.observer || world.fog.isRevealed(this.team)
 		if (this.wasRevealed && !revealed) {
+			const nobodys = (owner: PlayerId) => world.players.get(owner)?.neutral || world.players.get(owner)?.creeps
 			for (const [key, state] of Object.entries(remembered)) {
+				if (world.settings.fog?.startKnown && nobodys(state.owner)) continue
 				if (!this.inSight.has(Number(key)) && !world.fog.isExplored(this.team, state.x, state.z)) delete remembered[Number(key)]
 			}
 		}
@@ -495,7 +512,7 @@ export class LocalSession implements GameSession {
 			if (memory !== state) remembered[id] = memory
 			entities.push(memory)
 		}
-		if (this.sideNow) this.sideNow.seen = { entities: [...entities], inSight: new Set(this.inSight), mine: this.mineNow ?? [] }
+		if (this.sideNow) this.sideNow.seen = { entities: [...entities], inSight: new Set(this.inSight), mine: this.mineNow ?? [], unseen: this.unseen }
 		this.mineNow = undefined
 		return this.finish(entities)
 	}
@@ -504,12 +521,17 @@ export class LocalSession implements GameSession {
 	private seeAll(remembered: Record<EntityId, EntityState>): EntityState[] {
 		const { world } = this
 		const entities: EntityState[] = []
-		this.inSight.clear()
+		const unseen = new Set<EntityId>()
+		const telling = this.hears('unseen')
+		this.lookAgain()
 		this.mineNow = this.sideNow ? [] : undefined
 		// what acts or changes by itself is looked at one by one
 		for (const entity of world.units.values()) {
-			if (entity.alive && this.knows(entity)) this.see(entity, entities, remembered)
+			if (!entity.alive) continue
+			if (this.knows(entity)) this.see(entity, entities, remembered)
+			else if (telling && !entity.hidden && this.sees(entity.pos.x, entity.pos.z) && unseenByFoes(world, entity)) unseen.add(entity.id)
 		}
+		this.tellUnseen(unseen)
 		// Scenery (a map can have thousands of trees) never moves, so it only comes into sight or goes out of it when
 		// the fog is worked out again. The fog system keeps what each team sees of it, instead of every tree being tested here
 		for (const entity of this.sceneryInSight()) {
@@ -518,14 +540,33 @@ export class LocalSession implements GameSession {
 		return entities
 	}
 
+	/** What was in sight kept as what was, and nothing in sight yet: for the next snapshot to fill */
+	private lookAgain(): void {
+		const before = this.wasInSight
+		this.wasInSight = this.inSight
+		this.inSight = before
+		before.clear()
+	}
+
+	/**
+	 * Says what went unseen since the last snapshot of what was in sight in it, and what came back into sight where it was
+	 * unseen (`SessionEvents.unseen`). Never of one that was not in sight before: that it is there is not theirs to know
+	 */
+	private tellUnseen(unseen: ReadonlySet<EntityId>): void {
+		for (const id of unseen) if (this.wasInSight.has(id)) this.view.events.push({ type: 'unseen', id, on: true })
+		for (const id of this.unseen) if (this.inSight.has(id)) this.view.events.push({ type: 'unseen', id, on: false })
+		this.unseen = unseen
+	}
+
 	/**
 	 * What another seat of the side saw this round, as this one sees it: the same, but what may be this player's alone
 	 * described again for them. The side's memory is the first seat's to keep
 	 */
 	private seeAsSide(seen: SideSeen): EntityState[] {
 		const entities = [...seen.entities]
-		this.inSight.clear()
+		this.lookAgain()
 		for (const id of seen.inSight) this.inSight.add(id)
+		this.tellUnseen(seen.unseen)
 		for (const at of seen.mine) entities[at] = this.describe(this.world.get(entities[at].id)!)
 		// as the first seat did, what was seen only while the fog was lifted is no longer known
 		this.wasRevealed = this.observer || this.world.fog.isRevealed(this.team)

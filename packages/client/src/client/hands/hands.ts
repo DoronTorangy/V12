@@ -25,6 +25,17 @@ import { ShopController } from './shop'
  */
 export type HandsHost = GameClientApi
 
+/**
+ * The HUD's pictures: the picture of a type's portrait (`UnitLook.portrait`) where the game's own set has none of the type
+ */
+export function iconsOf({ hud, units }: GameView): IconSet {
+	const icons = hud?.icons ?? {}
+	const pictures: Record<string, string> = {}
+	for (const [type, look] of Object.entries(units.looks)) if (look.portrait?.picture) pictures[type] = look.portrait.picture
+	if (!Object.keys(pictures).length) return icons
+	return { ...icons, units: { ...pictures, ...icons.units }, portraits: { ...pictures, ...icons.portraits } }
+}
+
 /** Milliseconds a command waits for its answer before the screen stops showing it as waiting */
 const PENDING_TIME = 5000
 
@@ -94,8 +105,8 @@ export class Hands {
 	onSelectionChanged?: (ids: number[]) => void
 	/** Called when the player asks to look at a point, like the middle of a control group */
 	onFocus?: (point: Vec2) => void
-	/** Called to show feedback on the ground for a command */
-	onPing?: (point: Vec2, kind: PingMode) => void
+	/** Called to show feedback for a command: where on the ground it is to, what kind, and the entity it points at where it is to one */
+	onPing?: (point: Vec2, kind: PingMode, target?: EntityView) => void
 	/** What the pointer is over right now: the ground there and the entity, where there is one */
 	cursor?: () => { point?: Vec2; target?: EntityView } | undefined
 
@@ -135,7 +146,7 @@ export class Hands {
 		this.actions = actions ?? new Actions(actionsOf(view))
 		this.playerId = session.playerId
 		this.storage = client?.runtime.storage ?? pageStorage
-		this.icons = view.hud?.icons ?? {}
+		this.icons = iconsOf(view)
 		this.selector = new Selection(this)
 		this.groups = new ControlGroups(this)
 		this.modes = new InputModes(this)
@@ -345,6 +356,11 @@ export class Hands {
 
 	indicator(): Indicator | undefined {
 		return this.modes.indicator()
+	}
+
+	/** The ability `indicator` is of */
+	indicated(): string | undefined {
+		return this.modes.indicated()
 	}
 
 	/** When each steered ability was last steered, and where to (`steer`) */

@@ -90,7 +90,6 @@ export class SoundPlayer {
 	/** The app's sound, or its own (`attached` says): the context, the volumes, the buses and the music */
 	readonly mixer: AppMixer
 	private readonly attached: boolean
-	private readonly context: AudioContext
 	/** Where what it plays goes, by bus: the mixer's own, or a level of this scene's over each, to fade as it goes */
 	private readonly buses = {} as Record<Bus, GainNode>
 	private readonly range: number
@@ -98,6 +97,8 @@ export class SoundPlayer {
 	/** How a sound's direction is heard (`Hearing.mode`) */
 	readonly mode: HearingMode
 	private readonly ambience: AudioBufferSourceNode[] = []
+	/** The ambience playing, by name: begun again where the sound plays into another context (`moved`) */
+	private ambient: string[] = []
 	private readonly buffers = new Map<string, Promise<AudioBuffer | undefined>>()
 	/** How long each file loaded is, in seconds, by its address: known once it is decoded */
 	private readonly lengths = new Map<string, number>()
@@ -122,6 +123,7 @@ export class SoundPlayer {
 	private readonly live = new Set<AudioBufferSourceNode>()
 	private gone = false
 	private readonly unlisten: () => void
+	private readonly unmoved: () => void
 	/** Sounds that keep playing at places of the map, each as loud as it is heard from where the player listens */
 	private emitters: Emitting[] = []
 	/** How each sound is played, by its name (`define`) */
@@ -152,13 +154,45 @@ export class SoundPlayer {
 		this.mode = hearing.mode ?? 'stereo'
 		this.attached = !!mixer
 		this.mixer = mixer ?? new AppMixer({ storage })
-		this.context = this.mixer.context
 		this.unlisten = this.mixer.listen(() => this.onMix?.(this.mixer.isMuted, this.levels()))
+		this.unmoved = this.mixer.onContext((filmed) => this.moved(filmed))
 		for (const bus of BUSES) this.out(bus)
 		this.listed = assets.ready.then(() => {
 			this.known = true
 		})
 	}
+
+	/** What it plays in: the mixer's, the speakers' or a film's (`AppMixer.playInto`) */
+	private get context(): AudioContext {
+		return this.mixer.context
+	}
+
+	/**
+	 * The sound plays into another context, a film's or the speakers' again: its buses there, and what plays all the time
+	 * (the ambience, the sounds of the map's places, the loops) begun again in it. What was playing once stays where it was
+	 */
+	private moved(filmed: boolean): void {
+		if (this.gone) return
+		// (times of the context before mean nothing in this one)
+		this.started.clear()
+		this.speaking.clear()
+		if (filmed) this.voicesBefore = this.voices
+		else for (const sound of [...this.handled]) if (sound.context !== this.context) sound.stop()
+		this.voices = filmed ? 0 : this.voicesBefore
+		for (const bus of Object.keys(this.buses)) delete this.buses[bus]
+		for (const bus of BUSES) this.out(bus)
+		for (const source of this.ambience.splice(0)) source.stop()
+		const names = this.ambient
+		this.ambient = []
+		this.playAmbience(names)
+		for (const group of new Set(this.emitters.map((entry) => entry.group)))
+			this.setEmitters(
+				this.emitters.filter((entry) => entry.group === group).map((entry) => entry.emitter),
+				group
+			)
+		for (const loop of this.loops) loop.begin()
+	}
+	private voicesBefore = 0
 
 	/** Where what it plays on a bus goes */
 	private out(bus: Bus): GainNode {
@@ -647,11 +681,13 @@ export class SoundPlayer {
 	 * loop. On the ambience bus
 	 */
 	playAmbience(names: string[]): void {
+		const { context } = this
+		this.ambient.push(...names)
 		void this.listed.then(() => {
 			for (const name of names) {
 				void this.buffer(this.assets.soundUrl(name)).then((buffer) => {
-					if (!buffer || this.over) return
-					const source = this.context.createBufferSource()
+					if (!buffer || this.over || context !== this.context) return
+					const source = context.createBufferSource()
 					source.buffer = buffer
 					source.loop = true
 					// mp3 has a little silence at each end: the loop goes around it
@@ -672,42 +708,52 @@ export class SoundPlayer {
 	 * @beta
 	 */
 	loop(name: string, bus: Bus = 'ambience'): SoundLoop {
-		const level = this.context.createGain()
-		level.gain.value = 0
-		level.connect(this.out(bus))
+		let level!: GainNode
 		let source: AudioBufferSourceNode | undefined
+		let volume = 0
 		let stopped = false
-		void this.listed.then(() =>
-			this.buffer(this.made.has(name) ? `made:${name}` : this.assets.soundUrl(name)).then((buffer) => {
-				if (!buffer || stopped || this.over) return
-				source = this.context.createBufferSource()
-				source.buffer = buffer
-				source.loop = true
-				// (one made in code loops whole: an mp3 has a little silence at each end, which the loop goes around)
-				const edge = this.made.has(name) ? 0 : Math.min(0.05, buffer.duration / 4)
-				source.loopStart = edge
-				source.loopEnd = buffer.duration - edge
-				source.connect(level)
-				source.start(this.context.currentTime, source.loopStart)
-				this.loops.add(source)
-			})
-		)
+		const begin = () => {
+			source?.stop()
+			source = undefined
+			const { context } = this
+			const own = (level = context.createGain())
+			own.gain.value = volume
+			own.connect(this.out(bus))
+			void this.listed.then(() =>
+				this.buffer(this.made.has(name) ? `made:${name}` : this.assets.soundUrl(name)).then((buffer) => {
+					if (!buffer || stopped || this.over || own !== level) return
+					source = context.createBufferSource()
+					source.buffer = buffer
+					source.loop = true
+					// (one made in code loops whole: an mp3 has a little silence at each end, which the loop goes around)
+					const edge = this.made.has(name) ? 0 : Math.min(0.05, buffer.duration / 4)
+					source.loopStart = edge
+					source.loopEnd = buffer.duration - edge
+					source.connect(own)
+					source.start(context.currentTime, source.loopStart)
+				})
+			)
+		}
+		begin()
+		const loop = { begin, stop: () => source?.stop() }
+		this.loops.add(loop)
 		return {
-			volume: (to) => level.gain.setTargetAtTime(Math.min(Math.max(to, 0), 1), this.context.currentTime, 0.4),
+			volume: (to) => {
+				volume = Math.min(Math.max(to, 0), 1)
+				level.gain.setTargetAtTime(volume, this.context.currentTime, 0.4)
+			},
 			stop: () => {
 				stopped = true
-				if (source) {
-					// (a player closed already has stopped it)
-					if (!this.over) source.stop()
-					this.loops.delete(source)
-				}
+				this.loops.delete(loop)
+				// (a player closed already has stopped it)
+				if (!this.over) source?.stop()
 				level.disconnect()
 			}
 		}
 	}
 
-	/** The loops playing (`loop`): stopped as the player goes */
-	private readonly loops = new Set<AudioBufferSourceNode>()
+	/** The loops playing (`loop`): stopped as the player goes, begun again in another context (`moved`) */
+	private readonly loops = new Set<{ begin(): void; stop(): void }>()
 
 	/**
 	 * It goes: what it plays ends. Attached to the app's sound, faded, and what it set on the mix put back, the music
@@ -717,6 +763,7 @@ export class SoundPlayer {
 		if (this.gone) return
 		this.gone = true
 		this.unlisten()
+		this.unmoved()
 		const stop = () => {
 			if (this.context.state === 'closed') return
 			for (const source of [...this.live, ...this.loops, ...this.ambience]) source.stop()

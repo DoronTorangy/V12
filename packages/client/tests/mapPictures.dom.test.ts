@@ -26,6 +26,19 @@ describe('the ground of a picture of a map', () => {
 		// on flat ground relief changes nothing
 		expect([...fine.pixels.slice(0, 4)]).toEqual([...flat.pixels.slice(0, 4)])
 	})
+
+	it('is drawn of a part of the map alone as that part is in the whole', () => {
+		const map = createMap({ width: 8, depth: 8 })
+		const terrain = mapTerrain(map)
+		terrain.heights.forEach((_, i) => (terrain.heights[i] = (i * 7) % 5))
+		const colors = tileColors(registry, undefined, map.tileset)
+		const whole = groundPicture(terrain, colors, { resolution: 2, relief: true })
+		const part = groundPicture(terrain, colors, { resolution: 2, relief: true, area: { x: 3, z: 1, width: 2, depth: 4 } })
+		expect([part.width, part.height]).toEqual([4, 8])
+		// its top row is the far side of the part, 8 - 1 - 4 cells down from the far side of the map
+		const row = (at: number) => [...whole.pixels.slice((at * 16 + 6) * 4, (at * 16 + 10) * 4)]
+		expect([...part.pixels]).toEqual(Array.from({ length: 8 }, (_, at) => row(6 + at)).flat())
+	})
 })
 
 describe('a list’s pictures of maps', () => {

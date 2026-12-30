@@ -24,6 +24,8 @@ export const briefing = defineSequence({
 
 The intro plays while the game waits, lines are said, the gate cinematic plays alongside the game and is cued to open, and the rules react if the player skipped it.
 
+A cinematic the rules ask for in their first ticks (a mission's opening, as the intro here) is what the player sees first: the loading screen stays until it has drawn its first shot, with nothing heard meanwhile, so the map is never seen as it lies before. A save loaded in the middle opens as it stood.
+
 ## Common tasks
 
 ### Play one from code in the rules
@@ -132,7 +134,13 @@ cinematics: {
 
 ### How the rules hear the end
 
-The screen sends a command (`{ type: 'cinematic', cinematic, outcome }`) as a cinematic the rules played ends; the engine emits `cinematicEnded` (`player`, `cinematic`, `outcome`). It is in the replay and heard in the same tick everywhere. The step's `wait`: `ended` (the player it was for), `any` (the first), `all` (everyone). Computer players aren't waited for, and the count is kept in a save. A player who leaves never says, so a sequence for many should wait for `any`, or add a timeout of its own. The client does all this itself (`client.cinematics.fromRules(event)`, `client.cinematics.cue(name, params)`); a host of your own calls the same two.
+The screen sends a command (`{ type: 'cinematic', cinematic, outcome }`) as a cinematic the rules played ends; the engine emits `cinematicEnded` (`player`, `cinematic`, `outcome`). It is in the replay and heard in the same tick everywhere. The step's `wait`: `ended` (the player it was for), `any` (the first), `all` (everyone). Computer players and seats the map leaves to nobody (`controller: 'nobody'`) aren't waited for, and the count is kept in a save. A player who leaves never says, so a sequence for many should wait for `any`, or add a timeout of its own. The client does all this itself (`client.cinematics.fromRules(event)`, `client.cinematics.cue(name, params)`); a host of your own calls the same two.
+
+A mission's test has no screen to say so. It hears `cinematicPlayed` and answers for it:
+
+```ts no-check
+world.events.on(cinematicPlayed, ({ id }) => world.issue({ type: 'cinematic', player, cinematic: id, outcome: 'ended' }))
+```
 
 ### The director (`directorPack`)
 
@@ -157,7 +165,7 @@ They read a `CutWorld` (`Stage.world`, the session's snapshots as this screen ha
 A step is what an item does (`clip`, `order`, `path`, `flash`, `kill`…), `together` (several at once), or `steps` (a nested sequence), with an optional `when`.
 
 | A step that…                   | ends                                                                |
-| ------------------------------ | ------------------------------------------------------------------- |
+| ------------------------------------ | ------------------------------------------------------------------- |
 | has a `for`                    | when that is up                                                     |
 | gives an order or a path       | as the unit is idle, or its target is dead                          |
 | plays a clip (not looped)      | as the clip ends, or the unit is gone                               |
@@ -169,7 +177,7 @@ Without a `for` the clock stands on the sequence's end until the last step ends 
 ### Fights
 
 | `outcome` | What happens                                                                 |
-| --------- | ---------------------------------------------------------------------------- |
+| ------------------------------------ | ------------------------------------------------------------------- |
 | `kill`    | the target dies on the first blow from `seconds` minus the clip's length on |
 | `flee`    | at `seconds` the target runs 14 cells away, and the attacker stands down     |
 | `draw`    | they attack each other until `seconds`, then stand down                      |
@@ -178,7 +186,7 @@ The hit unit flashes (`fight.flash`) on each blow, told by the clip's mark (`Sta
 
 ### A cinematic as a scene
 
-`cinematicScene` loads the map, holds it from its first tick, seats no computers, records no replay, keeps no saves, lifts the fog (`reveal: false` keeps it), hides the HUD and plays held. Esc skips (`skippable: false` says not). Then it goes where `then` says (a scene and args, or a function of `ended`, `skipped`, `stopped`). It also takes `play`, `params`, `environment`, `lookAt`, `startView`, `pack`, `assets`, `loading`, `error`. `map: 'none'` is a black stage for title cards and credits. `playCinematicScene(client, options, goTo)` does the same in a scene of your own. The example's **Intro** (`apps/example/src/scenes/intro.ts`) and **Title** (`apps/example/src/scenes/title.ts`) are two.
+`cinematicScene` loads the map, holds it from its first tick, seats no computers, records no replay, keeps no saves, lifts the fog (`reveal: false` keeps it), hides the HUD and plays held. Esc skips (`skippable: false` says not). Then it goes where `then` says (a scene and args, or a function of `ended`, `skipped`, `stopped`). It also takes `play`, `params`, `environment`, `lookAt`, `startView`, `pack`, `assets`, `loading`, `error`. Its `game` is the one `createGame` made (its view fetched as the scene opens) or a loaded one. `map: 'none'` is a black stage for title cards and credits. `playCinematicScene(client, options, goTo)` does the same in a scene of your own. The example's **Intro** (`apps/example/src/scenes/intro.ts`) and **Title** (`apps/example/src/scenes/title.ts`) are two.
 
 ### Markers and cues in code
 

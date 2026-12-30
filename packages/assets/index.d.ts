@@ -7,7 +7,7 @@ export interface AssetGroup {
 }
 
 /** The groups of the package, by id */
-export declare const groups: Readonly<Record<"animations" | "characters" | "dungeon" | "dungeon-kit" | "farm" | "forest" | "fx" | "gear" | "ground" | "items" | "props" | "resources" | "rts" | "skeleton-gear" | "trees" | "village" | "weapon-bits" | "weapons", AssetGroup>>
+export declare const groups: Readonly<Record<"animations" | "characters" | "dungeon" | "dungeon-kit" | "farm" | "forest" | "fx" | "gear" | "ground" | "items" | "props" | "resources" | "rts" | "skeleton-gear" | "trees" | "village" | "weapon-bits" | "weapons" | "wilds", AssetGroup>>
 
 /** Animations: KayKit’s clips for its characters, every set of the medium and large rigs: a game takes others from here */
 export declare const animations: {
@@ -943,5 +943,75 @@ export declare const weapons: {
 		readonly devilsSword: "weapons/devils_sword.glb"
 		readonly talwar: "weapons/talwar.glb"
 		readonly trident: "weapons/trident.glb"
+	}
+}
+
+/** Wilds: V12's own nature: pines, firs, broad and bare trees, green, in autumn and under snow, logs, stumps, bushes, grass, flowers and mushrooms */
+export declare const wilds: {
+	readonly models: {
+		readonly bareTree1: "wilds/bare_tree_1.glb"
+		readonly bareTree2: "wilds/bare_tree_2.glb"
+		readonly bareTree3: "wilds/bare_tree_3.glb"
+		readonly bareTree4: "wilds/bare_tree_4.glb"
+		readonly bareTreeSnowy1: "wilds/bare_tree_snowy_1.glb"
+		readonly bareTreeSnowy2: "wilds/bare_tree_snowy_2.glb"
+		readonly branch1: "wilds/branch_1.glb"
+		readonly branch2: "wilds/branch_2.glb"
+		readonly branch3: "wilds/branch_3.glb"
+		readonly bush1: "wilds/bush_1.glb"
+		readonly bush2: "wilds/bush_2.glb"
+		readonly bush3: "wilds/bush_3.glb"
+		readonly bushAutumn1: "wilds/bush_autumn_1.glb"
+		readonly bushAutumn2: "wilds/bush_autumn_2.glb"
+		readonly bushBerries: "wilds/bush_berries.glb"
+		readonly bushFlowers: "wilds/bush_flowers.glb"
+		readonly bushSnowy1: "wilds/bush_snowy_1.glb"
+		readonly fern1: "wilds/fern_1.glb"
+		readonly fern2: "wilds/fern_2.glb"
+		readonly fir1: "wilds/fir_1.glb"
+		readonly fir2: "wilds/fir_2.glb"
+		readonly fir3: "wilds/fir_3.glb"
+		readonly fir4: "wilds/fir_4.glb"
+		readonly flowers1: "wilds/flowers_1.glb"
+		readonly flowers2: "wilds/flowers_2.glb"
+		readonly flowers3: "wilds/flowers_3.glb"
+		readonly grass1: "wilds/grass_1.glb"
+		readonly grass2: "wilds/grass_2.glb"
+		readonly grass3: "wilds/grass_3.glb"
+		readonly grassDry1: "wilds/grass_dry_1.glb"
+		readonly grassDry2: "wilds/grass_dry_2.glb"
+		readonly grassDry3: "wilds/grass_dry_3.glb"
+		readonly log1: "wilds/log_1.glb"
+		readonly log2: "wilds/log_2.glb"
+		readonly log3: "wilds/log_3.glb"
+		readonly logPile1: "wilds/log_pile_1.glb"
+		readonly logPileSnowy: "wilds/log_pile_snowy.glb"
+		readonly logSnowy: "wilds/log_snowy.glb"
+		readonly mushroomGiant: "wilds/mushroom_giant.glb"
+		readonly mushrooms1: "wilds/mushrooms_1.glb"
+		readonly mushrooms2: "wilds/mushrooms_2.glb"
+		readonly oak1: "wilds/oak_1.glb"
+		readonly oak2: "wilds/oak_2.glb"
+		readonly oak3: "wilds/oak_3.glb"
+		readonly oak4: "wilds/oak_4.glb"
+		readonly oakAutumn1: "wilds/oak_autumn_1.glb"
+		readonly oakAutumn2: "wilds/oak_autumn_2.glb"
+		readonly oakAutumn3: "wilds/oak_autumn_3.glb"
+		readonly pine1: "wilds/pine_1.glb"
+		readonly pine2: "wilds/pine_2.glb"
+		readonly pine3: "wilds/pine_3.glb"
+		readonly pine4: "wilds/pine_4.glb"
+		readonly pineAutumn1: "wilds/pine_autumn_1.glb"
+		readonly pineAutumn2: "wilds/pine_autumn_2.glb"
+		readonly pineAutumn3: "wilds/pine_autumn_3.glb"
+		readonly pineSnowy1: "wilds/pine_snowy_1.glb"
+		readonly pineSnowy2: "wilds/pine_snowy_2.glb"
+		readonly pineSnowy3: "wilds/pine_snowy_3.glb"
+		readonly reeds1: "wilds/reeds_1.glb"
+		readonly reeds2: "wilds/reeds_2.glb"
+		readonly stump1: "wilds/stump_1.glb"
+		readonly stump2: "wilds/stump_2.glb"
+		readonly stumpAxe: "wilds/stump_axe.glb"
+		readonly stumpSnowy: "wilds/stump_snowy.glb"
 	}
 }

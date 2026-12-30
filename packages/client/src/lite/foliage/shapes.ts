@@ -220,7 +220,8 @@ export function crossData(shape: MadeShape): TuftData {
 		const az = Math.sin(angle) * 0.5
 		const base = positions.length / 3
 		positions.push(-ax, 0, -az, ax, 0, az, ax, 1, az, -ax, 1, -az)
-		uvs.push(0, 0, 1, 0, 1, 1, 0, 1)
+		// (the card's picture starts at its top, as a model's does)
+		uvs.push(0, 1, 1, 1, 1, 0, 0, 0)
 		const n = shape.normals === 'true' ? [-az * 2, 0, ax * 2] : [0, 1, 0]
 		for (let k = 0; k < 4; k++) normals.push(n[0], n[1], n[2])
 		colors.push(FOOT_SHADE, FOOT_SHADE, FOOT_SHADE, FOOT_SHADE, FOOT_SHADE, FOOT_SHADE, 1, 1, 1, 1, 1, 1)
@@ -238,7 +239,12 @@ function vertexData(positions: number[], indices: number[], normals: number[], c
  * middle of its bottom) and made a unit tall, a vertex's shade by how far up it is as the grass's are. None for a
  * model with no triangles or no height
  */
-export function modelData(model: { positions: ArrayLike<number>; normals?: ArrayLike<number>; uvs?: ArrayLike<number>; indices: ArrayLike<number> }): TuftData | undefined {
+export function modelData(model: {
+	positions: ArrayLike<number>
+	normals?: ArrayLike<number>
+	uvs?: ArrayLike<number>
+	indices: ArrayLike<number>
+}): TuftData | undefined {
 	const { positions, indices, normals, uvs } = model
 	if (!positions.length || !indices.length) return undefined
 	const count = positions.length / 3

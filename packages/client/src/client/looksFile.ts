@@ -273,6 +273,16 @@ export function readMaterialDef(data: unknown, what: string): MaterialDef {
 		if (typeof data.backFaces !== 'boolean') throw new Error(`${what}.backFaces is true or false`)
 		def.backFaces = data.backFaces
 	}
+	if (data.soft !== undefined) {
+		if (typeof data.soft !== 'boolean') throw new Error(`${what}.soft is true or false`)
+		def.soft = data.soft
+	}
+	if (data.rim !== undefined) {
+		if (!isObject(data.rim)) throw new Error(`${what}.rim is { color, strength, width }`)
+		def.rim = { color: color(data.rim.color, `${what}.rim.color`) }
+		if (data.rim.strength !== undefined) def.rim.strength = finite(data.rim.strength, `${what}.rim.strength`)
+		if (data.rim.width !== undefined) def.rim.width = unit(data.rim.width, `${what}.rim.width`)
+	}
 	// (`node`, `plugin` and `options`, of the files written while a model's materials could be Babylon's Node Materials
 	// and plugins, are passed by: the rest of the material is drawn)
 	return def
@@ -420,7 +430,14 @@ function readShot(data: unknown, what: string): NonNullable<AttackLook['shot']> 
 		const raw = (data as Record<string, unknown>).whileBuff
 		if (!isObject(raw)) throw new Error(`${what}.whileBuff is shots by buff`)
 		shot.whileBuff = Object.fromEntries(
-			Object.entries(raw).map(([buff, each]) => [buff, fields(each, `${what}.whileBuff.${buff}`, SHOT_FIELDS.filter((key) => key !== 'whileBuff'))])
+			Object.entries(raw).map(([buff, each]) => [
+				buff,
+				fields(
+					each,
+					`${what}.whileBuff.${buff}`,
+					SHOT_FIELDS.filter((key) => key !== 'whileBuff')
+				)
+			])
 		)
 	}
 	return shot
@@ -438,7 +455,9 @@ function readAttack(data: unknown, what: string, buffed = false): AttackLook {
 	if (raw.shot !== undefined) look.shot = readShot(raw.shot, `${what}.shot`)
 	if (raw.whileBuff !== undefined) {
 		if (!isObject(raw.whileBuff)) throw new Error(`${what}.whileBuff is looks by buff`)
-		look.whileBuff = Object.fromEntries(Object.entries(raw.whileBuff).map(([buff, each]) => [buff, readAttack(each, `${what}.whileBuff.${buff}`, true)]))
+		look.whileBuff = Object.fromEntries(
+			Object.entries(raw.whileBuff).map(([buff, each]) => [buff, readAttack(each, `${what}.whileBuff.${buff}`, true)])
+		)
 	}
 	return look
 }
@@ -482,7 +501,8 @@ export function readLooksEntry(data: unknown, what = 'it'): LooksEntry {
 		entry.casts = Object.fromEntries(
 			Object.entries(data.casts).map(([ability, cast]) => {
 				const look = fields<CastLook>(cast, `${what}.casts.${ability}`, CAST_FIELDS)
-				if (look.order !== undefined && look.order !== 'turn' && look.order !== 'random') throw new Error(`${what}.casts.${ability}.order is turn or random`)
+				if (look.order !== undefined && look.order !== 'turn' && look.order !== 'random')
+					throw new Error(`${what}.casts.${ability}.order is turn or random`)
 				if (look.speed !== undefined && look.speed !== 'fixed' && !(typeof look.speed === 'number' && look.speed > 0))
 					throw new Error(`${what}.casts.${ability}.speed is a number over 0, or fixed`)
 				return [ability, look]
@@ -668,7 +688,10 @@ export function layLooks<U extends string = string>(given: UnitLooks<U>, file: L
 			// each cast's over the code's of the same ability, field by field
 			...(entry.casts && {
 				casts: Object.fromEntries(
-					[...new Set([...Object.keys(base.casts ?? {}), ...Object.keys(entry.casts)])].map((ability) => [ability, { ...base.casts?.[ability], ...entry.casts![ability] }])
+					[...new Set([...Object.keys(base.casts ?? {}), ...Object.keys(entry.casts)])].map((ability) => [
+						ability,
+						{ ...base.casts?.[ability], ...entry.casts![ability] }
+					])
 				)
 			}),
 			// the live portrait, field by field over the code's; its picture is the HUD's (`layPicturesAndSounds`)

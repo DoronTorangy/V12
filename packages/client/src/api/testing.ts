@@ -19,6 +19,9 @@ import { createUi, type CinematicInfo } from '#client/client/ui'
 import { createHudEvents } from '#client/client/hudEvents'
 import { Words } from '#client/client/language'
 import { Actions } from '#client/client/actions'
+import { GameState } from '#client/client/GameState'
+import { Hands } from '#client/client/hands/hands'
+import type { CommandButton } from '#client/client/ui'
 import type { GameClientApi } from '#client/client/clientApi'
 import type { LiteRenderKit as RenderKit } from '#client/lite/kit/kit'
 import { pageRuntime } from '#client/client/runtime'
@@ -601,6 +604,30 @@ export function testClient<More extends object = object>(
 	}
 	;(client.keys as Actions<GameClientApi>).context = client as unknown as GameClientApi
 	return client as unknown as GameClientApi & More
+}
+
+/**
+ * The buttons of a selection's command card, as the client lays them out for the player of a session, with no page: what
+ * a game's test reads to see that every button has a key and a place, and no two the same. Where `press` names
+ * buttons (a build menu, a hero's skills), they are pressed first, one after the other, if the card has them
+ *
+ * ```ts
+ * // commandCard, of `@v12-engine/client/testing`
+ * const card = commandCard(new LocalSession(world, 1), [worker.id], { press: ['build-menu'] })
+ * expect(card.map((button) => button.hotkey)).toContain('B')
+ * ```
+ *
+ * @beta
+ */
+export function commandCard(session: GameSession, units: number[], options: { view?: Partial<GameView>; press?: string[] } = {}): CommandButton[] {
+	const snapshot = session.snapshot()
+	const team = snapshot.players.find((player) => player.id === session.playerId)?.team ?? 0
+	const state = new GameState(session.registry, session.playerId, team)
+	state.apply(snapshot)
+	const hands = new Hands(session, state, createUi(), { units: { looks: {} }, ...options.view })
+	hands.select(units)
+	for (const id of options.press ?? []) hands.press(id)
+	return hands.card()
 }
 
 /**

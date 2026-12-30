@@ -265,9 +265,10 @@ export interface MapMist {
 export interface MapBeyond {
 	/**
 	 * The colour it fades into at the map's edges: where the map has mist (`MapEnvironment.mist`), the mist's colour (its
-	 * ground mist's, its fog's or its sky's, as the mist itself is coloured); black where it has none
+	 * ground mist's, its fog's or its sky's, as the mist itself is coloured); black where it has none. `false` for no fade:
+	 * the scenery goes on as it is to the map's edge, for a game that draws a land of its own past it (`GameView.world.sky`)
 	 */
-	color?: Rgb
+	color?: Rgb | false
 	/** How bright it is drawn at the bounds, 0..1: as explored ground (0.42) when left out */
 	brightness?: number
 	/** How many cells before the map's edge the fade starts: all the way from the bounds when left out */
@@ -525,6 +526,8 @@ export interface MapGlow {
 	night?: number
 	/** How far it spreads past its edges: 1 as the game says (when left out), 2 twice as far */
 	spread?: number
+	/** What stands before a thing that glows hides its glow: as the game says when left out, and where that says nothing it does not (a lit window shows through the roof before it) */
+	hidden?: boolean
 }
 
 /**
@@ -606,6 +609,20 @@ export interface MapSeeThrough {
 	doodads?: boolean
 	/** Buildings are seen through: no when left out */
 	buildings?: boolean
+	/**
+	 * What stands this near the camera is not drawn, whatever is behind it (`cutout`): a share of the way from the camera to
+	 * the ground it looks at, 0 to 1; a tall tree or a roof at the foot of the picture thins away from there up. Nothing when
+	 * left out. Not while a film has the camera
+	 */
+	near?: number
+	/** A hole round the ground under the pointer too, this far around it, in cells (`cutout`): none when left out */
+	pointer?: number
+	/**
+	 * Where a unit it is done for is still hidden, by a building, a cliff or what is left of a tree, its shape is drawn over
+	 * that in its owner's colour, this strong, 0 to 1: not when left out. What is no bigger than the unit (reeds, a fence)
+	 * hides nobody
+	 */
+	silhouettes?: number
 }
 
 /**

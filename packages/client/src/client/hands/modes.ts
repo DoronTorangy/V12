@@ -118,6 +118,13 @@ export class InputModes {
 		return shape && { ...shape, from: caster.pos }
 	}
 
+	/** The ability `indicator` is of: the one being aimed, or the one the pointer is over in the panel */
+	indicated(): string | undefined {
+		const { mode } = this
+		// what a selected unit aims as it goes (a hold, a channel aimed: AB15) shows while nothing else is picked
+		return mode.kind === 'ability' ? mode.ability : mode.kind === 'normal' ? (this.hands.aiming()?.ability ?? this.hovered) : undefined
+	}
+
 	/**
 	 * What to draw on the ground for the ability that is being aimed, or the one the pointer is over in the panel:
 	 * how far it reaches from the caster, and the ground it covers
@@ -125,9 +132,8 @@ export class InputModes {
 	indicator(): Indicator | undefined {
 		const { mode } = this
 		const { selector: selection, session } = this.hands
-		// what a selected unit aims as it goes (a hold, a channel aimed: AB15) shows while nothing else is picked
 		const aiming = mode.kind === 'normal' ? this.hands.aiming() : undefined
-		const id = mode.kind === 'ability' ? mode.ability : mode.kind === 'normal' ? (aiming?.ability ?? this.hovered) : undefined
+		const id = this.indicated()
 		if (!id || !session.registry.abilities.has(id)) return undefined
 		const caster = aiming?.entity ?? selection.casters(id)[0] ?? selection.primary()
 		if (!caster) return undefined

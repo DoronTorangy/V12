@@ -73,17 +73,22 @@ function nearSegment(point: Vec2, a: Vec2, b: Vec2, distance: number): boolean {
 /** The footprint's longer side: how much room a type takes */
 const sizeOf = (type: UnitTypeDef) => Math.max(type.footprint?.w ?? 2, type.footprint?.d ?? 2)
 
-/** Whether a type can stand at a point with a little room around it: for the units that will walk past */
-function clear(ai: Brain, type: UnitTypeDef, point: Vec2): boolean {
-	const { view } = ai
-	const gap = 1
-	return (
-		view.canPlace(type.id, point) &&
-		view.canPlace(type.id, { x: point.x + gap, z: point.z }) &&
-		view.canPlace(type.id, { x: point.x - gap, z: point.z }) &&
-		view.canPlace(type.id, { x: point.x, z: point.z + gap }) &&
-		view.canPlace(type.id, { x: point.x, z: point.z - gap })
-	)
+/** The lane left free round a building, in cells: an army with its large ones walks through two, and squeezes past where there is only one */
+const LANES = [2, 1] as const
+
+/** Whether a point is too near a spot that a builder is on its way to */
+const promised = (ai: Brain, type: UnitTypeDef, point: Vec2, lane: number) =>
+	ai.plans.build.promised().some(({ type: other, at }) => {
+		const [mine, theirs] = [footprintOf(type), footprintOf(ai.registry.unit(other))]
+		return Math.abs(point.x - at.x) < (mine.w + theirs.w) / 2 + lane && Math.abs(point.z - at.z) < (mine.d + theirs.d) / 2 + lane
+	})
+
+/** Whether a type can stand at a point with a lane free on every side and past every corner: for the units that will walk past */
+function clear(ai: Brain, type: UnitTypeDef, point: Vec2, lane: number): boolean {
+	if (!ai.view.canPlace(type.id, point) || promised(ai, type, point, lane)) return false
+	for (const x of [-lane, 0, lane])
+		for (const z of [-lane, 0, lane]) if ((x || z) && !ai.view.canPlace(type.id, { x: point.x + x, z: point.z + z })) return false
+	return true
 }
 
 /** How far past its footprint's edge a worker's way may end and it still gets to work: a little over a builder's reach and radius */
@@ -108,7 +113,8 @@ function walkable(ai: Brain, type: UnitTypeDef, point: Vec2): boolean {
 /**
  * The rings around a place, walked out from `from` to `within` (then in from `from` to the nearest ring where `inward`),
  * each at so many angles; the first point that stands clear and that `accept` likes. Deterministic, but not the same
- * corner for every building: the angles start where `ordinal` says. Nothing a worker cannot walk to
+ * corner for every building: the angles start where `ordinal` says. Nothing a worker cannot walk to. A spot with a lane
+ * for an army round it goes before any that leaves only a narrow one
  *
  * @beta
  */
@@ -124,15 +130,16 @@ export function rings(
 	const radii: number[] = []
 	for (let radius = from; radius <= options.within; radius += 1.5) radii.push(radius)
 	if (options.inward) for (let radius = from - 1.5; radius >= least; radius -= 1.5) radii.push(radius)
-	for (const radius of radii) {
-		const steps = Math.round(radius * 1.5)
-		for (let i = 0; i < steps; i++) {
-			const angle = ((i + (options.ordinal ?? 0) * 3) / steps) * Math.PI * 2
-			const point = { x: Math.round(centre.x + sin(angle) * radius), z: Math.round(centre.z + cos(angle) * radius) }
-			if (options.accept && !options.accept(point)) continue
-			if (clear(ai, type, point) && walkable(ai, type, point)) return point
+	for (const lane of LANES)
+		for (const radius of radii) {
+			const steps = Math.round(radius * 1.5)
+			for (let i = 0; i < steps; i++) {
+				const angle = ((i + (options.ordinal ?? 0) * 3) / steps) * Math.PI * 2
+				const point = { x: Math.round(centre.x + sin(angle) * radius), z: Math.round(centre.z + cos(angle) * radius) }
+				if (options.accept && !options.accept(point)) continue
+				if (clear(ai, type, point, lane) && walkable(ai, type, point)) return point
+			}
 		}
-	}
 	return undefined
 }
 
@@ -311,7 +318,7 @@ const onLayer =
 		}
 		painted.sort((a, b) => a.d - b.d || a.point.z - b.point.z || a.point.x - b.point.x)
 		for (const { point } of painted.slice(0, PAINTED_TRIED)) {
-			if (onLayerAt(ai, layer, type, point) && !nearSegment(point, site.near, mine, keep) && clear(ai, type, point) && walkable(ai, type, point)) return point
+			if (onLayerAt(ai, layer, type, point) && !nearSegment(point, site.near, mine, keep) && clear(ai, type, point, 1) && walkable(ai, type, point)) return point
 		}
 		return undefined
 	}

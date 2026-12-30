@@ -41,12 +41,7 @@ export function Callings(props: { callings?: readonly CallingTag[]; size?: numbe
 							{/* its strength: 1 to 3 pips, lit as far as it goes */}
 							<span class='inline-flex gap-[2px]' aria-hidden='true'>
 								<For each={[1, 2, 3]}>
-									{(pip) => (
-										<i
-											class='block size-[4px] rounded-full bg-current'
-											style={{ opacity: pip <= calling.strength ? 1 : 0.25 }}
-										/>
-									)}
+									{(pip) => <i class='block size-[4px] rounded-full bg-current' style={{ opacity: pip <= calling.strength ? 1 : 0.25 }} />}
 								</For>
 							</span>
 						</span>

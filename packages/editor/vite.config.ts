@@ -27,6 +27,8 @@ export default defineConfig({
 				lite: 'src/lite/index.ts',
 				// the map command, for a project's `v12 map` (node: no page)
 				'map-command': 'src/cli/mapCommand.ts',
+				// the film command, for a project's `v12 film` (node: it opens a browser of its own)
+				'film-command': 'src/cli/filmCommand.ts',
 				// what a browser test reaches of the editor on its page (types only)
 				testing: 'src/testing.ts'
 			},

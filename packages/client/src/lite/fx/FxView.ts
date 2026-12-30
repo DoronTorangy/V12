@@ -18,6 +18,7 @@ import { clientLog } from '#client/client/log'
 import type { WindNow } from '#client/client/wind'
 import type { FxDef, FxHandle, FxInstance, FxLight, FxModel, FxOrbit, FxParams, FxPart, FxPlay, FxStop, PartTiming } from '#client/client/fx/types'
 import { at as curveAt, type Key, keys, mergeParams, read, rgba, seeded } from '#client/client/fx/values'
+import { type BandRun, FxBands } from './bands'
 import { FxDecals } from './decals'
 import { type FxPlace, ParticleDraw, type ParticleDrawOptions } from './draw'
 import { hasRate, type ParticleHost, ParticleRun } from './run'
@@ -82,6 +83,8 @@ export interface FxModelCopy {
 	readonly root: { position: { y: number } }
 	/** How far it is sunk under where it stands, in cells */
 	under: number
+	/** How far it is tipped down from level, its front first, in radians */
+	tip?: number
 	/** How big it is, its model's size times this */
 	scale: number
 	/** How much of it shows, from 0 to 1 (dithered) */
@@ -342,6 +345,8 @@ export class FxView {
 	readonly decals: FxDecals
 	/** The ribbons of light behind the effects' parts as they move, and behind whatever else asks for one */
 	readonly trails: FxTrails
+	/** The painted surfaces the effects bend: rings, walls, slashes, tails */
+	readonly bands: FxBands
 	/** The rods, rings and plates that glow: what beams and links are drawn with */
 	readonly glow: FxGlow
 	private amountNow = 1
@@ -389,6 +394,7 @@ export class FxView {
 		this.draw = new ParticleDraw(renderer, sheets, options.particles, place)
 		this.decals = new FxDecals(renderer, sheets, host, place)
 		this.trails = new FxTrails(renderer, undefined, place)
+		this.bands = new FxBands(renderer, sheets, host, place)
 		this.glow = new FxGlow(renderer, sheets, place)
 		const { store } = this
 		this.particleHost = {
@@ -572,6 +578,7 @@ export class FxView {
 		this.keepToBudget(amount)
 		this.draw.draw(this.store.live)
 		this.trails.draw()
+		this.bands.draw()
 		this.glow.draw()
 	}
 
@@ -647,6 +654,7 @@ export class FxView {
 		this.lamps.length = 0
 		this.decals.dispose()
 		this.trails.dispose()
+		this.bands.dispose()
 		this.glow.dispose()
 		this.draw.dispose()
 		this.sheets.dispose()
@@ -740,11 +748,15 @@ export class PlayingFx implements FxHandle {
 	private readonly stay: boolean
 	readonly overFog: boolean
 	readonly scale: number
-	readonly rotation: number
+	/** Which way it is turned and tipped now: as it was played, until it is moved another way */
+	rotation: number
+	pitch: number
 	private own?: FxInstance
 	private readonly toward?: FxPlay['toward']
 	private readonly towardAt: Place = { x: 0, y: 0, z: 0 }
 	private waiting?: number
+	/** Whether it was turned since it was played (`move`): what it is made of is then turned with it */
+	private turned = false
 
 	constructor(
 		private readonly system: FxView,
@@ -764,6 +776,7 @@ export class PlayingFx implements FxHandle {
 		this.overFog = options.overFog ?? parent?.overFog ?? false
 		this.scale = (options.scale ?? 1) * (parent?.scale ?? 1)
 		this.rotation = options.rotation ?? parent?.rotation ?? 0
+		this.pitch = options.pitch ?? parent?.pitch ?? 0
 		this.toward = options.toward ?? parent?.toward
 		// the play's seed, its parent's (an effect it is a part of: the same every time with it), or its own
 		const seed = options.seed ?? (parent?.seeded ? Math.floor(parent.random() * 2 ** 31) : undefined) ?? def.seed
@@ -865,6 +878,12 @@ export class PlayingFx implements FxHandle {
 		if (this.parent) {
 			copy(where, this.parent.position)
 			this.visible = this.parent.visible
+			// (a parent that is turned as it moves turns what it is made of; one that is not leaves it as it was played)
+			if (this.parent.turned) {
+				this.rotation = this.parent.rotation
+				this.pitch = this.parent.pitch
+				this.turned = true
+			}
 		} else if (this.on !== undefined && (this.follow || this.age === 0)) {
 			const entity = host.entity?.(this.on)
 			if (!entity) return false
@@ -961,6 +980,7 @@ export class PlayingFx implements FxHandle {
 			return undefined
 		}
 		if ('trail' in part) return system.trails.start(part.trail, params, this.scale, where, life, this.rotation)
+		if ('band' in part) return new BandPart(system.bands.start(part.band, params, this.scale, life), system, this)
 		if ('fx' in part) {
 			const child = system.start(
 				part.fx,
@@ -1108,7 +1128,12 @@ export class PlayingFx implements FxHandle {
 		this.own?.set?.(this.params)
 	}
 
-	move(to: Pick<FxPlay, 'at' | 'on' | 'point' | 'offset'>): void {
+	move(to: Pick<FxPlay, 'at' | 'on' | 'point' | 'offset' | 'rotation' | 'pitch'>): void {
+		if (to.rotation !== undefined || to.pitch !== undefined) {
+			this.rotation = to.rotation ?? this.rotation
+			this.pitch = to.pitch ?? this.pitch
+			this.turned = true
+		}
 		if ('on' in to) this.on = to.on
 		if ('at' in to) {
 			this.at = to.at
@@ -1419,8 +1444,9 @@ class ModelPart implements PartRun {
 			else alpha *= Math.max(0, left)
 			if (left <= 0) this.done = true
 		}
-		copy.place({ x: where.x, z: where.z }, this.turn + (def.spin ?? 0) * this.age)
+		copy.place({ x: where.x, z: where.z }, this.effect.rotation + this.turn + (def.spin ?? 0) * this.age)
 		copy.root.position.y = where.y
+		copy.tip = this.effect.pitch + (def.tumble ?? 0) * this.age
 		copy.under = def.sink ? sunk * Math.max(copy.tall, 0.5) : 0
 		copy.alpha = alpha
 		copy.visible = this.shown
@@ -1453,6 +1479,51 @@ class ModelPart implements PartRun {
 		if (this.copy) this.system.giveModel(this.def.src, this.copy)
 		this.copy = undefined
 	}
+}
+
+/** A painted surface where the part is, turned and tipped with its effect */
+class BandPart implements PartRun {
+	private shown = true
+	private away = false
+
+	constructor(
+		private readonly run: BandRun,
+		private readonly system: FxView,
+		private readonly effect: PlayingFx
+	) {}
+
+	update(dt: number, where: Place): void {
+		const { effect, system } = this
+		this.run.update(dt, where, {
+			rotation: effect.rotation,
+			pitch: effect.pitch,
+			toward: effect.root.otherEnd(),
+			shown: this.shown && !this.away,
+			light: system.host.light?.() ?? 1
+		})
+	}
+
+	set(params: FxParams): void {
+		this.run.set(params)
+	}
+
+	stop(mode: FxStop, fade: number): void {
+		this.run.stop(mode, fade)
+	}
+
+	setVisible(visible: boolean): void {
+		this.shown = visible
+	}
+
+	view(_detail: number, paused: boolean): void {
+		this.away = paused
+	}
+
+	get finished(): boolean {
+		return this.run.finished
+	}
+
+	dispose(): void {}
 }
 
 /** The view shaken, over a time, less as it goes */

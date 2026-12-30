@@ -101,10 +101,14 @@ cut.hud.show(['minimap']) // parts of the HUD that stay
 cut.units.hide('gate')
 cut.units.tint('hero', [1, 0.4, 0.4])
 const banner = await cut.prop('footman', { x: 30, z: 28 }, { facing: 1.2, clip: 'cheer' }) // a model for the cinematic alone
+banner?.show('cheer', 0.4) // held at 0.4 s of the clip: pose an actor frame by frame from the cut's own time
 cut.fx('fire', { on: 'gate' })
+cut.fx('explosion', { at: { x: 40, z: 12 } }) // over the fog of war too: a film is seen whole
 ```
 
 All on this screen only, and put back as the cinematic ends.
+
+A prop is an actor apart from the rules' world: `place(at, facing)` moves it, `play(clip)` plays a clip at its own pace, and `show(clip, seconds, blend?)` holds a clip at a moment of it, so a film that works out every actor from `cut.time` gets slow motion, a freeze and a seek by arithmetic. `root.position.y` raises it off the ground, and `under` sinks it by so many cells: somebody coming up out of the sea. `{ owner }` draws it in that player's colour.
 
 ## Editor
 
@@ -118,13 +122,13 @@ All on this screen only, and put back as the cinematic ends.
 
 ### A camera key
 
-| Field        | What                                                                                    |
-| ------------ | --------------------------------------------------------------------------------------- |
+| Field        | What                                                                                                                                                                  |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `value`      | a pose (`x`, `z`, `distance`, `yaw`, `pitch`, `fov` (34 is the RTS view), `roll`, `height`, `lookAt` a point or `{ unit }`), a view (`{ "view": "gate" }`), or a rail |
-| `ease`       | `linear`, `inQuad`, `outQuad`, `inOutQuad`, `inOutCubic`, `outBack`… or yours           |
-| `path`       | `linear`, `smooth` (no corners), `bezier` with `handles` `{ in, out }`                  |
-| `hold`       | stays until the next key: a cut there                                                   |
-| `transition` | `'dissolve'`, or `{ id, at, seconds, source, old }`                                     |
+| `ease`       | `linear`, `inQuad`, `outQuad`, `inOutQuad`, `inOutCubic`, `outBack`… or yours                                                                                         |
+| `path`       | `linear`, `smooth` (no corners), `bezier` with `handles` `{ in, out }`                                                                                                |
+| `hold`       | stays until the next key: a cut there                                                                                                                                 |
+| `transition` | `'dissolve'`, or `{ id, at, seconds, source, old }`                                                                                                                   |
 
 A **rail** key: `{ "rail": "road", "from": 0, "to": 1, "distance": 15, "pitch": 0.7, "yaw": "along", "smooth": true }`. It runs straight from point to point, or with `smooth` rounds its bends (`smooth: 4`: within 4 units of each point). In code: `cut.rail(path, { seconds, ease, from, to, distance, pitch, yaw, fov, roll, height, smooth })` (4 s by default; a missing path is a warning).
 

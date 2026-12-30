@@ -6,7 +6,10 @@
  * snapshot (`sync`) and of every frame (`frame`), and takes it down with the game.
  *
  * **The kit** (`LiteRenderKit`) is what one draws with and reads, in the place of `RenderKit`'s `scene`:
- * - `draw`: shapes at places in colours (`draw.ts`, `shapes.ts`), in the place of Babylon's builders and materials;
+ * - `draw`: shapes at places in colours and pictures (`draw.ts`, `shapes.ts`), in the place of Babylon's builders and
+ *   materials, and what the pointer does to them (`KitCopy.on`);
+ * - `view`: the camera as it stands this frame: where it is, its axes, the ray under a point of the screen, a point
+ *   of the world at a place of the screen and a distance (what is drawn before the camera, a menu in the world);
  * - `lamps`: the lights besides the sun (`renderer.lamps` through the world's `WorldLamps`: a def in, a handle out);
  * - `fx`: the effects by name, where the world has them (`client.fx`);
  * - `rings`: the ground's own circles by name, and `ring`: one that grows and fades by itself;
@@ -25,6 +28,7 @@ import type { EntityView, GameState, StateChanges } from '#client/client/GameSta
 import type { GroundRing } from '#client/client/groundMaterial'
 import type { LightDef, LightHandle } from '#client/client/lights'
 import type { ViewTimers } from '#client/client/viewTimers'
+import type { PickRay } from '#client/client/pickBox'
 import type { KitDraw, KitRgb } from './draw'
 import type { Service } from './services'
 
@@ -67,6 +71,32 @@ export interface KitRings {
 }
 
 /**
+ * The camera as a game's own renderer reads it (`LiteRenderKit.view`), as it stands this frame (the renderers' frames
+ * come after the camera is placed): what puts something before the camera, at a place of the screen
+ *
+ * @beta
+ */
+export interface KitView {
+	/** Where the camera is */
+	readonly eye: Readonly<{ x: number; y: number; z: number }>
+	/** The view's width in CSS pixels */
+	readonly width: number
+	/** Its height in CSS pixels */
+	readonly height: number
+	/** Its axes in the world, each of length 1: to its right, up the screen, and the way it looks */
+	axes(): { right: { x: number; y: number; z: number }; up: { x: number; y: number; z: number }; forward: { x: number; y: number; z: number } }
+	/** The ray of the world under a point of the view (CSS pixels from its top left): from the camera, of length 1 */
+	rayTo(x: number, y: number): PickRay
+	/**
+	 * The point of the world `distance` from the camera along the ray under a point of the view, given as shares of
+	 * its width and height from its top left (0.5, 0.5 its middle): what stands there stays at that place of the screen
+	 */
+	at(x: number, y: number, distance: number): { x: number; y: number; z: number }
+	/** Where in the view a point of the world is (CSS pixels from its top left), or nothing behind the camera */
+	project(x: number, y: number, z: number): { x: number; y: number } | null
+}
+
+/**
  * What a game's own renderer is made with
  *
  * @beta
@@ -76,8 +106,10 @@ export interface LiteRenderKit {
 	readonly state: GameState
 	/** The ground: heights, the water's */
 	readonly terrain: Terrain
-	/** Shapes at places, in colours */
+	/** Shapes at places, in colours and pictures, and what the pointer does to them */
 	readonly draw: KitDraw
+	/** The camera as it stands this frame */
+	readonly view: KitView
 	/** The lights besides the sun and the sky */
 	readonly lamps: KitLamps
 	/** The effects, where the world plays any */

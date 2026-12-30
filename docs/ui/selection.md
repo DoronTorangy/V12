@@ -75,6 +75,29 @@ client.outline({ item: chestId }, { style: 'glow' }) // an item on the ground
 
 A line around the thing's silhouette on the screen, as wide wherever it stands (`style: 'line'`, the default), or a soft glow out from it (`'glow'`). Several outlines on one thing show the latest. A unit drawn among the copies of its crowd is given its own skeleton while outlined; a building is given a copy of its own, so its twins are not outlined with it. `client.hoverOutline` turns the pointer's off for a player.
 
+A game that says no `hover` gets a fine line in the colour of whose the thing is (a tree or a mine only while someone who gathers is selected); `hover: false` draws none. The pointer's line comes and goes in a tenth of a second, so it does not flicker as the pointer crosses a crowd.
+
+### Mark an order, and what it points at
+
+An order to the ground leaves one mark: four arrows and a ring that close on the point, along the slope, gone in half a second. An order at a unit, a building, a tree or a mine is answered on that thing instead: a bold ink line round it, a short light over it, and a ring on the ground that beats.
+
+```ts no-check
+pings: {
+	orderColors: { move: [0.4, 0.6, 0.25], attack: [0.62, 0.05, 0.03] }, // the mark's colour, by the order
+	mark: { style: 'ring', size: 1.2, lasts: 0.4 }, // 'arrows', 'ring' or 'both'; false for none
+	target: { outline: { color: [0, 0, 0], width: 4 }, light: 0.2 } // false: the ground's mark in its place
+},
+units: {
+	whose: { own: [0.4, 0.6, 0.25], enemy: [0.62, 0.05, 0.03], neutral: [0.62, 0.46, 0.17] } // selection rings, the pointer's line, the ring round a target
+}
+```
+
+With motion turned down (`prefers-reduced-motion`) the marks neither close nor beat: they show and fade.
+
+### What is under the pointer
+
+Clicks, orders, ability targets, the pointer's line and tooltips all ask `client.entityAt(x, y)`. It tries the pointer against the triangles a unit is drawn with, in the pose it is in, what its hands hold included: where the pointer goes past the unit in front and is on the one behind, the one behind is picked. Within five pixels of a silhouette the nearest one is taken, so a small unit far away stays easy to click.
+
 ## Reference
 
 ### What the panel shows

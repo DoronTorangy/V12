@@ -6,7 +6,20 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { createSignal } from 'solid-js'
 import { render } from '#client/ui/kit/index'
-import { Bar, BuffRow, Chips, glyphOf, KeyButton, registerGlyph, Ring, Slot, SquareButton, StatGrid, UnitTile } from '#client/ui/hud/pieces/index'
+import {
+	Bar,
+	BuffRow,
+	Chips,
+	glyphOf,
+	KeyButton,
+	registerGlyph,
+	Ring,
+	Slot,
+	SquareButton,
+	StatGrid,
+	TipCard,
+	UnitTile
+} from '#client/ui/hud/pieces/index'
 
 const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -109,6 +122,54 @@ describe("the HUD's pieces", () => {
 		expect(page.querySelector('button[aria-label="Train footman"]')!.textContent).toBe('Footman')
 	})
 
+	it('a slot says what state it is in, for a game that dresses its keys', () => {
+		const page = show(() => (
+			<>
+				<Slot name='Strike' icon='strike.webp' cooldown={0.4} seconds={3} hotkey='Q' />
+				<Slot name='Rally' disabled />
+				<Slot name='Aura' passive />
+			</>
+		))
+		const states = (name: string) => page.querySelector(`button[aria-label$="${name}"]`)!.getAttribute('data-key')!.split(' ')
+		expect(states('Strike')).toEqual(expect.arrayContaining(['cooling', 'picture']))
+		expect(states('Rally')).toContain('disabled')
+		expect(states('Aura')).toContain('passive')
+		expect(page.querySelector<HTMLElement>('[data-key-sweep]')!.style.height).toBe('40%')
+		expect(page.querySelector('[data-key-seconds]')!.textContent).toBe('3')
+		expect(page.querySelector('[data-key-letter]')!.textContent).toBe('Q')
+	})
+
+	it('a tip card says what a thing is, what it costs, what it does and what else, each where a game can dress it', () => {
+		const page = show(() => (
+			<TipCard
+				name='Undertow'
+				icon='undertow.webp'
+				kind='Level 2'
+				hotkey='W'
+				facts={[
+					{ glyph: 'mana', text: 75 },
+					{ glyph: 'cooldown', text: '12 s' }
+				]}
+				notes={['Not enough mana']}
+			>
+				Drags them under
+			</TipCard>
+		))
+		const said = (part: string) => page.querySelector(`[data-tip-${part}]`)?.textContent?.trim()
+		expect(said('name')).toBe('Undertow')
+		expect(said('kind')).toBe('Level 2')
+		expect(said('text')).toBe('Drags them under')
+		expect(said('note')).toBe('Not enough mana')
+		expect([...page.querySelectorAll('[data-tip-fact]')].map((fact) => [fact.getAttribute('data-tip-fact'), fact.textContent])).toEqual([
+			['mana', '75'],
+			['cooldown', '12 s']
+		])
+		expect(page.querySelector('[data-tip-picture]')!.getAttribute('data-tip-picture')).toBe('image')
+		// (nothing left standing empty)
+		const bare = show(() => <TipCard name='Move' />)
+		for (const part of ['picture', 'kind', 'facts', 'text', 'note']) expect(bare.querySelector(`[data-tip-${part}]`)).toBeNull()
+	})
+
 	it('a stat grid shows the short names and each number in its tone, or in the colour of a change', () => {
 		const page = show(() => (
 			<StatGrid
@@ -138,7 +199,9 @@ describe("the HUD's pieces", () => {
 		expect(blessed.textContent).toContain('12')
 		expect(blessed.dataset.buffKind).toBe('helpful')
 		expect(slowed.dataset.buffKind).toBe('harmful')
-		expect(slowed.dataset.tip).toBe('Slowed')
+		// (its tooltip is built as it shows; its name is there for who listens)
+		expect(slowed.dataset.tip).toBe('')
+		expect(slowed.getAttribute('aria-label')).toBe('Slowed')
 	})
 
 	it('chips pick one on Ark, and tell the caller', async () => {

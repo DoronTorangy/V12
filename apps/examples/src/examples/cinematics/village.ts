@@ -41,7 +41,7 @@ const BUILDINGS: [string, number, number, number][] = [
 /** The woods round the edge: trees in a ring, a little off from even, the same on every map made */
 function woods(): MapDoodad[] {
 	const trees: MapDoodad[] = []
-	const models = ['trees/oak_1.glb', 'trees/oak_2.glb', 'trees/columnar_1.glb', 'trees/columnar_3.glb']
+	const models = ['wilds/oak_1.glb', 'wilds/oak_2.glb', 'wilds/oak_3.glb', 'wilds/oak_4.glb']
 	for (let i = 0; i < 44; i++) {
 		const angle = (i / 44) * Math.PI * 2
 		// a gap where the road comes in

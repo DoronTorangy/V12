@@ -10,16 +10,18 @@ import { describe, expect, it } from 'vitest'
 import { FOLIAGE_GRASS, FOLIAGE_MODEL, FOLIAGE_MODEL_PLAIN } from '#client/lite/foliage/shaders'
 import { GROUND, WATER } from '#client/lite/ground/shaders'
 import { KIT_SHAPES } from '#client/lite/kit/draw'
-import { IMPOSTOR, SCENERY_PLAIN, SCENERY_TEXTURED } from '#client/lite/scenery/shaders'
+import { IMPOSTOR, SCENERY_PLAIN, SCENERY_SURFACED, SCENERY_SWAYING, SCENERY_TEXTURED } from '#client/lite/scenery/shaders'
 import { CLOUD_PLANE } from '#client/lite/sky/CloudLayerView'
 import { SKY } from '#client/lite/sky/SkyView'
-import { UNIT_MODEL, UNIT_PARTS } from '#client/lite/units/shaders'
+import { UNIT_MODEL, UNIT_MODEL_SURFACED, UNIT_PARTS } from '#client/lite/units/shaders'
 import { WATERFALL } from '#client/lite/water/WaterfallView'
 
 /** Every kind of the world's: what stands, lies and moves in it */
 const WORLD: Record<string, MaterialKind> = {
 	STANDARD,
 	SCENERY_TEXTURED,
+	SCENERY_SWAYING,
+	SCENERY_SURFACED,
 	SCENERY_PLAIN,
 	IMPOSTOR,
 	GROUND,
@@ -28,6 +30,7 @@ const WORLD: Record<string, MaterialKind> = {
 	KIT_SHAPES,
 	UNIT_PARTS,
 	UNIT_MODEL,
+	UNIT_MODEL_SURFACED,
 	FOLIAGE_GRASS,
 	FOLIAGE_MODEL,
 	FOLIAGE_MODEL_PLAIN
@@ -39,8 +42,9 @@ const SHADOWED = Object.keys(WORLD).filter((name) => name !== 'WATER' && name !=
 const own = (source: string) => source.split(FRAME).join('')
 /** Whether a kind's own code calls a function */
 const calls = (source: string, fn: string) => new RegExp(`\\b${fn}\\(`).test(own(source))
-/** Whether every term of the world is laid over its colour: all at once (`worldOver`), or each (the ground's and the water's own order) */
-const worldTerms = (source: string) => calls(source, 'worldOver') || ['worldFogOfWar', 'worldMist', 'worldCloud', 'worldHaze'].every((fn) => calls(source, fn))
+const overIn = (source: string) => calls(source, 'worldOver') || calls(source, 'worldOverFrom')
+/** Whether every term of the world is laid over its colour: all at once (`worldOver`, `worldOverFrom`), or each (the ground's and the water's own order) */
+const worldTerms = (source: string) => overIn(source) || ['worldFogOfWar', 'worldMist', 'worldCloud', 'worldHaze'].every((fn) => calls(source, fn))
 
 describe('scenePlugins.test.ts: the world’s terms in every kind, and none in what is not the world', () => {
 	it('are in every kind of the world’s; the sky and the cloud plane lay none but the haze', () => {
@@ -54,7 +58,7 @@ describe('cloudLayer.test.ts: the clouds’ shadows on every kind but themselves
 	it('fall on every kind of the world’s, not on the cloud plane nor the sky', () => {
 		for (const [name, kind] of Object.entries(WORLD)) {
 			const source = kind.view('')
-			expect(calls(source, 'worldOver') || calls(source, 'worldCloud'), name).toBe(true)
+			expect(overIn(source) || calls(source, 'worldCloud'), name).toBe(true)
 		}
 		for (const kind of [CLOUD_PLANE, SKY]) {
 			expect(calls(kind.view(''), 'worldCloud')).toBe(false)

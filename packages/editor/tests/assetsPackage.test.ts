@@ -335,3 +335,52 @@ describe('the editor', () => {
 		})
 	})
 })
+
+describe('the folders several games share', () => {
+	const inFolder = async (under: string, files: Record<string, string>) => {
+		for (const [path, text] of Object.entries(files)) {
+			await mkdir(dirname(join(root, under, path)), { recursive: true })
+			await writeFile(join(root, under, path), text)
+		}
+	}
+	// the first folder's file where two have it, the project's before them, the package's after
+	const shared = async () => {
+		await inFolder('public', { 'models/units/chief.glb': 'the game’s' })
+		await inFolder('ours', {
+			'models/units/chief.glb': 'ours',
+			'models/units/scout.glb': 'ours',
+			'models/units/knight.glb': 'ours',
+			'sounds/sounds.json': JSON.stringify({ horn: 2 })
+		})
+		await inFolder('older', {
+			'models/units/scout.glb': 'older',
+			'models/units/giant.glb': 'older',
+			'sounds/sounds.json': JSON.stringify({ horn: 1, drum: 3 })
+		})
+		return assetsPackage({ manifest, shared: ['ours', 'older'] })
+	}
+	const expected = {
+		'models/units/chief.glb': 'the game’s',
+		'models/units/scout.glb': 'ours',
+		'models/units/giant.glb': 'older',
+		'models/units/knight.glb': 'ours'
+	}
+
+	it('are served behind the project’s own and before the package', async () => {
+		server = await createServer({ root, configFile: false, logLevel: 'silent', plugins: [await shared()], server: { port: 0 } })
+		await server.listen()
+		const { port } = server.httpServer!.address() as { port: number }
+		const get = async (path: string) => (await fetch(`http://localhost:${port}/${path}`)).text()
+		for (const [path, text] of Object.entries(expected)) expect(await get(path), path).toBe(text)
+		expect(JSON.parse(await get('sounds/sounds.json'))).toMatchObject({ horn: 2, drum: 3, chop: 6 })
+	})
+
+	it('are copied into a build whole, as they are served', async () => {
+		await writeFile(join(root, 'index.html'), '<script type="module" src="/src/main.ts"></script>')
+		await writeFile(join(root, 'src/main.ts'), "export const knight = 'units/knight.glb'\n")
+		const outDir = join(root, 'dist')
+		await build({ root, configFile: false, logLevel: 'silent', plugins: [await shared()], build: { outDir } })
+		for (const [path, text] of Object.entries(expected)) expect(await readFile(join(outDir, path), 'utf8'), path).toBe(text)
+		expect(JSON.parse(await readFile(join(outDir, 'sounds/sounds.json'), 'utf8'))).toMatchObject({ horn: 2, drum: 3, chop: 6 })
+	})
+})

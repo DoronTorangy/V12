@@ -34,6 +34,15 @@ export function expose(entity: Entity, team: number): void {
 export const viewLevel = (world: World, entity: Entity): number =>
 	layerOf(world, entity) === 'air' ? Infinity : world.terrain.levelAt(entity.pos.x, entity.pos.z)
 
+/** How far an entity sees: construction sites barely past their own walls */
+function sightOf(world: World, entity: Entity): number {
+	const { sight } = statsOf(world, entity)
+	return entity.isStructure && entity.has(constructionSite) ? Math.min(sight, entity.def.radius + 2) : sight
+}
+
+/** Ticks from one update of the fog to the next: often enough for the eye */
+const FOG_EVERY = 3
+
 /**
  * The circles lit during an update, four numbers each: team, x, z, radius. Kept between updates so nothing is allocated:
  * written over from the start and cut to the update's at its end, as emptying it would let go of its room
@@ -49,8 +58,7 @@ const found: Entity[] = []
 export const fogSystem: System = {
 	name: 'fog',
 	phase: 'cleanup',
-	// every few ticks is often enough for the eye
-	every: 3,
+	every: FOG_EVERY,
 	update(world, dt) {
 		const { fog } = world
 		let circles = 0
@@ -77,10 +85,7 @@ export const fogSystem: System = {
 			if (!entity.alive || entity.hidden) continue
 			const owner = world.player(entity.owner)
 			if (owner.neutral) continue
-			// construction sites barely see past their own walls
-			const { sight: full } = statsOf(world, entity)
-			const sight = entity.isStructure && entity.has(constructionSite) ? Math.min(full, entity.def.radius + 2) : full
-			light(owner.team, entity.pos.x, entity.pos.z, sight, viewLevel(world, entity))
+			light(owner.team, entity.pos.x, entity.pos.z, sightOf(world, entity), viewLevel(world, entity))
 		}
 		for (const reveal of world.reveals) light(reveal.team, reveal.x, reveal.z, reveal.radius)
 		// what an ability sent out to look around
@@ -125,6 +130,30 @@ export const fogSystem: System = {
 		}
 		// the cells the rules changed out of a team's sight, told as they come into it (RV7)
 		tellCellsInSight(world)
+	}
+}
+
+/**
+ * Where looks stop at woods (`FogSettings.sightStops`), what each viewer on the move will see is worked out ahead, a third of them in
+ * each tick between two updates of the fog and the last third in the update itself: an army that crosses new ground costs every tick a little and none of
+ * them all of it. Nothing hangs on it but the time: a guess that was wrong is worked out in the update, as all are without this
+ */
+export const lookAheadSystem: System = {
+	name: 'lookAhead',
+	phase: 'cleanup',
+	update(world) {
+		const turn = world.tick % FOG_EVERY
+		if (turn === 0) return
+		const seconds = (FOG_EVERY - turn) / world.tickRate
+		for (const entity of world.units.values()) {
+			if (entity.id % FOG_EVERY !== turn || !entity.alive || entity.hidden) continue
+			const { velocity, pos } = entity
+			if (velocity.x === 0 && velocity.z === 0) continue
+			if (world.player(entity.owner).neutral || layerOf(world, entity) === 'air') continue
+			const x = pos.x + velocity.x * seconds
+			const z = pos.z + velocity.z * seconds
+			world.fog.lookAhead(x, z, sightOf(world, entity), world.terrain.levelAt(x, z))
+		}
 	}
 }
 

@@ -48,6 +48,29 @@ describe('outlines on things (outlines.test.ts)', () => {
 		expect(told).toEqual(['1:1,0,0', '1:none'])
 	})
 
+	it("draws a hidden unit's shape in its colour, any outline asked for on it in its place, until it is hidden no more", () => {
+		const { outlines, drawn } = stage()
+		outlines.shapes(new Set([1, 2]), 0.6, (id) => (id === 1 ? [0, 0, 1] : [1, 0, 0]))
+		expect(drawn.get(1)).toMatchObject({ colour: [0, 0, 1], width: 0.6, behind: true })
+		const gold = outlines.outline(1, { color: [1, 0.85, 0.4] })
+		expect(drawn.get(1)).toMatchObject({ colour: [1, 0.85, 0.4], behind: false })
+		gold.remove()
+		expect(drawn.get(1)?.behind).toBe(true)
+		outlines.shapes(new Set([2]), 0.6, () => [1, 0, 0])
+		expect([drawn.has(1), drawn.get(2)?.colour]).toEqual([false, [1, 0, 0]])
+	})
+
+	it('draws who stands beside a hidden unit with no strength, and as a shape once hidden too', () => {
+		const { outlines, drawn } = stage()
+		const blue = (): [number, number, number] => [0, 0, 1]
+		outlines.shapes(new Set([1]), 0.6, blue, new Set([2]))
+		expect([drawn.get(1)?.width, drawn.get(2)?.width]).toEqual([0.6, 0])
+		outlines.shapes(new Set([2]), 0.6, blue, new Set([1]))
+		expect([drawn.get(1)?.width, drawn.get(2)?.width]).toEqual([0, 0.6])
+		outlines.shapes(new Set(), 0.6, blue)
+		expect(drawn.size).toBe(0)
+	})
+
 	it('draws every way asked for by a style of its own, kept once made, and the latest ask on a thing shows', () => {
 		const { outlines, drawn, renderer } = stage()
 		const made: unknown[] = []
@@ -90,11 +113,41 @@ describe('outlines on things (outlines.test.ts)', () => {
 		outlines.hover(1, { width: 2 })
 		expect(told).toHaveLength(1)
 		outlines.hover(2, { width: 2 })
-		expect(outlines.outlined(1)).toBe(false)
 		expect(outlines.outlined(2)).toBe(true)
-		expect(told.map((each) => each.split(':')[0])).toEqual(['1', '1', '2'])
+		outlines.frame(0.1)
+		expect(outlines.outlined(1)).toBe(false)
+		expect(told.map((each) => each.split(':')[0])).toEqual(['1', '2', '1'])
 		outlines.hover(undefined, undefined)
+		outlines.frame(0.1)
 		expect(outlines.outlined(2)).toBe(false)
+	})
+
+	it("lets the pointer's line come and go in a tenth of a second, faint on what is only passed over, two styles for all", () => {
+		const { outlines, drawn } = stage()
+		const styles = new Set<Outline>()
+		outlines.hover(1, { width: 2 })
+		expect(drawn.get(1)?.width).toBe(0)
+		outlines.frame(0.05)
+		expect(drawn.get(1)?.width).toBeCloseTo(1, 5)
+		outlines.frame(0.05)
+		expect(drawn.get(1)?.width).toBeCloseTo(2, 5)
+		outlines.hover(2, { width: 2, color: [1, 0, 0] })
+		outlines.frame(0.025)
+		expect(drawn.get(1)?.width).toBeCloseTo(1.5, 5)
+		expect(drawn.get(2)).toMatchObject({ width: expect.closeTo(0.5, 5), colour: [1, 0, 0] })
+		// (over a crowd in a hurry: never more than two of them, the last one coming)
+		for (let id = 3; id < 20; id++) {
+			outlines.hover(id, { width: 2 })
+			outlines.frame(0.01)
+			expect(drawn.size).toBeLessThanOrEqual(2)
+			expect(drawn.has(id)).toBe(true)
+			for (const style of drawn.values()) styles.add(style)
+		}
+		// back on the one it just left: it comes again from where it was
+		outlines.hover(18, { width: 2 })
+		outlines.frame(0.1)
+		expect([...drawn.keys()]).toEqual([18])
+		expect(styles.size).toBe(2)
 	})
 
 	it('outlines what is selected as the view says, each frame, and lets go of what no longer is', () => {
@@ -147,7 +200,9 @@ describe('outlines on things (outlines.test.ts)', () => {
 	it('outlines a doodad and an item by the views that draw them, and gives each back', () => {
 		const renderer = createTestRenderer()
 		const told: string[] = []
-		const view = (kind: string) => ({ outline: (id: number, style?: Outline) => void told.push(`${kind} ${id}:${style ? (style.glow ? 'glow' : 'line') : 'none'}`) })
+		const view = (kind: string) => ({
+			outline: (id: number, style?: Outline) => void told.push(`${kind} ${id}:${style ? (style.glow ? 'glow' : 'line') : 'none'}`)
+		})
 		const outlines = new UnitOutlines(renderer, view('unit'), { doodads: () => view('doodad'), items: () => view('item') })
 		const doodad = outlines.outline({ doodad: 5 })
 		const item = outlines.outline({ item: 7 }, { style: 'glow' })
@@ -163,7 +218,12 @@ describe('outlines on things (outlines.test.ts)', () => {
 		const renderer = createTestRenderer()
 		const style = renderer.outlines.style({ colour: [1, 0, 0] })
 		// an item's chest: its copy marked as one thing by its id, and no longer
-		const items = new GroundItemsView({ state: { items: [{ id: 7, item: 'gem', x: 1, z: 1 }] } as never, terrain: { heightAt: () => 0 }, renderer, itemLook: () => undefined })
+		const items = new GroundItemsView({
+			state: { items: [{ id: 7, item: 'gem', x: 1, z: 1 }] } as never,
+			terrain: { heightAt: () => 0 },
+			renderer,
+			itemLook: () => undefined
+		})
 		items.frame()
 		items.outline(7, style)
 		const marked = () => renderer.live(() => true).flatMap((batch) => [...batch.outlined.values()].map((mark) => mark.thing))
@@ -171,7 +231,11 @@ describe('outlines on things (outlines.test.ts)', () => {
 		items.outline(7, undefined)
 		expect(marked()).toEqual([])
 		// a doodad: a copy of its own while it is outlined (its model never loads here: it waits for it)
-		const scenery = new SceneryView(renderer, { heightAt: () => 0 }, { assets: { modelUrl: () => 'none.glb', levelsOf: () => undefined }, log: { warn() {}, info() {} } as never })
+		const scenery = new SceneryView(
+			renderer,
+			{ heightAt: () => 0 },
+			{ assets: { modelUrl: () => 'none.glb', levelsOf: () => undefined }, log: { warn() {}, info() {} } as never }
+		)
 		scenery.add({ id: 5, model: 'props/none.glb', x: 2, z: 2, yaw: 0, scale: [1, 1, 1] })
 		expect(scenery.lift(5)).toBe(false)
 		scenery.outline(5, style)

@@ -14,7 +14,7 @@ import { CameraMaths, RtsCamera } from '#client/lite/camera/index'
 import { rayHitsBox } from '#client/client/pickBox'
 import { box as boxShape, type KitShape, torus } from '#client/lite/kit/shapes'
 import { mat4, Quat, Vec3 } from '#client/lite/maths/index'
-import { type PickEntity, PickIndex, ScreenPick } from '#client/lite/picking/index'
+import { type PickEntity, PickIndex, type PickWorld, ScreenPick } from '#client/lite/picking/index'
 
 const WIDTH = 800
 const HEIGHT = 600
@@ -186,7 +186,8 @@ function world() {
 	/** The camera at a pose, the pick told the frame is a new one */
 	const look = (pose: CinematicPose) => {
 		lite.held = true
-		lite.setPose(pose)
+		// (no cut: the snapshots are of a camera whose height goes smoothly over the ground)
+		lite.setPose(pose, false)
 		lite.update(1 / 60)
 		maths.update(lite.view, WIDTH, HEIGHT)
 	}
@@ -300,42 +301,46 @@ describe('what is under the pointer', () => {
 	})
 })
 
-	/** A camera over flat ground and what is put under it */
-	function flat(entities: (Partial<PickEntity> & { id: number; pos: { x: number; z: number } } & { box?: Stub['box'] })[]) {
-		const terrain = new Terrain(SIZE, SIZE, new Float32Array((SIZE + 1) * (SIZE + 1)))
-		const lite = new RtsCamera(canvasOf(), terrain, {})
-		made.push(() => lite.dispose())
-		lite.lookAt({ x: 32, z: 32 })
-		lite.update(1 / 60)
-		const maths = new CameraMaths().update(lite.view, WIDTH, HEIGHT)
-		const index = new PickIndex()
-		const all = new Map(
-			entities.map((entity) => [
-				entity.id,
-				{ hidden: false, isUnit: false, isBuilding: false, def: { radius: 0.5 }, ...entity } as PickEntity & { box?: Stub['box'] }
-			])
-		)
-		const pick = new ScreenPick(index, maths, terrain, {
-			entities: () => all.values(),
-			get: (id) => all.get(id),
-			items: () => [],
-			mayCommand: () => true,
-			spanOf: () => ({ bottom: 0, top: 2 }),
-			drawnBox: (id) => all.get(id)?.box,
-			middleOf: () => 1
-		})
-		const at = (x: number, y: number, z: number) => maths.project(x, y, z)!
-		return { pick, index, at, all }
+/** A camera over flat ground and what is put under it */
+function flat(
+	entities: (Partial<PickEntity> & { id: number; pos: { x: number; z: number } } & { box?: Stub['box'] })[],
+	more: Partial<PickWorld> = {}
+) {
+	const terrain = new Terrain(SIZE, SIZE, new Float32Array((SIZE + 1) * (SIZE + 1)))
+	const lite = new RtsCamera(canvasOf(), terrain, {})
+	made.push(() => lite.dispose())
+	lite.lookAt({ x: 32, z: 32 })
+	lite.update(1 / 60)
+	const maths = new CameraMaths().update(lite.view, WIDTH, HEIGHT)
+	const index = new PickIndex()
+	const all = new Map(
+		entities.map((entity) => [
+			entity.id,
+			{ hidden: false, isUnit: false, isBuilding: false, def: { radius: 0.5 }, ...entity } as PickEntity & { box?: Stub['box'] }
+		])
+	)
+	const pick = new ScreenPick(index, maths, terrain, {
+		entities: () => all.values(),
+		get: (id) => all.get(id),
+		items: () => [],
+		mayCommand: () => true,
+		spanOf: () => ({ bottom: 0, top: 2 }),
+		drawnBox: (id) => all.get(id)?.box,
+		middleOf: () => 1,
+		...more
+	})
+	const at = (x: number, y: number, z: number) => maths.project(x, y, z)!
+	return { pick, index, at, all }
+}
+const cube = (x: number, y: number, z: number, half: number) => {
+	const positions = new Float32Array([-1, -1, -1, 1, -1, -1, 1, 1, -1, -1, 1, -1, -1, -1, 1, 1, -1, 1, 1, 1, 1, -1, 1, 1].map((v) => v * half))
+	const indices = [0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 0, 4, 5, 0, 5, 1, 3, 2, 6, 3, 6, 7, 0, 3, 7, 0, 7, 4, 1, 5, 6, 1, 6, 2]
+	return {
+		matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1],
+		box: { min: { x: -half, y: -half, z: -half }, max: { x: half, y: half, z: half } },
+		mesh: { positions, indices }
 	}
-	const cube = (x: number, y: number, z: number, half: number) => {
-		const positions = new Float32Array([-1, -1, -1, 1, -1, -1, 1, 1, -1, -1, 1, -1, -1, -1, 1, 1, -1, 1, 1, 1, 1, -1, 1, 1].map((v) => v * half))
-		const indices = [0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 0, 4, 5, 0, 5, 1, 3, 2, 6, 3, 6, 7, 0, 3, 7, 0, 7, 4, 1, 5, 6, 1, 6, 2]
-		return {
-			matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1],
-			box: { min: { x: -half, y: -half, z: -half }, max: { x: half, y: half, z: half } },
-			mesh: { positions, indices }
-		}
-	}
+}
 
 describe('the rules of a pick, case by case', () => {
 	it('takes the unit nearest the camera of two under the pointer, by its head as by its feet', () => {
@@ -451,7 +456,13 @@ describe('units in the index by the boxes they are drawn in, turned as they stan
 			for (const entity of entities.values()) {
 				if (!entity.isUnit || entity.hidden || !entity.box) continue
 				const { min, max } = entity.box
-				for (const [fx, fy, fz] of [[0.5, 0.5, 0.5], [0.35, 0.5, 0.5], [0.65, 0.5, 0.5], [0.5, 0.3, 0.5], [0.5, 0.7, 0.5]]) {
+				for (const [fx, fy, fz] of [
+					[0.5, 0.5, 0.5],
+					[0.35, 0.5, 0.5],
+					[0.65, 0.5, 0.5],
+					[0.5, 0.3, 0.5],
+					[0.5, 0.7, 0.5]
+				]) {
 					if (!maths.projectTo(min.x + (max.x - min.x) * fx, min.y + (max.y - min.y) * fy, min.z + (max.z - min.z) * fz, point)) continue
 					if (point.x < 0 || point.y < 0 || point.x >= WIDTH || point.y >= HEIGHT) continue
 					const ours = pick.entityAt(point.x, point.y)
@@ -471,7 +482,20 @@ describe('units in the index by the boxes they are drawn in, turned as they stan
 							min: { x: each.pos.x - each.def.radius, y: floor + lift, z: each.pos.z - each.def.radius },
 							max: { x: each.pos.x + each.def.radius, y: floor + lift + each.height, z: each.pos.z + each.def.radius }
 						}
-						const along = rayHitsBox(ray.origin.x, ray.origin.y, ray.origin.z, ray.direction.x, ray.direction.y, ray.direction.z, box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z)
+						const along = rayHitsBox(
+							ray.origin.x,
+							ray.origin.y,
+							ray.origin.z,
+							ray.direction.x,
+							ray.direction.y,
+							ray.direction.z,
+							box.min.x,
+							box.min.y,
+							box.min.z,
+							box.max.x,
+							box.max.y,
+							box.max.z
+						)
 						if (along !== undefined && along < nearest) {
 							nearest = along
 							first = each
@@ -491,7 +515,10 @@ describe('units in the index by the boxes they are drawn in, turned as they stan
 		const { pick, index, at, all } = flat([{ id: 1, pos: { x: 32, z: 32 }, isUnit: true }])
 		// a long thin body lying across the view's diagonal: turned an eighth round y
 		const c = Math.SQRT1_2
-		index.set('unit', 1, { matrix: [c, 0, -c, 0, 0, 1, 0, 0, c, 0, c, 0, 32, 0, 32, 1], box: { min: { x: -3, y: 0, z: -0.3 }, max: { x: 3, y: 0.6, z: 0.3 } } })
+		index.set('unit', 1, {
+			matrix: [c, 0, -c, 0, 0, 1, 0, 0, c, 0, c, 0, 32, 0, 32, 1],
+			box: { min: { x: -3, y: 0, z: -0.3 }, max: { x: 3, y: 0.6, z: 0.3 } }
+		})
 		const along = at(32 + 2 * c, 0.3, 32 - 2 * c)
 		expect(pick.entityAt(along.x, along.y)?.id).toBe(1)
 		const middle = at(32, 0.3, 32)
@@ -513,7 +540,10 @@ describe('units in the index by the boxes they are drawn in, turned as they stan
 			{ id: 2, pos: { x: 32, z: 32 }, isUnit: true },
 			{ id: 3, pos: { x: 32, z: 30.5 }, isBuilding: true }
 		])
-		const body = (x: number, z: number) => ({ matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, 0, z, 1], box: { min: { x: -0.5, y: 0, z: -0.5 }, max: { x: 0.5, y: 2, z: 0.5 } } })
+		const body = (x: number, z: number) => ({
+			matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, 0, z, 1],
+			box: { min: { x: -0.5, y: 0, z: -0.5 }, max: { x: 0.5, y: 2, z: 0.5 } }
+		})
 		index.set('unit', 1, body(32, 33))
 		index.set('unit', 2, body(32, 32))
 		// the camera looks north from the south: the one further south is in front
@@ -533,9 +563,49 @@ describe('units in the index by the boxes they are drawn in, turned as they stan
 		expect(pick.entityAt(head.x, head.y)?.id).toBe(2)
 	})
 
+	it('goes through what is seen through to the unit behind it, and to nothing where there is none', () => {
+		for (const indexed of [false, true]) {
+			const through = new Set<number>()
+			const { pick, index, at } = flat(
+				[
+					{ id: 1, pos: { x: 32, z: 32 }, isUnit: true },
+					{ id: 2, pos: { x: 32, z: 30.5 } }
+				],
+				{ seenThrough: (id) => through.has(id) }
+			)
+			if (indexed)
+				index.set('unit', 1, {
+					matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 32, 0, 32, 1],
+					box: { min: { x: -0.5, y: 0, z: -0.5 }, max: { x: 0.5, y: 2, z: 0.5 } }
+				})
+			index.set('entity', 2, cube(32, 1, 30.5, 1))
+			const feet = at(32, 0.2, 32)
+			expect(pick.entityAt(feet.x, feet.y)?.id).toBe(2)
+			through.add(2)
+			expect(pick.entityAt(feet.x, feet.y)?.id).toBe(1)
+			// where nobody stands behind it, it is still what is under the pointer
+			const side = at(32.9, 0.2, 29.5)
+			expect(pick.entityAt(side.x, side.y)?.id).toBe(2)
+		}
+	})
+
+	it('finds nothing the player does not know of yet, by its triangles or beside it', () => {
+		const unknown = new Set([2])
+		const { pick, index, at } = flat([{ id: 2, pos: { x: 32, z: 32 } }], { unknown: (entity) => unknown.has(entity.id) })
+		index.set('entity', 2, cube(32, 1, 32, 1))
+		const middle = at(32, 1, 31)
+		const beside = at(32.7, 0, 32)
+		expect([pick.entityAt(middle.x, middle.y), pick.entityAt(beside.x, beside.y)]).toEqual([undefined, undefined])
+		unknown.clear()
+		expect(pick.entityAt(middle.x, middle.y)?.id).toBe(2)
+	})
+
 	it('holds a unit in a box of the view by the corners of its own box', () => {
 		const { pick, index, at } = flat([{ id: 1, pos: { x: 32, z: 32 }, isUnit: true }])
-		index.set('unit', 1, { matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 32, 0, 32, 1], box: { min: { x: -0.5, y: 0, z: -0.5 }, max: { x: 0.5, y: 3, z: 0.5 } } })
+		index.set('unit', 1, {
+			matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 32, 0, 32, 1],
+			box: { min: { x: -0.5, y: 0, z: -0.5 }, max: { x: 0.5, y: 3, z: 0.5 } }
+		})
 		const head = at(32, 2.9, 32)
 		// a box round its head alone takes it; one beside it does not
 		expect(pick.entitiesInRect({ x: head.x - 4, y: head.y - 4, width: 8, height: 8 }, () => true).map((entity) => entity.id)).toEqual([1])

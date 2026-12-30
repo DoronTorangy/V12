@@ -375,11 +375,11 @@ describe('a project put together from layers', () => {
 		expect(art.get('src/view.ts')).toContain("tiles: { road: { color: [0.55, 0.52, 0.47], pattern: 'gravel' } }")
 		expect(art.get('src/rules.ts')).toContain("map.tileset.indexOf('road') + 1")
 		// the shared art's trees and rocks in its generator, with it
-		expect(art.get('src/rules.ts')).toContain("'forest/common_tree_1.glb'")
+		expect(art.get('src/rules.ts')).toContain("'wilds/oak_1.glb'")
 		const plain = await putTogether('empty', on({ assets: false, rooms: false, source: false }))
 		expect(plain.get('src/view.ts')).toContain('presetView({')
 		expect(plain.get('src/view.ts')).not.toContain('@v12-engine/assets')
-		expect(plain.get('src/rules.ts')).not.toContain('forest/')
+		expect(plain.get('src/rules.ts')).not.toContain('wilds/')
 	})
 
 	it('makes the campaign with its missions’ maps, its prefab, its cinematics and the files it plays with', async () => {

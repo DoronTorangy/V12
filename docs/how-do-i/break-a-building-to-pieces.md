@@ -97,7 +97,10 @@ export const death: DeathDef = {
 	// how hard the pieces fly: 1 a blow, 2 a blast (an explosion is 2.5 when you say nothing)
 	strength: 3,
 	// the ready-made explosion, at its roof, and smoke half a second later
-	fx: [{ fx: 'explosion', point: 'roof', params: { size: 1.5 } }, { fx: 'smoke', delay: 0.5 }],
+	fx: [
+		{ fx: 'explosion', point: 'roof', params: { size: 1.5 } },
+		{ fx: 'smoke', delay: 0.5 }
+	],
 	// a sound of your game's (sounds/blast.mp3)
 	sound: 'blast'
 }
@@ -272,13 +275,13 @@ export const damaged: DamagedStage[] = [
 	// smoke from its roof under half health
 	{ below: 0.5, fx: 'smoke', at: 'roof', params: { size: 0.8 } },
 	// fire under a quarter, with a sound as it catches
-	{ below: 0.25, fx: 'fire', at: 'roof', sound: 'whoosh' },
-	// under a tenth, drawn as another model: the broken hut
-	{ below: 0.1, model: { src: 'ruins/hut_broken.glb', scale: 0.75 } }
+	{ below: 0.25, fx: 'fire', at: 'roof', sound: 'whoosh' }
 ]
 ```
 
-To decide in code, give a function. It runs again whenever health changes, and gives the stages that are on now: `damaged: (entity, health) => (health < 0.3 ? [{ id: 'smoke', below: 1, fx: 'smoke' }] : [])`.
+A stage's `model` and `clip` (another model, a clip over and over, while it is on) are not drawn yet.
+
+To decide in code, give a function. It is asked four times a second, and gives the stages that are on now: `damaged: (entity, health) => (health < 0.3 ? [{ id: 'smoke', below: 1, fx: 'smoke' }] : [])`.
 
 ## Flash and shake on each hit
 
@@ -329,12 +332,12 @@ export const view: GameView = {
 
 Pieces fly with physics (Havok). The client loads it the first time something breaks, not before. Until then, or where it cannot load, nothing breaks:
 
-| Death                            | With physics                | Without                                  |
-| -------------------------------- | --------------------------- | ---------------------------------------- |
-| `collapse: 'crumble'`, `'explode'` | Pieces of itself            | Sinks into the ground in one piece       |
-| `collapse: 'sink'`, `'topple'`   | As it says                  | As it says                               |
-| `shatter`, `debris`              | Pieces                      | A building sinks; a unit falls over      |
-| `fx`, `sound`, `dust`, `remains` | Played                      | Played                                   |
+| Death                              | With physics     | Without                             |
+| ---------------------------------- | ---------------- | ----------------------------------- |
+| `collapse: 'crumble'`, `'explode'` | Pieces of itself | Sinks into the ground in one piece  |
+| `collapse: 'sink'`, `'topple'`     | As it says       | As it says                          |
+| `shatter`, `debris`                | Pieces           | A building sinks; a unit falls over |
+| `fx`, `sound`, `dust`, `remains`   | Played           | Played                              |
 
 The player's Debris setting (Settings) caps the pieces: none on Low, 80 on Medium, 240 on High. At none, nothing breaks apart.
 
@@ -346,14 +349,14 @@ So a big death costs little when you keep `pieces` modest (20 to 30 a building).
 
 ## What is data and what is code
 
-| Part                                                   | Data (`looks.json`, the editor) | Code only |
-| ------------------------------------------------------ | ------------------------------- | --------- |
-| `death`: `collapse`, `shatter`, `debris`, `pieces`, `fx`, `sound`, `remains`, `how` | yes | |
-| `damaged` as a list of stages                          | yes                             |           |
-| `damaged` as a function                                |                                 | yes       |
-| `onHit`, `onDeath`, `GameView.units.deathFor`          |                                 | yes       |
-| The rules' `how` as a word on an attack or ability     | yes (`data.json`)               |           |
-| The rules' `how` as a function, the `death` hook       |                                 | yes       |
+| Part                                                                                | Data (`looks.json`, the editor) | Code only |
+| ----------------------------------------------------------------------------------- | ------------------------------- | --------- |
+| `death`: `collapse`, `shatter`, `debris`, `pieces`, `fx`, `sound`, `remains`, `how` | yes                             |           |
+| `damaged` as a list of stages                                                       | yes                             |           |
+| `damaged` as a function                                                             |                                 | yes       |
+| `onHit`, `onDeath`, `GameView.units.deathFor`                                       |                                 | yes       |
+| The rules' `how` as a word on an attack or ability                                  | yes (`data.json`)               |           |
+| The rules' `how` as a function, the `death` hook                                    |                                 | yes       |
 
 A `death` set in `looks.json` replaces the code's `death` and `onDeath` for that type.
 
@@ -374,29 +377,29 @@ A `death` set in `looks.json` replaces the code's `death` and `onDeath` for that
 
 ### `DeathDef`
 
-| Field      | Default            | What it does                                                                         |
-| ---------- | ------------------ | ------------------------------------------------------------------------------------ |
-| `collapse` | `sink`             | A building: `sink`, `crumble`, `explode`, `topple`; or `{ look, time, dust, pieces }`: seconds it comes down over (1.2), dust (`true` for the ready-made, or an effect), pieces of itself (24 crumbling, 32 exploding) |
-| `strength` | 0.4 crumble, 2.5 explode | How hard pieces fly: 1 a blow, 2 a blast                                       |
-| `shatter`  | none               | Breaks its model into about this many pieces (any unit, not only buildings)          |
-| `debris`   | none               | Pieces you describe (`DebrisPiece`: `shape`, `size`, `color`, `count`)                |
-| `pieces`   | none               | `{ fx, share, landed, params }`: an effect on a share of flying pieces, one where each lands |
-| `fx`       | none               | Effects as it dies: names, or `DeathFx` (`fx`, `point`, `delay`, `params`, `offset`)  |
-| `sound`    | none               | A sound of the game's from where it died                                             |
-| `remains`  | none               | `{ model, time: 60, fade: 3, scale, decal }`: what is left, then sinks                |
-| `how`      | none               | A `DeathDef` for each word the rules give                                            |
-| `keep`, `none` | no             | Left as it is for your code (`client.renderer.kit.letGo(id)` lets it go), or gone at once       |
+| Field          | Default                  | What it does                                                                                                                                                                                                           |
+| -------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `collapse`     | `sink`                   | A building: `sink`, `crumble`, `explode`, `topple`; or `{ look, time, dust, pieces }`: seconds it comes down over (1.2), dust (`true` for the ready-made, or an effect), pieces of itself (24 crumbling, 32 exploding) |
+| `strength`     | 0.4 crumble, 2.5 explode | How hard pieces fly: 1 a blow, 2 a blast                                                                                                                                                                               |
+| `shatter`      | none                     | Breaks its model into about this many pieces (any unit, not only buildings)                                                                                                                                            |
+| `debris`       | none                     | Pieces you describe (`DebrisPiece`: `shape`, `size`, `color`, `count`)                                                                                                                                                 |
+| `pieces`       | none                     | `{ fx, share, landed, params }`: an effect on a share of flying pieces, one where each lands                                                                                                                           |
+| `fx`           | none                     | Effects as it dies: names, or `DeathFx` (`fx`, `point`, `delay`, `params`, `offset`)                                                                                                                                   |
+| `sound`        | none                     | A sound of the game's from where it died                                                                                                                                                                               |
+| `remains`      | none                     | `{ model, time: 60, fade: 3, scale, decal }`: what is left, then sinks                                                                                                                                                 |
+| `how`          | none                     | A `DeathDef` for each word the rules give                                                                                                                                                                              |
+| `keep`, `none` | no                       | Left as it is for your code (`client.renderer.kit.letGo(id)` lets it go), or gone at once                                                                                                                              |
 
 ### Also
 
-| Name                       | What it does                                                                 |
-| -------------------------- | ---------------------------------------------------------------------------- |
-| `UnitLook.damaged`         | `DamagedStage`s: `below`, `fx`, `at`, `params`, `model`, `clip`, `sound`     |
-| `UnitLook.onHit`           | `HitLook`: `fx`, `at`, `params`, `flash`, `shake`, `sound`; or a function    |
-| `UnitLook.onDeath`         | `(entity, death) => DeathLook`, over `death`                                 |
-| `GameView.units.deathFor`  | The same for every type, first                                              |
-| `AttackDef.how`, `AbilityDef.how`, `EffectFields.how` | The word for what the blow kills                  |
-| `world.kill(entity, killer, attack, reason)` | A death with a reason of your own                          |
-| `death` hook               | `how` and `reason` of every death, to change                                 |
+| Name                                                  | What it does                                                              |
+| ----------------------------------------------------- | ------------------------------------------------------------------------- |
+| `UnitLook.damaged`                                    | `DamagedStage`s: `below`, `fx`, `at`, `params`, `model`, `clip`, `sound`  |
+| `UnitLook.onHit`                                      | `HitLook`: `fx`, `at`, `params`, `flash`, `shake`, `sound`; or a function |
+| `UnitLook.onDeath`                                    | `(entity, death) => DeathLook`, over `death`                              |
+| `GameView.units.deathFor`                             | The same for every type, first                                            |
+| `AttackDef.how`, `AbilityDef.how`, `EffectFields.how` | The word for what the blow kills                                          |
+| `world.kill(entity, killer, attack, reason)`          | A death with a reason of your own                                         |
+| `death` hook                                          | `how` and `reason` of every death, to change                              |
 
 See [Destruction and debris](/fx/destruction) for bodies, burning and the rest of how things die.

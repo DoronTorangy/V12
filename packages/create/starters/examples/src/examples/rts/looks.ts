@@ -63,10 +63,10 @@ const structure = (src: string, width: number, height: number, shapes: UnitLook[
 	}
 })
 
-/** The trees, by kind: oaks, pines and columnar trees of the Stylized Trees pack, one each in turn */
-const FOREST = ['oak_5', 'pine_1', 'columnar_1', 'columnar_2', 'pine_3', 'pine_4']
+/** The trees, by kind: V12's own pines and oaks, one each in turn */
+const FOREST = ['oak_1', 'pine_1', 'oak_4', 'pine_2', 'pine_3', 'pine_4']
 const TREE_LOOKS: Record<string, ModelDef> = Object.fromEntries(
-	FOREST.map((kind, i) => [String(i + 1).padStart(3, '0'), { src: `trees/${kind}.glb`, scale: kind.startsWith('oak') ? 0.6 : 1 }])
+	FOREST.map((kind, i) => [String(i + 1).padStart(3, '0'), { src: `wilds/${kind}.glb`, scale: 0.8, fileColours: true }])
 )
 
 const HULL: [number, number, number] = [0.36, 0.22, 0.13]

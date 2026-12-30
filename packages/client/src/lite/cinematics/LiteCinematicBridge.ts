@@ -42,6 +42,7 @@ import type { HudWidget } from '#client/client/view'
 import type { ViewTimers } from '#client/client/viewTimers'
 import type { RtsCamera } from '../camera/RtsCamera'
 import type { UnitsView } from '../units/UnitsView'
+import type { StageSight } from '#client/client/cinematics/sight'
 import type { StagePicture } from '#client/client/cinematics/cutPicture'
 import type { CinematicPicture } from '#client/client/picture'
 import type { MapPictureLook } from '#client/client/maps/looks'
@@ -80,6 +81,8 @@ export interface LiteCinematicParts {
 	renderer: Renderer
 	canvas: HTMLCanvasElement
 	camera: RtsCamera
+	/** Whether the game is on, and no longer drawn only to get ready (`GameClient.start`) */
+	started: () => boolean
 	/** The map's look to change and put back */
 	look: MapLook
 	/** Where a point of the world is on the screen */
@@ -93,6 +96,8 @@ export interface LiteCinematicParts {
 	heightOf(id: number): number
 	/** An effect played by its name (`client.fx.play`): nothing where the effects are not there */
 	fx(name: string, options: FxPlay): FxHandle | undefined
+	/** What stands in the camera's way, asked and taken out (`WorldSight`) */
+	sight?: StageSight
 	/** Says once that something is not on this path yet */
 	notYet(what: string): void
 	/** The world's picture, for a cinematic's say over it (`LitePicture`), and whether it is finished at all: none, no picture lane */
@@ -216,7 +221,7 @@ export class LiteCinematicBridge {
 		this.stage = {
 			camera: {
 				pose: () => camera.pose(),
-				setPose: (pose) => camera.setPose(pose),
+				setPose: (pose, cut) => camera.setPose(pose, cut),
 				shake: (strength) => camera.shake(camera.focus.x, camera.focus.z, strength)
 			},
 			view: (name) => client.viewNamed(name),
@@ -267,6 +272,7 @@ export class LiteCinematicBridge {
 				kept: () => [...(ui.hudKept() ?? [])] as HudWidget[],
 				keep: (kept) => ui.setHudKept(new Set(kept))
 			},
+			sight: parts.sight,
 			ping: (at, color) => client.minimapPing(at.x, at.z, color),
 			// a cinematic's sound: the client's sounds, over the map's music and the player's mix
 			audio: {
@@ -412,6 +418,7 @@ export class LiteCinematicBridge {
 				ui.setCinematic(info)
 				screenPass.setFrame(info?.letterbox ?? false)
 			},
+			filmed: () => ({ canvas, root: client.root, beneath: [client.layers.scene, client.layers.bars], mixer: client.sounds.mixer, started: parts.started }),
 			camera: { pose: () => camera.pose(), setPose: (pose) => camera.setPose(pose), easeTo: (pose) => camera.easeTo(pose) },
 			// the pause menu holds every cinematic, as it holds the game
 			held: () => client.menu.open(),

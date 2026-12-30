@@ -151,6 +151,25 @@ describe('what attacks send on their way', () => {
 		}
 		return { ours }
 	}
+	/** It points where it flies, from its first frame to its last: its heading and its pitch lie between the ways to the frames before and after */
+	function pointsWhereItFlies(ours: number[][]): void {
+		const between = (value: number, a: number, b: number) => {
+			expect(value).toBeGreaterThan(Math.min(a, b) - 0.02)
+			expect(value).toBeLessThan(Math.max(a, b) + 0.02)
+		}
+		const ways = ours.slice(1).map(([x, y, z], i) => {
+			const [dx, dy, dz] = [x - ours[i][0], y - ours[i][1], z - ours[i][2]]
+			return { yaw: Math.atan2(dx, dz), pitch: -Math.atan2(dy, Math.hypot(dx, dz)) }
+		})
+		for (let i = 1; i < ways.length; i++) {
+			between(ours[i][3], ways[i - 1].yaw, ways[i].yaw)
+			between(ours[i][4], ways[i - 1].pitch, ways[i].pitch)
+		}
+		// up as it leaves, a little steeper than its first stretch; down as it strikes
+		expect(ours[0][3]).toBeCloseTo(ways[0].yaw, 2)
+		expect(ours[0][4]).toBeLessThan(ways[0].pitch + 0.02)
+		expect(ours.at(-1)![4]).toBeGreaterThan(ways.at(-1)!.pitch - 0.02)
+	}
 	const way = (from: { x: number; z: number }, to: { x: number; z: number }, count: number) =>
 		Array.from({ length: count }, (_, i) => ({ x: from.x + ((to.x - from.x) * (i + 1)) / count, z: from.z + ((to.z - from.z) * (i + 1)) / count }))
 	const shotOf = (more: Partial<ProjectileView>): ProjectileView =>
@@ -162,12 +181,16 @@ describe('what attacks send on their way', () => {
 		// at its target's middle as it lands
 		expect(ours[23][0]).toBeCloseTo(14, 4)
 		expect(ours[23][2]).toBeCloseTo(9, 4)
+		pointsWhereItFlies(ours)
 		expect(ours).toMatchSnapshot()
 	})
 
-	it('from a point of its shooter’s model, back to where the simulation has it over the first stretch', () => {
+	it('from a point of its shooter’s model, straight on to its target from there', () => {
 		const { ours } = fly(shotOf({ target: 2 }), way({ x: 3, z: 4 }, { x: 14, z: 9 }, 8), true)
-		expect(ours[0][0]).not.toBeCloseTo(3 + (way({ x: 3, z: 4 }, { x: 14, z: 9 }, 8)[0].x - 3) * 0.25, 3)
+		expect(ours[0].slice(0, 3)).toEqual([launchPoint.x, launchPoint.y, launchPoint.z].map((value) => Math.round(value * 1e5) / 1e5))
+		// the same way round all along, from its first frame
+		for (const at of ours) expect(at[3]).toBeCloseTo(Math.atan2(14 - launchPoint.x, 9 - launchPoint.z), 4)
+		pointsWhereItFlies(ours)
 		expect(ours).toMatchSnapshot()
 	})
 
@@ -175,6 +198,7 @@ describe('what attacks send on their way', () => {
 		const from = { x: 3, z: 4 }
 		const to = { x: 20, z: 2 }
 		const { ours } = fly(shotOf({ from, to }), way(from, to, 10), false)
+		pointsWhereItFlies(ours)
 		expect(ours).toMatchSnapshot()
 		expect(Math.max(...ours.map((at) => at[1]))).toBeGreaterThan(ground(11, 3) + 5)
 	})

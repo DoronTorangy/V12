@@ -30,6 +30,22 @@ describe('glow.spec.ts: the map’s glow, a devil’s sword at night, the glow d
 		expect(renderer.glow.kernel).toBe(32)
 	})
 
+	it('what stands before a thing hides its glow where the game says so, and the map over the game', () => {
+		const renderer = createTestRenderer()
+		const glow = new LiteGlow(renderer)
+		glow.frame(1)
+		expect(renderer.glow.hidden).toBe(false)
+		glow.look = { hidden: true }
+		glow.frame(1)
+		expect(renderer.glow.hidden).toBe(true)
+		glow.apply({ glow: { hidden: false } })
+		glow.frame(1)
+		expect(renderer.glow.hidden).toBe(false)
+		glow.apply({ glow: { strength: 0.5 } })
+		glow.frame(1)
+		expect(renderer.glow.hidden).toBe(true)
+	})
+
 	it('a devil’s sword shines hardly by day and fully at night, the night told as the lamps come up', () => {
 		const renderer = createTestRenderer()
 		const glow = new LiteGlow(renderer)

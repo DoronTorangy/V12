@@ -47,7 +47,8 @@ function boxModel(renderer: TestRenderer, src: string) {
 		max: [0.5, 1, 0.5],
 		size: [1, 1, 1],
 		triangles: 12,
-		byName: new Map()
+		byName: new Map(),
+		sways: new Map()
 	}
 }
 

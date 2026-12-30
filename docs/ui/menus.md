@@ -90,6 +90,21 @@ Esc opens it only once there is nothing else to put away: an order being aimed, 
 
 `{ id, label, kind: 'toggle' | 'number' | 'choice' | 'text', default, apply(client, value) }`, with `min`, `max`, `step`, `show` for numbers, `options` for a choice, a `hint`, a `section`, and `shown: (client) => …` for where it appears. `hidden: true` keeps it off the screen (and out of a reset) but still readable. Settings are kept per player across games, under the page's storage prefix.
 
+### Settings on pages
+
+A long list is hard to read. Name the few settings your players look for, page by page, and one page shows at a time; the rest goes on a last page, "More":
+
+```ts
+settings: {
+	pages: [
+		{ id: 'sound', label: 'Sound', settings: ['masterVolume', 'musicVolume', 'effectsVolume'] },
+		{ id: 'picture', label: 'Picture', settings: ['quality', 'blood', 'screenShake'] }
+	]
+}
+```
+
+On pages, a choice of up to six is stepped through with arrows, and the keys show a group at a time. In CSS: `[data-pages]`, `[data-page]`, `[data-page-shown]`, `[data-setting]`, `[data-stepper]`.
+
 ### The client's settings
 
 | Setting                     | What                                                                 |

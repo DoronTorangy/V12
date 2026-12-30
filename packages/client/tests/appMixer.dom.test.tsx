@@ -60,6 +60,8 @@ class FakeContext {
 	createStereoPanner = () => this.node('panner')
 	createBufferSource = () => this.node('source')
 	createBiquadFilter = () => this.node('filter')
+	createDynamicsCompressor = () =>
+		Object.assign(this.node('limiter'), { threshold: param(), knee: param(), ratio: param(), attack: param(), release: param() })
 	createMediaElementSource = () => this.node('media')
 	resume = vi.fn(() => ((this.state = 'running'), Promise.resolve()))
 	suspend = vi.fn(() => Promise.resolve())
@@ -319,6 +321,23 @@ describe('the mixer', () => {
 		expect(target(music.gain)).toBeCloseTo(mixer.level('music'))
 	})
 
+	it('holds the whole mix under what a speaker takes, and leaves what is quieter as loud as it was', () => {
+		const mixer = made(new AppMixer({ storage: memory() }))
+		const context = mixer.context as unknown as FakeContext
+		const { master } = (mixer as unknown as { made: { master: Node } }).made
+		const [limiter] = master.connected as (Node & Record<'threshold' | 'knee' | 'ratio', { value: number }>)[]
+		expect(limiter.kind).toBe('limiter')
+		const [level] = limiter.connected as Node[]
+		expect(level.connected).toEqual([context.destination])
+		// what a browser's compressor gives out for so many dB in (Web Audio, 1.19: a straight knee, then its make-up gain)
+		const over = (dB: number) => Math.max(dB - limiter.threshold.value, 0) * (1 - 1 / limiter.ratio.value)
+		const heard = (dB: number) => dB - over(dB) + 0.6 * over(0) + 20 * Math.log10(level.gain.value)
+		expect(limiter.knee.value).toBe(0)
+		expect(heard(-20)).toBeCloseTo(-20)
+		expect(heard(-4)).toBeCloseTo(-4)
+		expect(heard(12)).toBeLessThan(0)
+	})
+
 	it('hears everything through a low-pass on pause, only where the game says one, held by everyone who paused', () => {
 		const plain = made(new AppMixer({ storage: memory() }))
 		void plain.context
@@ -333,7 +352,10 @@ describe('the mixer', () => {
 		mixer.pause(true, b)
 		const filter = (mixer as unknown as { filter: Node }).filter
 		expect(filter.type).toBe('lowpass')
-		expect(filter.connected).toEqual([context.destination])
+		// (into the limiter, as the mix without it: it is the last thing before the speakers)
+		const [limiter] = filter.connected as Node[]
+		expect(limiter.kind).toBe('limiter')
+		expect((limiter.connected[0] as Node).connected).toEqual([context.destination])
 		expect(filter.frequency.setTargetAtTime.mock.lastCall?.[0]).toBe(600)
 		expect(filter.frequency.setTargetAtTime.mock.lastCall?.[2]).toBeCloseTo(0.3)
 		mixer.pause(false, a)

@@ -19,6 +19,7 @@ export interface AssetsPackageOptions {
     groups?: string[];
     manifest?: string;
     search?: string[];
+    shared?: string[];
 }
 
 // @beta

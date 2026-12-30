@@ -249,6 +249,28 @@ describe('true sight', () => {
 })
 
 describe('determinism, the checks and the Data panel', () => {
+	it('a seat is told what goes unseen before its eyes and what comes back, and nothing of what it never saw', async () => {
+		const world = await testWorld(game)
+		world.spawn('hero', PLAYER, { x: 20, z: 20 })
+		const walker = world.spawn('hero', ENEMY, { x: 24, z: 20 })
+		const far = world.spawn('hero', ENEMY, { x: 55, z: 55 })
+		const session = new LocalSession(world, PLAYER)
+		const theirs = new LocalSession(world, ENEMY)
+		const told = (seat: LocalSession) => seat.snapshot().events.filter((event) => event.type === 'unseen')
+		run(world, 0.2)
+		expect(told(session)).toEqual([])
+		applyBuff(world, walker, 'windWalk')
+		applyBuff(world, far, 'windWalk')
+		run(world, 0.2)
+		// (its own side has it said by the unit itself: `EntityState.unseen`)
+		expect(told(theirs)).toEqual([])
+		expect(told(session)).toEqual([{ type: 'unseen', id: walker.id, on: true }])
+		expect(told(session)).toEqual([])
+		run(world, 10.2)
+		expect(told(session)).toEqual([{ type: 'unseen', id: walker.id, on: false }])
+		expect(session.snapshot().entities.some((each) => each.id === walker.id)).toBe(true)
+	})
+
 	it('comes out the same twice and from a save with a mark, a dive and a ward about', async () => {
 		const make = async () => {
 			const world = await made()

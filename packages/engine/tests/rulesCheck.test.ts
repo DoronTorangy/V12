@@ -193,6 +193,9 @@ describe('checkRules', () => {
 		// a hero's innate has its ability
 		rules.units.push(unit('stormlord', { hero: { growth: {}, learns: [], innate: 'storm' } }))
 		expect(messages(rules, 'warning')).toHaveLength(2)
+		// and so has a trap that goes off with it
+		rules.units[rules.units.length - 1] = unit('snare', { trigger: { ability: 'storm', radius: 1 } })
+		expect(messages(rules, 'warning')).not.toContain('abilities.storm is on no unit, hero or item')
 		// one a default set put in is there to choose from (`useDefaults`)
 		rules.units.pop()
 		expect(messages({ ...rules, defaults: { sets: [], chosen: {}, added: { abilities: ['storm'] } } }, 'warning')).toHaveLength(2)

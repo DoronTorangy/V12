@@ -278,6 +278,51 @@ describe('the pause menu', () => {
 		expect(pace.speed).toBe(0.25)
 	})
 
+	it('shows the settings on the pages the game lays them out on, one at a time, the rest on a last one', async () => {
+		const { client } = standIn()
+		const pages = [
+			{ id: 'sound', label: 'Sound', settings: ['masterVolume', 'musicVolume'] },
+			{ id: 'picture', label: 'Picture', settings: ['blood', 'hitStop', 'nothingOfTheKind'] },
+			{ id: 'none', settings: ['nothingOfTheKind'] }
+		]
+		const settings = new Settings(client, { pages })
+		const full = Object.assign(client, { settings, menu: createPauseMenu(client) })
+		const page = document.createElement('div')
+		document.body.append(page)
+		undo.push(render(page, PauseMenuScreen, { client: full }))
+		full.menu.show()
+		full.menu.go('settings')
+		const soon = () => new Promise((resolve) => setTimeout(resolve, 20))
+		await soon()
+		const shown = () => [...document.querySelectorAll('[data-page-shown] [data-setting]')].map((each) => each.getAttribute('data-setting'))
+		// a page with nothing on it is not there
+		expect([...document.querySelectorAll('[data-page]')].map((each) => each.textContent)).toEqual(['Sound', 'Picture', 'More'])
+		expect(shown()).toEqual(['masterVolume', 'musicVolume'])
+		document.querySelector<HTMLElement>('[data-page="picture"]')!.click()
+		await soon()
+		expect(shown()).toEqual(['blood', 'hitStop'])
+		// a choice of few is gone through with its arrows, round from the last to the first, and the page stays as it is
+		const row = document.querySelector('[data-setting="hitStop"]')!
+		const [before, next] = row.querySelectorAll('button')
+		expect(row.querySelector('output')!.textContent).toBe('Full')
+		before.click()
+		await soon()
+		expect(settings.get('hitStop')).toBe('off')
+		next.click()
+		next.click()
+		await soon()
+		expect(settings.get('hitStop')).toBe('less')
+		expect(document.querySelector('[data-setting="hitStop"]')).toBe(row)
+		document.querySelector<HTMLElement>('[data-page="more"]')!.click()
+		await soon()
+		expect(shown()).toContain('scrollSpeed')
+		expect(shown()).not.toContain('blood')
+		// the keys too, a group at a time
+		full.menu.go('keys')
+		await soon()
+		expect(document.querySelector('[data-keys="pages"] [data-page-shown="selection"] [data-action="worker.idle"]')).not.toBeNull()
+	})
+
 	it('is drawn by the client: its lines, then the settings, each with the kit’s field for its kind', async () => {
 		const { client } = standIn()
 		// as a game played elsewhere has it: the pace is not the player's, and setting it does nothing

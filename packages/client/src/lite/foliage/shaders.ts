@@ -351,6 +351,34 @@ function worldPiece(): string {
 			#endif`
 }
 
+/**
+ * Where the land dies (`witherAt`, `GameView.world.wither`): a tuft sinks into itself, each at its own time, most to
+ * nothing and one in four to a dead stalk; a bush shrivels to a third less. Before a point of the world is projected
+ */
+const WITHER_POINT = `var dying = 0.0;
+			var sallow = 0.0;
+			if (world.wither.on.x > 0.5) {
+				let foot = finalWorld[3].xyz;
+				let own = fract(sin(dot(foot.xz, vec2f(39.346, 11.135))) * 24634.6345);
+				let field = witherAt(foot.xz).r;
+				dying = clamp((field - 0.3 * own) / 0.55, 0.0, 1.0);
+				// (its colour goes well before it sinks: a band of sallow grass ahead of the front)
+				sallow = smoothstep(0.0, 0.2 + 0.16 * own, field);
+				#ifdef FOLIAGE_MODEL
+					let left = select(0.0, 0.55, fract(own * 7.31) < 0.16);
+				#else
+					let left = select(0.0, 0.5, fract(own * 7.31) < 0.07);
+				#endif
+				let stands = mix(1.0, left, smoothstep(0.35, 1.0, dying));
+				worldPos = vec4f(foot + (worldPos.xyz - foot) * vec3f(mix(1.0, stands, 0.6), stands, mix(1.0, stands, 0.6)) * step(0.02, stands), worldPos.w);
+			}`
+/** And its colour: that of dying leaves first, then as grey as the ground, the little that is left darkest */
+const WITHER_COLOUR = `if (sallow > 0.0) {
+				let life = vertexOutputs.vColor.rgb;
+				let turned = dot(life, vec3f(0.3, 0.59, 0.11)) * 2.4 * world.wither.leaf.rgb;
+				vertexOutputs.vColor = vec4f(witherDrain(mix(life, turned, max(sallow * 0.85, smoothstep(0.0, 0.45, dying))), dying) * (1.0 - 0.6 * smoothstep(0.55, 1.0, dying)), vertexOutputs.vColor.a);
+			}`
+
 /** The start of the pixels' shader: the clearings, and the pattern of pixels left out (`CUSTOM_FRAGMENT_MAIN_BEGIN`) */
 function seenPiece(): string {
 	const clear = slotsUpTo(
@@ -505,6 +533,7 @@ ${ruin.definitions}
 	var worldPos = finalWorld * vec4f(vertexInputs.position, 1.0);
 	vertexOutputs.vColor = ${model ? 'vertexInputs.instanceColor' : 'vec4f(vertexInputs.color, 1.0) * vertexInputs.instanceColor'};
 	${worldPiece()}
+	${WITHER_POINT}
 	vertexOutputs.position = frame.viewProjection * worldPos;
 	vertexOutputs.vPositionW = worldPos.xyz;
 	vertexOutputs.vNormalW = (finalWorld * vec4f(vertexInputs.normal, 0.0)).xyz;
@@ -515,6 +544,7 @@ ${ruin.definitions}
 	${ruin.end}
 	${OPACITY_END}
 	${MODEL_END}
+	${WITHER_COLOUR}
 	return vertexOutputs;
 }
 @fragment fn fragmentMain(fragmentInputs: Out, @builtin(front_facing) front: bool) -> @location(0) vec4f {

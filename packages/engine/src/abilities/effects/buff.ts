@@ -13,7 +13,8 @@ export const buffEffect = defineEffect({ type: 'buff', run: (context, effect) =>
 		const shielded = effect.amount !== undefined || effect.scaling !== undefined
 		const power = shielded ? context.world.settings.combat.healPower(context.world, context.caster) : 1
 		for (const entity of effectTargets(context, effect, fallback)) {
-			if (!entity.isUnit) continue
+			// a building only where the effect says it is for them (`kinds`)
+			if (!entity.isUnit && !effect.kinds?.includes(entity.def.kind)) continue
 			const duration = effect.duration === undefined ? undefined : valueOf(context, effect.duration, entity)
 			// the one of it this was about: with `perSource` the caster's own, with `independent` the new one; none where refused
 			const instance = applyBuff(context.world, entity, effect.buff, duration, context.caster, context.level, context.ability.id)

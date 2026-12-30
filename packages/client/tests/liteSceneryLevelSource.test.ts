@@ -105,6 +105,36 @@ describe('copies at a lighter level (sceneryLevelSource.test.ts)', () => {
 		expect([...drawn('cast')]).toEqual([...now])
 	})
 
+	it('leave none behind where the camera jumps and one is seen through in the same moment, as at a cut of a film', async () => {
+		const { renderer, view, frame, settled } = world([{}, { ratio: 0.4, from: 40 }])
+		const firs = [fir(1, 5), fir(2, 7), fir(3, 9)]
+		view.set(firs)
+		release()
+		// (seen from afar once, so that the lighter level is there to take)
+		for (const z of [-80, -80, -10, -10]) {
+			Object.assign(renderer.camera, { position: [0, 10, z] })
+			await settled()
+		}
+		const copies = () =>
+			renderer
+				.live((each: TestBatch) => !each.options.parts && each.count > 0 && each.options.seen !== false)
+				.reduce((most, each) => most.set(each.geometry, Math.max(most.get(each.geometry) ?? 0, each.count)), new Map<object, number>())
+		const all = () => [...copies().values()].reduce((sum, count) => sum + count, 0)
+		const whole = all()
+		for (const z of [-80, -10, -80, -10]) {
+			Object.assign(renderer.camera, { position: [0, 10, z] })
+			for (const { id } of firs) view.seeThrough(id, 0.4)
+			time += 1
+			frame()
+			for (const { id } of [...firs].reverse()) view.seeThrough(id, 1)
+			time += 1
+			frame()
+			time += 1
+			frame()
+			expect(all()).toBe(whole)
+		}
+	})
+
 	it('draws a thing whose picture is not made at the nearest finer level there is, never as a picture', async () => {
 		const { view, settled, drawn } = world([{}, { draw: 'impostor', from: 40 }])
 		view.set([fir(1, 80)])

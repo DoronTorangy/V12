@@ -54,6 +54,35 @@ describe('a picture’s card (pictureCards.test.ts)', () => {
 		expect(cardView(look.pitch, -Math.PI / 2)).toBeCloseTo((3 * Math.PI) / 2)
 	})
 
+	it('stands on the ground for a camera near it, as tall as its model is seen from there', () => {
+		// a tree 8 tall and 2 wide, by the sphere around it
+		const tall = 8
+		const tree = { size: Math.hypot(tall, 2, 2), middle: tall / 2 }
+		const taken = (50 * Math.PI) / 180
+		const shown = (degrees: number) => {
+			const down = (degrees * Math.PI) / 180
+			const out = new Float32Array(16)
+			placeCard({ x: 0, z: 0, yaw: 0, scale: [1, 1, 1] }, 0, tree.size, tree.middle, { yaw: 0, pitch: down }, undefined, out)
+			const stretched = Math.hypot(out[4], out[5], out[6]) / tree.size
+			// the model's foot and its top in the picture, from its middle: where they are along the card, and how high the camera sees them
+			const half = (tall / 2) * Math.cos(taken) * stretched
+			return { stretched, foot: middleOf(out)[1] - half / Math.cos(down), top: middleOf(out)[1] + half / Math.cos(down), facing: faceOf(out)[1] }
+		}
+		for (const degrees of [0, 5, 10, 25, 40]) {
+			const { foot, top, facing } = shown(degrees)
+			expect(foot).toBeCloseTo(0)
+			expect(top).toBeGreaterThan(tall * 0.9)
+			expect(top).toBeLessThan(tall * 1.01)
+			// (it faces the camera, tipped as that looks down)
+			expect(Math.abs(facing)).toBeCloseTo(Math.sin((degrees * Math.PI) / 180))
+		}
+		// from where a game is played it is as it was made
+		expect(shown(50).stretched).toBeCloseTo(1)
+		expect(shown(56).stretched).toBeCloseTo(1, 6)
+		// and between the two nothing jumps
+		expect(shown(49.9).stretched).toBeCloseTo(1, 1)
+	})
+
 	it('casts a card of its own flat to the sun, turned as the sun moves; the view’s card goes by the camera', () => {
 		const out = new Float32Array(16)
 		const look = lookOf(looking([0, 30, -30]))

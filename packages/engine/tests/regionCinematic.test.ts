@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { createMap, createWorldFromMap, loadWorld, type MapRegionCinematic, saveWorld, type World } from '#engine/index'
-import { cinematicCue } from '#engine/engineEvents'
+import { cinematicPlayed } from '#engine/engineEvents'
 import { fixtureGame } from '#engine/testing'
 
 const game = fixtureGame()
@@ -22,7 +22,7 @@ async function withRegion(cinematic: MapRegionCinematic) {
 
 const heard = (world: World) => {
 	const cued: string[] = []
-	world.events.on(cinematicCue, ({ id }) => void cued.push(id))
+	world.events.on(cinematicPlayed, ({ id }) => void cued.push(id))
 	return cued
 }
 

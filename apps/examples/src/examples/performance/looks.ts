@@ -68,14 +68,14 @@ const send = (client: GameClientApi, command: ReturnType<(typeof army)['make']>)
 // ---- the forest: trees as scenery, laid out in code and handed to the client's scenery whole
 
 const TREES = [
-	'trees/pine_1.glb',
-	'trees/pine_2.glb',
-	'trees/pine_3.glb',
-	'trees/pine_4.glb',
-	'trees/oak_1.glb',
-	'trees/oak_2.glb',
-	'trees/oak_5.glb',
-	'trees/columnar_2.glb'
+	'wilds/pine_1.glb',
+	'wilds/pine_2.glb',
+	'wilds/pine_3.glb',
+	'wilds/pine_4.glb',
+	'wilds/oak_1.glb',
+	'wilds/oak_2.glb',
+	'wilds/oak_3.glb',
+	'wilds/oak_4.glb'
 ]
 
 /** `count` trees over the field, in clumps with clearings, the same every time for the same count (a seeded random) */

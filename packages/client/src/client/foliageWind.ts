@@ -275,6 +275,22 @@ export function windGlsl(): { definitions: string; wind: string; gust: string; e
 	}
 }
 
+/** The noise the waves over a field are, WGSL: read by whatever the same waves reach (the grass, the scenery that sways) */
+export const WIND_NOISE = `				fn foliageHash(x: f32, y: f32) -> f32 {
+					var h = u32(x) * 374761393u + u32(y + 4096.0) * 668265263u;
+					h = (h ^ (h >> 13u)) * 1274126177u;
+					h = h ^ (h >> 16u);
+					return f32(h) * (1.0 / 4294967296.0);
+				}
+				fn foliageNoise(p: vec2f) -> f32 {
+					let i = floor(p);
+					var f = p - i;
+					f = f * f * (3.0 - 2.0 * f);
+					let x0 = i.x - floor(i.x / 256.0) * 256.0;
+					let x1 = (x0 + 1.0) - floor((x0 + 1.0) / 256.0) * 256.0;
+					return mix(mix(foliageHash(x0, i.y), foliageHash(x1, i.y), f.x), mix(foliageHash(x0, i.y + 1.0), foliageHash(x1, i.y + 1.0), f.x), f.y);
+				}`
+
 /** The same in WGSL */
 export function windWgsl(): { definitions: string; wind: string; gust: string; end: string } {
 	const gusts = slotsUpTo(
@@ -297,20 +313,7 @@ export function windWgsl(): { definitions: string; wind: string; gust: string; e
 	)
 	return {
 		definitions: `#ifdef FOLIAGE
-				fn foliageHash(x: f32, y: f32) -> f32 {
-					var h = u32(x) * 374761393u + u32(y + 4096.0) * 668265263u;
-					h = (h ^ (h >> 13u)) * 1274126177u;
-					h = h ^ (h >> 16u);
-					return f32(h) * (1.0 / 4294967296.0);
-				}
-				fn foliageNoise(p: vec2f) -> f32 {
-					let i = floor(p);
-					var f = p - i;
-					f = f * f * (3.0 - 2.0 * f);
-					let x0 = i.x - floor(i.x / 256.0) * 256.0;
-					let x1 = (x0 + 1.0) - floor((x0 + 1.0) / 256.0) * 256.0;
-					return mix(mix(foliageHash(x0, i.y), foliageHash(x1, i.y), f.x), mix(foliageHash(x0, i.y + 1.0), foliageHash(x1, i.y + 1.0), f.x), f.y);
-				}
+${WIND_NOISE}
 				#ifndef FOLIAGE_MODEL
 					var<private> foliageSheenNow: f32;
 				#endif

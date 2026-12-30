@@ -47,6 +47,7 @@ import {
 	type ReplayRecorder,
 	cellLayerValues,
 	type Rules,
+	sceneryChanged,
 	type SessionEvent,
 	saveWorld,
 	siteWords,
@@ -145,7 +146,23 @@ import { type BoundsChanged, type CameraPose, RtsCamera, zoomPitch } from '../ca
 import { fireLights } from '../foliage'
 import { createWorldFx, FxPings, type FxView, type LiteSkyFactory, type LiteWeatherFactory, type MapFxView, type WorldFx } from '../fx'
 import { type LiteLayerFactories, LiteCellLayers, liteWalkers } from '../layers'
-import { createKitDraw, GrowingRings, type KitDraw, LITE_MARKS, LITE_RINGS, LITE_UNITS, LiteFeatures, type LiteRendererFactory, type LiteRenderKit, LiteServices, liteService, type LiteUnitsService, type Service } from '../kit'
+import {
+	createKitDraw,
+	GrowingRings,
+	type KitDraw,
+	KitPointer,
+	type KitView,
+	LITE_MARKS,
+	LITE_RINGS,
+	LITE_UNITS,
+	LiteFeatures,
+	type LiteRendererFactory,
+	type LiteRenderKit,
+	LiteServices,
+	liteService,
+	type LiteUnitsService,
+	type Service
+} from '../kit'
 import type { LiteBones, UnitsView, UnitVisual } from '../units'
 import { LiteFirstSeen } from './firstSeen'
 import { type LiteWarmHost, liteWarmFx, runLiteWarm } from './warm'
@@ -161,7 +178,10 @@ import { liteProjectiles } from '../projectiles/Projectiles'
 import { GroundItemsView, ItemModels } from '../units/items'
 import { playClipMark } from './clipMarks'
 import { coreRenderers, type LiteReplace, replacedOf } from './replaced'
+import { StructureFx } from './structureFx'
+import { shotModelsOf } from '../projectiles/shotLooks'
 import { ShotModels } from '../projectiles/shotModels'
+import { remainsOf } from '../units/remains'
 import { LiteFloatWorld } from '../fx/floatWorld'
 import type { SceneryView } from '../scenery/SceneryView'
 import { liteGroundMarks } from '../spells/groundMarks'
@@ -174,6 +194,7 @@ import type { CinematicDef } from '#client/client/cinematics/def'
 import type { CinematicPlayer } from '#client/client/cinematics/player'
 import type { TransitionRegistry } from '#client/client/cinematics/transitionDefs'
 import type { CutInput } from '#client/client/cinematics/waits'
+import type { WitherDrawn } from '#client/client/wither'
 
 /** How wide the picture a save keeps is (`SavedGame.picture`): the client's */
 const SAVE_PICTURE_WIDTH = 320
@@ -340,7 +361,8 @@ export interface ClientPicture {
 }
 
 /** The blood's service, where a game's renderer provides it on this renderer (the client's `BLOOD`: the client draws none here) */
-const LITE_BLOOD: Service<{ bleed(at: { x: number; z: number }, look: Record<string, unknown>, from?: { x: number; z: number }): void }> = liteService('blood')
+const LITE_BLOOD: Service<{ bleed(at: { x: number; z: number }, look: Record<string, unknown>, from?: { x: number; z: number }): void }> =
+	liteService('blood')
 
 /**
  * What the renderer draws of a view: its own say (`GameView.lite`, `liteView`) over the view's (its units' looks as
@@ -464,12 +486,16 @@ export async function createLiteClient(options: GameClientOptions): Promise<Game
 			focus: () => made?.camera.focus,
 			amount: () => made?.fxAmount ?? 1,
 			decalAmount: () => made?.decalsAmount ?? 1,
+			...(view.fx?.pictures && { fx: { sheets: { layers: Math.min(256, view.fx.pictures) } } }),
 			host: {
 				sound: (name, at, volume) => made?.sounds.play(name, at, volume),
 				shake: (x, z, strength) => made?.camera.shake(x, z, strength),
 				refused: (message) => notYet(made?.log, message)
 			}
 		})
+		// (which files there are, read by now: the scenery asks which of its models have lighter levels as it is made, and
+		// would look for one beside every model it knows nothing of)
+		await assets.ready
 		if (!(options.assets instanceof Assets)) options = { ...options, assets }
 	} catch (error) {
 		// (the renderer made and the effects not: the card is freed with it)
@@ -494,6 +520,9 @@ export async function createLiteClient(options: GameClientOptions): Promise<Game
 	}
 	return client as unknown as GameClient
 }
+
+/** A player's colour for the shape of a unit of theirs behind something (`MapSeeThrough.silhouettes`): paler, to be seen on dark leaves */
+const paler = (color: readonly number[]): [number, number, number] => [color[0] * 0.82 + 0.18, color[1] * 0.82 + 0.18, color[2] * 0.82 + 0.18]
 
 /**
  * A game shown and played on the renderer of our own: `GameClient` member for member, put together from the same
@@ -672,14 +701,20 @@ export class LiteGameClient {
 	private readonly worldFx?: WorldFx
 	/** What the game's own renderers draw with, and the renderers themselves (`lite/kit`) */
 	private readonly kitDraw!: KitDraw
+	/** The pointer over the kit's pickable copies (`KitCopy.on`), before the game's hands */
+	private kitPointer?: KitPointer
 	private readonly features!: LiteFeatures
 	private readonly growing!: GrowingRings
+	/** How buildings look hurt and going up, in effects; none without the world's effects */
+	private readonly structureFx?: StructureFx
 	/** The lines around units (`lite/units/outlines.ts`): the pointer's, the selection's, a game's own */
 	private unitOutlines?: UnitOutlines
 	/** A unit's look as it is drawn (the game's visuals, an illusion's likeness): what a ghost is made of */
 	private unitVisualOf?: (entity: EntityView) => UnitVisual | undefined
 	/** The items on the ground as they are drawn (`lite/units/items.ts`): none where the game draws its own */
 	private groundItems?: GroundItemsView
+	private shotModels?: ShotModels
+	private remainModels?: ShotModels
 	/** The effects the rules play (`world.fx`), by their ids: for a stop to find, let go of once over */
 	private readonly ruleEffects = new Map<number, FxHandle>()
 	/** What the settings ask that the renderer does not do yet, kept so that they read back what was set */
@@ -692,45 +727,46 @@ export class LiteGameClient {
 	 * cinematic's say over it and the look beneath (`cinematic`, `beneath`: the world's picture's), and a game's own
 	 * passes over it (`addPass`, `passes`: WGSL on the renderer's chain, `lite/world/picturePasses.ts`)
 	 */
-	readonly picture: ClientPicture = ((client: LiteGameClient) => notYetPart<ClientPicture>(undefined, 'client.picture', {
-		quality: 'on',
-		occlusion: 'high',
-		antialias: 'taa',
-		// where a grade's file is (`grades/<name>.3dl`): its own address, as a game's code may say otherwise
-		resolve: (path: string) => path,
-		// the renderer's chain of passes after the view is always made; its anti-aliasing its temporal pass
-		pipeline: true,
-		samples: 1,
-		// the game's look and its code over it every frame (the client's `WorldPicture.look`, `adjust`), the look drawn now
-		get look() {
-			return client.world.picture.look
-		},
-		set look(look: MapPictureLook) {
-			client.world.picture.look = look as never
-		},
-		get adjust() {
-			return client.world.picture.adjust
-		},
-		set adjust(adjust: LitePicture['adjust']) {
-			client.world.picture.adjust = adjust
-		},
-		get now() {
-			return client.world.picture.now
-		},
-		get beneath() {
-			return client.world.picture.beneath
-		},
-		get cinematic() {
-			return client.world.picture.cinematic
-		},
-		set cinematic(say: CinematicPicture | null) {
-			client.world.picture.cinematic = say
-		},
-		addPass: (pass, options) => client.world.passes.add(pass, options),
-		get passes() {
-			return client.world.passes.passes
-		}
-	}))(this)
+	readonly picture: ClientPicture = ((client: LiteGameClient) =>
+		notYetPart<ClientPicture>(undefined, 'client.picture', {
+			quality: 'on',
+			occlusion: 'high',
+			antialias: 'taa',
+			// where a grade's file is (`grades/<name>.3dl`): its own address, as a game's code may say otherwise
+			resolve: (path: string) => path,
+			// the renderer's chain of passes after the view is always made; its anti-aliasing its temporal pass
+			pipeline: true,
+			samples: 1,
+			// the game's look and its code over it every frame (the client's `WorldPicture.look`, `adjust`), the look drawn now
+			get look() {
+				return client.world.picture.look
+			},
+			set look(look: MapPictureLook) {
+				client.world.picture.look = look as never
+			},
+			get adjust() {
+				return client.world.picture.adjust
+			},
+			set adjust(adjust: LitePicture['adjust']) {
+				client.world.picture.adjust = adjust
+			},
+			get now() {
+				return client.world.picture.now
+			},
+			get beneath() {
+				return client.world.picture.beneath
+			},
+			get cinematic() {
+				return client.world.picture.cinematic
+			},
+			set cinematic(say: CinematicPicture | null) {
+				client.world.picture.cinematic = say
+			},
+			addPass: (pass, options) => client.world.passes.add(pass, options),
+			get passes() {
+				return client.world.passes.passes
+			}
+		}))(this)
 	/** The glow past the edges of what is emissive (`LiteGlow`, the world's): its quality the renderer's glow layer's */
 	get glow(): LiteWorldView['glow'] {
 		return this.world.glow
@@ -922,7 +958,11 @@ export class LiteGameClient {
 					fog: () => session.fog(),
 					regions: () => session.regions,
 					environment: session.environment,
-					scenery: { modelUrl: (src) => this.assets.modelUrl(src), levelsOf: (src) => this.assets.levelsOf(src) },
+					scenery: {
+						modelUrl: (src) => this.assets.modelUrl(src),
+						levelsOf: (src) => this.assets.levelsOf(src),
+						textureUrl: (path) => this.assets.textureUrl(path)
+					},
 					// (a look of several models is one look a model: `modelUnits.ts`)
 					visualOf: unitVisual,
 					// the models' files, how the types are baked and die, their levels, the rally flag and the buffs' ball
@@ -936,20 +976,25 @@ export class LiteGameClient {
 							picker: this.detail
 						}),
 						onModelBuilt: (src, ms) => firstSeen.model(src, ms),
+						// what the dead leave behind (`DeathDef.remains`), read as the scenery reads its files
+						remains: (this.remainModels = new ShotModels(renderer, this.assets, true)),
 						...(taken.has('units') && { units: false }),
 						...(taken.has('statics') && { resources: false }),
 						// a clip's marks played on the unit (the blow, a footstep, an effect, a sound), the audio told a swing's
 						// blow is its clip's to sound
 						onMark: (id, mark, clip) => this.playMark(id, mark, clip),
 						claimBlow: (id) => this.audio?.claimBlow(id),
+						onStage: (id, stage) => this.structureFx?.stage(id, stage),
 						// what the feel of a hit plays outside the units: the camera's shake, the sounds, the words, the effects
 						feelHost: {
 							shake: (x, z, strength) => this.camera?.shake(x, z, strength),
 							sound: (name, at, volume) => this.audio?.sounds.play(name, at, volume),
 							float: (def, on) => void this.talk?.floating.show(def, { on: on.id, entity: on, kind: 'feel' }),
-							fx: worldFx && ((effect, given) => void worldFx.fx.play(effect, given)),
+							fx: worldFx && ((effect, given) => worldFx.fx.play(effect, given)),
 							trails: () => worldFx?.fx.trails,
 							hitStop: () => this.asked.hitStop,
+							blood: { blood: this.view.units?.blood, bloodFor: this.view.units?.bloodFor },
+							bleeds: () => this.asked.blood,
 							kit: () => this.renderer?.kit
 						}
 					},
@@ -973,7 +1018,11 @@ export class LiteGameClient {
 							groundPaintEvery: this.limits.groundPaintEvery,
 							budget: this.frameBudget,
 							// (the bushes' levels by the quality)
-							detail: { get scale() { return detailOf().quality } },
+							detail: {
+								get scale() {
+									return detailOf().quality
+								}
+							},
 							tileset: context.tileset,
 							groundColors: () => context.ground.groundColors(),
 							// the fire over burning grass: its effects, its lights along the front, its crackle, how long each style burns
@@ -1019,7 +1068,11 @@ export class LiteGameClient {
 			if (doodads)
 				doodads.sense = () => {
 					const focus = this.camera.focus
-					return { regions: detail.regionsAt?.(focus.x, focus.z) ?? [], screen: canvas?.clientHeight || canvas?.height || 720, hour: this.state.hour ?? 12 }
+					return {
+						regions: detail.regionsAt?.(focus.x, focus.z) ?? [],
+						screen: canvas?.clientHeight || canvas?.height || 720,
+						hour: this.state.hour ?? 12
+					}
 				}
 			this.life.onDispose(withDetail(detail, this.view.world?.detail))
 			this.life.onDispose(() => detail.dispose())
@@ -1029,14 +1082,19 @@ export class LiteGameClient {
 			// those selected, for a see-through of `who: 'selected'` (the hands are made below)
 			const noneSelected: ReadonlySet<number> = new Set()
 			world.selected = () => this.controller?.selected ?? noneSelected
+			world.pointed = () => (this.pointer && world.screen.groundAt(this.pointer.x, this.pointer.y)) ?? undefined
 			const units = world.units as Partial<UnitsView> | undefined
 			if (units?.outline) {
 				// (a doodad lifted onto a copy of its own while it is, an item as it is drawn: by their views)
-				const outlines = (this.unitOutlines = new UnitOutlines(renderer, units as UnitsView, { doodads: () => world.doodads, items: () => this.groundItems }))
+				const outlines = (this.unitOutlines = new UnitOutlines(renderer, units as UnitsView, {
+					doodads: () => world.doodads,
+					items: () => this.groundItems
+				}))
 				this.life.onDispose(() => outlines.dispose())
 			}
 			const visualOf = (id: number) => {
-				const entity = this.state.get(id)
+				// (an enemy gone unseen is still drawn as it fades: its plate stands over its head till then)
+				const entity = this.state.get(id) ?? units?.fadingAway?.().find((each) => each.id === id)
 				return entity && visuals?.[entity.def.id]
 			}
 			// what one renderer gives the others and the game, by name: the client's own, the units and the marks
@@ -1062,7 +1120,8 @@ export class LiteGameClient {
 					liftOf: (id) => view.liftOf(id),
 					setMaterial: (id, name, def) => view.setMaterial(id, name, def),
 					partsOf: (id) => view.partsOf(id),
-					setPart: (id, name, say) => view.setPart(id, name, say && { hidden: say.hidden, tint: say.tint && [say.tint[0], say.tint[1], say.tint[2]] }),
+					setPart: (id, name, say) =>
+						view.setPart(id, name, say && { hidden: say.hidden, tint: say.tint && [say.tint[0], say.tint[1], say.tint[2]] }),
 					afterClips: (id, turn) => view.afterClips(id, turn),
 					breakApart: (at, pieces, options) => view.breakApart(at, pieces, options)
 				})
@@ -1105,7 +1164,8 @@ export class LiteGameClient {
 					setMaterial: (id: number, name: string, def: MaterialDef | null) => services.require(LITE_UNITS).setMaterial?.(id, name, def),
 					// a part of an entity's model by its name, hidden or recoloured alone (`UnitsView.setPart`)
 					partsOf: (id: number) => services.require(LITE_UNITS).partsOf?.(id) ?? [],
-					setPart: (id: number, name: string, say: Parameters<NonNullable<LiteUnitsService['setPart']>>[2]) => services.require(LITE_UNITS).setPart?.(id, name, say) ?? false,
+					setPart: (id: number, name: string, say: Parameters<NonNullable<LiteUnitsService['setPart']>>[2]) =>
+						services.require(LITE_UNITS).setPart?.(id, name, say) ?? false,
 					// a game's turns of an entity's bones after its clips (`UnitsView.afterClips`; Babylon's are its model's
 					// nodes, `kit.model(id)`, turned after the scene's animations)
 					afterClips: (id: number, turn: (bones: LiteBones, dt: number) => void) => services.require(LITE_UNITS).afterClips(id, turn),
@@ -1147,7 +1207,8 @@ export class LiteGameClient {
 						else notYet(this.log, 'client.renderer.kit.bleed: no blood is drawn on this renderer (none provides `blood`)')
 					},
 					// a ring on the ground, growing and fading (a ping's, a spell's): the marks' service
-					ring: (x: number, z: number, color: readonly [number, number, number], from: number, to: number) => services.require(LITE_MARKS).ring(x, z, color, from, to),
+					ring: (x: number, z: number, color: readonly [number, number, number], from: number, to: number) =>
+						services.require(LITE_MARKS).ring(x, z, color, from, to),
 					hover: (id: number | undefined, look: OutlineLook | undefined) => this.unitOutlines?.hover(id, look),
 					// the effects (`lite/fx`: `FxView` in the world's `FxSlot`); a stand-in that plays nothing where the client has none
 					fx:
@@ -1161,16 +1222,63 @@ export class LiteGameClient {
 			// what the game draws by itself (`GameView.lite.renderers`), from the kit: shapes, lamps, effects, rings
 			this.growing = new GrowingRings(world.terrainView.rings)
 			this.life.onDispose(() => this.growing.dispose())
+			// what the looks put on buildings: smoke and fire as they are hurt, dust and sparks as they go up
+			if (worldFx && unitVisual) {
+				this.structureFx = this.life.own(
+					new StructureFx({
+						entities: this.state.entities,
+						lookOf: unitVisual,
+						play: (effect, given) => worldFx.fx.play(effect, given),
+						sound: (name, at) => this.audio?.sounds.play(name, at),
+						get dropped() {
+							return worldFx.fx.dropped
+						}
+					})
+				)
+			}
 			this.kitDraw = createKitDraw(renderer)
 			this.life.onDispose(() => this.kitDraw.dispose())
+			// the camera as the game's renderers read it, as it stands this frame (the world's frame placed it before theirs)
+			const { maths } = world
+			const pointerRay = { origin: { x: 0, y: 0, z: 0 }, direction: { x: 0, y: 0, z: 1 } }
+			const kitPointer = (this.kitPointer = new KitPointer(this.canvas, this.kitDraw, (x, y) => maths.rayTo(x, y, pointerRay)))
+			this.life.onDispose(() => kitPointer.dispose())
+			const kitView: KitView = {
+				get eye() {
+					return maths.eye
+				},
+				get width() {
+					return maths.width
+				},
+				get height() {
+					return maths.height
+				},
+				axes() {
+					const m = maths.view
+					return {
+						right: { x: m[0], y: m[4], z: m[8] },
+						up: { x: m[1], y: m[5], z: m[9] },
+						forward: { x: m[2], y: m[6], z: m[10] }
+					}
+				},
+				rayTo: (x, y) => maths.rayTo(x, y, { origin: { x: 0, y: 0, z: 0 }, direction: { x: 0, y: 0, z: 1 } }),
+				at(x, y, distance) {
+					const { direction } = kitView.rayTo(x * maths.width, y * maths.height)
+					const { eye } = maths
+					return { x: eye.x + direction.x * distance, y: eye.y + direction.y * distance, z: eye.z + direction.z * distance }
+				},
+				project: (x, y, z) => maths.project(x, y, z)
+			}
 			const kit: LiteRenderKit = {
 				state: this.state,
 				terrain,
 				draw: this.kitDraw,
+				view: kitView,
 				lamps: world.lights,
 				fx: worldFx?.fx,
 				rings: world.terrainView.rings,
-				ring: (x, z, colour, from, to) => (taken.has('marks') ? services.optional(LITE_MARKS)?.ring(x, z, colour, from, to) : this.growing.add(x, z, colour, from, to)),
+				ring: (x, z, colour, from, to) =>
+					taken.has('marks') ? services.optional(LITE_MARKS)?.ring(x, z, colour, from, to) : this.growing.add(x, z, colour, from, to),
 				drawn: (id) => units?.drawn?.(id),
 				visualOf: (entity) => visuals?.[entity.def.id],
 				root: this.root,
@@ -1184,8 +1292,14 @@ export class LiteGameClient {
 			// after the game's own (their names in the guard are their places in its list): what attacks send on their
 			// way and what abilities look like, which the client draws for every game (`lite/projectiles`, `lite/spells`)
 			const shotModels = new ShotModels(renderer, this.assets)
+			this.shotModels = shotModels
 			this.life.onDispose(() => shotModels.dispose())
 			world.reloaders.push((files) => shotModels.reload(files))
+			const { remainModels } = this
+			if (remainModels) {
+				this.life.onDispose(() => remainModels.dispose())
+				world.reloaders.push((files) => remainModels.reload(files))
+			}
 			// the client's own the game can replace or take away (`GameView.replace`, `GameView.lite.replace`)
 			const core = coreRenderers(
 				this.view,
@@ -1236,7 +1350,12 @@ export class LiteGameClient {
 			// (what stands as the game starts: the renderers hear of every entity once)
 			this.features.sync({ added: [...this.state.entities.values()], removed: [], events: [], landed: [] } as unknown as StateChanges)
 			// the map's bushes as the rules or this screen's code say them anew, laid over the game's layers on this renderer
-			this.mapLook = new MapLook(world.environment, this.cellLayers as never, { ground: { cellLayers: (ownLayers ?? {}) as never } }, session.environment)
+			this.mapLook = new MapLook(
+				world.environment,
+				this.cellLayers as never,
+				{ ground: { cellLayers: (ownLayers ?? {}) as never } },
+				session.environment
+			)
 			world.daylight.update(this.state.hour, this.state.report)
 			this.camera.lookAt(options.lookAt ?? { x: terrain.width / 2, z: terrain.depth / 2 })
 			if (options.startView) {
@@ -1255,10 +1374,15 @@ export class LiteGameClient {
 				}
 			})
 			world.setDoodads(session.doodads as MapDoodad[])
-			// a gate opened or shut by the rules: TODO(lite) the scenery's `named` and `add`
+			// a gate opened or shut by the rules: its leaves with it (`SceneryView.openGate`), in a cinematic as in play
 			this.viewListeners.set(gateChanged.id, [
 				...(this.viewListeners.get(gateChanged.id) ?? []),
-				viewListener(gateChanged, () => notYet(this.log, 'a gate of the scenery opened or shut'))
+				viewListener(gateChanged, ({ name, open }) => world.doodads?.openGate(name, open))
+			])
+			// the scenery they changed: a house gone in its ruin's place
+			this.viewListeners.set(sceneryChanged.id, [
+				...(this.viewListeners.get(sceneryChanged.id) ?? []),
+				viewListener(sceneryChanged, (change) => world.changeScenery(change))
 			])
 
 			// over the view and the bars, under the HUD
@@ -1302,7 +1426,7 @@ export class LiteGameClient {
 									return marks.count
 								},
 								// (half of what a mark is across on the screen: its size by its distance, through the lens)
-								screenRadius: () => (0.034 * (this.size.height || canvas.clientHeight) / (2 * Math.tan(this.camera.view.fov / 2))) / 2,
+								screenRadius: () => (0.034 * (this.size.height || canvas.clientHeight)) / (2 * Math.tan(this.camera.view.fov / 2)) / 2,
 								frame: (dt) => marks.frame(dt, this.camera.eye),
 								dispose: () => marks.clear()
 							}
@@ -1402,6 +1526,7 @@ export class LiteGameClient {
 				renderer,
 				canvas,
 				camera: this.camera,
+				started: () => this.started,
 				look: this.mapLook,
 				projectTo: this.projectTo,
 				eases: this.eases,
@@ -1409,6 +1534,7 @@ export class LiteGameClient {
 				units: () => this.world.units as Partial<UnitsView> | undefined,
 				heightOf: (id) => this.renderer.heightOf(id),
 				fx: (name, play) => (this.renderer.kit.fx as { play?: LiteCinematicParts['fx'] }).play?.(name, play),
+				sight: this.world.sight,
 				notYet: (what) => notYet(this.log, what),
 				picture: {
 					get cinematic() {
@@ -1474,7 +1600,10 @@ export class LiteGameClient {
 					rings: world.terrainView.rings,
 					camera: this.camera,
 					draw: this.kitDraw,
+					kitCursor: () => this.kitPointer?.cursor,
 					heightOf: (type) => visuals?.[type]?.height,
+					outline: (id, look) => this.outline(id, look),
+					light: (id, colour, strength, seconds) => (units as Partial<UnitsView> | undefined)?.flash?.(id, [colour[0], colour[1], colour[2]], strength, seconds),
 					// a building being placed drawn as its own model, seen through: a prop of the units' view (the client's PlacementGhost)
 					...(units?.prop && {
 						ghostModels: {
@@ -1498,6 +1627,9 @@ export class LiteGameClient {
 						const [x, y, z] = this.camera.eye
 						return { x, y, z }
 					},
+					...(units?.fadingAway && {
+						unseen: { leaving: () => (units as UnitsView).fadingAway(), share: (id: number) => (units as UnitsView).barShareOf(id) }
+					}),
 					screen: { projectLines: (lines) => this.projectLines(lines) },
 					input: this.input,
 					talk: this.talk
@@ -1542,7 +1674,10 @@ export class LiteGameClient {
 				fxStop: (event) => this.ruleEffects.get(event.id)?.stop(event.fade === undefined ? undefined : { mode: 'fade', fade: event.fade }),
 				command: (event) => this.controller.answered(event.seq, !!event.refusal),
 				cells: (event) => this.layerViews?.lay(event.layer, event.at, event.over, event.seen),
-				ground: (event) => this.world.groundChanged(event.patch),
+				ground: (event) => {
+					this.world.groundChanged(event.patch)
+					this.clientHud.groundChanged(event.patch)
+				},
 				rustle: (event) => this.layerViews?.disturb(event.layer, event, event.entered ? 1.5 : 1),
 				gust: (event) => this.gust(event, event),
 				redefined: (event) => {
@@ -1582,6 +1717,7 @@ export class LiteGameClient {
 						for (const shot of changes.landed) audio.landed(shot)
 						for (const event of changes.events) {
 							audio.hear(event, changes.removed)
+							this.structureFx?.hear(event)
 							talk.floating.add(event, changes.removed)
 							this.cinematic.heard(event)
 							handleEvent(this.events, event)
@@ -1604,13 +1740,20 @@ export class LiteGameClient {
 					cinematic: (frame) => {
 						audio.cinematic = this.cinematic.playing
 						this.cinematic.frame(frame.frozen ? 0 : frame.dt)
+						this.world.film = this.cinematic.playing
 					},
 					marks: (frame) => {
 						this.input.drawMarks(frame)
 						const dt = frame.frozen ? 0 : frame.dt
 						this.growing.frame(dt)
+						this.structureFx?.frame(dt)
 						this.features.frame(frame.alpha, dt)
-						this.unitOutlines?.frame(dt, this.controller.selection, this.view.units?.select, (id) => this.state.get(id))
+						// what the pointer is over, asked again as the copies and the camera moved under it
+						this.kitPointer?.frame()
+						const { seeThrough } = this.world
+						const { shaped, beside, settings } = seeThrough
+						this.unitOutlines?.shapes(shaped, settings.silhouettes, (id) => paler(this.state.player(this.state.get(id)?.owner ?? 0).color), beside)
+						this.unitOutlines?.frame(dt, this.controller.selected, this.view.units?.select, (id) => this.state.get(id))
 					},
 					overlay: (frame) => {
 						this.clientHud.drawOverlay(frame)
@@ -1705,7 +1848,13 @@ export class LiteGameClient {
 	/** What a mark of a clip does on a unit as it is reached (`clipMarks.ts`: the client's `playMark`) */
 	private playMark(id: number, name: string, clip: string): void {
 		playClipMark(
-			{ listeners: this.markListeners, entity: (of) => this.state.get(of), lookOf: (entity) => this.unitVisualOf?.(entity), audio: this.audio, fx: this.worldFx?.fx },
+			{
+				listeners: this.markListeners,
+				entity: (of) => this.state.get(of),
+				lookOf: (entity) => this.unitVisualOf?.(entity),
+				audio: this.audio,
+				fx: this.worldFx?.fx
+			},
 			id,
 			name,
 			clip
@@ -1728,6 +1877,16 @@ export class LiteGameClient {
 	/** The player's team, as the last snapshot says: the rules may move them to another */
 	get team(): number {
 		return this.state.team
+	}
+
+	/** The fog of war with its shroud as it is drawn now, for the minimap @internal */
+	get fogDrawn(): LiteWorldView['fogDrawn'] {
+		return this.world.fogDrawn
+	}
+
+	/** The land that dies as it is drawn now, for the minimap @internal */
+	get witherDrawn(): WitherDrawn | undefined {
+		return this.world.wither?.drawn
 	}
 
 	/** The fog of war as it is drawn (the world's): what the player sees, and how bright the rest is */
@@ -1864,7 +2023,7 @@ export class LiteGameClient {
 		this.input.selectionBox = box
 	}
 
-	/** Whether what the pointer is over is outlined, as the game's view says it (`GameView.units.hover`): yes when it says one */
+	/** Whether what the pointer is over is outlined, as the game's view says it, or the client's own (`GameView.units.hover`): yes */
 	get hoverOutline(): boolean {
 		return this.input.hoverOutline
 	}
@@ -2204,15 +2363,17 @@ export class LiteGameClient {
 		this.world?.environment?.setDetail(amount)
 		this.worldFx?.clouds.setDetail(amount >= FX_AMOUNTS.high - 1e-6)
 		this.worldFx?.weather.setDetail(amount)
+		this.worldFx?.ownSky?.setDetail(amount)
 	}
 
-	/** Pieces of what breaks apart, at most (the setting `debris`): kept and read back, nothing breaks apart on this renderer yet */
+	/** Pieces of what breaks apart, at most (the setting `debris`): the scenery's own by it, what falls of it goes down whole at none */
 	get debrisMost(): number {
 		return this.asked.debrisMost
 	}
 
 	set debrisMost(most: number) {
 		this.asked.debrisMost = most
+		if (this.world) this.world.debrisMost = most
 	}
 
 	/** How much lies on the ground, and how long, from 0 (nothing) to 1 (all the game says): the setting `decals` */
@@ -2224,7 +2385,7 @@ export class LiteGameClient {
 		this.asked.decalsAmount = amount
 	}
 
-	/** Whether units bleed where they are hit and die (`GameView.units.blood`): kept and read back, the client draws no blood here */
+	/** Whether units bleed where they are hit and die (`GameView.units.blood`, `UnitLook.blood`): the player's setting `blood` */
 	get blood(): boolean {
 		return this.asked.blood
 	}
@@ -2307,10 +2468,9 @@ export class LiteGameClient {
 		this.world.daylight.update(this.state.hour, this.state.report)
 	}
 
-	/** How bright the fog of war is drawn from now on: what is not said is the rules' */
+	/** How bright the fog of war is drawn from now on: how bright is the rules' where not said, the rest (its edges, its shroud) the view's */
 	setFog(brightness: Partial<FogBrightness>): void {
-		// what is not said is the rules' (`FogSettings`)
-		this.world.fog.setBrightness({ ...fogBrightnessOf(this.session.registry.settings.fog), ...brightness })
+		this.world.setFog({ ...this.view.world?.fog, ...fogBrightnessOf(this.session.registry.settings.fog), ...brightness })
 	}
 
 	// ---- the game's events, its rules and view taken anew
@@ -2518,6 +2678,14 @@ export class LiteGameClient {
 		this.audio?.sounds.quiet(true)
 	}
 
+	/**
+	 * Quiets the game's sounds while its picture goes on, or lets them be heard again: what plays under a loading screen
+	 * that is still up (`runGame` until a game's opening is drawn)
+	 */
+	hush(on: boolean): void {
+		if (!this.disposed && !this.resting) this.audio?.sounds.quiet(on)
+	}
+
 	/** Wakes a game put to sleep (`rest`), where it was */
 	wake(): void {
 		if (!this.resting || this.disposed) return
@@ -2715,8 +2883,11 @@ export class LiteGameClient {
 			const { lookedFor, scopedSounds, scopedTypes } = await import('#client/client/lookFiles')
 			const unit = lookedFor(this.session.registry)
 			const seeds = new Set(this.session.snapshot().entities.map((entity) => entity.type))
-			const scope = this.view.files?.preload === 'all' || !seeds.size ? undefined : scopedTypes(seeds, unit)
-			this.modelsBehind = scope ? types.filter((type) => !scope.has(type)) : []
+			const asked = this.view.files?.preload
+			// (a list is all there is to load: nothing comes behind the game)
+			const listed = typeof asked === 'object'
+			const scope = listed ? new Set(asked) : asked === 'all' || !seeds.size ? undefined : scopedTypes(seeds, unit)
+			this.modelsBehind = scope && !listed ? types.filter((type) => !scope.has(type)) : []
 			const sounds = preloadOf(soundsOf(this.view), this.view.sounds?.preload ?? (scope && scopedSounds(this.view, scope, unit)))
 			later = sounds.later
 			count('ground')(0, 1)
@@ -2727,6 +2898,8 @@ export class LiteGameClient {
 					first.flatMap((type) => liteModelsOf(visuals[type])),
 					count('models')
 				),
+				this.shotModels?.prepare(first.flatMap((type) => shotModelsOf(visuals[type]))) ?? Promise.resolve(),
+				this.remainModels?.prepare(first.flatMap((type) => remainsOf(visuals[type]))) ?? Promise.resolve(),
 				this.sounds.load(sounds.now, count('sounds')),
 				this.world.terrainView.texturesReady.then(() => count('ground')(1, 1))
 			)
@@ -2754,6 +2927,8 @@ export class LiteGameClient {
 		await later(MODELS_BEHIND_AFTER)
 		for (let type = modelsBehind.pop(); type !== undefined && !this.disposed; type = modelsBehind.pop()) {
 			await loadModelsAhead(this.world.units as Partial<Pick<UnitsView, 'prepare'>> | undefined, liteModelsOf(visuals[type]))
+			await this.shotModels?.prepare(shotModelsOf(visuals[type]))
+			await this.remainModels?.prepare(remainsOf(visuals[type]))
 			await later(MODELS_BEHIND_APART)
 		}
 	}
@@ -2873,7 +3048,12 @@ export class LiteGameClient {
 		const run = runLiteWarm(
 			this.warmHost(),
 			look,
-			{ budgetMs: Math.min(look.budgetMs ?? WARM_DEFAULTS.budgetMs, left), priority: look.priority, onProgress: look.onProgress, signal: this.warmStop.signal },
+			{
+				budgetMs: Math.min(look.budgetMs ?? WARM_DEFAULTS.budgetMs, left),
+				priority: look.priority,
+				onProgress: look.onProgress,
+				signal: this.warmStop.signal
+			},
 			liteWarmFx()
 		).then((result) => {
 			this.warmedBehind = result
@@ -3048,7 +3228,11 @@ export class LiteGameClient {
 		const fadeAfter = options.fadeAfter ?? seconds / 2
 		// its own materials see-through, one def over every one (the client's one material in their place)
 		const ghostly = { ...model, material: { '*': { alpha: Math.min(Math.max(alpha, 0.01), 0.999), backFaces: false } } }
-		const prop = await units.prop(ghostly, { x: entity.pos.x, z: entity.pos.z }, { facing: entity.facing, scale: entity.scale, clip: options.clip ?? 'idle', loop: true })
+		const prop = await units.prop(
+			ghostly,
+			{ x: entity.pos.x, z: entity.pos.z },
+			{ facing: entity.facing, scale: entity.scale, clip: options.clip ?? 'idle', loop: true }
+		)
 		if (!prop) return
 		const [r, g, b] = options.color ?? [1, 1, 1]
 		units.tint(prop.id, [r, g, b], 1)

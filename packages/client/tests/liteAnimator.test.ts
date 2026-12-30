@@ -783,3 +783,150 @@ describe('a unit’s clips made as they are first played (lazyClips.test.ts)', (
 		expect(made).toHaveLength(3)
 	})
 })
+
+describe('a loop each unit starts somewhere of its own in (`ClipDef.scatter`)', () => {
+	const model = { clips: { Idle_A: { scatter: true } } }
+
+	it('on a skeleton: its share of the way in, and from the start where the clip says nothing', () => {
+		const at = (given: Partial<ModelDef>) => {
+			const { animator, skeleton, turnOf } = knight(given)
+			animator.apart = 0.25
+			animator.keep('idle')
+			for (let i = 0; i < 21; i++) {
+				animator.update(FRAME)
+				skeleton.update(FRAME)
+			}
+			return turnOf('Idle_A')
+		}
+		// (its node turns 6 radians over the 2 seconds: a quarter of them ahead of one that started with the clip)
+		expect(at({})).toBeCloseTo(1, 1)
+		expect(at(model)).toBeCloseTo(2.5, 1)
+	})
+
+	it('among baked copies', () => {
+		const shown: number[] = []
+		const clips = new Map<string, BakedClip>([['Idle_A', { start: 0, frames: 31, length: 1 }]])
+		const animator = new BakedAnimator({ clips }, (row) => void shown.push(row), { src: 'knight.glb', scale: 1, ...model })
+		animator.apart = 0.5
+		animator.keep('idle')
+		animator.update(0)
+		expect(shown.at(-1)).toBeCloseTo(15, 0)
+	})
+})
+
+describe('a flinch (`flinch`)', () => {
+	const NAMES = ['Idle_A', 'Running_A', 'Melee_1H_Attack_Chop', 'Hit_A']
+
+	it('waits for its own blow, takes the recovery’s place, and gives way to the next swing on time and blended', () => {
+		const { animator, attack, of, turnOf, skeleton } = knight({}, NAMES, { Hit_A: 0.4 })
+		const step = (seconds: number) => {
+			for (let t = 0; t < seconds - 1e-9; t += FRAME) {
+				animator.update(FRAME)
+				skeleton.update(FRAME)
+			}
+		}
+		animator.keep('idle')
+		step(0.5)
+		animator.play('attack', 1, 0.3)
+		step(0.1)
+		// before the blow: the swing is not cut
+		expect(animator.flinch('Hit_A', true)).toBe(false)
+		expect(animator.swinging).toBe(true)
+		step(0.25)
+		expect(animator.flinch('Hit_A', true)).toBe(true)
+		expect(of('Hit_A').isPlaying).toBe(true)
+		// one at a time
+		expect(animator.flinch('Hit_A', true)).toBe(false)
+		step(0.1)
+		const left = turnOf('Hit_A')
+		expect(Math.abs(left)).toBeGreaterThan(0.1)
+		// the next swing, mid-flinch: its blow as far off as ever, the flinch melting away and not gone at once
+		animator.play('attack', 1, 0.3)
+		expect(animator.swinging).toBe(true)
+		expect(of('Hit_A').isPlaying).toBe(false)
+		expect(attack.isPlaying).toBe(true)
+		expect(animator.state().action!.toHit).toBeCloseTo(0.3)
+		step(FRAME)
+		// (of the way it had turned, some is there still)
+		expect(Math.abs(turnOf('Hit_A'))).toBeGreaterThan(0.02)
+		expect(Math.abs(turnOf('Hit_A'))).toBeLessThan(Math.abs(left) + 1e-6)
+		step(0.25)
+		expect(animator.flinch('Hit_A', true)).toBe(false)
+		step(0.05)
+		expect(animator.flinch('Hit_A', true)).toBe(true)
+		// and walking cuts it
+		animator.keep('walk', 5)
+		expect(animator.acting).toBe(false)
+	})
+
+	it('the same of a copy of its baked clips, but not as it walks', () => {
+		const clips = new Map<string, BakedClip>(
+			NAMES.map((name, i) => [name, { start: i * 100, frames: 60, length: name === 'Hit_A' ? 0.4 : 2 } as unknown as BakedClip])
+		)
+		const animator = new BakedAnimator({ clips }, () => {}, { src: 'knight.glb', scale: 1 })
+		animator.keep('idle')
+		animator.play('attack', 1, 0.3)
+		expect(animator.flinch('Hit_A')).toBe(false)
+		animator.update(0.31)
+		expect(animator.flinch('Hit_A')).toBe(true)
+		animator.play('attack', 1, 0.3)
+		expect(animator.swinging).toBe(true)
+		animator.update(0.31)
+		animator.keep('walk', 5)
+		expect(animator.flinch('Hit_A')).toBe(false)
+	})
+})
+
+describe('a clip shown at a moment (`show`)', () => {
+	const NAMES = ['Idle_A', 'Running_A', 'Melee_1H_Attack_Chop', 'Cheer']
+
+	it('stands at the moment asked whatever time goes by, moves only as it is shown again, and goes backwards as well', () => {
+		const { animator, skeleton, turnOf } = knight({}, NAMES)
+		const step = (seconds: number) => {
+			for (let t = 0; t < seconds - 1e-9; t += FRAME) {
+				animator.keep('idle')
+				animator.update(FRAME)
+				skeleton.update(FRAME)
+			}
+		}
+		animator.keep('idle')
+		step(0.2)
+		// (a clip's node turns 3 radians a second: half a second in is 1.5)
+		expect(animator.show('Cheer', 0.5, 0)).toBe(true)
+		expect(turnOf('Cheer')).toBeCloseTo(1.5, 3)
+		step(1)
+		expect(turnOf('Cheer')).toBeCloseTo(1.5, 3)
+		animator.show('Cheer', 1)
+		expect(turnOf('Cheer')).toBeCloseTo(3, 3)
+		animator.show('Cheer', 0.25)
+		expect(turnOf('Cheer')).toBeCloseTo(0.75, 3)
+		// past its end it stands in its last frame
+		animator.show('Cheer', 9)
+		expect(turnOf('Cheer')).toBeCloseTo(6, 2)
+		// (and stays there: a clip held over and over does not go round to its start)
+		step(0.2)
+		expect(turnOf('Cheer')).toBeCloseTo(6, 2)
+		// out of view and in again (a cut of the film's camera): it is not set going, and stands where it was shown
+		animator.setVisible(false)
+		animator.setVisible(true)
+		step(0.2)
+		expect(turnOf('Cheer')).toBeCloseTo(6, 2)
+		expect(animator.show('Nothing', 0)).toBe(false)
+	})
+
+	it('is blended into the first time over the seconds given, and let go of by `release`', () => {
+		const { animator, skeleton, turnOf, idle } = knight({}, NAMES)
+		animator.keep('idle')
+		animator.update(FRAME)
+		skeleton.update(FRAME)
+		animator.show('Cheer', 1, 0.5)
+		const first = turnOf('Cheer')
+		expect(first).toBeLessThan(0.5)
+		for (let frame = 0; frame < 40; frame++) animator.show('Cheer', 1)
+		expect(turnOf('Cheer')).toBeCloseTo(3, 3)
+		expect(animator.playingClip).toBe(true)
+		animator.release()
+		expect(animator.playingClip).toBe(false)
+		expect(idle.isPlaying).toBe(true)
+	})
+})

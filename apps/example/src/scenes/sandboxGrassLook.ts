@@ -17,11 +17,10 @@ export const sandboxGrassLook: FoliageLook = {
 		[GRASS_STYLE.meadow]: presetFoliage.meadow,
 		[GRASS_STYLE.tallGrass]: { ...presetFoliage.tallGrass, walked: { flatten: 0.8, recover: 20 } },
 		[GRASS_STYLE.dryField]: presetFoliage.dryGrass,
-		// the forest's green bushes in flower, drawn as models in the same chunks (not its `bush_common.glb`, whose leaves
-		// are the twisted trees' red: an autumn bush)
+		// green bushes in flower, drawn as models in the same chunks
 		[GRASS_STYLE.thicket]: {
 			draw: 'models',
-			models: [{ src: 'forest/bush_common_flowers.glb' }],
+			models: [{ src: 'wilds/bush_flowers.glb', scale: 0.65 }],
 			density: 1,
 			height: 1.2
 		},

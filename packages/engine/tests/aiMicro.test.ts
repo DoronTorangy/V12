@@ -27,6 +27,7 @@ import {
 	type Entity,
 	type Rules,
 	type UnitTypeDef,
+	type Vec2,
 	type World,
 	slotsOf,
 	productionOf
@@ -224,6 +225,14 @@ describe('focus fire', () => {
 		expect(plain.ai.report().micro!.fights[0]?.target).toMatchObject({ id: weakest.id, type: 'soldier' })
 	})
 
+	it('told how far to go for the one the squad hits, those further off fight whom they meet', async () => {
+		const { world, ai, soldiers, healer, guards } = await focusOf({ focusReach: 2 })
+		expect(ai.report().micro!.fights[0]?.target?.id).toBe(healer.id)
+		expect(soldiers.filter((id) => targetOf(world, id) === healer.id)).toEqual([])
+		run(world, 6)
+		expect(guards.map((id) => world.get(id)).some((guard) => !guard || guard.health < guard.maxHealth)).toBe(true)
+	})
+
 	it('a rule of the game’s puts the workers first; a picker of the game’s decides outright; a type’s declared priority weighs', async () => {
 		let worker = 0
 		const byRule = await focusOf({ targets: [{ match: 'worker', weight: 5 }] }, (world) => {
@@ -294,12 +303,17 @@ describe('kiting', () => {
 	}
 
 	it('archers step back from the brutes within the squad’s spread, no more than the bar a minute, and win', async () => {
-		const { world, ai, squad, archers, soldiers, sent } = await archersOf()
+		// (none flees: that is a step away too, and not to kite)
+		const { world, ai, squad, archers, soldiers, sent } = await archersOf({ unitsFlee: false })
 		let strayed = 0
+		let looked = 0
 		const seconds = run(world, 60, () => {
-			// every think: no archer further from the squad than its spread and a step
+			// every step back told: to no further from the squad's middle than its spread and a step (where an archer is
+			// besides is the fight's doing: brutes that are shot at come after it)
 			const middle = squad.centre()
-			if (middle && world.tick % 15 === 0) for (const unit of squad.units()) if (dist(unit, middle) > squad.spread() + 2) strayed++
+			for (const command of sent.slice(looked) as { type: string; order?: { type: string; point: Vec2 } }[])
+				if (middle && command.order?.type === 'move' && dist(command.order.point, middle) > squad.spread() + 2) strayed++
+			looked = sent.length
 			return soldiers.every((id) => !world.get(id)?.alive)
 		})
 		expect(soldiers.every((id) => !world.get(id)?.alive)).toBe(true)
@@ -372,6 +386,18 @@ describe('fleeing', () => {
 		expect(ai.squads.named('fleeing')).toBeUndefined()
 		expect(ai.squads.squadOf(weak.id)?.name ?? 'pool').toMatch(/^(wave|pool)$/)
 		expect(lines(ai).some((line) => /^soldier \d+ back/.test(line))).toBe(true)
+	}, 30_000)
+
+	it('back as hurt as it left, it fights on: not out and in again', async () => {
+		const { world, ai, weak } = await fightOf()
+		run(world, 6, () => !!ai.squads.named('fleeing'))
+		run(world, 20, () => !ai.squads.named('fleeing'))
+		// into the next fight, with its health as it was
+		for (const guard of row(world, PLAYER, 2, { x: weak.pos.x - 4, z: weak.pos.z - 4 })) hold(world, PLAYER, [guard])
+		ai.squads.make('stand', [weak.id], { retreatAt: false }).attack({ x: weak.pos.x - 4, z: weak.pos.z - 4 })
+		run(world, 3)
+		expect(ai.squads.named('fleeing')).toBeUndefined()
+		expect(lines(ai).filter((line) => / flees at /.test(line))).toHaveLength(1)
 	}, 30_000)
 
 	it('healed, it is back at once; a hero flees at its own threshold; told not to, no one flees', async () => {

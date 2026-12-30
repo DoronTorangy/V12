@@ -1,7 +1,7 @@
 /**
  * The world's glow on the renderer's glow layer (`renderer.glow`): the client's `WorldGlow` (`client/glow.ts`) with no
  * scene. What glows is each view's own (a batch given `Batch.glow`: the units' models and the scenery's, as their
- * models say, `lite/scenery/glow.ts`); this is the layer as a whole, every frame: how bright and how far, as the game
+ * models say, `lite/scenery/glow.ts`); this is the layer as a whole, every frame: how bright, how far and whether walls hide it, as the game
  * says (`GameView.world.glow`) times the map (`MapEnvironment.glow`), by the hour (how far the lamps are up: `nightOf`),
  * and that night told to the views whose models glow by the hour (`ModelDef.glow.night`). The layer draws nothing
  * where nothing glows enough to see (the renderer's `GLOW_SEEN`), as the client's turns itself off.
@@ -70,6 +70,7 @@ export class LiteGlow implements EnvironmentPart {
 		}
 		const { glow } = this.renderer
 		glow.intensity = at(this.look) * at(this.map)
+		glow.hidden = this.map?.hidden ?? this.look.hidden ?? false
 		// as far on the screen at either size: fewer pixels, a smaller kernel
 		const ratio = SIZES[glow.quality === 'low' ? 'low' : 'high']
 		glow.kernel = Math.max(2, Math.round(SPREAD * (this.look.spread ?? 1) * (this.map?.spread ?? 1) * (ratio / 0.5)))

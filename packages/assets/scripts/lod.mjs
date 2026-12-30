@@ -16,7 +16,7 @@ import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
-import { dequantize, prune, quantize, simplifyPrimitive, weldPrimitive } from '@gltf-transform/functions'
+import { compactPrimitive, dequantize, prune, quantize, simplifyPrimitive, weldPrimitive } from '@gltf-transform/functions'
 import { MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer'
 import { LEVEL_FILE } from './lib.mjs'
 
@@ -25,6 +25,12 @@ export const FLAT_ERRORS = [0.01, 0.02]
 
 /** How far a skinned model (a character) may stray, by level: its hair and its hat go first, and they are what it looks like */
 export const SKINNED_ERRORS = [0.03, 0.06]
+
+/**
+ * How far a part that shines (a lit window, a lamp, a fire) may stray, and it is never joined across its seams: it is
+ * what is seen of a model at night from far off, and a wrong piece of its picture shows there first
+ */
+export const SHINING_ERROR = 0.02
 
 /** A model of fewer triangles than this has no levels: another file saves less than it costs */
 export const SMALLEST = 300
@@ -36,6 +42,9 @@ const USEFUL = 0.85
 export const RATIOS = [0.4, 0.15]
 /** How far from the full model each level may stray, as a part of its size: none (1), the ratio decides */
 export const ERRORS = [1, 1]
+
+/** Whether a part shines of itself: its material gives light */
+const shines = (primitive) => (primitive.getMaterial()?.getEmissiveFactor() ?? []).some((part) => part > 0)
 
 /** The file of a model's level n (1 and up) */
 export const levelFile = (file, n) => file.replace(/\.glb$/i, `.lod${n}.glb`)
@@ -50,6 +59,95 @@ export function trianglesOf(document) {
 			count += (indices ? indices.getCount() : (primitive.getAttribute('POSITION')?.getCount() ?? 0)) / 3
 		}
 	return Math.round(count)
+}
+
+/** Its seams hold a part back when it keeps more than this many times the triangles asked for */
+const HELD_BACK = 1.25
+/** Or when it has strayed this far, as a part of its size, to get there: caved in rather than simplified */
+const CAVED_IN = 0.1
+/**
+ * How much a corner joined across a seam minds its place on the picture (u, v) and the way it faces (x, y, z), beside
+ * its place: the picture most, as a face stretched over two pieces of it is a dark smear, seen before a dent is
+ */
+const SEAM_WEIGHTS = [8, 8, 0.5, 0.5, 0.5]
+/** A corner looks away from its face when the cosine between their normals is under this: more than about 70 degrees */
+const LOOKS_AWAY = 0.35
+
+/**
+ * Simplifies a part that its seams hold back: a wall of bricks, a heap of planks, where most corners are several
+ * vertices, one for each piece of the picture and each side of a hard edge, which the simplifier leaves alone. Corners
+ * are then joined across the seams, those last that lie far apart on the picture or face another way. Whether it was
+ * such a part: any other is left as it is
+ */
+function simplifyAcrossSeams(primitive, { ratio, error, borders }) {
+	const uv = primitive.getAttribute('TEXCOORD_0')
+	const normal = primitive.getAttribute('NORMAL')
+	if (!uv || !normal) return false
+	const indices = new Uint32Array(primitive.getIndices().getArray())
+	const places = new Float32Array(primitive.getAttribute('POSITION').getArray())
+	const wanted = Math.floor((indices.length / 3) * ratio) * 3
+	/** @type {NonNullable<Parameters<typeof MeshoptSimplifier.simplify>[5]>} */
+	const flags = borders ? ['LockBorder'] : []
+	const [within, strayed] = MeshoptSimplifier.simplify(indices, places, 3, wanted, error, flags)
+	if (within.length <= wanted * HELD_BACK && strayed < CAVED_IN) return false
+	// what each corner is to keep: its place on the picture, and the way it faces
+	const kept = new Float32Array(uv.getCount() * SEAM_WEIGHTS.length)
+	for (let i = 0; i < uv.getCount(); i++) kept.set([...uv.getElement(i, []), ...normal.getElement(i, [])], i * SEAM_WEIGHTS.length)
+	const [across] = MeshoptSimplifier.simplifyWithAttributes(indices, places, 3, kept, SEAM_WEIGHTS.length, SEAM_WEIGHTS, null, wanted, error, [
+		...flags,
+		'Permissive'
+	])
+	primitive.setIndices(primitive.getIndices().clone().setArray(across))
+	compactPrimitive(primitive)
+	if (!primitive.getMaterial()?.getDoubleSided()) faceRight(primitive)
+	return true
+}
+
+/**
+ * Gives a corner that looks away from its face a vertex of its own, facing as the face does: joined across a hard edge
+ * (a plank's, a brick's) it may have kept the other side's normal, and the face would be drawn black
+ */
+function faceRight(primitive) {
+	const places = primitive.getAttribute('POSITION')
+	const normals = primitive.getAttribute('NORMAL')
+	const indices = [...primitive.getIndices().getArray()]
+	/** The new corners: the vertex each was, and its normal */
+	const turned = []
+	for (let i = 0; i < indices.length; i += 3) {
+		const [a, b, c] = [0, 1, 2].map((corner) => places.getElement(indices[i + corner], []))
+		const face = normalOf(a, b, c)
+		if (!face) continue
+		for (let k = i; k < i + 3; k++) {
+			const normal = normals.getElement(indices[k], [])
+			if (normal[0] * face[0] + normal[1] * face[1] + normal[2] * face[2] >= LOOKS_AWAY) continue
+			turned.push({ from: indices[k], normal: face })
+			indices[k] = places.getCount() + turned.length - 1
+		}
+	}
+	if (!turned.length) return
+	for (const semantic of primitive.listSemantics()) {
+		const attribute = primitive.getAttribute(semantic)
+		const size = attribute.getElementSize()
+		const before = attribute.getArray()
+		const array = new before.constructor(before.length + turned.length * size)
+		array.set(before)
+		turned.forEach(({ from, normal }, n) =>
+			array.set(semantic === 'NORMAL' ? normal : before.subarray(from * size, (from + 1) * size), before.length + n * size)
+		)
+		primitive.setAttribute(semantic, attribute.clone().setArray(array))
+	}
+	primitive.setIndices(primitive.getIndices().clone().setArray(new Uint32Array(indices)))
+	// (the vertices no face has any more)
+	compactPrimitive(primitive)
+}
+
+/** The way a face looks, or none for one with no area */
+function normalOf(a, b, c) {
+	const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
+	const [vx, vy, vz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]
+	const cross = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]
+	const length = Math.hypot(...cross)
+	return length > 0 ? cross.map((part) => part / length) : undefined
 }
 
 /**
@@ -68,8 +166,20 @@ export async function makeLevel(document, { ratio, error, flatError = error, bor
 	}
 	// its pictures are its full model's, which a level is drawn with: its materials keep their names, not their textures
 	if (!textures) for (const texture of root.listTextures()) texture.dispose()
-	// a skinned one keeps its one skin: quantizing it would make a skin for each of its meshes
+	// a skinned one keeps its one skin: quantizing its places would make a skin for each of its meshes
 	const skinned = root.listSkins().length > 0
+	// (a model's own numbers a vertex, `_SURFACE` and the like, are what they were at the end, and as small)
+	const small = new Map()
+	// (and its normals no finer than they were: a byte each way is 4 bytes a vertex, more is 8)
+	let fine = false
+	for (const mesh of root.listMeshes())
+		for (const primitive of mesh.listPrimitives()) {
+			if (!(primitive.getAttribute('NORMAL')?.getArray() instanceof Int8Array)) fine = true
+			for (const semantic of primitive.listSemantics().filter((each) => each.startsWith('_'))) {
+				const attribute = primitive.getAttribute(semantic)
+				if (!attribute.getNormalized()) small.set(semantic, attribute.getArray().constructor)
+			}
+		}
 	// the simplifier works on floats: quantized positions are made numbers first
 	await document.transform(dequantize())
 	for (const mesh of root.listMeshes())
@@ -81,7 +191,11 @@ export async function makeLevel(document, { ratio, error, flatError = error, bor
 			if (flat) primitive.setAttribute('NORMAL', null)
 			weldPrimitive(primitive)
 			// what is flat keeps its walls: what is shaded flat is no more than a few boxes, and caves in if let stray
-			simplifyPrimitive(primitive, { simplifier: MeshoptSimplifier, ratio, error: flat ? Math.min(error, flatError) : error, lockBorder: borders })
+			// (a character is held back by how far it may stray, not by its seams)
+			const shining = !skinned && shines(primitive)
+			const stray = Math.min(error, flat ? flatError : error, shining ? SHINING_ERROR : error)
+			if (flat || skinned || shining || !simplifyAcrossSeams(primitive, { ratio, error, borders }))
+				simplifyPrimitive(primitive, { simplifier: MeshoptSimplifier, ratio, error: stray, lockBorder: borders })
 			// a part simplified to nothing (a window's pane) is not drawn at this distance
 			if (!(primitive.getIndices()?.getCount() ?? primitive.getAttribute('POSITION')?.getCount() ?? 0)) {
 				primitive.dispose()
@@ -91,9 +205,17 @@ export async function makeLevel(document, { ratio, error, flatError = error, bor
 		}
 	await document.transform(
 		prune({ keepAttributes: true, keepLeaves: true, keepSolidTextures: true }),
-		// small again, as the full models are
-		...(skinned ? [] : [quantize()])
+		// small again, as the full models are; a skinned one's places stay as they are, in its one skin's space
+		quantize(skinned ? { pattern: /^(?!POSITION)/, quantizeNormal: 8, quantizeWeight: 8 } : fine ? {} : { quantizeNormal: 8 })
 	)
+	for (const mesh of root.listMeshes())
+		for (const primitive of mesh.listPrimitives())
+			for (const [semantic, kind] of small) {
+				const attribute = primitive.getAttribute(semantic)
+				if (!attribute || (attribute.getArray() instanceof kind && !attribute.getNormalized())) continue
+				const values = Array.from({ length: attribute.getCount() }, (_, i) => attribute.getElement(i, [])).flat()
+				attribute.setNormalized(false).setArray(kind === Float32Array ? kind.from(values) : kind.from(values, Math.round))
+			}
 	// what it is, for whoever reads it (the assets' index, the editor)
 	const asset = root.getAsset()
 	// (and not where its full model's clips are: a level plays its full model's, as they are there)

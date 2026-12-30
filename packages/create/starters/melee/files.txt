@@ -52,9 +52,9 @@ models/rts/wooden_temple.glb
 models/village/blacksmith.glb
 models/village/fantasy_sawmill.glb
 # the trees
-models/trees/columnar_1.glb
-models/trees/columnar_2.glb
-models/trees/columnar_5.glb
-models/trees/oak_5.glb
-models/trees/pine_4.glb
-models/trees/pine_5.glb
+models/wilds/oak_1.glb
+models/wilds/oak_4.glb
+models/wilds/pine_1.glb
+models/wilds/pine_2.glb
+models/wilds/pine_3.glb
+models/wilds/pine_4.glb

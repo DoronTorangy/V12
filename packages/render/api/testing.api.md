@@ -19,6 +19,9 @@ import { StorageBuffer } from '@babylonjs/lite';
 export function createTestRenderer(options?: TestRendererOptions): TestRenderer;
 
 // @beta
+export function freeVertices(engine: EngineContext, buffer: StorageBuffer): void;
+
+// @beta
 export interface Recorded {
     readonly batches: TestBatch[];
     readonly callbacks: number;
@@ -37,6 +40,12 @@ export interface Recorded {
     readonly uniforms: TestUniforms[];
     readonly views: TestSideView[];
 }
+
+// @internal
+export function remember(device: Pick<GPUDevice, Made_2>): {
+    asked: number;
+    made: number;
+};
 
 // @beta
 export function rendererSources(): {

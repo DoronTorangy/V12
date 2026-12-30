@@ -36,12 +36,12 @@ import * as lite from './unitsLite'
  * the reeds and the tracks of the hunt are the renderer's foliage and ground paint (`lite.layers`).
  *
  * The painted scenery is merged with what is near it, though a map has hundreds of each (`SceneryDef.batch`): the grass
- * is eight triangles a clump, a patch a few hundred, a boulder a thousand. The firs and the big rocks stay copies
+ * is a hundred triangles a clump, a patch a few hundred, a boulder a thousand. The pines and the big rocks stay copies
  */
 const natureScenery: NonNullable<GameView['ground']>['scenery'] = Object.fromEntries(
 	[
-		...[1, 2, 3, 4, 5, 6, 7].map((n) => `nature/dry_grass_${n}.glb`),
-		...[1, 2, 3, 4].map((n) => `nature/grass_patch_${n}.glb`),
+		...[1, 2, 3].map((n) => `wilds/grass_dry_${n}.glb`),
+		...[1, 2, 3].map((n) => `wilds/grass_${n}.glb`),
 		'nature/boulder.glb'
 	].map((model) => [model, { batch: true }])
 )

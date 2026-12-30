@@ -23,12 +23,16 @@ import Crosshair from 'lucide-solid/icons/crosshair'
 import Flag from 'lucide-solid/icons/flag'
 import Footprints from 'lucide-solid/icons/footprints'
 import Gem from 'lucide-solid/icons/gem'
+import Droplet from 'lucide-solid/icons/droplet'
 import Hammer from 'lucide-solid/icons/hammer'
+import Heart from 'lucide-solid/icons/heart'
+import Hourglass from 'lucide-solid/icons/hourglass'
 import House from 'lucide-solid/icons/house'
 import Layers from 'lucide-solid/icons/layers'
 import LayoutGrid from 'lucide-solid/icons/layout-grid'
 import MessageSquare from 'lucide-solid/icons/message-square'
 import Moon from 'lucide-solid/icons/moon'
+import MoveHorizontal from 'lucide-solid/icons/move-horizontal'
 import Octagon from 'lucide-solid/icons/octagon'
 import Package from 'lucide-solid/icons/package'
 import Pickaxe from 'lucide-solid/icons/pickaxe'
@@ -85,6 +89,11 @@ const glyphs = new Map<string, GlyphComponent>([
 	['gems', Gem],
 	['supply', House],
 	['idle', Pickaxe],
+	// what a tooltip counts: what a cast costs, how long until the next, how far it reaches
+	['mana', Droplet],
+	['health', Heart],
+	['cooldown', Hourglass],
+	['range', MoveHorizontal],
 	// the buttons'
 	['allies', Users],
 	['chat', MessageSquare],

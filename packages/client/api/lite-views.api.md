@@ -86,6 +86,7 @@ import { RevealState } from '@v12-engine/engine';
 import { Rules } from '@v12-engine/engine';
 import { SaveHeader } from '@v12-engine/engine';
 import { SaveRefusal } from '@v12-engine/engine';
+import { SceneryChange } from '@v12-engine/engine';
 import { ScoreLineState } from '@v12-engine/engine';
 import type { ScoreStatDef } from '@v12-engine/engine';
 import { ScoreState } from '@v12-engine/engine';
@@ -107,6 +108,7 @@ import { Uniforms } from '@v12-engine/render';
 import { UnitTypeDef } from '@v12-engine/engine';
 import { Vec2 } from '@v12-engine/engine';
 import { WindGust } from '@v12-engine/engine';
+import type { WitherState } from '@v12-engine/render';
 import { WorldSave } from '@v12-engine/engine';
 import type { WorldWorkerLike } from '@v12-engine/engine';
 
@@ -248,13 +250,25 @@ export function fitAboutHit(length: number, hitAt: number, hit: number, after?: 
 export class FogField {
     constructor(source: () => FogState, texture: FogTarget);
     at(x: number, z: number, what: 'visible' | 'explored'): boolean;
+    get brightness(): {
+        explored: number;
+        unexplored: number;
+    };
     brightnessAt(x: number, z: number): number;
     get bytes(): Uint8Array;
     readonly depth: number;
     dispose(): void;
+    get lifted(): boolean;
+    set lifted(on: boolean);
+    moved: number;
     refresh(): void;
     setBeyond(beyond: FogBeyond | undefined): void;
     setBrightness(brightness: FogBrightness): void;
+    setWhole(rounds: readonly {
+        x: number;
+        z: number;
+        radius: number;
+    }[]): void;
     update(dt: number): void;
     readonly width: number;
     written: number;
@@ -322,6 +336,7 @@ export function fxLength(def: FxDef, params: FxParams, resolve: (effect: string 
 
 // @beta
 export class FxView {
+    readonly bands: FxBands;
     budget: FxBudget;
     clear(): void;
     static create(renderer: Renderer, host: FxViewHost, options?: FxViewOptions): Promise<FxView>;
@@ -368,7 +383,7 @@ export function groundPaint(look: GroundPaintLook): (context: CellLayerContext) 
 
 // @beta
 export class GroundView {
-    constructor(renderer: Renderer, terrain: Terrain, looks: GroundLooks | undefined, works: GroundWorks);
+    constructor(renderer: Renderer, terrain: Terrain, looks: GroundLooks | undefined, works: GroundWorks, load?: readonly number[]);
     set backdrop(colour: Readonly<Rgb>);
     get darkensBeyond(): boolean;
     set darkensBeyond(on: boolean);
@@ -422,6 +437,11 @@ export interface KitDraw {
     dispose(): void;
     flush(): void;
     once(shape: KitShape, look?: KitLook): KitShapeSet;
+    pick(ray: PickRay): (KitHit & {
+        handlers: KitPointerHandlers;
+    }) | undefined;
+    readonly pickable: number;
+    picture(source: KitPictureSource): Promise<KitPicture>;
     shape(key: string, make: () => KitShape, look?: KitLook): KitShapeSet;
     readonly stats: {
         readonly sets: number;
@@ -460,11 +480,13 @@ export class LiteAnimator {
     constructor(model: ModelDef,
     lazy: LazyClips);
     get acting(): boolean;
+    apart: number;
     cancelAttack(): void;
     get clips(): string[];
     fall(): void;
     find(name: string): AnimationGroup | undefined;
     finishWith(clip: string): boolean;
+    flinch(clip: string, whole?: boolean): boolean;
     hold(seconds: number): void;
     get holding(): boolean;
     keep(kind: Loop, speed?: number, clip?: string): void;
@@ -481,6 +503,7 @@ export class LiteAnimator {
     rise(seconds: number): void;
     seconds(clip: string): number | undefined;
     setVisible(visible: boolean): void;
+    show(clip: string, at: number, blend?: number): boolean;
     stand(kind: Loop, clip?: string): void;
     state(): PlayState;
     stopClip(): boolean;
@@ -498,7 +521,7 @@ export class LiteCellLayers {
     disturb(layer: string, at: Vec2, strength?: number): void;
     get drawn(): number;
     get empty(): boolean;
-    frame(dt: number, focus: Vec2, walkers: () => readonly CellWalker[], wind: WindNow): void;
+    frame(dt: number, focus: Vec2, walkers: () => readonly CellWalker[], wind: WindNow, cleared?: CellLayerFrame['cleared']): void;
     lay(layer: string, changed?: readonly number[], over?: number, seen?: boolean): void;
     layAll(): void;
     layArea(area: {
@@ -599,14 +622,18 @@ export class LiteWorldView {
     readonly assets: Assets;
     blocksChanged(area: CellRect): void;
     readonly camera: RtsCamera;
+    changeScenery(change: SceneryChange): void;
     readonly daylight: LiteDaylight;
+    debrisMost?: number;
     get detailQuality(): number;
     set detailQuality(quality: number);
     dispose(): void;
     readonly doodads?: SceneryView;
     readonly environment: LiteEnvironment;
+    set film(on: boolean);
     readonly fog: FogField;
     fogAt(x: number, z: number, what: 'visible' | 'explored'): boolean;
+    get fogDrawn(): FogDrawn | undefined;
     frame(dt: number, alpha: number): void;
     frameLight(dt: number): void;
     framePicture(): void;
@@ -622,6 +649,10 @@ export class LiteWorldView {
     readonly picks: PickIndex;
     readonly picture: LitePicture;
     placed(): void;
+    pointed: () => {
+        x: number;
+        z: number;
+    } | undefined;
     prepare(): Promise<void>;
     projectTo(x: number, y: number, z: number, out: {
         x: number;
@@ -639,7 +670,9 @@ export class LiteWorldView {
     readonly seeThrough: SeeThrough;
     selected: () => ReadonlySet<number>;
     setDoodads(doodads: readonly MapDoodad[]): void;
+    setFog(look: FogBrightness): void;
     readonly shadowFit: ShadowFit;
+    readonly sight: WorldSight;
     standing(changes: {
         readonly added: readonly CellStanding[];
         readonly removed: readonly CellStanding[];
@@ -653,6 +686,7 @@ export class LiteWorldView {
     readonly view: Pick<GameView, 'ground' | 'world'>;
     viewCorners(): Vec2[];
     walkers: (alpha: number) => readonly CellWalker[];
+    readonly wither?: WitherView;
 }
 
 // @beta
@@ -715,9 +749,9 @@ declare namespace mat4 {
 export const MODEL_BINDINGS: readonly Binding_2[];
 
 // @beta
-export function modelBounds(min: Readonly<Point>, max: Readonly<Point>, unit: Float32Array): {
-    min: Point;
-    max: Point;
+export function modelBounds(min: Readonly<Point_2>, max: Readonly<Point_2>, unit: Float32Array): {
+    min: Point_2;
+    max: Point_2;
 };
 
 // @beta
@@ -877,6 +911,10 @@ export const refusedScreenProcess: () => string;
 // @beta
 export interface Rig {
     base: Float32Array;
+    empties?: ReadonlyMap<string, {
+        node: number;
+        place: number[];
+    }>;
     inverseBind: Float32Array;
     joints: Int16Array;
     names: string[];
@@ -966,7 +1004,7 @@ export class RtsCamera {
     rightTo(out: Vec2): Vec2;
     rotateSpeed: number;
     setLimits(limits: CameraLimits): void;
-    setPose(pose: CinematicPose): void;
+    setPose(pose: CinematicPose, cut?: boolean): void;
     shake(x: number, z: number, strength: number): void;
     shakes: boolean;
     shakeScale: number;
@@ -997,7 +1035,8 @@ export class SceneryView {
     clipsOf(model: string): string[];
     dispose(): void;
     drawnAs(id: number): 'chunk' | 'copies' | 'own' | undefined;
-    frame(): void;
+    frame(dt?: number): void;
+    get(id: number): MapDoodad | undefined;
     groundChanged(area?: {
         x: number;
         z: number;
@@ -1018,6 +1057,8 @@ export class SceneryView {
     named(name: string): MapDoodad | undefined;
     get night(): number;
     set night(night: number);
+    openedOf(model: string): DrawnModel | undefined;
+    openGate(name: string, open: boolean): void;
     outline(id: number, style: Outline | undefined): void;
     pictureLight: number;
     play(id: number, clip: string, options?: {
@@ -1076,6 +1117,8 @@ export class Skeleton {
     stopped(player: ClipPlayer): void;
     turning(on: boolean): void;
     update(dt: number): void;
+    // @internal
+    written(write: () => void): void;
 }
 
 // @beta
@@ -1146,6 +1189,7 @@ export interface UnitModel {
     bones: MaskBone[];
     clipNames: string[];
     clips: Map<string, SkeletonClip>;
+    drawnMesh(): DrawnMesh;
     glow: ModelDef['glow'];
     glowing: {
         set: Copies;
@@ -1174,7 +1218,10 @@ export class UnitModels {
         shadows: PartShadows;
         velocity?: boolean;
         holes?: unknown;
-    });
+        unseen?: boolean;
+    },
+    laidWith?: Surfaces | undefined,
+    standOut?: StandOut | undefined);
     dispose(): void;
     extraClips: (def: ModelDef) => readonly string[];
     flush(): void;
@@ -1228,6 +1275,7 @@ class UnitsView {
         near?: number;
         most?: number;
     } | undefined);
+    barShareOf(id: number): number;
     boxOf(id: number): {
         min: [number, number, number];
         max: [number, number, number];
@@ -1242,8 +1290,12 @@ class UnitsView {
         z: number;
         visible: boolean;
     } | undefined;
+    fadingAway(): readonly EntityView[];
+    set film(on: boolean);
+    flash(id: number, colour: Rgb_2, strength: number, seconds: number): void;
     frame(alpha: number, dt: number): void;
     hide(id: number, hidden: boolean): void;
+    set landLight(given: number);
     letGo(id: number): void;
     levels(visit: (thing: {
         min: readonly number[];
@@ -1256,6 +1308,8 @@ class UnitsView {
     }, level: number, picture: boolean) => void): void;
     liftOf(id: number): number;
     marksOf(id: number): Record<string, number>;
+    meshHit(id: number, ray: PickRay, slack: number, out: MeshHit): boolean;
+    meshReach(id: number): number;
     set night(night: number);
     outline(id: number, style: Outline | undefined): void;
     outlineOf(id: number): Outline | undefined;
@@ -1280,6 +1334,7 @@ class UnitsView {
         scale?: number;
         clip?: string;
         loop?: boolean;
+        owner?: number;
     }): Promise<LiteProp | undefined>;
     recolor(): void;
     redrawLooks(): void;
@@ -1342,6 +1397,9 @@ export interface WorldFx {
     readonly fx: FxView;
     readonly mapDecals: MapDecals;
     readonly mapFx: MapFxPart;
+    readonly ownSky?: {
+        setDetail(amount: number): void;
+    };
     readonly parts: readonly EnvironmentPart[];
     readonly sky?: SkyView;
     readonly slot: (context: LiteWorldContext) => FxSlot & {

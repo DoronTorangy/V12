@@ -14,7 +14,7 @@ import { clearOf, doodad, eachCell, hashOf, type KeepClear, noise, tileIndex } f
 
 /** A model of the painted scenery, and how it grows */
 interface Growth {
-	/** Its file in `models/nature/`, without `.glb` */
+	/** Its file in `models/`, without `.glb`: of the shared art's `wilds`, or the game's own `nature` */
 	model: string
 	weight: number
 	/** How much bigger or smaller than made, from and to */
@@ -43,39 +43,51 @@ export type NatureKind =
 	| 'yard'
 
 const BROADLEAF: Growth[] = [
-	{ model: 'broadleaf_1', weight: 3, scale: [0.8, 1.2], blocks: 0.7, room: 3.2, steepest: 0.8 },
-	{ model: 'broadleaf_2', weight: 3, scale: [0.85, 1.25], blocks: 0.7, room: 3, steepest: 0.8 },
-	{ model: 'broadleaf_3', weight: 3, scale: [0.8, 1.2], blocks: 0.7, room: 3, steepest: 0.8 }
+	{ model: 'wilds/oak_2', weight: 3, scale: [1.31, 1.96], blocks: 0.43, room: 1.96, steepest: 0.8 },
+	{ model: 'wilds/oak_1', weight: 3, scale: [1.3, 1.91], blocks: 0.46, room: 1.96, steepest: 0.8 },
+	{ model: 'wilds/oak_3', weight: 3, scale: [1.58, 2.37], blocks: 0.35, room: 1.52, steepest: 0.8 }
 ]
 const BIRCH: Growth[] = [
-	{ model: 'birch_1', weight: 2, scale: [0.85, 1.2], blocks: 0.4, room: 2, steepest: 0.9 },
-	{ model: 'birch_2', weight: 2, scale: [0.85, 1.2], blocks: 0.4, room: 2, steepest: 0.9 },
-	{ model: 'birch_3', weight: 2, scale: [0.85, 1.2], blocks: 0.4, room: 2, steepest: 0.9 }
+	{ model: 'wilds/oak_4', weight: 2, scale: [1.05, 1.49], blocks: 0.32, room: 1.61, steepest: 0.9 },
+	{ model: 'wilds/oak_4', weight: 2, scale: [1.05, 1.49], blocks: 0.32, room: 1.61, steepest: 0.9 },
+	{ model: 'wilds/oak_3', weight: 2, scale: [1.34, 1.9], blocks: 0.25, room: 1.26, steepest: 0.9 }
 ]
+/** Tall, their trunks seen between boughs that stand apart: the mountain's */
 const FIRS: Growth[] = [
-	{ model: 'fir_large_1', weight: 2, scale: [0.85, 1.15], blocks: 0.6, room: 2.6, steepest: 1.1 },
-	{ model: 'fir_large_2', weight: 2, scale: [0.85, 1.15], blocks: 0.6, room: 2.6, steepest: 1.1 },
-	{ model: 'fir_large_3', weight: 2, scale: [0.85, 1.15], blocks: 0.6, room: 2.6, steepest: 1.1 },
-	{ model: 'fir_medium_1', weight: 3, scale: [0.8, 1.2], blocks: 0.5, room: 2.2, steepest: 1.2 },
-	{ model: 'fir_medium_2', weight: 3, scale: [0.8, 1.2], blocks: 0.5, room: 2.2, steepest: 1.2 },
-	{ model: 'fir_medium_3', weight: 3, scale: [0.8, 1.2], blocks: 0.5, room: 2.2, steepest: 1.2 },
-	{ model: 'fir_small_1', weight: 2, scale: [0.7, 1.1], blocks: 0.4, room: 1.8, steepest: 1.3 },
-	{ model: 'fir_small_2', weight: 2, scale: [0.7, 1.1], blocks: 0.4, room: 1.8, steepest: 1.3 },
-	{ model: 'fir_small_3', weight: 2, scale: [0.7, 1.1], blocks: 0.4, room: 1.8, steepest: 1.3 }
+	{ model: 'wilds/fir_1', weight: 2, scale: [1.68, 2.27], blocks: 0.3, room: 1.32, steepest: 1.1 },
+	{ model: 'wilds/fir_2', weight: 2, scale: [1.68, 2.27], blocks: 0.3, room: 1.32, steepest: 1.1 },
+	{ model: 'wilds/fir_1', weight: 2, scale: [1.68, 2.27], blocks: 0.3, room: 1.32, steepest: 1.1 },
+	{ model: 'wilds/fir_3', weight: 3, scale: [1.31, 1.97], blocks: 0.3, room: 1.34, steepest: 1.2 },
+	{ model: 'wilds/fir_2', weight: 3, scale: [1.1, 1.66], blocks: 0.36, room: 1.59, steepest: 1.2 },
+	{ model: 'wilds/fir_3', weight: 3, scale: [1.31, 1.97], blocks: 0.3, room: 1.34, steepest: 1.2 },
+	{ model: 'wilds/fir_4', weight: 2, scale: [0.97, 1.52], blocks: 0.29, room: 1.31, steepest: 1.3 },
+	{ model: 'wilds/fir_3', weight: 2, scale: [0.74, 1.16], blocks: 0.38, room: 1.71, steepest: 1.3 },
+	{ model: 'wilds/fir_4', weight: 2, scale: [0.97, 1.52], blocks: 0.29, room: 1.31, steepest: 1.3 }
+]
+const PINES: Growth[] = [
+	{ model: 'wilds/pine_2', weight: 2, scale: [1.57, 2.12], blocks: 0.33, room: 1.41, steepest: 1.1 },
+	{ model: 'wilds/pine_4', weight: 2, scale: [1.7, 2.3], blocks: 0.3, room: 1.3, steepest: 1.1 },
+	{ model: 'wilds/pine_1', weight: 2, scale: [1.81, 2.45], blocks: 0.28, room: 1.22, steepest: 1.1 },
+	{ model: 'wilds/pine_1', weight: 3, scale: [1.19, 1.79], blocks: 0.33, room: 1.47, steepest: 1.2 },
+	{ model: 'wilds/pine_4', weight: 3, scale: [1.12, 1.68], blocks: 0.36, room: 1.57, steepest: 1.2 },
+	{ model: 'wilds/pine_3', weight: 3, scale: [1.39, 2.08], blocks: 0.29, room: 1.27, steepest: 1.2 },
+	{ model: 'wilds/pine_3', weight: 2, scale: [0.78, 1.23], blocks: 0.36, room: 1.61, steepest: 1.3 },
+	{ model: 'wilds/pine_1', weight: 2, scale: [0.67, 1.06], blocks: 0.42, room: 1.88, steepest: 1.3 },
+	{ model: 'wilds/pine_3', weight: 2, scale: [0.78, 1.23], blocks: 0.36, room: 1.61, steepest: 1.3 }
 ]
 const BUSHES: Growth[] = [
-	{ model: 'bush_1', weight: 2, scale: [0.8, 1.4], room: 0.9 },
-	{ model: 'bush_2', weight: 2, scale: [0.8, 1.4], room: 0.9 },
-	{ model: 'bush_3', weight: 2, scale: [0.8, 1.4], room: 0.9 }
+	{ model: 'wilds/bush_1', weight: 2, scale: [0.89, 1.55], room: 0.81 },
+	{ model: 'wilds/bush_2', weight: 2, scale: [0.77, 1.34], room: 0.94 },
+	{ model: 'wilds/bush_3', weight: 2, scale: [0.86, 1.51], room: 0.83 }
 ]
-const DRY_GRASS: Growth[] = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ model: `dry_grass_${n}`, weight: 1, scale: [0.9, 1.6] }))
-const GRASS: Growth[] = [1, 2, 3, 4].map((n) => ({ model: `grass_patch_${n}`, weight: 1, scale: [0.7, 1.2], steepest: 1 }))
+const DRY_GRASS: Growth[] = [1, 2, 3].map((n) => ({ model: `wilds/grass_dry_${n}`, weight: 2, scale: [1.2, 2.1] }))
+const GRASS: Growth[] = [1, 2, 3].map((n) => ({ model: `wilds/grass_${n}`, weight: 1, scale: [1, 1.8], steepest: 1 }))
 const ROCKS: Growth[] = [
-	{ model: 'boulder', weight: 3, scale: [0.5, 1.1], blocks: 0.9, room: 1.6 },
-	{ model: 'big_rock', weight: 1, scale: [0.5, 0.9], blocks: 1.8, room: 3 },
-	{ model: 'flat_rock', weight: 2, scale: [0.6, 1.2], blocks: 1, room: 1.8 }
+	{ model: 'nature/boulder', weight: 3, scale: [0.5, 1.1], blocks: 0.9, room: 1.6 },
+	{ model: 'nature/big_rock', weight: 1, scale: [0.5, 0.9], blocks: 1.8, room: 3 },
+	{ model: 'nature/flat_rock', weight: 2, scale: [0.6, 1.2], blocks: 1, room: 1.8 }
 ]
-const RIVER_STONES: Growth[] = [1, 2, 3].map((n) => ({ model: `river_rock_${n}`, weight: 1, scale: [0.4, 0.9], blocks: 0.7, room: 1.4 }))
+const RIVER_STONES: Growth[] = [1, 2, 3].map((n) => ({ model: `nature/river_rock_${n}`, weight: 1, scale: [0.4, 0.9], blocks: 0.7, room: 1.4 }))
 
 /**
  * Each kind's growth, and about how many a cell has where the clusters gather most; a wood's (`glades`) none at all
@@ -83,8 +95,8 @@ const RIVER_STONES: Growth[] = [1, 2, 3].map((n) => ({ model: `river_rock_${n}`,
  */
 const NATURE: Record<NatureKind, { density: number; items: Growth[]; glades?: boolean }> = {
 	broadleafWood: { density: 0.55, items: [...BROADLEAF, ...BIRCH.map((each) => ({ ...each, weight: 1 }))], glades: true },
-	pineWood: { density: 0.6, items: FIRS, glades: true },
-	mixedWood: { density: 0.55, items: [...BROADLEAF, ...BIRCH, ...FIRS.map((each) => ({ ...each, weight: 1 }))], glades: true },
+	pineWood: { density: 0.6, items: PINES, glades: true },
+	mixedWood: { density: 0.55, items: [...BROADLEAF, ...BIRCH, ...PINES.map((each) => ({ ...each, weight: 1 }))], glades: true },
 	// the bushes and the young birches where a wood gives on to the open
 	woodEdge: { density: 0.3, items: [...BUSHES, ...BIRCH.map((each) => ({ ...each, weight: 1 }))] },
 	// under the trees and between them: bushes, the dry grass, a fallen log now and then
@@ -93,12 +105,12 @@ const NATURE: Record<NatureKind, { density: number; items: Growth[]; glades?: bo
 		items: [
 			...BUSHES,
 			...DRY_GRASS.map((each) => ({ ...each, weight: 0.3 })),
-			{ model: 'log_pile', weight: 0.2, scale: [0.5, 0.8], blocks: 1, room: 2 }
+			{ model: 'wilds/log_pile_1', weight: 0.2, scale: [0.64, 1.02], blocks: 0.79, room: 1.57 }
 		]
 	},
 	meadowCover: {
 		density: 0.07,
-		items: [...DRY_GRASS, ...GRASS.map((each) => ({ ...each, weight: 0.15 })), { model: 'bush_1', weight: 0.3, scale: [0.6, 1], room: 1 }]
+		items: [...DRY_GRASS, ...GRASS.map((each) => ({ ...each, weight: 0.15 })), { model: 'wilds/bush_1', weight: 0.3, scale: [0.66, 1.11], room: 0.9 }]
 	},
 	// a clump of trees in the open: a few broadleaves and birches with bushes round them
 	grove: { density: 0.4, items: [...BROADLEAF, ...BIRCH, ...BUSHES] },
@@ -110,9 +122,15 @@ const NATURE: Record<NatureKind, { density: number; items: Growth[]; glades?: bo
 	yard: {
 		density: 0.05,
 		items: [
-			{ model: 'log_pile', weight: 2, scale: [0.6, 0.9], blocks: 1.2, room: 2.4 },
-			{ model: 'brick_stack', weight: 1, scale: [0.6, 0.9], blocks: 0.8, room: 2 },
-			...[1, 2, 4, 5, 6, 8, 9].map((n) => ({ model: `fence_ruin_${n}`, weight: 0.5, scale: [0.9, 1.3] as [number, number], blocks: 0.7, room: 1.6 }))
+			{ model: 'wilds/log_pile_1', weight: 2, scale: [0.76, 1.15], blocks: 0.94, room: 1.89 },
+			{ model: 'nature/brick_stack', weight: 1, scale: [0.6, 0.9], blocks: 0.8, room: 2 },
+			...[1, 2, 4, 5, 6, 8, 9].map((n) => ({
+				model: `nature/fence_ruin_${n}`,
+				weight: 0.5,
+				scale: [0.9, 1.3] as [number, number],
+				blocks: 0.7,
+				room: 1.6
+			}))
 		]
 	}
 }
@@ -163,7 +181,7 @@ export function grow(
 		const [low, high] = item.scale ?? [0.85, 1.15]
 		const size = low + hashOf(x, z, seed + 4) * (high - low)
 		const at = { x: x + 0.15 + hashOf(x, z, seed + 2) * 0.7, z: z + 0.15 + hashOf(x, z, seed + 3) * 0.7 }
-		doodad(map, `nature/${item.model}.glb`, at, {
+		doodad(map, `${item.model}.glb`, at, {
 			scale: size,
 			yaw: hashOf(x, z, seed + 5) * Math.PI * 2,
 			...(item.blocks && { radius: item.blocks * size, blocks: 'walk' as const })
@@ -181,10 +199,10 @@ export function grow(
  */
 export function painted(map: GameMap): void {
 	const into: Record<string, { models: string[]; scale: number }> = {
-		'doodads/reedClump.glb': { models: [1, 2, 3, 4, 5, 6, 7].map((n) => `nature/dry_grass_${n}.glb`), scale: 1.5 },
-		'doodads/haystack.glb': { models: [2, 3, 4, 5, 7].map((n) => `nature/dry_grass_${n}.glb`), scale: 1.7 },
-		'doodads/heatherClump.glb': { models: ['nature/bush_1.glb', 'nature/bush_2.glb', 'nature/bush_3.glb'], scale: 0.8 },
-		'doodads/bogOak.glb': { models: ['nature/fir_small_1.glb', 'nature/fir_small_2.glb'], scale: 0.8 }
+		'doodads/reedClump.glb': { models: [1, 2, 3].map((n) => `wilds/grass_dry_${n}.glb`), scale: 2 },
+		'doodads/haystack.glb': { models: [1, 2, 3].map((n) => `wilds/grass_dry_${n}.glb`), scale: 2.3 },
+		'doodads/heatherClump.glb': { models: ['wilds/bush_1.glb', 'wilds/bush_2.glb', 'wilds/bush_3.glb'], scale: 0.85 },
+		'doodads/bogOak.glb': { models: ['wilds/pine_1.glb', 'wilds/pine_3.glb'], scale: 0.85 }
 	}
 	for (const each of map.doodads) {
 		const to = into[each.model]
@@ -315,15 +333,15 @@ export function natureLook(map: GameMap): Pick<MapEnvironment, 'detail' | 'seeTh
  * (`*.lod1.glb`, `*.lod2.glb`) further, a picture of it far, its shadow a level lighter than it is drawn
  */
 export function natureDetail(map: GameMap): Record<string, MapDetailLevel[]> {
-	const models = new Set(map.doodads.map((each) => each.model).filter((model) => model.startsWith('nature/')))
+	const models = new Set(map.doodads.map((each) => each.model).filter((model) => /^(wilds|nature)\//.test(model)))
 	// the distances from the camera's eye, which is some 45 cells from the ground at the game's zoom: the middle of the
 	// screen whole there, its edges a level lighter, the lightest only zoomed out. Every level loaded with the model
 	// (`eager`): none is fetched or made the first time the camera comes near wanting it, the trees coming in as it moves
 	const eager = 'eager' as const
 	const levels = (model: string): MapDetailLevel[] =>
-		model.includes('dry_grass') || model.includes('fence_ruin') || model.includes('snow_mountain')
+		model.includes('grass_dry') || model.includes('fence_ruin') || model.includes('snow_mountain')
 			? [{}, { draw: 'none', from: 110 }]
-			: model.includes('grass_patch') || model.includes('bush')
+			: model.includes('wilds/grass') || model.includes('bush')
 				? [{}, { ratio: 0.4, from: 45, load: eager }, { draw: 'none', from: 110 }]
 				: [{}, { ratio: 0.4, from: 60, load: eager }, { ratio: 0.15, from: 90, load: eager }, { draw: 'impostor', from: 130, load: eager }]
 	return Object.fromEntries([...models].map((model) => [model, levels(model)]))

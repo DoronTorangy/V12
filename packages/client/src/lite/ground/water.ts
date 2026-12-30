@@ -10,12 +10,12 @@
 import type { Terrain } from '@v12-engine/engine'
 import { type Batch, type DataTexture, type Geometry, type Material, type Renderer, sphereOf, type Uniforms } from '@v12-engine/render'
 import { WATER_DEEP_COLOR, WATER_SHALLOW_COLOR } from '#client/client/groundColors'
-import { groundTexture, opaque } from '#client/client/groundTextures'
 import { WATER_WAVES, type WaterLook } from '#client/client/maps/looks'
 import type { Rgb } from '#client/client/render/kit'
 import type { GroundPatch } from '#client/client/groundLooks'
 import { bakeShoreField, SHORE_BELOW, SHORE_REACH, type ShoreField } from '#client/client/waterField'
 import type { WaveShading } from '#client/client/waterMaterial'
+import { RIPPLE_SIZE, ripplePicture } from '../water/ripples'
 import { WATER, WATER_AT, WATER_BINDINGS, WATER_FLOATS } from './shaders'
 
 /** How many cells across a part of the map is whose water is one mesh */
@@ -113,8 +113,14 @@ export class GroundWater {
 	async fit(): Promise<void> {
 		const { vertsX, vertsZ } = this.terrain
 		if (!this.ripples) {
-			this.ripples = await this.renderer.texture({ label: 'water ripples', width: 128, height: 128, format: 'rgba8unorm', mips: true })
-			this.ripples.write(opaque(groundTexture('sand', [1, 1, 1], 23, 128)))
+			this.ripples = await this.renderer.texture({
+				label: 'water ripples',
+				width: RIPPLE_SIZE,
+				height: RIPPLE_SIZE,
+				format: 'rgba8unorm',
+				mips: true
+			})
+			this.ripples.write(ripplePicture())
 			this.ripples.mips()
 		}
 		if (this.heights?.width === vertsX && this.heights.height === vertsZ) return

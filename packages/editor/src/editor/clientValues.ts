@@ -61,7 +61,10 @@ export const SEE_THROUGH_DEFAULTS: Readonly<Required<Omit<MapSeeThrough, 'on'>>>
 	radius: 1.6,
 	trees: true,
 	doodads: true,
-	buildings: false
+	buildings: false,
+	near: 0,
+	pointer: 0,
+	silhouettes: 0
 })
 /**
  * Times a ground's picture repeats across a cell where its look does not say (the client's `GROUND_REPEAT`)

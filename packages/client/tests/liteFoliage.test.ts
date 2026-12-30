@@ -13,6 +13,7 @@ import type { CellWalker } from '#client/client/cellLayerViews'
 import type { FoliageLook } from '#client/client/foliageLook'
 import { presetFoliage } from '#client/client/presetFoliage'
 import { drawnAt, FoliageStateTexture, FoliageView, FoliageWalk, foliageSource, PARTS, resolve } from '#client/lite/foliage/index'
+import { crossData, madeShape } from '#client/lite/foliage/shapes'
 
 interface FakeBatch {
 	material: { flags: string }
@@ -105,7 +106,12 @@ function cellsOf(): Uint8Array {
 	for (let c = 0; c < cells.length; c++) cells[c] = c % 7 === 0 ? 0 : c % 5 === 0 ? 2 : c % 11 === 0 ? 3 : 1
 	return cells
 }
-const frameOf = (walkers: CellWalker[] = []) => ({ dt: 1 / 60, focus: { x: 16, z: 16 }, wind: { blowing: false, strength: 0, x: 0, z: 0 }, walkers: () => walkers })
+const frameOf = (walkers: CellWalker[] = []) => ({
+	dt: 1 / 60,
+	focus: { x: 16, z: 16 },
+	wind: { blowing: false, strength: 0, x: 0, z: 0 },
+	walkers: () => walkers
+})
 
 describe('the grass laid on the renderer', () => {
 	it("lays the client's tufts: the same matrices, colours and numbers, chunk by chunk and shape by shape", async () => {
@@ -121,7 +127,14 @@ describe('the grass laid on the renderer', () => {
 					pins.push([s, key, null])
 					continue
 				}
-				pins.push([s, key, now.count, Array.from(now.starts), bitsOf(now.matrices.subarray(0, now.count * 16)), bitsOf(now.extras!.subarray(0, now.count * 8))])
+				pins.push([
+					s,
+					key,
+					now.count,
+					Array.from(now.starts),
+					bitsOf(now.matrices.subarray(0, now.count * 16)),
+					bitsOf(now.extras!.subarray(0, now.count * 8))
+				])
 				copies += now.count
 			}
 		expect(copies).toBeGreaterThan(3000)
@@ -256,7 +269,20 @@ describe("the foliage's textures", () => {
 
 describe("the foliage's shaders", () => {
 	it("works out the conditions Babylon's shaders were written with", () => {
-		const source = ['a', '#ifdef X', 'b', '#else', 'c', '#endif', '#if defined(X) || defined(Y) && defined(Z)', 'd', '#endif', '#ifndef Y', 'e', '#endif'].join('\n')
+		const source = [
+			'a',
+			'#ifdef X',
+			'b',
+			'#else',
+			'c',
+			'#endif',
+			'#if defined(X) || defined(Y) && defined(Z)',
+			'd',
+			'#endif',
+			'#ifndef Y',
+			'e',
+			'#endif'
+		].join('\n')
 		expect(resolve(source, new Set(['X']))).toBe('a\nb\nd\ne')
 		expect(resolve(source, new Set(['Y']))).toBe('a\nc')
 		expect(resolve(source, new Set(['Y', 'Z']))).toBe('a\nc\nd')
@@ -269,6 +295,14 @@ describe("the foliage's shaders", () => {
 		expect(foliageSource('plain', 'solid')).not.toContain('discard')
 		expect(foliageSource('plain', '')).toContain('discard')
 		// no condition of Babylon's is left in what the card is handed
-		for (const source of [foliageSource('grass', ''), foliageSource('model', 'cutout'), foliageSource('plain', 'solid')]) expect(source).not.toMatch(/^\s*#/m)
+		for (const source of [foliageSource('grass', ''), foliageSource('model', 'cutout'), foliageSource('plain', 'solid')])
+			expect(source).not.toMatch(/^\s*#/m)
+	})
+})
+
+describe('the cards of a cross', () => {
+	it('stand their picture upright: its top, the first row of it, at the top of the card', () => {
+		const { positions, uvs } = crossData(madeShape({ kind: 'cross', cards: 2 }, undefined))
+		for (let i = 0; i < positions.length / 3; i++) expect(uvs![i * 2 + 1]).toBe(1 - positions[i * 3 + 1])
 	})
 })

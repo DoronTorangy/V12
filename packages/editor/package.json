@@ -46,6 +46,11 @@
 			"types": "./dist/cli/mapCommand.d.ts",
 			"default": "./dist/map-command.js"
 		},
+		"./film-command": {
+			"@v12-engine/source": "./src/cli/filmCommand.ts",
+			"types": "./dist/cli/filmCommand.d.ts",
+			"default": "./dist/film-command.js"
+		},
 		"./styles.css": {
 			"@v12-engine/source": "./src/ui/styles.css",
 			"default": "./dist/styles.css"

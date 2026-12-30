@@ -56,7 +56,7 @@ const person = (height: number, body: [number, number, number] | 'team') => [
 ]
 
 /** The trees of the shared art's forest a tree is drawn as: a look of it each, by the model's name */
-const TREES = ['common_tree_1', 'common_tree_2', 'common_tree_3', 'common_tree_5', 'pine_1', 'pine_2', 'pine_3', 'pine_5']
+const TREES = ['oak_1', 'oak_2', 'oak_3', 'oak_4', 'pine_1', 'pine_2', 'pine_3', 'pine_4']
 
 export const looks: UnitLooks<CampaignUnit> = {
 	peasant: { height: 1.5, model: character('barbarian', 0.58, { hold: [hold('axe_1handed')] }), attacks: [ONE_HANDED], shapes: person(1.5, 'team') },
@@ -145,7 +145,7 @@ export const looks: UnitLooks<CampaignUnit> = {
 	prisoner: { height: 1.6, model: character('rogue', 0.62), shapes: person(1.6, [0.5, 0.5, 0.5]) },
 	tree: {
 		height: 3,
-		looks: Object.fromEntries(TREES.map((look) => [look, { src: `forest/${look}.glb`, scale: 0.85 }])),
+		looks: Object.fromEntries(TREES.map((look) => [look, { src: `wilds/${look}.glb`, scale: 0.72, fileColours: true }])),
 		mix: TREES,
 		vary: { scale: 0.25, lean: 0.07 },
 		shapes: [

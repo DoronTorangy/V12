@@ -237,6 +237,12 @@ export interface MicroOptions {
 	/** Seconds a squad keeps hitting the rival it was told to before another is chosen: 4 */
 	focusEvery?: number
 	/**
+	 * How far past its own reach a unit goes for the rival its squad hits, in cells: those further off fight whom they
+	 * meet, so that a line holds as a line instead of walking round the front rank to a caster behind it. The whole
+	 * fight when left out
+	 */
+	focusReach?: number
+	/**
 	 * Whether ranged units step back from the melee closing on them, when they are the faster: `'ranged'` (or `true`)
 	 * when left out, `false` never
 	 */
@@ -298,6 +304,8 @@ export interface MicroMemory {
 	kited: Record<string, number>
 	/** Each unit that fled, by id: the squad it left, since when, where to, and why */
 	fled: Record<string, { squad?: string; since: number; to: Vec2; why: 'hurt' | 'injured' }>
+	/** Those that came back from fleeing as hurt as they left, by unit id: they fight on, and do not flee again until they were healed */
+	stays?: Record<string, true>
 	/** What each siege unit was told to shoot, by unit id */
 	siege: Record<string, { target: number; since: number }>
 	/** What each hero is on its way to buy, by hero id */
@@ -574,6 +582,7 @@ export class Micro implements AiArea {
 	 */
 	private focus(fight: Fight): void {
 		const { ai } = this
+		const { view } = ai
 		const { squad, foes, units } = fight
 		const every = (this.options.focusEvery ?? FOCUS_EVERY) * ai.session.tickRate
 		const kept = this.memory.focus[squad.name]
@@ -596,7 +605,7 @@ export class Micro implements AiArea {
 		const again = kept?.target === target.id
 		// the defend task picks one foe for the squad too: told whom, it sends only what stands idle after it
 		if (squad.current?.kind === 'defend') squad.current.memory.foe = target.id
-		const { roles } = ai.view
+		const { roles } = view
 		const reach = FIGHT_REACH * FIGHT_REACH
 		// what a unit is told, as a key: one at it already since another squad told it (its goal changed) is not told again
 		const told = orderKey({ type: 'attack', entities: [], point: point(target), target: target.id })
@@ -606,9 +615,15 @@ export class Micro implements AiArea {
 			const sent = ai.sentTo(unit.id)
 			return !!sent && sent.key === told && (unit.own?.order === 'attack' || sent.tick >= ai.snapshot.tick)
 		}
+		const { focusReach } = this.options
+		const near = (unit: EntityState) => {
+			if (focusReach === undefined) return distSq(unit, target) < reach
+			const within = view.strength.statsOf(unit).attackRange + focusReach
+			return distSq(unit, target) < within * within
+		}
 		const hitters = units.filter(
 			(unit) =>
-				distSq(unit, target) < reach &&
+				near(unit) &&
 				!unit.own?.hidden &&
 				!roles.has(unit.type, 'healer') &&
 				!fight.kiting.includes(unit.id) &&
@@ -764,6 +779,8 @@ export class Micro implements AiArea {
 			const at = this.fleeAt(unit)
 			if (at === undefined || unit.own?.hidden) continue
 			if (this.healthOf(unit) >= at) continue
+			// it fled once already and nothing healed it: out and back again it would neither fight nor live
+			if (this.memory.stays?.[unit.id]) continue
 			// in the fight itself: a foe upon it
 			if (!fight.foes.some((foe) => distSq(unit, foe) <= ENGAGED * ENGAGED)) continue
 			this.sendToSafety(unit, fight.squad, 'hurt')
@@ -877,6 +894,7 @@ export class Micro implements AiArea {
 			}
 			if (!healed && !safe) continue
 			fleeing.remove([unit.id], 'back')
+			if (!healed) (this.memory.stays ??= {})[unit.id] = true
 			if (state) delete (state.memory.to as Record<string, Vec2> | undefined)?.[unit.id]
 			delete this.memory.fled[unit.id]
 			const squad = healed && fled?.squad ? ai.squads.named(fled.squad) : undefined
@@ -927,7 +945,14 @@ export class Micro implements AiArea {
 				const near = friends.near(caster, 12).items
 				const aim = this.aim(caster, ability, state.level, foes, near)
 				if (!aim) continue
-				ai.send({ type: 'cast', entities: [caster.id], ability: ability.id, point: point(aim.point), target: aim.target, ...(aim.to && { to: point(aim.to) }) })
+				ai.send({
+					type: 'cast',
+					entities: [caster.id],
+					ability: ability.id,
+					point: point(aim.point),
+					target: aim.target,
+					...(aim.to && { to: point(aim.to) })
+				})
 				this.cast++
 				break
 			}
@@ -1399,6 +1424,11 @@ export class Micro implements AiArea {
 		for (const id in this.memory.siege) if (gone(id)) delete this.memory.siege[id]
 		for (const id in this.memory.fled) if (gone(id)) delete this.memory.fled[id]
 		for (const id in this.memory.shopping) if (gone(id)) delete this.memory.shopping[id]
+		const { stays } = this.memory
+		for (const id in stays) {
+			const unit = view.byId(Number(id))
+			if (gone(id) || !unit || this.healthOf(unit) >= (this.options.returnAt ?? 0.8)) delete stays[id]
+		}
 	}
 
 	/** The fights and the rest, as the report shows them */
@@ -1477,7 +1507,9 @@ export class Micro implements AiArea {
  * The task of the `fleeing` squad: each of its units on its way to its own safety (`state.memory.to`, by unit id), those
  * that stopped short sent again; never over by itself: the micro module takes the units out as they heal
  */
-const FLEE: TaskDef = defineTask({ id: 'flee', fighting: false,
+const FLEE: TaskDef = defineTask({
+	id: 'flee',
+	fighting: false,
 	start(ai, squad, state) {
 		state.phase = 'fleeing'
 		state.phaseSince = ai.tick
@@ -1492,7 +1524,8 @@ const FLEE: TaskDef = defineTask({ id: 'flee', fighting: false,
 			if (there && distSq(unit, there) > FLEE_ARRIVE * FLEE_ARRIVE) squad.order({ type: 'move', point: there }, [unit.id])
 		}
 	},
-	handles: ['retreat', 'regroup', 'reinforce'] })
+	handles: ['retreat', 'regroup', 'reinforce']
+})
 
 /**
  * The micro module: the fights of the brain's squads each think, after the squads sent and watched their tasks
@@ -1502,14 +1535,17 @@ const FLEE: TaskDef = defineTask({ id: 'flee', fighting: false,
  * @beta
  */
 export const micro = (options: MicroOptions = {}): AiModuleDef =>
-	defineModule({ id: 'micro', make: (ai: Brain): AiModule => {
-		ai.area(Micro).configure(options)
-		return {
-			id: 'micro',
-			phase: 'fight',
-			think: () => ai.area(Micro).think()
+	defineModule({
+		id: 'micro',
+		make: (ai: Brain): AiModule => {
+			ai.area(Micro).configure(options)
+			return {
+				id: 'micro',
+				phase: 'fight',
+				think: () => ai.area(Micro).think()
+			}
 		}
-	} })
+	})
 
 declare module './area' {
 	interface AreaMemories {

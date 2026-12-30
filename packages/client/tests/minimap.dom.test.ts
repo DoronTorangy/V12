@@ -439,6 +439,21 @@ describe('the minimap redraws what changed (PF10)', () => {
 		expect(scaled(calls)).toBe(0)
 	})
 
+	it('paints the ground again where it was reshaped, a cell wider, and there alone', async () => {
+		const { minimap, calls, canvas, depth } = await drawnOnce()
+		minimap.groundChanged({ x: 10, z: 12, width: 4, depth: 3 })
+		minimap.draw()
+		const put = calls.filter((call) => call.what === 'putImageData')
+		expect(put).toHaveLength(1)
+		const [image, left, top] = put[0]!.args as [ImageData, number, number]
+		const each = image.width / 6
+		expect([image.height / each, left / each, top / each]).toEqual([5, 9, depth - 11 - 5])
+		expect(painted(calls, canvas)).toBe(1)
+		calls.length = 0
+		minimap.draw()
+		expect(calls).toEqual([])
+	})
+
 	it('writes the fog only where a cell changed, and scales it then; a new version with the same cells paints nothing', async () => {
 		const { minimap, calls, canvas, client, width } = await drawnOnce()
 		const fog = client.session.fog()
@@ -461,6 +476,33 @@ describe('the minimap redraws what changed (PF10)', () => {
 		expect(put[0]!.args.slice(1)).toEqual([0, 0, 0, shown.depth - 1 - row, width, 1])
 		expect(scaled(calls)).toBe(1)
 		expect(painted(calls, canvas)).toBe(1)
+	})
+
+	it('draws the fog as dark as the world does, whole again only as that changes, and as before once it does not', async () => {
+		const { minimap, calls, client, width, depth } = await drawnOnce({ dotsEvery: 0 })
+		const bytes = new Uint8Array(width * depth).fill(15)
+		// a cell in sight, one seen before
+		bytes[0] = 255
+		bytes[1] = 128
+		const drawn = { bytes, moved: 1, explored: 0.5, unexplored: 0.06 }
+		Object.assign(client, { fogDrawn: drawn })
+		const puts = () => calls.filter((call) => call.what === 'putImageData')
+		minimap.draw()
+		expect(puts()).toHaveLength(1)
+		const { data } = puts()[0]!.args[0] as ImageData
+		// (its rows are counted from the far side)
+		const at = (cell: number) => data.subarray((depth - 1) * width * 4 + cell * 4, (depth - 1) * width * 4 + cell * 4 + 4)
+		expect(at(0)[3]).toBe(0)
+		expect(at(1)[3]).toBeGreaterThan(80)
+		expect(at(1)[3]).toBeLessThan(160)
+		expect(at(2)[3]).toBeGreaterThan(240)
+		calls.length = 0
+		minimap.draw()
+		expect(puts()).toEqual([])
+		// no shroud any more: the rules' fog, all of it
+		Object.assign(client, { fogDrawn: undefined })
+		minimap.draw()
+		expect(puts()).toHaveLength(1)
 	})
 
 	it('paints each frame while a ping lasts or the game draws over it, and once more to take the ping away', async () => {

@@ -28,13 +28,29 @@ export { linkFx } from '#client/lite/fx/links'
 // weather and a sky of a game's own in code for this renderer (`LiteViewParts.weather`, `.sky`)
 export type { LiteWeatherFactory, LiteWeatherView } from '#client/lite/fx/weather'
 export type { LiteSkyFactory, LiteSkyView } from '#client/lite/fx/worldFx'
+// water of a game's own (docs/world/water.md): its swell, the picture of its small waves and foam
+export { SEA_SWELL, type SeaSwell, Swell, SWELL_FLOATS, SWELL_TRAINS, type SwellPoint, swellWgsl } from '#client/lite/water/swell'
+export { RIPPLE_SIZE, ripplePicture, RIPPLES_WGSL } from '#client/lite/water/ripples'
 // an effect's own code for this renderer (`FxDef.make`, a part's `make`), and what it draws with: a material kind of WGSL
 export { liteMake, type LiteFxContext } from '#client/lite/fx/FxView'
 export { FRAME, type Batch, type Geometry, type Material, type MaterialKind, type Renderer } from '@v12-engine/render'
-export type { LiteFeatureRenderer, LiteRendererFactory, LiteRenderKit } from '#client/lite/kit/kit'
-// what a game's own renderer draws with (`LiteRenderKit.draw`): the shapes, and how a copy of one is placed and painted
-export type { KitCopy, KitLook, KitPaint, KitPlace, KitRgb, KitShapeSet } from '#client/lite/kit/draw'
-export { box, cylinder, disc, type KitShape, merged, type PlacedShape, plane, sphere, strip, torus } from '#client/lite/kit/shapes'
+export type { KitView, LiteFeatureRenderer, LiteRendererFactory, LiteRenderKit } from '#client/lite/kit/kit'
+// what a game's own renderer draws with (`LiteRenderKit.draw`): the shapes, how a copy of one is placed and painted,
+// the pictures on them, and what the pointer does to them (`KitCopy.on`)
+export type {
+	KitCopy,
+	KitDraw,
+	KitHit,
+	KitLook,
+	KitPaint,
+	KitPicture,
+	KitPictureSource,
+	KitPlace,
+	KitPointerHandlers,
+	KitRgb,
+	KitShapeSet
+} from '#client/lite/kit/draw'
+export { box, cylinder, disc, type KitShape, merged, panel, type PlacedShape, plane, sphere, strip, torus } from '#client/lite/kit/shapes'
 // the client's own, from the files they are made in
 export { prepareGame } from '#client/client/prepare'
 export { assembleClient } from '#client/client/run'

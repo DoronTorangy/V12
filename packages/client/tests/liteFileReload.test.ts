@@ -187,6 +187,54 @@ describe('a unit’s model changed on disk (fileReload.test.ts)', () => {
 	})
 })
 
+describe('a model saved while it is still being read', () => {
+	/** Files read only once they are let through, in the order they were asked for */
+	const held = () => {
+		const waiting: (() => void)[] = []
+		vi.stubGlobal('fetch', async (url: string) => {
+			const file = disk[url.split('?')[0]]
+			await new Promise<void>((resolve) => waiting.push(resolve))
+			return { ok: true, status: 200, arrayBuffer: async () => file.slice().buffer }
+		})
+		return async (at = 0) => {
+			waiting.splice(at, 1)[0]?.()
+			for (let i = 0; i < 20; i++) await new Promise((resolve) => setTimeout(resolve, 0))
+		}
+	}
+
+	it('is drawn as it was saved, whichever is read first, and never of triangles that are gone (Lite’s error 855)', async () => {
+		disk['a.glb'] = glb(['Idle'])
+		const through = held()
+		const { models } = unitModels()
+		const def = { src: 'a.glb', scale: 1 }
+		const first = models.load(def)
+		disk['a.glb'] = glb(['Run'])
+		const reloading = models.reload(['a.glb'])
+		// the new one's bytes first, where they are asked for already; then the old one's; then whatever is left
+		await through(1)
+		await through()
+		await through()
+		await first
+		;(await reloading)!.retire()
+		expect(models.loaded(def)!.clipNames).toEqual(['Run'])
+		expect(() => models.loaded(def)!.sets(false, '')).not.toThrow()
+	})
+
+	it('leaves the triangles of one saved twice at once alone: those drawn are the last saved', async () => {
+		disk['a.glb'] = glb(['Idle'])
+		const { models, renderer } = unitModels()
+		const def = { src: 'a.glb', scale: 1 }
+		await models.load(def)
+		disk['a.glb'] = glb(['Run'])
+		const both = await Promise.all([models.reload(['a.glb']), models.reload(['a.glb'])])
+		for (const each of both) each!.retire()
+		expect(() => models.loaded(def)!.sets(false, '')).not.toThrow()
+		// and nothing of the two before is left on the card
+		const alive = renderer.recorded.geometries.filter((each) => !each.disposed)
+		expect(alive.length).toBe(models.loaded(def)!.pieces.length)
+	})
+})
+
 describe('the units drawn with a model changed on disk (fileReload.test.ts: everything drawn with it drawn again)', () => {
 	it('are drawn again of the new file, their old batches let go of', async () => {
 		disk['soldier.glb'] = glb(['Idle'])
@@ -271,6 +319,40 @@ describe('the scenery drawn with a model changed on disk (fileReload.test.ts: th
 		const version = view.version
 		await view.reload(['tree.glb'])
 		expect(view.version).toBe(version)
+		view.dispose()
+	})
+})
+
+describe('the scenery that plays a clip, its model changed on disk', () => {
+	it('is drawn on: no batch is made of the triangles let go of (what stopped the page with Lite’s error 855)', async () => {
+		disk['sheep.glb'] = glb(['idle'])
+		const renderer = createTestRenderer()
+		Object.assign(renderer.camera, { position: [8, 20, -8], target: [8, 0, 8] })
+		const view = new SceneryView(renderer, { heightAt: () => 0 }, { assets: { modelUrl: (src) => src, levelsOf: () => undefined } })
+		let standing = 0
+		view.props = {
+			prop: async () => {
+				standing++
+				return { clips: ['idle'], play: () => true, hold: () => {}, remove: () => void standing-- }
+			}
+		}
+		const settled = async () => {
+			for (let i = 0; i < 20; i++) await new Promise((resolve) => setTimeout(resolve, 0))
+			view.frame()
+			renderer.frame()
+		}
+		const sheep = { id: 1, model: 'sheep.glb', animation: 'idle', x: 2, z: 2, yaw: 0, scale: [1, 1, 1] as [number, number, number] }
+		view.set([sheep, { ...sheep, id: 2, x: 4 }])
+		await settled()
+		expect([view.drawnAs(1), standing]).toEqual(['own', 2])
+		await view.reload(['sheep.glb'])
+		await expect(settled()).resolves.toBeUndefined()
+		expect([view.drawnAs(1), view.drawnAs(2), standing]).toEqual(['own', 'own', 2])
+		// taken away, nothing of it is laid
+		const made = renderer.recorded.batches.length
+		view.remove(1)
+		await settled()
+		expect([renderer.recorded.batches.length, standing]).toEqual([made, 1])
 		view.dispose()
 	})
 })

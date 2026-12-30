@@ -83,6 +83,7 @@ import { RevealState } from '@v12-engine/engine';
 import { Rules } from '@v12-engine/engine';
 import { SaveHeader } from '@v12-engine/engine';
 import { SaveRefusal } from '@v12-engine/engine';
+import { SceneryChange } from '@v12-engine/engine';
 import { ScoreLineState } from '@v12-engine/engine';
 import type { ScoreStatDef } from '@v12-engine/engine';
 import { ScoreState } from '@v12-engine/engine';
@@ -104,6 +105,7 @@ import { Uniforms } from '@v12-engine/render';
 import { UnitTypeDef } from '@v12-engine/engine';
 import { Vec2 } from '@v12-engine/engine';
 import { WindGust } from '@v12-engine/engine';
+import type { WitherState } from '@v12-engine/render';
 import { WorldSave } from '@v12-engine/engine';
 import type { WorldWorkerLike } from '@v12-engine/engine';
 

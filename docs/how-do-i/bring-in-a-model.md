@@ -41,6 +41,8 @@ export const game = createGame(rules).view(view)
 
 Done: the archer is drawn from `units/archer.glb` and plays **Run** as it walks, **Shoot** as it attacks. Anything the editor wrote in `looks.json` wins, field by field.
 
+A long idle, one that looks round or shifts its weapon now and then, wants `clips: { Idle: { scatter: true } }`: each unit starts it at a place of its own, so a crowd does not look round all at once.
+
 ## Use a shared model
 
 ```ts no-check

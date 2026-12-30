@@ -12,7 +12,24 @@ import { type CliffShape } from './groundCliffShape'
 import { type CliffStyleDef } from './cliffStyles'
 import { type WaveShading } from './waterMaterial'
 import { SHORE_REACH } from './waterField'
-import { adjustPixels, adjusts, BLEND_DEPTH, type GroundAdjust, type GroundPattern, type PatternDef, type PatternMaker, type GroundLayerPixels, type GroundMix, type GroundRecipe, layGround, type Seamless, seamlessPixels, TEXTURE_SIZE, TILE_PATTERNS, withHeight } from './groundTextures'
+import {
+	adjustPixels,
+	adjusts,
+	BLEND_DEPTH,
+	type GroundAdjust,
+	type GroundPattern,
+	type PatternDef,
+	type PatternMaker,
+	type GroundLayerPixels,
+	type GroundMix,
+	type GroundRecipe,
+	layGround,
+	type Seamless,
+	seamlessPixels,
+	TEXTURE_SIZE,
+	TILE_PATTERNS,
+	withHeight
+} from './groundTextures'
 import { UNPAINTED, WATER_WAVES, type MapTransition, type WaterLook } from '#client/client/maps/looks'
 import { WATER_EDGE, type MapCliff, type MapCliffLook, type MapGroundLayer } from '#client/client/maps/looks'
 import type { Rgb } from '#client/client/render/kit'
@@ -146,6 +163,13 @@ export interface GroundLooks {
 	 * nothing more is sampled
 	 */
 	relief?: number
+	/** How the borders between two tiles run (`GameView.ground.borders`, `GroundBorders`) */
+	borders?: GroundBorders
+	/**
+	 * How steep a slope that is no cliff is where it begins to be drawn as a wall, and where it is one, in degrees
+	 * (`GameView.ground.steep`): 55 and 70 when left out
+	 */
+	steep?: readonly [from: number, to: number]
 	/** A tint over many cells that breaks the pictures' repeats (`GameView.ground.tint`, `GroundTint`): none when left out */
 	tint?: GroundTint
 	/**
@@ -173,6 +197,24 @@ export interface GroundCliffLooks {
 	tiles?: readonly (CliffShape | false | undefined)[]
 	/** By the value painted in the map's layer `CLIFF_LOOKS_LAYER` (`MapCliff.looks`), over a tile's */
 	painted?: Readonly<Record<number, CliffShape | false>>
+}
+
+/**
+ * How the borders between two tiles run (`GameView.ground.borders`). A map is painted a cell at a time; these keep the
+ * cells out of the picture
+ *
+ * @beta
+ */
+export interface GroundBorders {
+	/** How far a border wanders from the cells it was painted along, in cells, in bends some two cells long: 0.8 when left out */
+	wander?: number
+	/** How far it breaks up in small tatters on top of that, in cells: 0, none, when left out */
+	ragged?: number
+	/**
+	 * Whether the steps of a slanting border are rounded to a line: each point reads the nine cells around it in place of
+	 * four (reads of the map's cells alone: no picture is sampled more often). No when left out
+	 */
+	round?: boolean
 }
 
 /**
@@ -252,6 +294,10 @@ export interface GroundLookOptions {
 	textureSize?: number
 	/** How deep the ground's pictures stand out as it is lit (`GameView.ground.relief`): flat when left out */
 	relief?: number
+	/** How the borders between two tiles run (`GameView.ground.borders`) */
+	borders?: GroundBorders
+	/** From how steep a slope is drawn as a wall (`GameView.ground.steep`) */
+	steep?: readonly [from: number, to: number]
 	/** A tint over many cells that breaks the pictures' repeats (`GameView.ground.tint`): none when left out */
 	tint?: GroundTint
 	/** The walls of cliffs drawn shaped (`GameView.ground.cliffShape`): the grid's when left out */
@@ -420,6 +466,8 @@ export function groundLooks(registry: Registry, options: GroundLookOptions = {})
 		...(options.natural && { natural: options.natural }),
 		...(options.textureSize !== undefined && { textureSize: options.textureSize }),
 		...(options.relief !== undefined && { relief: options.relief }),
+		...(options.borders && { borders: options.borders }),
+		...(options.steep && { steep: options.steep }),
 		...(options.tint && { tint: options.tint }),
 		...(options.cliffShape && { cliffShape: options.cliffShape }),
 		...(options.cliffStyles && { cliffStyles: options.cliffStyles }),

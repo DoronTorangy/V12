@@ -59,3 +59,9 @@ apps/example/src/games/melee/maps/grass-stuff.files/models/animations/
 
 # Claude Code's own settings and worktrees for this folder
 .claude/
+
+# What Python leaves beside the scripts that make the models
+__pycache__/
+
+# Films rendered to video (`v12 film`): large, and made again from the game
+apps/oathbone/film/

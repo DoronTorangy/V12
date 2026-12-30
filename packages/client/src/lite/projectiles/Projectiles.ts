@@ -20,14 +20,14 @@
 import { lerp } from '@v12-engine/engine'
 import type { FxHandle } from '#client/client/fx/types'
 import type { EntityView, ProjectileView, StateChanges } from '#client/client/GameState'
-import type { ShotDef, ShotDrawing, ShotFx } from '#client/client/looks'
+import type { ShotDef, ShotDrawing, ShotFx, ShotSpin } from '#client/client/looks'
 import { Sparks } from '#client/client/spells/particles'
 import type { KitCopy, KitShapeSet } from '../kit/draw'
 import type { LiteFeatureRenderer, LiteRendererFactory, LiteRenderKit } from '../kit/kit'
 import { attackLookOf } from '../units/attackLooks'
 import type { UnitVisual } from '../units/looks'
 import { solid } from '../units/solids'
-import { ARC, BALL, BALL_COLOUR, flyShot, launchShot, type ShotFlight } from './flight'
+import { BALL, BALL_COLOUR, flyShot, launchShot, type ShotFlight } from './flight'
 import type { ShotModelCopy, ShotModelsApi } from './shotModels'
 import { attackShotOf, shotEffect, shotWhileBuffed } from './shotLooks'
 
@@ -50,12 +50,17 @@ interface Shot extends ShotFlight {
 	model?: ShotModelCopy
 	/** How big the ball is, or the model */
 	size: number
+	/** How it turns over (`ShotDef.spin`), and how far it has by now, in radians */
+	spin?: ShotSpin
+	spun?: { whirl: number; tumble: number; roll: number }
 	drawing?: ShotDrawing
 	trail?: FxHandle
 	/** Where the trail comes from: the same object for as long as the shot flies */
 	at: { x: number; y: number; z: number }
 	effect?: FxHandle
 	impact?: ShotFx
+	/** Plays what it leaves with, in its first frame */
+	leaves?: () => void
 }
 
 export class LiteProjectiles implements LiteFeatureRenderer {
@@ -108,11 +113,15 @@ export class LiteProjectiles implements LiteFeatureRenderer {
 			x,
 			z,
 			(gx, gz) => kit.terrain.heightAt(gx, gz),
-			{ tall: visual?.height, altitude: visual?.altitude, y: seen ? drawn!.y : undefined, point },
-			look?.arc ?? ARC
+			{ tall: visual?.height, altitude: visual?.altitude, y: seen ? drawn!.y : undefined, point, facing: shooter?.facing },
+			look?.arc
 		)
 		const size = drawnModel ? (look?.size ?? 1) : model ? BALL : (look?.size ?? BALL)
 		const shot: Shot = { ...flight, size, at: { x: flight.x, y: flight.y, z: flight.z } }
+		if (look?.spin) {
+			shot.spin = look.spin
+			shot.spun = { whirl: 0, tumble: 0, roll: 0 }
+		}
 		// an effect is its look where it names no model; the game's own drawing, or nothing: still flown, to be told where it is
 		if (drawnModel) shot.model = drawnModel
 		else if (!(look?.draw || look?.hidden || (look?.fx && !model)))
@@ -126,7 +135,9 @@ export class LiteProjectiles implements LiteFeatureRenderer {
 			const { fx, params, scale } = shotEffect(attack.launch)
 			const from = attack.from ?? look?.from
 			const at = (from && host.point?.(source, from)) || point
-			kit.fx.play(fx, { at: at ? { x: at.x, y: at.y, z: at.z } : { x: shot.x, y: shot.y, z: shot.z }, params, scale })
+			const spot = at ? { x: at.x, y: at.y, z: at.z } : { x: shot.x, y: shot.y, z: shot.z }
+			// turned and tipped the way the shot goes, once that is known: a flash goes ahead of the muzzle
+			shot.leaves = () => void kit.fx!.play(fx, { at: spot, params, scale, rotation: shot.yaw, pitch: shot.pitch })
 		}
 		const trail = look?.trail
 		if (trail && this.sparks) {
@@ -153,7 +164,7 @@ export class LiteProjectiles implements LiteFeatureRenderer {
 		const { fx } = this.kit
 		if (look.fx && fx) {
 			const { fx: effect, params, scale } = shotEffect(look.fx)
-			shot.effect = fx.play(effect, { at: { x: shot.x, y: shot.y, z: shot.z }, params, scale })
+			shot.effect = fx.play(effect, { at: { x: shot.x, y: shot.y, z: shot.z }, params, scale, rotation: shot.yaw, pitch: shot.pitch })
 		}
 		if (look.impact === false) return
 		if (look.impact) shot.impact = look.impact
@@ -172,7 +183,7 @@ export class LiteProjectiles implements LiteFeatureRenderer {
 		this.kit.fx.play(effect, { at: { x: shot.x, y: shot.y, z: shot.z }, params, scale, rotation: shot.yaw })
 	}
 
-	frame(alpha: number): void {
+	frame(alpha: number, dt = 0): void {
 		const { kit, host } = this
 		const { state, terrain } = kit
 		const ground = (x: number, z: number) => terrain.heightAt(x, z)
@@ -198,13 +209,16 @@ export class LiteProjectiles implements LiteFeatureRenderer {
 				if (drawn && entity) aim = { x: drawn.x, y: drawn.y, z: drawn.z, tall: host.visualOf(entity)?.height ?? 1.8 }
 			}
 			flyShot(shot, x, z, ground, from && to ? { from, to } : undefined, aim)
+			shot.leaves?.()
+			shot.leaves = undefined
 			shot.at.x = shot.x
 			shot.at.y = shot.y
 			shot.at.z = shot.z
 			shot.copy?.set({ x: shot.x, y: shot.y, z: shot.z, yaw: shot.yaw, pitch: shot.pitch, scale: shot.size })
-			shot.model?.set(shot.x, shot.y, shot.z, shot.yaw, shot.pitch, shot.size)
+			if (shot.spin && shot.spun) turnOver(shot.spun, shot.spin, dt)
+			shot.model?.set(shot.x, shot.y, shot.z, shot.yaw, shot.pitch, shot.size, shot.spun)
 			shot.drawing?.move(shot.at as never, { yaw: shot.yaw, pitch: shot.pitch })
-			shot.effect?.move({ at: { x: shot.x, y: shot.y, z: shot.z } })
+			shot.effect?.move({ at: { x: shot.x, y: shot.y, z: shot.z }, rotation: shot.yaw, pitch: shot.pitch })
 			shot.trail?.move({ at: shot.at })
 		}
 		host.models?.flush()
@@ -228,6 +242,14 @@ export class LiteProjectiles implements LiteFeatureRenderer {
 }
 
 const scaled = (colour: readonly [number, number, number], by: number): [number, number, number] => [colour[0] * by, colour[1] * by, colour[2] * by]
+
+/** What has turned over so far, a frame on */
+function turnOver(spun: NonNullable<Shot['spun']>, spin: ShotSpin, dt: number): void {
+	const round = dt * Math.PI * 2
+	spun.whirl += (spin.whirl ?? 0) * round
+	spun.tumble += (spin.tumble ?? 0) * round
+	spun.roll += (spin.roll ?? 0) * round
+}
 
 /** The shots as a renderer of the kit's (`LiteFeatures` runs it with the game's own) */
 export const liteProjectiles =

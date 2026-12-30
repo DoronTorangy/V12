@@ -2,7 +2,9 @@ import type { JSX } from 'solid-js'
 import { Show } from 'solid-js'
 import { Key } from '@solid-primitives/keyed'
 import { cn } from '#client/ui/kit/cn'
+import { tip } from '#client/ui/kit/overlays'
 import { Picture } from './glyphs'
+import { TipCard } from './TipCard'
 
 /** A buff as a row shows it: what the HUD's model gives (`BuffInfo`), or a game's own @beta */
 export interface BuffChip {
@@ -49,7 +51,16 @@ export function BuffRow(props: { buffs: readonly BuffChip[]; class?: string }): 
 							'border-color': look(buff()).edge,
 							color: look(buff()).ink
 						}}
-						data-tip={buff().description ? `${buff().name}: ${buff().description}` : buff().name}
+						// (its name is read out: the tooltip is built as it shows)
+						aria-label={buff().name}
+						ref={tip(
+							() => (
+								<TipCard name={buff().name} icon={buff().icon} glyph={buff().icon ? undefined : buff().id}>
+									{buff().description}
+								</TipCard>
+							),
+							{ rich: true }
+						)}
 						data-buff={buff().id}
 						data-buff-kind={kind(buff())}
 					>

@@ -32,7 +32,7 @@ function animatorSpy(acting = false) {
 			},
 			acting,
 			find: (clip: string) => (clip === 'Hit_A' ? {} : undefined),
-			playClip: (clip: string, options?: { mask?: unknown }) => (told.clips.push({ clip, mask: options?.mask }), true),
+			flinch: (clip: string, whole?: boolean) => !acting && clip === 'Hit_A' && (told.clips.push({ clip, mask: whole ? null : 'upper' }), true),
 			pendingMarks: () => ({ hit: 0.2 })
 		}
 	}
@@ -138,12 +138,14 @@ describe('hit reactions (hitFeel.test.ts)', () => {
 		expect(soldier.nudge).toEqual({ x: 0.12, z: 0, time: 0 })
 	})
 
-	it('one drawn as a copy of its baked clips is nudged: it has no bones of its own to flinch with', () => {
-		const { soldier, spies, tell, hit } = fight()
-		;(soldier.body as { kind: string }).kind = 'crowd'
-		tell(hit(20))
-		expect(spies.get(2)!.told.clips).toEqual([])
-		expect(soldier.nudge).toEqual({ x: 0.12, z: 0, time: 0 })
+	it('with the whole of its body where the game says so, and no more than once in so many seconds', () => {
+		const { spies, tell, hit, unitFeel } = fight({ reaction: { whole: true, every: 0.5, heavy: 0 } })
+		tell(hit(1))
+		tell(hit(1))
+		expect(spies.get(2)!.told.clips).toEqual([{ clip: 'Hit_A', mask: null }])
+		unitFeel.frame(0.6)
+		tell(hit(1))
+		expect(spies.get(2)!.told.clips).toHaveLength(2)
 	})
 
 	it('none for a hit that is not heavy, or where the game says none', () => {

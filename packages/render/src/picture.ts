@@ -66,7 +66,7 @@ import {
 	withSampledDepthTexture
 } from '@babylonjs/lite'
 import { type Mat4, multiply } from './math'
-import { GAME_PASS_SLOTS, gamePassBody, POST_PASS_VALUES, POST_PASSES_AT, POST_PLACES, type PostPass, type PostPassState, type PostPlace, passesAt } from './post/gamePasses'
+import { GAME_PASS_FLOATS, GAME_PASS_SLOTS, gamePassBody, POST_PASS_VALUES, POST_PASSES_AT, POST_PLACES, type PostPass, type PostPassState, type PostPlace, passesAt } from './post/gamePasses'
 import { createLayerTargets, type LayerFrame, type LayerTargets } from './post/layers'
 import { createScreenTail, type ScreenStages } from './post/screen'
 import {
@@ -173,6 +173,10 @@ export interface PictureView {
 	far: number
 	/** Vertical, in radians */
 	fov: number
+	/** Where the camera is */
+	eye: readonly number[]
+	/** The map's fog of war, a texel a cell, for a game's own passes */
+	fogOfWar: ComputeTextureResource
 	/** What the layers drew this frame (layers.ts), where the view has them */
 	layers?: LayerFrame
 }
@@ -180,6 +184,8 @@ export interface PictureView {
 export interface PictureChain {
 	/** What the view's passes draw into: colour and depth */
 	readonly target: RenderTarget
+	/** Its depth, as what comes after the view's passes reads it */
+	readonly depth: ComputeTextureResource
 	/** The passes after the view's, in their order */
 	readonly tasks: readonly Task[]
 	/** The layers' targets at its size, and its passes over them */
@@ -714,6 +720,8 @@ export async function createPicture(
 	const reproject = new Float32Array(16)
 	let whole = true
 	let blended = false
+	/** The frame's camera, for a game's own passes */
+	let seen: PictureView | undefined
 
 	const frame = (count: number, camera: PictureView): void => {
 		// a game's own passes on now at each place (none: nothing of theirs this frame), the screen's pair made where any is after FXAA
@@ -738,7 +746,7 @@ export async function createPicture(
 		const mask = masked && depths && block ? masked : undefined
 		const bloom = settings.bloom > 1e-3 ? blooms() : undefined
 		const dof = settings.lens?.focus ? dofs() : undefined
-		const laid = layers.frame(camera.layers)
+		const laid = layers.frame(camera.layers, inverted(camera.viewProjection, back), camera.fogOfWar)
 		const has = { blend: !!blends, occlusion: !!mask, bloom: !!bloom, glow: !!laid.glow, velocity: !!laid.velocity, scaled, screen: !!taken, lens: !!dof }
 		// which passes run: the finished targets asked for only where a stage may want them
 		const keeps = pictureStages(settings, { ...has, finished: false }).keeps
@@ -754,6 +762,7 @@ export async function createPicture(
 		blended = taa
 
 		// what the passes read
+		seen = camera
 		multiply(inverted(camera.viewProjection, back), whole ? camera.plain : last, reproject)
 		last.set(camera.plain)
 		data.set(reproject, 0)
@@ -933,14 +942,14 @@ export async function createPicture(
 			const to = final ? last : into.rt
 			let made = gameMade.get(pass)
 			if (!made) {
-				const data = new Float32Array(8 + POST_PASS_VALUES)
+				const data = new Float32Array(GAME_PASS_FLOATS)
 				gameMade.set(pass, (made = { buffer: createUniformBuffer(engine, data), data, draws: new Map() }))
 			}
 			const key = `${at} ${turn}`
 			let own = made.draws.get(key)
 			if (!own) {
 				const { shader } = shaderOf(`game pass ${pass.id}`, () => ({ slots: GAME_PASS_SLOTS, body: gamePassBody(pass.wgsl) }))
-				const bindings = createRenderBindingSet(shader, { post, game: made.buffer, source: colour.colour, depth, linear })
+				const bindings = createRenderBindingSet(shader, { post, game: made.buffer, source: colour.colour, depth, linear, fogOfWar: seen!.fogOfWar })
 				const draw = createRenderDraw(shader, bindings, { vertexCount: 3 })
 				draw.enabled = false
 				addRenderDraw(slot.task, draw)
@@ -949,6 +958,8 @@ export async function createPicture(
 			const size = final ? { width: canvas.width, height: canvas.height } : { width: pair === screenOwnMade ? canvas.width : width, height: pair === screenOwnMade ? canvas.height : height }
 			made.data.set([size.width, size.height, 1 / size.width, 1 / size.height, performance.now() / 1000, count, 0, 0], 0)
 			made.data.set(pass.values.subarray(0, POST_PASS_VALUES), 8)
+			made.data.set(seen!.eye, 8 + POST_PASS_VALUES)
+			made.data.set(back, 12 + POST_PASS_VALUES)
 			updateUniformBuffer(engine, made.buffer, made.data)
 			slot.task.executionEnabled = true
 			if (slot.target !== to) setRenderDrawTaskTarget(slot.task, (slot.target = to))
@@ -995,6 +1006,7 @@ export async function createPicture(
 
 	return {
 		target: view.rt,
+		depth,
 		tasks: [
 			...layers.tasks,
 			...gameSlots.beforeTaa.map((each) => each.task),

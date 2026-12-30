@@ -94,6 +94,19 @@ export function Slot(props: SlotProps): JSX.Element {
 	// the ultimate's pips are fewer and wider: as wide together as five
 	const pip = () =>
 		props.maxLevel && props.maxLevel < 5 ? Math.round((size().pip * 5 + 2 * 4 - 2 * (props.maxLevel - 1)) / props.maxLevel) : size().pip
+	const state = () =>
+		[
+			props.disabled && !cooling() && !props.passive && 'disabled',
+			cooling() && 'cooling',
+			props.unlearned && 'unlearned',
+			props.passive && 'passive',
+			props.autocast && 'autocast',
+			props.charged && 'charged',
+			props.pending && 'pending',
+			!!props.icon && 'picture'
+		]
+			.filter(Boolean)
+			.join(' ')
 	return (
 		<div class={cn('relative flex flex-col items-center gap-[3px]', props.class)} data-slot={props.name}>
 			<Show when={props.learnable}>
@@ -131,6 +144,8 @@ export function Slot(props: SlotProps): JSX.Element {
 				aria-label={props.hotkey ? `${props.hotkey} ${props.name}` : props.name}
 				aria-disabled={props.disabled ? 'true' : 'false'}
 				aria-pressed={props.active ? 'true' : undefined}
+				// its states by name, for a game's stylesheet: a dress of its own for each (`GameView.hud`, docs/ui/hud.md)
+				data-key={state()}
 				onClick={(event) => !props.passive && props.onPress?.(event)}
 				onContextMenu={(event) => {
 					if (!props.onAlt) return
@@ -153,15 +168,24 @@ export function Slot(props: SlotProps): JSX.Element {
 					</Show>
 				</span>
 				<Show when={cooling()}>
-					<span class='pointer-events-none absolute inset-x-0 bottom-0 bg-black/70' style={{ height: `${Math.min(1, props.cooldown!) * 100}%` }} />
+					<span
+						class='pointer-events-none absolute inset-x-0 bottom-0 bg-black/70'
+						data-key-sweep
+						style={{ height: `${Math.min(1, props.cooldown!) * 100}%` }}
+					/>
 					<Show when={props.seconds}>
-						<span class='vg-engraved pointer-events-none absolute inset-0 grid place-content-center text-[20px] font-bold text-white [text-shadow:0_2px_0_#000]'>
+						<span
+							class='vg-engraved pointer-events-none absolute inset-0 grid place-content-center text-[20px] font-bold text-white [text-shadow:0_2px_0_#000]'
+							data-key-seconds
+						>
 							{props.seconds}
 						</span>
 					</Show>
 				</Show>
 				<Show when={props.hotkey}>
-					<span class={cn(keyCap, props.size === 'xs' && 'top-px left-px text-[8px]')}>{props.hotkey}</span>
+					<span class={cn(keyCap, props.size === 'xs' && 'top-px left-px text-[8px]')} data-key-letter>
+						{props.hotkey}
+					</span>
 				</Show>
 				<Show when={props.corner}>
 					{(corner) => (

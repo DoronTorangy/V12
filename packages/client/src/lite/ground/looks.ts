@@ -207,6 +207,8 @@ export function groundLooks(registry: Registry, options: GroundLookOptions = {})
 		...(options.natural && { natural: options.natural }),
 		...(options.textureSize !== undefined && { textureSize: options.textureSize }),
 		...(options.relief !== undefined && { relief: options.relief }),
+		...(options.borders && { borders: options.borders }),
+		...(options.steep && { steep: options.steep }),
 		...(options.tint && { tint: options.tint }),
 		...(options.cliffShape && { cliffShape: options.cliffShape }),
 		...(options.cliffStyles && { cliffStyles: options.cliffStyles }),

@@ -157,6 +157,7 @@ export class HudModel {
 				required,
 				status,
 				progress: progress && Math.min(progress.value / progress.max, 1),
+				count: progress && { value: progress.value, max: progress.max },
 				reason: this.hands.wordsOf(reason),
 				detail: this.hands.wordsOf(detail)
 			}))

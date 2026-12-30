@@ -48,13 +48,16 @@ export function pointOn(rig: Rig, def: Pick<ModelDef, 'points'>, name: string, f
 	const declared = def.points?.[name]
 	const own = declared?.offset ?? [0, 0, 0]
 	const offset = further ? [own[0] + further[0], own[1] + further[1], own[2] + further[2]] : own
-	const node = rig.names.indexOf(declared ? (declared.at ?? '') : name)
+	const wanted = declared ? (declared.at ?? '') : name
+	const found = rig.names.indexOf(wanted)
+	const empty = found < 0 ? rig.empties?.get(wanted) : undefined
+	const node = empty ? empty.node : found
 	// on no node of the rig: on the model itself, at its feet (a point so declared; a name that is no node is no place)
 	if (node < 0) return declared ? { joint: -1, at: [offset[0], offset[1], offset[2]] } : undefined
 	const jointOf = new Map<number, number>()
 	rig.joints.forEach((each, joint) => jointOf.set(each, joint))
 	// the nearest joint at or above the node, and the node's place under it at rest
-	let under: number[] = IDENTITY
+	let under: number[] = empty ? empty.place : IDENTITY
 	let above = node
 	while (above >= 0 && !jointOf.has(above)) {
 		under = times(restMatrix(rig, above), under)
@@ -72,7 +75,13 @@ export function pointOn(rig: Rig, def: Pick<ModelDef, 'points'>, name: string, f
  *
  * @beta
  */
-export function pointInto(point: ModelPoint, row: Float32Array | undefined, at: number, model: Float32Array, out: { x: number; y: number; z: number }): void {
+export function pointInto(
+	point: ModelPoint,
+	row: Float32Array | undefined,
+	at: number,
+	model: Float32Array,
+	out: { x: number; y: number; z: number }
+): void {
 	let [x, y, z] = point.at
 	if (point.joint >= 0 && row) {
 		const m = at + point.joint * 16
@@ -87,4 +96,3 @@ export function pointInto(point: ModelPoint, row: Float32Array | undefined, at: 
 	out.y = x * model[1] + y * model[5] + z * model[9] + model[13]
 	out.z = x * model[2] + y * model[6] + z * model[10] + model[14]
 }
-

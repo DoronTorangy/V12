@@ -165,6 +165,17 @@ describe('the dialog box', () => {
 		expect(page.querySelector('img, .size-14')).toBeNull()
 	})
 
+	it('draws subtitles in a film alone where the look says so: the box in play', () => {
+		const { client, dialog, ui } = standIn({ subtitles: 'films' })
+		const page = show(() => <DialogWidget client={client} />)
+		dialog.say({ speaker: 'giant', text: 'Who crosses my ring?' })
+		expect(page.querySelector('[data-subtitle]')).toBeNull()
+		ui.setHudHidden(true)
+		expect(page.querySelector('[data-subtitle]')).not.toBeNull()
+		ui.setHudHidden(false)
+		expect(page.querySelector('[data-subtitle]')).toBeNull()
+	})
+
 	it('is the game’s own box, as a component or an element, given the line, how much of it shows and what moves it on', () => {
 		const given: DialogProps[] = []
 		const { client, dialog } = standIn({

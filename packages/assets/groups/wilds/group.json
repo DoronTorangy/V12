@@ -1,0 +1,14 @@
+{
+	"name": "Wilds",
+	"description": "V12's own nature: pines, firs, broad and bare trees, green, in autumn and under snow, logs, stumps, bushes, grass, flowers and mushrooms",
+	"credits": [
+		{
+			"files": ["models/wilds/*.glb"],
+			"author": "V12",
+			"licence": "CC0-1.0",
+			"work": "V12 Wilds",
+			"url": "https://github.com/DoronTorangy/V12",
+			"note": "Made by the scripts in packages/assets/art, in Blender"
+		}
+	]
+}

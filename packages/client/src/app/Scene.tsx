@@ -104,7 +104,7 @@ function Menu(props: MenuProps & { context: SceneOpenContext }) {
 	const menu = () =>
 		hasOwn(props.scene) ? (
 			<OwnPiece
-				class='relative h-full'
+				class={`relative h-full ${props.scene.pointerThrough ? 'pointer-events-none' : ''}`}
 				data-scene={props.scene.id}
 				own={props.scene}
 				given={{ scene: props.scene, goTo: props.goTo, scenes: props.scenes }}
@@ -120,7 +120,7 @@ function Menu(props: MenuProps & { context: SceneOpenContext }) {
 					data-menu-behind={('scene' in behind() ? (behind() as { scene: GameScene<any> }).scene : (behind() as GameScene<any>)).id}
 				>
 					<MenuBackdrop behind={behind()} context={props.context} play={playScene} keepsMusic={!!music} />
-					<div class='absolute inset-0'>{menu()}</div>
+					<div class={`absolute inset-0 ${props.scene.pointerThrough ? 'pointer-events-none' : ''}`}>{menu()}</div>
 				</div>
 			)}
 		</Show>

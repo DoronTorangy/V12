@@ -113,6 +113,11 @@ describe('the fog of war as a field', () => {
 		const shape = beyondShapeOf(beyondOf(said, look))!
 		expect({ bounds: [...shape.bounds], colour: [...shape.colour], margins: [...shape.margins], fade: shape.fade }).toMatchSnapshot()
 		expect(beyondShapeOf(beyondOf({ width: W, depth: D }, {}))).toBeUndefined()
+		// a colour of `false`: as dim as it says past the bounds, and no fade to the map's edge
+		const open = beyondOf(said, { beyond: { color: false, brightness: 0.6 } })
+		expect(open).toEqual(clientBeyondOf(said, { beyond: { color: false, brightness: 0.6 } }))
+		expect(open).toMatchObject({ brightness: 0.6 })
+		expect(beyondShapeOf(open)).toBeUndefined()
 	})
 })
 
@@ -360,7 +365,8 @@ describe('what the views write into the pick index', () => {
 		max: [0.5, 2, 0.5],
 		size: [1, 2, 1],
 		triangles: 10,
-		byName: new Map()
+		byName: new Map(),
+		sways: new Map()
 	}
 	const doodad = (id: number, x: number, z: number, src = 'rock.glb'): MapDoodad => ({ id, model: src, x, z, yaw: 0, scale: [1, 1, 1] }) as MapDoodad
 	const down = (x: number, z: number) => ({ origin: { x, y: 50, z }, direction: { x: 0, y: -1, z: 0 } })
@@ -436,5 +442,40 @@ describe('what the views write into the pick index', () => {
 		expect(index.rayHit(down(6, 6))!.point.y).toBeCloseTo(3, 5)
 		picks.sync({ added: [], removed: [hall] as never })
 		expect(index.rayHit(down(6, 6))).toBeUndefined()
+	})
+
+	it('a tree or a mine by its box, taken once it is drawn and again when the ground changes, and gone with it', () => {
+		const index = new PickIndex()
+		const boxes = new Map<number, { min: [number, number, number]; max: [number, number, number] }>()
+		let asked = 0
+		const picks = new BuildingPicks(index, (id) => (asked++, boxes.get(id)))
+		const tree = { id: 9, isBuilding: false, isResource: true }
+		const frames = () => {
+			for (let i = 0; i < 16; i++) picks.frame()
+		}
+		picks.sync({ added: [tree] as never, removed: [] })
+		frames()
+		expect(index.count('resource')).toBe(0)
+		// (asked for once in so many frames, not every frame: a map has thousands)
+		expect(asked).toBe(1)
+		boxes.set(9, { min: [4, 0, 4], max: [6, 5, 6] })
+		frames()
+		const past: [number, number][] = []
+		index.through(down(5, 5), 'resource', 0, undefined, (id, distance) => past.push([id, distance]))
+		expect(past).toEqual([[9, expect.any(Number)]])
+		expect(past[0][1]).toBeGreaterThan(0)
+		// beside it: only within the slack, and then not as a hit
+		past.length = 0
+		index.through(down(6.1, 5), 'resource', 0, undefined, (id, distance) => past.push([id, distance]))
+		expect(past).toEqual([])
+		index.through(down(6.1, 5), 'resource', 0.1, undefined, (id, distance) => past.push([id, distance]))
+		expect(past).toEqual([[9, -1]])
+		frames()
+		expect(asked).toBe(2)
+		picks.groundChanged()
+		frames()
+		expect(asked).toBe(3)
+		picks.sync({ added: [], removed: [tree] as never })
+		expect(index.count('resource')).toBe(0)
 	})
 })

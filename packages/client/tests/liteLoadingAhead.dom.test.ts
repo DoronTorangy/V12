@@ -108,6 +108,9 @@ describe('LiteGameClient.preload, the models (loadingAhead.dom.test.tsx)', () =>
 		expect(await run({ files: { preload: 'all' } }, [{ type: 'knight' }])).toEqual({ first: ['boss.glb', 'knight-low.glb', 'knight.glb'], behind: [], models: { done: 3, total: 3 } })
 		expect(await run({}, [])).toEqual({ first: ['boss.glb', 'knight-low.glb', 'knight.glb'], behind: [], models: { done: 3, total: 3 } })
 		expect(await run({ files: { later: ['boss'] } }, [])).toEqual({ first: ['knight-low.glb', 'knight.glb'], behind: [], models: { done: 2, total: 2 } })
+		// (a list: those and no more, neither before the game nor behind it)
+		expect(await run({ files: { preload: ['boss'] } }, [{ type: 'knight' }])).toEqual({ first: ['boss.glb'], behind: [], models: { done: 1, total: 1 } })
+		expect(await run({ files: { preload: [] } }, [])).toEqual({ first: [], behind: [], models: { done: 0, total: 0 } })
 	})
 
 	it('counts a model that does not load, and loads none where no unit is drawn', async () => {

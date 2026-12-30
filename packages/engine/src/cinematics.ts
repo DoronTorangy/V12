@@ -1,6 +1,6 @@
 import {
 	cinematicChoice as cinematicChoiceEvent,
-	cinematicCue as cinematicCueEvent,
+	cinematicPlayed,
 	cinematicCued as cinematicCuedEvent,
 	cinematicEnded as cinematicEndedEvent,
 	enteredArea
@@ -11,6 +11,7 @@ import type { Audience } from './dialog'
 import type { PlayerId } from './entity'
 import { plain } from './plain'
 import { type Step, waitUntil } from './sequences'
+import { defineTimer } from './timers'
 import type { World } from './world'
 import { replicateEvent } from './replication'
 
@@ -110,20 +111,26 @@ export interface CinematicOptions {
 }
 
 /**
- * Plays one of the view's cinematics on the screens of the players it is for, now
+ * Plays one of the view's cinematics on the screens of the players it is for, now. Asked for while the world is being made
+ * (a mission whose first step is its film), it is played as the first tick runs, when there are screens to hear of it
  *
  * @beta
  */
 export function playCinematic(world: World, id: string, options: CinematicOptions = {}): void {
 	const { to = 'everyone', hold = false, skippable = true, params } = options
-	world.events.emit(cinematicCueEvent, {
+	const cue: CinematicCue = {
 		id,
 		to: audience(to),
 		hold,
 		skippable,
 		...(params && { params: plain(params, `params of the cinematic "${id}"`, 'Cinematic') as Record<string, unknown> })
-	})
+	}
+	if (world.tick === 0) world.timers.after(0, playedAtStart, cue)
+	else world.events.emit(cinematicPlayed, cue)
 }
+
+/** A cinematic asked for before the world's first tick, played in it: what a world tells before it has no screen to hear it */
+export const playedAtStart = defineTimer<CinematicCue>({ id: 'core.cinematicAtStart', run: (world, cue) => world.events.emit(cinematicPlayed, cue) })
 
 /** Who a cue or a cinematic goes to, as a list: everyone's is left out */
 const audience = (to: Audience): PlayerId[] | undefined => (to === 'everyone' ? undefined : Array.isArray(to) ? to : [to])
@@ -163,7 +170,10 @@ export const cinematicCue =
 export type CinematicWait = 'ended' | 'any' | 'all'
 
 /** The sequences waiting for a cinematic to end on players' screens: in the world, so that a save keeps the count */
-export const waits = defineComponent<{ list: { run: number; cinematic: string; waiting: PlayerId[]; any: boolean }[] }>({ id: 'core.cinematicWaits', default: () => ({ list: [] }) })
+export const waits = defineComponent<{ list: { run: number; cinematic: string; waiting: PlayerId[]; any: boolean }[] }>({
+	id: 'core.cinematicWaits',
+	default: () => ({ list: [] })
+})
 
 /**
  * A player's screen says a cinematic the rules played is over (the `cinematic` command): the engine says so to the rules
@@ -206,13 +216,14 @@ export function cinematicChose(world: World, choice: CinematicChoice): void {
 
 /**
  * The players a cinematic goes to that have a screen to say it ended: the ones of `to` (everyone's when left out) the
- * computer does not play, and not the neutral ones
+ * computer does not play, and not the neutral ones, the creeps, or a seat the map leaves empty (`controller: 'nobody'`)
  */
 function screensOf(world: World, to: PlayerId[] | undefined): PlayerId[] {
 	const computers = new Set(world.computers.list())
 	const out: PlayerId[] = []
 	for (const player of world.players.values()) {
-		if (player.neutral || computers.has(player.id) || (to && !to.includes(player.id))) continue
+		if (player.neutral || player.creeps || computers.has(player.id) || (to && !to.includes(player.id))) continue
+		if (world.sides.unplayed(player.id)) continue
 		out.push(player.id)
 	}
 	return out
@@ -223,7 +234,7 @@ function screensOf(world: World, to: PlayerId[] | undefined): PlayerId[] {
  * hold: true }), ...talk(...)] })`. It does not wait for it (with `hold`, the game, and the sequence with it, waits),
  * unless told to: `wait: 'ended'` goes on once the player it was for has seen it end (or skipped it), `any` once one
  * of the players it went to has, `all` once every one of them has. Only players with a screen are waited for (not the
- * computer's); one who left a game of several never says, so a sequence for many waits for `any` where that matters.
+ * computer's, nor a seat the map leaves to nobody); one who left a game of several never says, so a sequence for many waits for `any` where that matters.
  * With a wait it is two steps, which `defineSequence` takes as they are
  *
  * @public
@@ -257,7 +268,7 @@ export function cinematic<D = undefined>(id: string, options: CinematicOptions &
 }
 
 /** A cinematic played, to whom it is for: everyone when it names nobody */
-export const toldCinematic = replicateEvent(cinematicCueEvent, 'cinematic', ({ id, to, hold, skippable, params }, view) =>
+export const toldCinematic = replicateEvent(cinematicPlayed, 'cinematic', ({ id, to, hold, skippable, params }, view) =>
 	!to || to.includes(view.player) ? { type: 'cinematic', cinematic: id, hold, skippable, ...(params && { params }) } : undefined
 )
 

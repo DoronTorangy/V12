@@ -9,7 +9,7 @@ import { MAX_TILES, tileRemap } from '../tiles'
 import { BLOCKS_BUILD, BLOCKS_WALK, BRIDGE, type CellRect, type GameMap, RAMP_REACH } from './types'
 import { profiledGround, WATER_DEPTH } from './pathProfile'
 /** How far below the banks the water stands */
-const WATER_SURFACE = 0.18
+export const WATER_SURFACE = 0.18
 
 /**
  * The terrain a map describes

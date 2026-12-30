@@ -85,7 +85,7 @@ const house = (height: number, model: ModelDef, box: [number, number, number], o
 })
 
 /** Trees of the shared art's forest a tree is drawn as, one picked for each */
-const TREES = ['common_tree_1', 'common_tree_2', 'common_tree_3', 'common_tree_5', 'pine_1', 'pine_2', 'pine_3', 'pine_5']
+const TREES = ['oak_1', 'oak_2', 'oak_3', 'oak_4', 'pine_1', 'pine_2', 'pine_3', 'pine_4']
 const ROCKS = ['rock_medium_1', 'rock_medium_2', 'rock_medium_3']
 
 /** Scenery broken: into pieces of its own model, flung away from what broke it */
@@ -128,7 +128,7 @@ const looks: Record<string, UnitLook> = {
 	},
 	[D.tree]: {
 		height: 3,
-		looks: Object.fromEntries(TREES.map((name) => [name, { src: `forest/${name}.glb`, scale: 0.8 }])),
+		looks: Object.fromEntries(TREES.map((name) => [name, { src: `wilds/${name}.glb`, scale: 0.68, fileColours: true }])),
 		mix: TREES,
 		vary: { scale: 0.25, lean: 0.06 },
 		shapes: [

@@ -1154,6 +1154,7 @@ export type { PackFile, PackMod } from './packs'
 export { readScenario, SCENARIO_FORMAT, type ScenarioFile, scenarioOfMap, scenarioOfWorld, scenarioWorld } from './scenario'
 export { drawFromGroup, drawFromTable, groupChoices, mapDrops, tableItems } from './randomGroups'
 export { gateChanged, gateStates, isGateOpen, setGate } from './gates'
+export { changeScenery, type SceneryChange, sceneryChanged, type SceneryFall } from './scenery'
 export { gameReloaded, type HotContext, hotMod, hotRules, onNewGameVersion, onNewModVersion, reloadGame, replaceIn } from './hotReload'
 // one root object a game is made of, which every host takes (AP4)
 export {

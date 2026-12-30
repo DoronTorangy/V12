@@ -17,7 +17,10 @@
  * `source` (the picture, `texture_2d<f32>`), `linear` (a sampler), `depth` (the view's depth, `texture_depth_2d`, at
  * the view's size), `post` (the picture's own uniforms: `post.size`, the view's, and `post.camera`, near, far and the
  * view's tangents) and `game` (its own: `game.size`, its target's width, height and their inverses; `game.time`,
- * the seconds since the page began and the frame's count; `game.values`, four `vec4f` the game's code sets, `values`).
+ * the seconds since the page began and the frame's count; `game.values`, four `vec4f` the game's code sets, `values`;
+ * `game.eye`, where the camera is). And the map under it: `placeOf(uv, stored)`, the place in the world of a point of the
+ * picture at a depth as stored (`placeAt(uv)`: of what the view drew there), and `fogOfWar`, a texel a cell of the map,
+ * how bright the fog of war leaves it (`fogAt(place)`: at a place's x and z; all of it 1 where no fog is drawn).
  */
 import type { PictureSettings } from '../picture'
 
@@ -116,8 +119,12 @@ export const GAME_PASS_SLOTS = [
 	['game', 'g'],
 	['source', 't'],
 	['depth', 'd'],
-	['linear', 's']
+	['linear', 's'],
+	['fogOfWar', 't']
 ] as const
+
+/** Floats of a pass's own block: its size, its time, its values, the eye, the way back from the picture into the world */
+export const GAME_PASS_FLOATS = 8 + POST_PASS_VALUES + 4 + 16
 
 const GAME_BLOCK = /* wgsl */ `
 struct GamePass {
@@ -127,12 +134,33 @@ struct GamePass {
 	time: vec4f,
 	// what the game's code sets (\`PostPass.values\`)
 	values: array<vec4f, 4>,
+	// where the camera is
+	eye: vec4f,
+	// from a point of the frame's clip space, as it is drawn, to the world
+	toWorld: mat4x4f,
+}
+`
+
+/** What a pass asks of the map under the picture */
+const GAME_WORLD = /* wgsl */ `
+fn placeOf(uv: vec2f, stored: f32) -> vec3f {
+	let at = game.toWorld * vec4f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, stored, 1.0);
+	return at.xyz / at.w;
+}
+fn storedAt(uv: vec2f) -> f32 {
+	let size = vec2i(textureDimensions(depth));
+	return textureLoad(depth, clamp(vec2i(uv * vec2f(size)), vec2i(0), size - 1), 0);
+}
+fn placeAt(uv: vec2f) -> vec3f { return placeOf(uv, storedAt(uv)); }
+fn fogAt(place: vec2f) -> f32 {
+	return textureSampleLevel(fogOfWar, linear, place / vec2f(textureDimensions(fogOfWar)), 0.0).r;
 }
 `
 
 /** A game's pass's body as the chain draws it (its bindings are declared before it, from `GAME_PASS_SLOTS`): the block, its WGSL, the fragment */
 export const gamePassBody = (wgsl: string): string => /* wgsl */ `
 ${GAME_BLOCK}
+${GAME_WORLD}
 ${wgsl}
 @fragment fn fragmentMain(in: Out) -> @location(0) vec4f {
 	return shade(in.uv, textureSampleLevel(source, linear, in.uv, 0.0));

@@ -12,6 +12,7 @@
  */
 import type { Terrain } from '@v12-engine/engine'
 import type { DataTexture, Material, Renderer, Uniforms } from '@v12-engine/render'
+import type { GroundBorders } from '#client/client/groundLooks'
 import type { GroundLayout, GroundRing } from '#client/client/groundMaterial'
 import { BLEND_DEPTH } from '#client/client/groundTextures'
 import type { GroundPaints } from './paint'
@@ -25,7 +26,9 @@ const TINT_HIGH = [1.08, 1.12, 1.02]
 /** How many cells one texture of the ground covers, across */
 const TEXTURE_CELLS = 4
 /** How far a border between two tiles wanders off the line between their cells, in cells */
-const WOBBLE = 0.8
+const WANDER = 0.8
+/** How steep a slope that is no cliff is where it begins to be drawn as a wall, and where it is one, in degrees */
+const STEEP = [55, 70] as const
 /**
  * A layer's repeat where the looks say nothing (`repeatTexel`): `TEXTURE_CELLS` across, not turned, blended `BLEND_DEPTH`
  * deep, the cliffs on it of the first layer's rock
@@ -50,6 +53,11 @@ export class GroundTiles {
 	/** How deep the pictures' normals light the ground: 0 not at all (nor are they sampled) */
 	private relief = 0
 	private tint: { amount: number; size: number; low: readonly number[]; high: readonly number[] } | null = null
+	/** How the borders between tiles run: as they always did where it says nothing */
+	private borders: GroundBorders | undefined
+	/** How steep a slope is where it begins to be drawn as a wall, and where it is one (`GroundLooks.steep`) */
+	private steep: readonly [from: number, to: number] = STEEP
+	private layerOf: Uint8Array | undefined
 	private grid = false
 	private ringCount = 0
 	private firstLookLayer = 0
@@ -199,6 +207,23 @@ export class GroundTiles {
 		this.dirty = true
 	}
 
+	/** How the borders between tiles run from now on */
+	setBorders(borders: GroundBorders | undefined): void {
+		this.borders = borders
+		this.dirty = true
+	}
+
+	/** Which layer each tile of the paint has, where not every tile has one of its own index (`PaintedLooks.layerOf`) */
+	setTiles(layerOf: Uint8Array | undefined): void {
+		this.layerOf = layerOf
+	}
+
+	/** From how steep a slope is drawn as a wall from now on, in degrees */
+	setSteep(steep: readonly [from: number, to: number] = STEEP): void {
+		this.steep = steep
+		this.dirty = true
+	}
+
 	/** Draws the lines between the cells, or not */
 	setGrid(on: boolean): void {
 		this.grid = on
@@ -289,9 +314,9 @@ export class GroundTiles {
 		const z0 = rows ? Math.max(rows.z0, 0) : 0
 		const z1 = rows ? Math.min(rows.z1, depth) : depth
 		if (z1 <= z0) return
-		const bytes = this.cellBytes
+		const { cellBytes: bytes, layerOf } = this
 		for (let c = z0 * width; c < z1 * width; c++) {
-			bytes[c * 4] = tiles[c]
+			bytes[c * 4] = layerOf ? layerOf[tiles[c]] : tiles[c]
 			bytes[c * 4 + 1] = water[c]
 			bytes[c * 4 + 2] = walls[c]
 		}
@@ -310,7 +335,7 @@ export class GroundTiles {
 		const { terrain, layout, tint } = this
 		const out = this.uniforms.data
 		// the size of the map in cells, how many cells a texture covers, how far a border wanders
-		out.set([terrain.width, terrain.depth, TEXTURE_CELLS, WOBBLE], GROUND_AT.info)
+		out.set([terrain.width, terrain.depth, TEXTURE_CELLS, this.borders?.wander ?? WANDER], GROUND_AT.info)
 		// the part of the map play happens in: beyond it is darker
 		const bounds = (this.beyond && terrain.bounds) || { x: -1e6, z: -1e6, width: 2e6, depth: 2e6 }
 		out.set([bounds.x, bounds.z, bounds.x + bounds.width, bounds.z + bounds.depth], GROUND_AT.bounds)
@@ -320,11 +345,12 @@ export class GroundTiles {
 		// water's place in their table: the last
 		out.set([layout.ground, layout.groundDrawn ? 1 : 0, layout.pairs ? 1 : 0, (layout.pairs?.size ?? 1) - 1], GROUND_AT.layout)
 		// the tint over many cells: how much of it, how many cells a patch of it is across, its low and high colours
-		out.set([tint?.amount ?? 0, tint ? 1 / tint.size : 0, 0, 0], GROUND_AT.tint)
+		out.set([tint?.amount ?? 0, tint ? 1 / tint.size : 0, this.borders?.ragged ?? 0, this.borders?.round ? 1 : 0], GROUND_AT.tint)
 		out.set([tint?.low[0] ?? 1, tint?.low[1] ?? 1, tint?.low[2] ?? 1, 0], GROUND_AT.tintLow)
 		out.set([tint?.high[0] ?? 1, tint?.high[1] ?? 1, tint?.high[2] ?? 1, 0], GROUND_AT.tintHigh)
-		// the first layer of the pictures of the looks painted on the walls
-		out.set([this.firstLookLayer, 0, 0, 0], GROUND_AT.cliffLooks)
+		// the first layer of the pictures of the looks painted on the walls, and from which angle a slope is a wall
+		const [from, to] = this.steep.map((angle) => (angle * Math.PI) / 180)
+		out.set([this.firstLookLayer, from, Math.max(to, from + 0.001), 0], GROUND_AT.cliffLooks)
 		this.uniforms.write()
 	}
 

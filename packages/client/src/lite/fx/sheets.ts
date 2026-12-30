@@ -11,7 +11,7 @@
  * of texels and its lines downward from there (`particles.vertex.js`), which is right for a picture loaded as it
  * is; the client loads its pictures turned over (`invertY`), so a flipbook's frames were counted from the picture's
  * bottom row and each drawn upside down. Kept here (`SHEET_AS_CLIENT`), to be the same picture: the flames of
- * `fx/flame.png` point down in the game today.
+ * `fx/flame.png` point down in the game today. One painted since says so (`Flipbook.upright`) and is read as a page is.
  */
 import type { DataTexture, Renderer } from '@v12-engine/render'
 import type { Flipbook } from '#client/client/fx/types'
@@ -76,7 +76,7 @@ export async function createSheets(renderer: Renderer, options: SheetOptions): P
 		context.drawImage(canvas, 0, 0, side, side, 0, 0, size, size)
 		put(layer)
 	}
-	const file = async (name: string, first: number, columns: number, rows: number, fallback?: string): Promise<void> => {
+	const file = async (name: string, first: number, columns: number, rows: number, upright: boolean, fallback?: string): Promise<void> => {
 		const frames = columns * rows
 		try {
 			const response = await fetch(options.url(name))
@@ -87,7 +87,7 @@ export async function createSheets(renderer: Renderer, options: SheetOptions): P
 			for (let frame = 0; frame < frames; frame++) {
 				const row = Math.floor(frame / columns)
 				const column = frame - row * columns
-				const turned = frames > 1 && SHEET_AS_CLIENT
+				const turned = frames > 1 && SHEET_AS_CLIENT && !upright
 				context.save()
 				context.clearRect(0, 0, size, size)
 				context.imageSmoothingEnabled = true
@@ -125,7 +125,8 @@ export async function createSheets(renderer: Renderer, options: SheetOptions): P
 			const isFile = !isMade(name) && name.includes('.')
 			const columns = isFile && flipbook ? Math.max(1, flipbook.columns) : 1
 			const rows = isFile && flipbook ? Math.max(1, flipbook.rows) : 1
-			const key = `${name}|${columns}x${rows}|${fallback ?? ''}`
+			const upright = !!flipbook?.upright
+			const key = `${name}|${columns}x${rows}${upright ? ' upright' : ''}|${fallback ?? ''}`
 			let layers = known.get(key)
 			if (layers) return layers
 			const frames = columns * rows
@@ -138,7 +139,7 @@ export async function createSheets(renderer: Renderer, options: SheetOptions): P
 			known.set(key, (layers = { first: used, frames }))
 			used += frames
 			if (isFile) {
-				const loading = file(name, layers.first, columns, rows, fallback).finally(() => pending.delete(loading))
+				const loading = file(name, layers.first, columns, rows, upright, fallback).finally(() => pending.delete(loading))
 				pending.add(loading)
 			} else made(isMade(name) ? name : 'dot', layers.first)
 			return layers

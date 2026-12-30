@@ -33,6 +33,17 @@ function particles(def: ParticleDef, params = {}, options: { amount?: number; li
 	return made
 }
 
+/** The word a particle of a def is drawn with (`ParticleSystem.write`) */
+function wordOf(def: ParticleDef, scale?: number): number {
+	const made = particles({ ...def, bursts: [{ at: 0, count: 1 }], lifetime: 1 }, {}, { scale })
+	made.frame(0.1)
+	const floats = new Float32Array(16)
+	const words = new Uint32Array(floats.buffer)
+	made.system.write(floats, words, 0, 1)
+	made.dispose()
+	return words[13]
+}
+
 describe('particles as a def says (fxParticles.test.ts)', () => {
 	it('holds as many as its rate, bursts and lifetime need, a part of them at a lower quality', () => {
 		expect(capacityOf({ rate: 100, lifetime: [1, 2] }, {})).toBe(251)
@@ -95,6 +106,19 @@ describe('particles as a def says (fxParticles.test.ts)', () => {
 		expect(s.gx).toBeGreaterThan(0)
 		expect([s.ex, s.ey, s.ez]).toEqual([1, 2, 3])
 		made.dispose()
+	})
+
+	it('is eaten away in place of fading where it says so, and only there', () => {
+		expect(wordOf({ erode: true }) & 8192).toBe(8192)
+		expect(wordOf({}) & 8192).toBe(0)
+	})
+
+	it('is tested so many cells nearer to the eye where it says so, more as the effect is larger, and no more than there is room for', () => {
+		const front = (cells?: number, scale?: number) => (wordOf({ front: cells }, scale) >>> 14) / 16
+		expect(front()).toBe(0)
+		expect(front(1.5)).toBe(1.5)
+		expect(front(1.5, 2)).toBe(3)
+		expect(front(400)).toBe(255 / 16)
 	})
 
 	it('reads its knobs, and again when they change, without being made again', () => {
@@ -311,6 +335,23 @@ describe('an effect’s model part (fxParticles.test.ts)', () => {
 		expect(copy.played).toEqual(['Rise', 'Rise'])
 		fx.dispose()
 		expect(copy.removed).toBe(true)
+	})
+
+	it('points a copy the way what carries it goes, turned and tipped, and tumbles it from there', async () => {
+		const { made, model } = copies()
+		const { fx } = system({ model })
+		const flying = { at: { x: 0, y: 5, z: 0 }, rotation: 1, pitch: -0.5 }
+		const arrow = fx.play({ parts: [{ model: { src: 'arrow.glb', turn: 0 }, for: 9 }] }, flying)
+		fx.play({ parts: [{ model: { src: 'keg.glb', turn: 0, tumble: 2 }, for: 9 }] }, flying)
+		await settle()
+		fx.update(0.5)
+		const [shaft, keg] = made
+		expect([shaft.at.facing, shaft.tip]).toEqual([1, -0.5])
+		expect(keg.tip).toBeCloseTo(-0.5 + 2 * 0.5)
+		// over the top of its arc and down
+		arrow.move({ at: { x: 1, y: 4, z: 0 }, rotation: 1.2, pitch: 0.6 })
+		fx.update(0.1)
+		expect([shaft.at.x, shaft.at.facing, shaft.tip]).toEqual([1, 1.2, 0.6])
 	})
 
 	it('sinks a copy into the ground by its height at its end, where it says so', async () => {

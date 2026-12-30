@@ -14,7 +14,7 @@
  * - **Work** plays the model's `work`.
  *
  * What has no model, or none yet, lunges instead (not what shoots).
- * TODO(effects): the cast's effects on the hands and its sound (`CastLook.fx`, `sound`).
+ * What plays on the caster meanwhile (`CastLook.fx`) is `castEffects.ts`'. TODO(effects): its sound (`CastLook.sound`).
  */
 import type { EntityView } from '#client/client/GameState'
 import type { CastLook, ClipOrder, ModelDef } from '#client/client/looks'
@@ -86,6 +86,12 @@ export function act(record: Acting, animator: Plays | undefined, kind: 'work' | 
 	else record.lunge = 1
 }
 
+/** An ability's look of casting (`general`), with the unit's own for it over it */
+export function castLookOver(visual: UnitVisual, ability: string, general: CastLook | undefined): CastLook | undefined {
+	const own = visual.casts?.[ability]
+	return own ? { ...general, ...own } : general
+}
+
 /**
  * Plays what casting an ability looks like. With `windup` it has started and goes off that many seconds from now:
  * the clip is timed to it, and is not started again when it does go off. `now`: milliseconds of the drawn world;
@@ -111,9 +117,7 @@ export function casting(
 		record.cast = undefined
 		if (begun) return undefined
 	} else record.cast = { ability, until: now + (windup + 0.5) * 1000 }
-	// the ability's look of casting, with the unit's own for it over it
-	const own = visual.casts?.[ability]
-	const cast = own ? { ...general, ...own } : general
+	const cast = castLookOver(visual, ability, general)
 	const clip = decided ?? pick(record, `cast:${ability}`, cast?.clip, cast?.order)
 	const seconds = model?.castTimes?.[ability]
 	const options = { speed: cast?.speed }

@@ -243,6 +243,10 @@ export class ParticleSystem {
 	// ---- how it is drawn
 	/** The first layer of its picture in the sheets */
 	layer = 0
+	/** Eaten away as they fade (`ParticleDef.erode`) */
+	erode = false
+	/** How many cells nearer to the eye they are tested than they are (`ParticleDef.front`) */
+	front = 0
 	facing: number = FACING.camera
 	blend: number = BLEND.add
 	/** Drawn over everything (Babylon's rendering groups after the first) */
@@ -774,7 +778,8 @@ export class ParticleSystem {
 	/**
 	 * Lays what is alive into a stream's records from record `at` on, `most` of them at most; says how many. A
 	 * record: where (in the world), how wide and tall, its angle, its colour, the way it faces, and a word: the
-	 * layer of its picture in the low ten bits, how it faces in the next two, bit 12 where it is added
+	 * layer of its picture in the low ten bits, how it faces in the next two, bit 12 where it is added, bit 13 where it is eaten away,
+	 * and in the eight after those how much nearer to the eye it is tested, in sixteenths of a cell
 	 */
 	write(floats: Float32Array, words: Uint32Array, at: number, most: number): number {
 		const count = Math.min(this.count, most)
@@ -782,7 +787,8 @@ export class ParticleSystem {
 		const ox = this.local ? this.ex : 0
 		const oy = this.local ? this.ey : 0
 		const oz = this.local ? this.ez : 0
-		const word = (facing << 10) | (this.blend === BLEND.add ? 4096 : 0)
+		const front = Math.min(255, Math.max(0, Math.round(this.front * 16)))
+		const word = (facing << 10) | (this.blend === BLEND.add ? 4096 : 0) | (this.erode ? 8192 : 0) | (front << 14)
 		const sheet = this.frames > 0
 		const rgb = level * dim
 		let o = at * PARTICLE_FLOATS

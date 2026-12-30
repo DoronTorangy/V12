@@ -7,7 +7,7 @@ import { nullCinematicStage } from '#client/client/cinematic'
 import { describe, expect, it, vi } from 'vitest'
 import { type CameraPose, type CinematicHost, CinematicPlayer, readCinematic } from '@v12-engine/client'
 import { cinematicScene, isGameScene, playCinematicScene } from '@v12-engine/client/app'
-import { Logger } from '@v12-engine/engine'
+import { createGame, Logger } from '@v12-engine/engine'
 import { testGame } from './helpers'
 import { sceneRef } from '#client/app/types'
 
@@ -54,6 +54,21 @@ describe('a cinematic scene', () => {
 		expect(cinematicScene({ id: 'x', game: testGame(), cinematic: 'td.intro' }).name).toBe('td.intro')
 		// what it shows, for the editor's Project panel to open
 		expect(cinematicScene({ id: 'x', game: testGame(), cinematic: 'td.intro' }).shows).toEqual({ cinematic: 'td.intro' })
+	})
+
+	it('takes a game whose view is not fetched yet, and fetches it only as the scene is opened', async () => {
+		let fetches = 0
+		const loaded = testGame()
+		const lazy = createGame(loaded.rules).view(async () => {
+			fetches++
+			return { view: loaded.view }
+		})
+		const scene = cinematicScene({ id: 'title', game: lazy, map: 'none', cinematic: def })
+		expect(scene.name).toBe('Title')
+		expect(fetches).toBe(0)
+		if (!isGameScene(scene)) throw new Error('not a game scene')
+		await scene.warmFiles?.({ args: {}, runtime: {} as never })
+		expect(fetches).toBe(1)
 	})
 
 	it('hides the HUD, holds the game, and gives the outcome to then with the way to other scenes', async () => {

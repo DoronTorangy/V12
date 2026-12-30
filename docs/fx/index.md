@@ -245,4 +245,17 @@ See [Ability visuals](/fx/ability-visuals). An attack's shot carries one with `S
 | ![blood-splatter](/fx/blood-splatter.jpg) | **`blood-splatter`**: splats thrown over the ground, a pool, drops, drying away                 | `size` (1); `count` (9); `spread` (1.8); `color` ("#2c0103"); `seconds` (25); `drops` (true)                                        |
 | ![blood-pool](/fx/blood-pool.jpg)         | **`blood-pool`**: a pool of blood drying away                                                    | `size` (1.1); `color` ("#730508"); `seconds` (30)                                                                                   |
 
-The client's blood (`GameView.units.blood`) plays `blood-spray`, `blood-pool` where a unit falls, and `blood-splatter` away from the blow (`BloodLook.spray`, `bloodFor`).
+The client plays blood once a game says its units bleed: `blood-spray` away from the blow and `blood-pool` under it, bigger where one dies. Say it for all (`GameView.units.blood`), for a type (`UnitLook.blood`: a look, `false` for none, or code), or for each hit (`bloodFor`):
+
+```ts no-check
+units: {
+	blood: {}, // everyone, red
+	looks: {
+		moth: { ...moth, blood: { color: [0.36, 0.95, 0.3], amount: 16, pool: 0.6 } }, // its own colour
+		slime: { ...slime, blood: { color: [0.4, 1, 0.2], spray: 'goo' } }, // an effect of the game's: told amount, speed, height, color, tint
+		catapult: { ...catapult, blood: false }
+	}
+}
+```
+
+Magic draws none, unless code says so for that hit. Players can turn it off.

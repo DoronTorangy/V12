@@ -108,6 +108,29 @@ describe('the fog’s rules', () => {
 		world.dispose()
 	})
 
+	it('have what is no one’s known to the screen though its ground is not, where the game says so (`startKnown`)', async () => {
+		const { world, tree, shop, tower, enemy } = await firstLook({ startKnown: true })
+		expect(world.fog.isExplored(1, 40, 40)).toBe(false)
+		expect([tree?.visible, shop?.visible]).toEqual([false, false])
+		expect([tower, enemy]).toEqual([undefined, undefined])
+		// a map shown for a moment (a film) and hidden again: they stay known, a player's building does not
+		const session = new LocalSession(world, 1)
+		const types = () =>
+			session
+				.snapshot()
+				.entities.filter((entity) => entity.owner !== 1)
+				.map((entity) => entity.type)
+		world.fog.setRevealed(1, true)
+		run(world, 0.2)
+		expect(types()).toContain('tower')
+		world.fog.setRevealed(1, false)
+		run(world, 0.2)
+		const after = types()
+		expect(after).toEqual(expect.arrayContaining(['tree', 'shop']))
+		expect(after).not.toContain('tower')
+		world.dispose()
+	})
+
 	it('take the map’s word over the game’s, either way', async () => {
 		const no = await firstLook({ startExplored: true }, false)
 		expect(no.tree).toBeUndefined()

@@ -648,6 +648,15 @@ export interface SessionEvents {
 	 * out. Once as it begins and once as it ends: a renewal at the same level is not told
 	 */
 	buff: { type: 'buff'; id: number; buff: string; on: boolean; level?: number; renewed?: boolean; source?: number }
+	/**
+	 * Something of another side went unseen before the player's eyes (`on`: invisible, camouflaged), out of the snapshot
+	 * from here on, or came back into sight where it was unseen: for the screen to fade it out and in, where what leaves
+	 * the snapshot otherwise (into the fog, a mine, a ship) goes at once. The player's own say it themselves
+	 * (`EntityState.unseen`)
+	 *
+	 * @beta
+	 */
+	unseen: { type: 'unseen'; id: number; on: boolean }
 	/** A unit came out of `building`, where the player sees that too */
 	trained: { type: 'trained'; id: number; building?: number }
 	/** A structure was put down to be built, to go up over `buildTime` seconds as builders work (`EntityState.construction`) */

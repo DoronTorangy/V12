@@ -432,7 +432,8 @@ export class LegacyAi {
 			return
 		}
 		// the second hero can wait until there is an army
-		const most = this.ai.settings.heroes?.most ?? 2
+		const asked = this.ai.settings.heroes?.most ?? 2
+		const most = typeof asked === 'function' ? asked(this.ai) : asked
 		const wanted = this.time > 240 ? most : Math.min(1, most)
 		if (me.heroes.length >= wanted) return
 		const candidates = (this.def(idle).trains ?? []).map((id) => registry.unit(id)).filter((def) => def.hero && this.mayMake(def, def.id))

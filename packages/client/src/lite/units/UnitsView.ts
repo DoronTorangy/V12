@@ -31,44 +31,86 @@
  * listens (`onMark`, `onStage`): the lite client plays a clip's marks (`LiteGameClient` `playMark`). The lights a model
  * carries ride its points (`lamps`: `lightUp`).
  */
-import { errorFields, illusion } from '@v12-engine/engine'
+import { errorFields, illusion, type Registry } from '@v12-engine/engine'
 import type { Outline, Renderer } from '@v12-engine/render'
 import type { EntityView, GameState, StateChanges } from '#client/client/GameState'
+import type { PickRay } from '#client/client/pickBox'
 import { clientLog } from '#client/client/log'
 import type { Feel } from '#client/client/feel'
 import type { LightDef, LightHandle } from '#client/client/lights'
-import type { AnimationFileDef, CastLook, ConstructionLook, ConstructionStage, DeathEvent, DeathLook, MaterialDef, ModelLightDef } from '#client/client/looks'
+import type {
+	AnimationFileDef,
+	CastLook,
+	ConstructionLook,
+	ConstructionStage,
+	DeathEvent,
+	DeathFx,
+	DeathLook,
+	MaterialDef,
+	ModelLightDef,
+	StandOutLook,
+	UnseenLook
+} from '#client/client/looks'
 import { withMaterials } from '#client/client/materialDefs'
 import type { DetailLevel, DetailTarget, DetailThing } from '#client/client/WorldDetail'
-import { act, type Acting, attack, attackCancelled, casting } from './actions'
-import { type Animator, type ClipOptions, hitAtOf } from './Animator'
+import { act, type Acting, attack, attackCancelled, casting, castLookOver } from './actions'
+import { aimAt, aimAtRest, type Aiming, aimOf, type AimResolved, isAiming, stepAim, turnJoint } from './aiming'
+import { Animator, type ClipOptions, hitAtOf } from './Animator'
 import { clipsOfLook } from './attackLooks'
 import type { BakedAnimator } from './bake'
 import { type BodyCarried, type BodyHold, type ModelBody, type PartSay, UnitBodies } from './bodies'
 import { BoneHandle, type LiteBones } from './bones'
 import type { Skeleton } from './skeleton'
+import { StandOut } from './standOut'
 import { type Rising, type RisingState, risesPosed, risingOf, scrubbedFrame, stageAt, StageModels, stageNodes } from './construction'
 import { LiteDebris, type ShardLook } from './debris'
+import { Remains } from './remains'
+import { MODEL_MATERIAL_FLOATS } from './shaders'
 import { cutShards, posedTriangles } from './shatter'
 import { LiteUnitFeel, type UnitFeelHost } from './feel'
-import { beginDeath, beginResourceDeath, cancelledLook, deathLookOf, KEPT_TIME, stepDeath, type UnitDying } from './deaths'
+import { byTeamCell } from './team'
+import {
+	beginDeath,
+	beginResourceDeath,
+	bodyGoes,
+	cancelledLook,
+	deathLookOf,
+	KEPT_TIME,
+	type ResolvedDeath,
+	stepDeath,
+	type UnitDying
+} from './deaths'
+import { Surfaces, type SurfacesLook } from '../scenery/surfaces'
 import { isNone, levelFiles, type LevelFile, PICTURE, pickLevel, shadowLevel } from '../scenery/levels'
 import type { ModelDef, Rgb, ShapeDef, UnitVisual } from './looks'
+import type { ShotModelsApi } from '../projectiles/shotModels'
 import { type BuffMarkerLook, type RallyFlagLook, UnitMarks } from './marks'
-import { modelKey, type UnitAssets, type UnitModel, UnitModels } from './models'
+import { modelKey, rimOf, type UnitAssets, type UnitModel, UnitModels } from './models'
 import { type Moving, RISE_TIME, type UnitGround, UnitMotion } from './motion'
 import { PoseRows } from './pose'
 import { PART_SHADOWS, type PartCarried, type PartsBody, type PartShadows, UnitParts } from './parts'
+import { type MeshHit, MeshPick } from './drawnMesh'
 import { type PickedUnits, UnitPicks } from './picks'
 import { EntityCards } from './cards'
+import { CastEffects } from './castEffects'
 import { placementInto, toppledInto } from './place'
+import {
+	fadeAt,
+	stepUnseen,
+	UNSEEN_FX_HEIGHT,
+	unseenBarShare,
+	type UnseenFade,
+	unseenLookOf,
+	type UnseenResolved,
+	unseenRim,
+	unseenShare,
+	type UnseenState
+} from './unseen'
 
 /** Units per second above which a unit is drawn walking */
 const WALKING = 0.4
 /** How far a unit got in its last tick for it to be walking, by the simulation: what cuts an attack short to the walk */
 const STEPPED = 0.01
-/** How much of a unit its enemies cannot see is drawn, for whoever still can */
-const UNSEEN_SHARE = 0.4
 /** The band under a building's cut as it is revealed: its colour and its height (`revealPlugin`'s) */
 const REVEAL_COLOUR: Rgb = [1, 0.75, 0.35]
 const REVEAL_EDGE = 0.25
@@ -103,6 +145,10 @@ export interface UnitsOptions {
 	onModelBuilt?: (src: string, ms: number) => void
 	/** The see-through's holes (`Uniforms.resource` of `SEE_HOLE_FLOATS`), bound by what is drawn with them cut through it: none, and the `cutout` style dithers nothing */
 	holes?: unknown
+	/** The repeating pictures what a model's file says so of is laid over with, seen from close (`GameView.world.surfaces`): none, and nothing is */
+	surfaces?: SurfacesLook
+	/** Whether the player knows nothing yet of a thing that stands on the map, though the screen does (`FogSettings.startKnown`): not drawn until then */
+	unknown?: (entity: EntityView) => boolean
 	/** Where the models' files are. Without it every unit is drawn by its parts */
 	assets?: UnitAssets
 	/**
@@ -127,8 +173,14 @@ export interface UnitsOptions {
 	claimBlow?: (id: number) => void
 	/** Told each stage of a building's going up as it begins (`ConstructionStage`: its effect, its sound) */
 	onStage?: (id: number, stage: ConstructionStage, upgrade: boolean) => void
+	/** What the models the dead leave behind are drawn with (`DeathDef.remains`, `remains.ts`): nothing is left where there is none */
+	remains?: ShotModelsApi
 	/** How anything dies, decided by the game over what its type says (`GameView.units.deathFor`) */
 	deathFor?: (entity: EntityView, death: DeathEvent) => DeathLook | undefined
+	/** How units its enemies cannot see fade out and in (`GameView.units.unseen`): the client's own where left out */
+	unseen?: UnseenLook
+	/** How what moves is told from the land (`GameView.units.standOut`) */
+	standOut?: StandOutLook
 	/** An ability's own look of casting (`AbilityLook.cast`, `abilityLookFor`): the unit's is laid over it */
 	castLookOf?: (ability: string, cast: { caster: EntityView; level?: number }) => CastLook | undefined
 	/**
@@ -198,8 +250,15 @@ export interface LiteProp {
 	/** Where it is (in cells: its height the ground's, read) and which way it faces, as a node's position and rotation */
 	readonly root: { position: { x: number; y: number; z: number; set(x: number, y: number, z: number): void }; rotation: { y: number } }
 	play(clip: string, loop?: boolean, options?: Omit<ClipOptions, 'marks' | 'loop'> & { marks?: { at: number | 'hit'; run: () => void }[] }): boolean
+	/**
+	 * Shows a clip of its model at a moment of it (seconds in) and holds it there (`Animator.show`): what a film poses its
+	 * actors with, frame by frame. Blended into over `blend` seconds the first time. Whether the model has it
+	 */
+	show(clip: string, at: number, blend?: number): boolean
 	/** The clips its model has, by their names */
 	readonly clips: readonly string[]
+	/** Seconds a clip of its model takes at its own speed, by its name or kind; nothing where the model has none such, or is not drawn yet */
+	seconds(clip: string): number | undefined
 	/** Held still where it is now, whatever it plays (a scenery's doodad stopped: `SceneryView.stop`), until a clip is played */
 	hold(): void
 	/** How big it is drawn, times its model's size (an effect's model part grows and shrinks) */
@@ -210,9 +269,15 @@ export interface LiteProp {
 	visible: boolean
 	/** How far it is sunk under where it stands, in cells (rubble going into the ground: an effect's model part) */
 	under: number
+	/** How far it is tipped down from level, its front first, in radians (an effect's arrow on its way down) */
+	tip: number
 	/** How tall it stands as drawn now, in cells (what an effect's model part sinks by): its box's, 0 until it is drawn */
 	readonly tall: number
 	place(at: { x: number; z: number }, facing?: number): void
+	/** Turns its bones each frame after its clip (`UnitsView.afterClips`), or no longer (null) */
+	bones(turn: ((bones: LiteBones, dt: number) => void) | null): void
+	/** Where a point of its model is now (`UnitsView.point`): nothing where it has none such, or is not drawn yet */
+	point(name: string): { x: number; y: number; z: number } | undefined
 	remove(): void
 }
 
@@ -220,6 +285,8 @@ export interface LiteProp {
 const LIGHTS_ASKED = 0.2
 /** Where a light's point is found */
 const LIGHT_AT = { x: 0, y: 0, z: 0 }
+/** Where a joint that aims is found */
+const AIM_FROM = { x: 0, y: 0, z: 0 }
 
 /** A unit or a building as it is drawn */
 export interface UnitRecord extends Moving, Acting {
@@ -230,7 +297,7 @@ export interface UnitRecord extends Moving, Acting {
 	visible: boolean
 	hiddenByGame: boolean
 	/** The lights its model carries, as last asked (`lamps`): what was wanted, when to ask again, the lamps lit */
-	lit?: { key: string; next: number; defs: readonly ModelLightDef[]; handles: LightHandle[] }
+	lit?: { key: string; next: number; defs: readonly ModelLightDef[]; handles: LightHandle[]; share: number }
 	/** Not drawn at its distance: a level of nothing */
 	hiddenByLevel?: boolean
 	/** How much of it the game says is there (`setAlpha`) */
@@ -255,6 +322,8 @@ export interface UnitRecord extends Moving, Acting {
 	detail?: DetailThing
 	/** Its own materials laid over its model's, by name (`setMaterial`): its model with them (`withMaterials`), drawn and baked as one */
 	materials?: Record<string, MaterialDef>
+	/** What it leaves behind is laid (`leave`) */
+	left?: boolean
 	/** Dead and on its way out (`deaths.ts`): none while it lives */
 	dying?: UnitDying
 	/** How it goes if its construction is called off (`ConstructionLook.cancelled`), as it was told */
@@ -268,6 +337,9 @@ export interface UnitRecord extends Moving, Acting {
 	/** A game's turns of its bones each frame after the clips (`afterClips`), and its bones as they are handed to it */
 	boneTurns?: (bones: LiteBones, dt: number) => void
 	bones?: BoneHandle
+	/** The joint of its model that aims (`UnitLook.aim`): how far it is turned, and how it turns */
+	aim?: Aiming
+	aimLook?: AimResolved
 	/** Until when it counts as struck (milliseconds) */
 	struck?: number
 	/** 1 right after a worker struck it (a resource whose look sways, `worked`), down to 0 */
@@ -276,6 +348,11 @@ export interface UnitRecord extends Moving, Acting {
 	decided?: string
 	/** The snapshot it was last asked again at */
 	refreshed?: number
+	/** How far it is faded, its enemies not seeing it, and how it fades (`unseen.ts`): none while it is whole */
+	unseen?: UnseenFade
+	unseenLook?: UnseenResolved
+	/** The light on its edges while it is faded, as its copies carry it */
+	rim?: [number, number, number, number]
 	/** The style it is outlined in */
 	outlined?: Outline
 	/** What code said of its model's parts by their names (`setPart`): kept for every body it is drawn with */
@@ -287,6 +364,7 @@ export interface UnitRecord extends Moving, Acting {
 	stance?: 'idle' | 'walk' | 'sleep'
 }
 
+const NONE_LEAVING: readonly EntityView[] = []
 const NOT_LAID: readonly [number, number, number, number] = [0, 0, 0, 0]
 /** Blue, over an illusion its side sees for what it is (the client's): `UnitLook.illusion` where the type does not say */
 const ILLUSION_TINT: Rgb = [0.45, 0.65, 1]
@@ -295,6 +373,9 @@ const FLASH: [number, number, number, number] = [0, 0, 0, 0]
 /** The colour laid over an entity: the game's code's, else its type's for an illusion (none for `false`) */
 const tintOf = (visual: UnitVisual, entity: EntityView): Rgb | undefined =>
 	visual.tintFor?.(entity) ?? (entity.state.components?.[illusion.id] && visual.illusion !== false ? (visual.illusion ?? ILLUSION_TINT) : undefined)
+/** Whether anything in a game can go unseen: what its units are then drawn with is made ahead */
+const goUnseen = (registry: Registry): boolean =>
+	registry.units.all().some((def) => def.invisible) || registry.buffs.all().some((def) => !!def.invisible || def.camouflage !== undefined)
 /** Whether a visual decides what an entity looks like from more than its state: asked again every snapshot */
 const decidesInCode = (visual: UnitVisual) => !!visual.modelFor || !!visual.tintFor
 const WHITE: Rgb = [1, 1, 1]
@@ -309,6 +390,10 @@ const PLACED = new Float32Array(16)
 export class UnitsView {
 	private readonly records = new Map<number, UnitRecord>()
 	private readonly dying: UnitRecord[] = []
+	/** Enemies gone unseen before the player's eyes, out of the game as the screen knows it, still fading (`fadeAway`) */
+	private readonly leaving: UnitRecord[] = []
+	/** What the snapshot being taken in says went unseen (true) or came back out of it (`SessionEvents.unseen`), by id */
+	private readonly unseenNow = new Map<number, boolean>()
 	/** The units a flash plays on */
 	private readonly flashing: UnitRecord[] = []
 	private readonly parts: UnitParts
@@ -318,12 +403,16 @@ export class UnitsView {
 	private readonly visualOf: (entity: EntityView) => UnitVisual | undefined
 	private readonly poses?: PoseRows
 	private readonly models?: UnitModels
+	private readonly standOut?: StandOut
+	private readonly surfaces?: Surfaces
 	private readonly bodies?: UnitBodies
 	private readonly picks?: UnitPicks
 	private readonly marks: UnitMarks
 	private readonly stageModels = new StageModels()
 	/** How hits feel (`feel.ts`) */
 	private readonly feel: LiteUnitFeel
+	/** What plays on those who cast, while they do */
+	private readonly castEffects: CastEffects
 	private readonly renderer: Renderer
 	/** The parts of a look that show only while its unit carries something: all a unit with a model keeps of them */
 	private readonly carriedParts = new WeakMap<readonly ShapeDef[], ShapeDef[]>()
@@ -331,6 +420,8 @@ export class UnitsView {
 	private readonly looksClips = new Map<ModelDef, string[]>()
 	/** The units outlined, by id: kept for one drawn anew (another model, another owner) */
 	private readonly outlined = new Map<number, Outline>()
+	/** Which way each of those that aim with a joint and do not walk stands (`AimLook.stands`), by id: kept for one lost from sight */
+	private readonly standing = new Map<number, number>()
 	/** The records whose visual decides in code (`decidesInCode`), asked again every snapshot */
 	private readonly asked = new Set<UnitRecord>()
 	/** The records to ask again this snapshot */
@@ -345,13 +436,11 @@ export class UnitsView {
 	/** Units stand in the first frame of their loop (a map nobody plays): `still`; or play it where they stand: `idle` */
 	unitsStand?: 'still' | 'idle'
 
-	constructor(
-		renderer: Renderer,
-		options: UnitsOptions
-	) {
+	constructor(renderer: Renderer, options: UnitsOptions) {
 		this.options = options
 		this.state = options.state
 		this.renderer = renderer
+		this.castEffects = new CastEffects(options.feelHost?.fx)
 		this.feel = new LiteUnitFeel(
 			options.feel ?? { flash: options.flash },
 			{
@@ -377,18 +466,29 @@ export class UnitsView {
 		if (options.picks) this.picks = new UnitPicks(options.picks)
 		if (options.assets) {
 			this.poses = new PoseRows(renderer, options.joints ?? 32, options.skeletons ?? 512)
-			this.models = new UnitModels(renderer, options.assets, this.poses, {
-				skeletons: options.modelCapacity?.skeletons ?? 128,
-				copies: options.modelCapacity?.copies ?? 256,
-				shadows,
-				velocity: options.velocity,
-				holes: options.holes
-			})
+			const { assets } = options
+			this.surfaces = Surfaces.shared(renderer, options.surfaces, (path) => assets.textureUrl?.(path) ?? path, clientLog)
+			const { standOut } = options
+			this.standOut = standOut && new StandOut(standOut.light, standOut.rim && rimOf(standOut.rim))
+			this.models = new UnitModels(
+				renderer,
+				assets,
+				this.poses,
+				{
+					skeletons: options.modelCapacity?.skeletons ?? 128,
+					copies: options.modelCapacity?.copies ?? 256,
+					shadows,
+					velocity: options.velocity,
+					holes: options.holes,
+					unseen: goUnseen(options.state.registry)
+				},
+				this.surfaces,
+				this.standOut
+			)
 			this.models.extraClips = (def) => this.looksClips.get(def) ?? []
 			this.models.onBuilt = options.onModelBuilt
 			this.bodies = new UnitBodies(renderer, this.poses, options.baked)
 			this.bodies.most = options.baked ? options.baked.most : undefined
-			const assets = options.assets
 			this.makeCards = () => new EntityCards(renderer, assets, { casts: true })
 		}
 		for (const entity of options.state.entities.values()) this.add(entity)
@@ -400,14 +500,17 @@ export class UnitsView {
 		const died = new Map<number, DeathEvent>()
 		for (const event of changes.events) {
 			if (event.type === 'death') died.set(event.id, event as DeathEvent)
+			else if (event.type === 'unseen') this.unseenNow.set(event.id, event.on)
 			else if (event.type === 'attack') {
 				const record = records.get(event.id)
 				if (!record) continue
 				const weapon = event.weapon ?? 0
 				const animator = record.body?.animator
+				if (record.aim) aimAt(record.aim, record.aimLook!, event.target, record.entity.facing, record.entity.attackTiming(weapon)?.swing ?? 0)
 				const clip = attack(record, animator, event.target === undefined ? undefined : this.state.entities.get(event.target), weapon)
 				// a clip its copy has not got baked is played with its bones
-				if (clip && animator && 'has' in animator && !animator.has(clip)) this.replay(record, () => attack(record, record.body?.animator, undefined, weapon))
+				if (clip && animator && 'has' in animator && !animator.has(clip))
+					this.replay(record, () => attack(record, record.body?.animator, undefined, weapon))
 				// (its blow sounded by its clip's mark: the audio told before it hears the attack)
 				if (record.blow) this.options.claimBlow?.(event.id)
 			} else if (event.type === 'attackCancelled') {
@@ -429,6 +532,11 @@ export class UnitsView {
 				if (!record) continue
 				const windup = event.type === 'windup' ? event.duration : undefined
 				const general = this.options.castLookOf?.(event.ability, { caster: record.entity, level: event.level })
+				if (windup === undefined) this.castEffects.end(record.entity.id, event.ability)
+				else {
+					const { entity, visual } = record
+					this.castEffects.begin({ id: entity.id, middle: visual.height * 0.5 }, event.ability, castLookOver(visual, event.ability, general), windup)
+				}
 				const animator = record.body?.animator
 				const before = record.cast
 				const clip = casting(record, animator, event.ability, windup, event.level, this.motion.now, general)
@@ -437,7 +545,8 @@ export class UnitsView {
 						record.cast = before
 						casting(record, record.body?.animator, event.ability, windup, event.level, this.motion.now, general)
 					})
-			} else if (event.type === 'damage') {
+			} else if (event.type === 'castCancelled') this.castEffects.end(event.id)
+			else if (event.type === 'damage') {
 				const record = records.get(event.id)
 				if (record) record.struck = performance.now() + STRUCK_HOLD
 			}
@@ -446,6 +555,7 @@ export class UnitsView {
 		this.feel.sync(changes)
 		for (const entity of changes.removed) this.remove(entity.id, died.get(entity.id))
 		for (const entity of changes.added) this.add(entity)
+		this.unseenNow.clear()
 		// what the visual decides from the entity's state, asked again for what has another state now; a visual that
 		// decides from more than its state (code for its model or its tint, an illusion's tint) is asked every time
 		const { asking } = this
@@ -542,13 +652,18 @@ export class UnitsView {
 			lift: 0
 		}
 		this.records.set(entity.id, record)
+		this.beginUnseen(record)
+		this.beginAim(record)
 		if (decidesInCode(visual)) this.asked.add(record)
 		record.outlined = this.outlined.get(entity.id)
 		record.materials = materials
 		const model = this.drawnModelOf(record)
 		record.model = model
 		// (the clips its looks swing and cast with are baked with its kinds': said before its model is read)
-		if (model && !this.looksClips.has(model)) this.looksClips.set(model, clipsOfLook(visual, Object.values(visual.casts ?? {})))
+		if (model && !this.looksClips.has(model)) {
+			const flinch = this.options.feel?.reaction?.clip
+			this.looksClips.set(model, [...clipsOfLook(visual, Object.values(visual.casts ?? {})), ...(flinch ? [flinch] : [])])
+		}
 		const loaded = model && this.models!.loaded(model)
 		if (loaded) this.dress(record, loaded)
 		else {
@@ -593,8 +708,14 @@ export class UnitsView {
 			record.levels = undefined
 			record.detail = picker.track(this.detailTarget(record, def))
 		} else {
-			const said = (visual.detail as readonly UnitLevel[] | undefined) ?? this.options.detail?.levels?.(entity, def) ?? (def.detail as readonly UnitLevel[] | undefined)
-			record.levels = said && said.length > 1 ? { list: said, files: levelFiles(def.src, said as Parameters<typeof levelFiles>[1], this.options.assets?.levelsOf?.(def.src)), at: 0 } : undefined
+			const said =
+				(visual.detail as readonly UnitLevel[] | undefined) ??
+				this.options.detail?.levels?.(entity, def) ??
+				(def.detail as readonly UnitLevel[] | undefined)
+			record.levels =
+				said && said.length > 1
+					? { list: said, files: levelFiles(def.src, said as Parameters<typeof levelFiles>[1], this.options.assets?.levelsOf?.(def.src)), at: 0 }
+					: undefined
 		}
 		// (drawn from where it stands at once: its copies stood the next time it is placed)
 		record.visible = false
@@ -647,7 +768,11 @@ export class UnitsView {
 			return
 		}
 		const src = record.model!.src
-		record.levels = { list, files: levelFiles(src, list as Parameters<typeof levelFiles>[1], this.options.assets?.levelsOf?.(src)), at: record.levels?.at ?? 0 }
+		record.levels = {
+			list,
+			files: levelFiles(src, list as Parameters<typeof levelFiles>[1], this.options.assets?.levelsOf?.(src)),
+			at: record.levels?.at ?? 0
+		}
 	}
 
 	/** A mark of a clip a unit plays is reached: told, the blow of its swing said once */
@@ -661,13 +786,24 @@ export class UnitsView {
 		const record = this.records.get(id)
 		if (!record) return
 		this.records.delete(id)
-		this.unlight(record)
+		this.castEffects.end(id)
+		const goesUnseen = !death && record.visible && !!this.unseenNow.get(id)
+		if (!goesUnseen) this.unlight(record)
 		this.materialsAsked.delete(id)
 		this.asked.delete(record)
 		this.marks.forget(record)
 		this.picks?.remove(id)
 		// (gone from the game: its outline with it, whatever is left of it to see)
 		if (this.outlined.delete(id)) this.mark(record, undefined)
+		if (goesUnseen) {
+			// (from where it is drawn, between two ticks)
+			const { pos } = record.entity
+			pos.x = record.place.x
+			pos.z = record.place.z
+			record.entity.settle()
+			this.leaving.push(record)
+			return
+		}
 		if (!death || !record.visible) {
 			this.drop(record)
 			return
@@ -689,12 +825,16 @@ export class UnitsView {
 			return
 		}
 		const look = cancelledLook(record.cancelled, visual, entity, death) ?? deathLookOf(visual, entity, death, this.options.deathFor)
+		this.playDeath(record, look, death)
+		// (what has no body to lie there leaves what it leaves at once)
+		if (look.remains && (!entity.isUnit || !body || look.none || look.shatter || look.debris?.length)) this.leave(record, look)
 		// broken into pieces of itself (`shatter`, a building's collapse that crumbles or explodes) and of what it is made
-		// of (`debris`): gone at once in them, as the client's (TODO(effects): its effects, its sound, the mark under its
-		// body, the dust, what is left)
+		// of (`debris`): gone at once in them, as the client's (TODO(effects): the mark under its body, the dust,
+		// what is left)
 		const collapse = look.collapse && (typeof look.collapse === 'string' ? look.collapse : look.collapse.look)
 		const breaks = !entity.isUnit && (collapse === 'crumble' || collapse === 'explode')
-		const pieces = look.shatter ?? (breaks ? ((typeof look.collapse === 'object' ? look.collapse.pieces : undefined) ?? (collapse === 'explode' ? 32 : 24)) : 0)
+		const pieces =
+			look.shatter ?? (breaks ? ((typeof look.collapse === 'object' ? look.collapse.pieces : undefined) ?? (collapse === 'explode' ? 32 : 24)) : 0)
 		const shatters = !look.keep && pieces > 0 && !!body && !!this.models
 		if ((look.debris?.length || shatters) && !look.keep) {
 			const strength = look.strength ?? (collapse === 'explode' ? 2.5 : breaks || collapse === 'crumble' ? 0.4 : undefined)
@@ -725,10 +865,64 @@ export class UnitsView {
 			// its death clip: on its bones where its copy has not got the look's own baked
 			const clip = look.clip
 			if (clip && 'has' in body.animator && !body.animator.has(clip)) this.lease(record)
-			if (record.skeletal) this.bodies!.choose(body, visual, record.place.x, record.place.y, record.place.z, entity.scale, entity.def.radius ?? 0.5, 'skeleton')
+			if (record.skeletal)
+				this.bodies!.choose(body, visual, record.place.x, record.place.y, record.place.z, entity.scale, entity.def.radius ?? 0.5, 'skeleton')
 			body.animator.play('death', undefined, undefined, clip)
 		}
 		this.dying.push(record)
+	}
+
+	/**
+	 * What is heard and seen of a death besides the body (`DeathDef.sound`, `fx`): each effect at its moment, where the
+	 * body is by then (one that flew is on its way down), its way away from the blow
+	 */
+	private playDeath(record: UnitRecord, look: ResolvedDeath, death: DeathEvent): void {
+		const host = this.options.feelHost
+		const { x, z } = record.place
+		if (look.sound) host?.sound?.(look.sound, { x, z })
+		if (!look.fx || !host?.fx) return
+		const { from } = death
+		const rotation = from ? Math.atan2(x - from.x, z - from.z) : undefined
+		for (const each of Array.isArray(look.fx) ? (look.fx as readonly (string | DeathFx)[]) : [look.fx as string | DeathFx]) {
+			const said: DeathFx = typeof each === 'string' ? { fx: each } : each
+			this.deathFx.push({ record, said, left: said.delay ?? 0, rotation })
+		}
+		this.playDeathFx(0)
+	}
+
+	/** What it leaves behind, laid where it is (`DeathDef.remains`), once */
+	private leave(record: UnitRecord, look: ResolvedDeath): void {
+		if (!look.remains || look.keep || record.left) return
+		record.left = true
+		this.remains ??= this.options.remains && new Remains(this.options.remains)
+		const { x, z, yaw } = record.place
+		const { scale } = record.entity
+		// (as big as its model is drawn: what is left is made to the same measure)
+		const drawn = record.model?.scale ?? 1
+		this.remains?.lay(
+			look.remains,
+			{ x, y: this.options.ground.heightAt(x, z), z, yaw, scale: scale * drawn },
+			record.visual.height * scale,
+			record.entity.id
+		)
+	}
+	private remains?: Remains
+
+	/** The effects of deaths whose moment has not come */
+	private readonly deathFx: { record: UnitRecord; said: DeathFx; left: number; rotation?: number }[] = []
+
+	private playDeathFx(dt: number): void {
+		const { deathFx } = this
+		for (let i = 0; i < deathFx.length; i++) {
+			const each = deathFx[i]
+			if ((each.left -= dt) > 0) continue
+			deathFx.splice(i--, 1)
+			const { record, said, rotation } = each
+			const at = { x: record.place.x, y: record.place.y, z: record.place.z }
+			if (said.point) this.point(record.entity.id, said.point, at)
+			const [x, y, z] = said.offset ?? [0, 0, 0]
+			this.options.feelHost?.fx?.(said.fx, { at: { x: at.x + x, y: at.y + y, z: at.z + z }, params: said.params, rotation })
+		}
 	}
 
 	/** The last change of its own materials asked of each unit, and its materials as asked: one asked again while the one before loads is the one drawn */
@@ -833,6 +1027,11 @@ export class UnitsView {
 		record.visible = false
 	}
 
+	/** Whether a record is drawn: not what the fog of war or the game hides, nor what the player knows nothing of yet */
+	private seen(record: UnitRecord): boolean {
+		return !record.entity.hidden && !record.hiddenByGame && !this.options.unknown?.(record.entity)
+	}
+
 	/** A record out of sight for now (the fog of war, the game, its distance): out of its batches, what it is kept */
 	private unshow(record: UnitRecord): void {
 		this.cards?.hide(record.entity.id)
@@ -913,6 +1112,12 @@ export class UnitsView {
 		if (record.parts) this.parts.carry(record.parts, record.carried)
 	}
 
+	/** Lights a unit up in a colour, so strong (0 to 1), fading over so many seconds: what an order points at (`OrderMarks`) */
+	flash(id: number, colour: Rgb, strength: number, seconds: number): void {
+		const record = this.find(id)
+		if (record) this.flashOn(record, colour, strength, seconds)
+	}
+
 	/** A colour laid over a unit hit, fading over `time` seconds (the client's `UnitFeel.flash`): the feel's, stronger and warmer for a critical strike */
 	private flashOn(record: UnitRecord, colour: Rgb, strength: number, time: number): void {
 		if (!(strength > 0) || !(time > 0)) return
@@ -965,8 +1170,9 @@ export class UnitsView {
 		if (record) record.hiddenByGame = hidden
 	}
 
-	/** The game lets go of a death it kept (`DeathLook` `keep`, `kit.letGo`) */
+	/** The game lets go of a death it kept (`DeathLook` `keep`, `kit.letGo`), and of what one left behind */
 	letGo(id: number): void {
+		this.remains?.take(id)
 		const index = this.dying.findIndex((record) => record.entity.id === id)
 		if (index < 0) return
 		this.drop(this.dying[index])
@@ -997,9 +1203,9 @@ export class UnitsView {
 		return this.records.get(id)?.body?.animator.stopClip() ?? false
 	}
 
-	/** The clips a unit's model can play, by name */
+	/** The clips a unit's model can play, by name: all of them, also while it is a copy that knows only those baked */
 	clipsOf(id: number): string[] {
-		return this.records.get(id)?.body?.animator.clips ?? []
+		return [...(this.records.get(id)?.body?.model.clipNames ?? [])]
 	}
 
 	/** Seconds its attack's clip takes at its own pace, where a clip of its model marks its blow: nothing otherwise */
@@ -1007,6 +1213,15 @@ export class UnitsView {
 		const record = this.records.get(id)
 		const marked = Object.values(record?.model?.clips ?? {}).some((each) => each.marks?.some((one) => one.name === 'hit'))
 		return marked ? (record?.body?.animator.seconds('attack') ?? 0) : undefined
+	}
+
+	/** A film has the camera, or gives it back: its people are in the light of its scene (`standOut`) */
+	set film(on: boolean) {
+		if (this.standOut) this.standOut.film = on
+	}
+	/** How much light the land gives what faces its sun, told as it changes (`standOut`) */
+	set landLight(given: number) {
+		if (this.standOut) this.standOut.land = given
 	}
 
 	/** Seconds from now to each mark still to come in what a unit does once, by name */
@@ -1021,7 +1236,11 @@ export class UnitsView {
 	 * `idle`, `walk`, `sleep` looped), or playing a clip of its model blended, its marks told (`'hit'`: where its blow
 	 * lands). Once its model is read; none where the units draw no models, or the model could not be read
 	 */
-	async prop(model: ModelDef, at: { x: number; z: number }, options: { facing?: number; scale?: number; clip?: string; loop?: boolean } = {}): Promise<LiteProp | undefined> {
+	async prop(
+		model: ModelDef,
+		at: { x: number; z: number },
+		options: { facing?: number; scale?: number; clip?: string; loop?: boolean; owner?: number } = {}
+	): Promise<LiteProp | undefined> {
 		const { models } = this
 		if (!models || this.disposed) return undefined
 		const loaded = await models.load(model).catch((error: unknown) => {
@@ -1039,9 +1258,10 @@ export class UnitsView {
 			prevPos: pos,
 			facing,
 			prevFacing: facing,
-			owner: 0,
+			// (whose colour it wears: a player's, or nobody's)
+			owner: options.owner ?? 0,
 			scale: options.scale ?? 1,
-			state: { id, type: 'prop', owner: 0, x: at.x, z: at.z, facing },
+			state: { id, type: 'prop', owner: options.owner ?? 0, x: at.x, z: at.z, facing },
 			def: { stats: {}, radius: 0.5 },
 			hidden: false,
 			isResource: false,
@@ -1056,7 +1276,11 @@ export class UnitsView {
 		record.skeletalUntil = Infinity
 		const stances = new Set(['idle', 'walk', 'sleep'])
 		record.stance = 'idle'
-		const play = (clip: string, loop = true, clipOptions: Omit<ClipOptions, 'marks' | 'loop'> & { marks?: { at: number | 'hit'; run: () => void }[] } = {}): boolean => {
+		const play = (
+			clip: string,
+			loop = true,
+			clipOptions: Omit<ClipOptions, 'marks' | 'loop'> & { marks?: { at: number | 'hit'; run: () => void }[] } = {}
+		): boolean => {
 			const animator = record.body?.animator
 			if (!animator) return false
 			// a stance kept up as a unit's is (walking as it is moved), where the model has no clip of that name
@@ -1070,6 +1294,7 @@ export class UnitsView {
 		}
 		if (options.clip) play(options.clip, options.loop ?? true)
 		const boxOfProp = () => this.boxOf(id)
+		let unturn: (() => void) | undefined
 		const place = (to: { x: number; z: number }, turned?: number) => {
 			pos.x = to.x
 			pos.z = to.z
@@ -1110,9 +1335,15 @@ export class UnitsView {
 				}
 			},
 			play,
+			show: (clip, moment, blend) => {
+				// (a prop is on a skeleton of its own throughout: a baked copy has no pose to hold)
+				const animator = record.body?.animator
+				return animator instanceof Animator && animator.show(clip, moment, blend)
+			},
 			get clips() {
 				return record.body?.animator.clips ?? []
 			},
+			seconds: (clip) => record.body?.animator.seconds(clip),
 			hold: () => record.body?.animator.hold(Number.MAX_VALUE),
 			get scale() {
 				return entity.scale
@@ -1135,6 +1366,12 @@ export class UnitsView {
 			set under(depth: number) {
 				record.under = Math.max(0, depth)
 			},
+			get tip() {
+				return record.tip ?? 0
+			},
+			set tip(angle: number) {
+				record.tip = angle
+			},
 			set visible(visible: boolean) {
 				record.hiddenByGame = !visible
 			},
@@ -1143,6 +1380,14 @@ export class UnitsView {
 				return box ? box.max[1] - box.min[1] : 0
 			},
 			place,
+			bones: (turn) => {
+				unturn?.()
+				unturn = turn ? this.afterClips(id, turn) : undefined
+			},
+			point: (name) => {
+				const at = { x: 0, y: 0, z: 0 }
+				return this.point(id, name, at) ? at : undefined
+			},
 			remove: () => this.remove(id)
 		}
 	}
@@ -1176,15 +1421,18 @@ export class UnitsView {
 		}
 	}
 
-	/** The turns of a unit's bones of the game's, as the bodies' pose step runs them: none where nothing turns them */
+	/** The turns of a unit's bones, its aim's and then the game's, as the bodies' pose step runs them: none where nothing turns them */
 	private turnsOf(record: UnitRecord): ((skeleton: Skeleton, dt: number) => void) | undefined {
 		const turn = record.boneTurns
 		const body = record.body
-		if (!turn || !body) return undefined
+		const aim = record.aim && isAiming(record.aim) ? record.aim : undefined
+		if (!(turn || aim) || !body) return undefined
 		return (skeleton, dt) => {
 			if (record.bones?.skeleton !== skeleton) record.bones = new BoneHandle(skeleton, body.matrix)
 			const bones = record.bones
 			bones.facing = record.place.yaw
+			if (aim) turnJoint(bones, aim, record.aimLook!, this.restOf(record))
+			if (!turn) return
 			try {
 				turn(bones, dt)
 			} catch (error) {
@@ -1319,8 +1567,8 @@ export class UnitsView {
 
 	/** The variant of the shaders a unit is drawn by now, and what its copies carry for it */
 	private variantOf(record: UnitRecord): string {
-		const { entity, carried, going } = record
-		let share = record.alpha * (entity.unseen ? UNSEEN_SHARE : 1) * (record.dying?.share ?? 1) * (record.through ?? 1)
+		const { carried, going } = record
+		let share = record.alpha * (record.dying?.share ?? 1) * (record.through ?? 1)
 		let variant = ''
 		carried.reveal = undefined
 		if (going?.motion === 'fade') share *= 0.15 + 0.85 * going.progress
@@ -1333,18 +1581,171 @@ export class UnitsView {
 			}
 			variant = 'reveal'
 		}
+		const { unseen } = record
+		const veiled = unseen && unseen.far > 0
+		if (veiled) share *= unseenShare(unseen)
+		// (the light on its edges in the place of the colour laid over it: a tint or a flash goes first, flat as ever)
+		const rim = veiled && !record.over[3]
+		carried.over = rim ? this.rimOf(record, unseen) : record.over[3] ? record.over : NOT_LAID
 		carried.share = share
+		if (rim) variant = variant ? `veil ${variant}` : 'veil'
 		if (record.holed) variant = variant ? `dither hole ${variant}` : 'dither hole'
 		else if (share < 1) variant = variant ? `dither ${variant}` : 'dither'
 		return variant
 	}
 
+	/** The light on a faded unit's edges, as its copies carry it: its look's colour and how strong it is by now */
+	private rimOf(record: UnitRecord, fade: UnseenFade): [number, number, number, number] {
+		const look = record.unseenLook!
+		const rim = (record.rim ??= [0, 0, 0, 0])
+		rim[0] = look.rim[0]
+		rim[1] = look.rim[1]
+		rim[2] = look.rim[2]
+		rim[3] = unseenRim(fade, look)
+		return rim
+	}
+
+	/**
+	 * A unit made where its side has it faded already is so from the first frame; one that comes back before an enemy's
+	 * eyes fades in, from as far as it had gone where it was still going
+	 */
+	private beginUnseen(record: UnitRecord): void {
+		const { entity } = record
+		const back = this.unseenNow.get(entity.id) === false
+		if (!back && !entity.unseen) return
+		const look = this.unseenLookOf(record)
+		record.unseen = fadeAt(back ? 'gone' : 'faded', look)
+		const at = this.leaving.findIndex((each) => each.entity.id === entity.id)
+		if (at < 0) return
+		const before = this.leaving[at]
+		if (back && before.unseen) record.unseen = before.unseen
+		this.dropLeaving((each) => each === before)
+	}
+
+	/** How a unit fades: the view's look with its type's over it, worked out once */
+	private unseenLookOf(record: UnitRecord): UnseenResolved {
+		return (record.unseenLook ??= unseenLookOf(this.options.unseen, record.visual.unseen))
+	}
+
+	/** One whose look says how it aims: its joint at home, itself standing the way it was first seen to, if it does not walk */
+	private beginAim(record: UnitRecord): void {
+		const { entity, visual } = record
+		if (!visual.aim) return
+		record.aimLook = aimOf(visual.aim)
+		if (record.aimLook) record.aim = aimAtRest(entity.facing)
+		if (entity.def.stats.moveSpeed) return
+		const { stands } = visual.aim
+		record.stands = this.standing.get(entity.id) ?? (typeof stands === 'function' ? stands(entity.facing) : (stands ?? entity.facing))
+		this.standing.set(entity.id, record.stands)
+	}
+
+	/** Which way the joint of a unit that aims points as its model has it */
+	private restOf(record: UnitRecord): number {
+		return record.place.yaw + (record.model?.turn ?? 0)
+	}
+
+	/** A frame of a unit's aim: on whom it shoots at, where they are seen, or the way it was turned for them */
+	private aim(record: UnitRecord, aim: Aiming, dt: number): void {
+		const { entity, body, place } = record
+		const look = record.aimLook!
+		// what stands turns for a foe before it swings: the joint sets out with it, for the last one no longer
+		if (record.stands !== undefined && entity.facing !== aim.faced) {
+			aim.toYaw = entity.facing
+			if (!aim.due) aim.target = undefined
+			aim.left = Math.max(aim.left, look.hold)
+		}
+		aim.faced = entity.facing
+		if (!isAiming(aim)) return
+		const target = aim.target === undefined ? undefined : this.records.get(aim.target)
+		if (target?.visible) {
+			const at = target.place
+			const from = body && this.bodies!.point(body, look.joint, AIM_FROM) ? AIM_FROM : place
+			const x = at.x - from.x
+			const z = at.z - from.z
+			aim.toYaw = Math.atan2(x, z)
+			aim.toPitch = -Math.atan2(at.y + target.visual.height * target.entity.scale * 0.5 - from.y, Math.hypot(x, z))
+		}
+		stepAim(aim, look, this.restOf(record), dt)
+		// home: the clips' pose is all there is again
+		if (!isAiming(aim) && !record.boneTurns) body?.skeleton?.turning(false)
+	}
+
+	/** A unit's fade a frame on, its effect played as it turns. Whether it is where it was going */
+	private stepUnseen(record: UnitRecord, state: UnseenState, dt: number): boolean {
+		const look = this.unseenLookOf(record)
+		const fade = (record.unseen ??= fadeAt('seen', look))
+		const turned = (fade.state === 'seen') !== (state === 'seen')
+		const done = stepUnseen(fade, state, look, dt)
+		const effect = turned ? (state === 'seen' ? look.fxIn : look.fxOut) : undefined
+		if (effect) {
+			const { entity, place, visual } = record
+			const scale = ((visual.height || UNSEEN_FX_HEIGHT) * entity.scale) / UNSEEN_FX_HEIGHT
+			// (one leaving is no longer an entity an effect can be on: it is played where it goes)
+			const where = state === 'gone' ? { at: { x: place.x, y: place.y, z: place.z } } : { on: entity.id }
+			this.options.feelHost?.fx?.(effect, { ...where, scale })
+		}
+		if (done && state === 'seen') record.unseen = undefined
+		return done
+	}
+
+	/**
+	 * The enemies gone unseen before the player's eyes: each fades to nothing, going on the way it went, slower and
+	 * slower (where it truly goes is not told), then is gone
+	 */
+	private fadeAway(dt: number, now: number): void {
+		for (let i = this.leaving.length - 1; i >= 0; i--) {
+			const record = this.leaving[i]
+			if (this.stepUnseen(record, 'gone', dt)) {
+				this.dropLeaving((each) => each === record)
+				continue
+			}
+			const { entity, body } = record
+			if (entity.isUnit && record.speed > WALKING) {
+				const step = record.speed * (1 - record.unseen!.far) * dt
+				entity.pos.x += Math.sin(entity.facing) * step
+				entity.pos.z += Math.cos(entity.facing) * step
+			}
+			entity.settle()
+			this.motion.place(record, 1, dt)
+			this.draw(record, !record.visible, body ? this.holdOf(record, now) : undefined)
+			record.visible = true
+			if (body) this.animate(record, body, dt)
+			if (this.options.lamps) this.lightUp(record, dt)
+		}
+	}
+
+	/** Those still fading that a test picks, gone at once */
+	private dropLeaving(which: (record: UnitRecord) => boolean): void {
+		for (let i = this.leaving.length - 1; i >= 0; i--) {
+			if (!which(this.leaving[i])) continue
+			this.unlight(this.leaving[i])
+			this.drop(this.leaving[i])
+			this.leaving.splice(i, 1)
+		}
+	}
+
+	/** The enemies still to be seen going, though the game as the screen knows it has them no more: their bars go with them */
+	fadingAway(): readonly EntityView[] {
+		return this.leaving.length ? this.leaving.map((record) => record.entity) : NONE_LEAVING
+	}
+
+	/** How much of a unit's bar and name is drawn now, 0 to 1: less while its enemies cannot see it (`UnseenLook`) */
+	barShareOf(id: number): number {
+		const record = this.records.get(id) ?? this.leaving.find((each) => each.entity.id === id)
+		return record?.unseen ? unseenBarShare(record.unseen) : 1
+	}
+
 	/** What holds a unit as it is drawn, whatever its distance says (`BodyHold`) */
 	private holdOf(record: UnitRecord, now: number): BodyHold {
 		if (record.dying) return record.skeletal ? 'skeleton' : 'level'
+		if (record.aim && isAiming(record.aim)) return 'skeleton'
 		if (record.skeletal) {
 			// (a clip of the game's still playing keeps its bones: the client lets them go when the lease is up)
-			if (record.skeletalUntil !== undefined && now > record.skeletalUntil && !(record.body && 'playingClip' in record.body.animator && record.body.animator.playingClip)) {
+			if (
+				record.skeletalUntil !== undefined &&
+				now > record.skeletalUntil &&
+				!(record.body && 'playingClip' in record.body.animator && record.body.animator.playingClip)
+			) {
 				record.skeletal = false
 				record.skeletalUntil = undefined
 			} else return 'skeleton'
@@ -1378,7 +1779,16 @@ export class UnitsView {
 		if (isNone(list[picked] as Parameters<typeof isNone>[0])) return false
 		// a picture's level: its card, once its picture is made (the finer level till then); not for a model lying on its
 		// back (`up: 'z'`), nor one tinted, which a picture takes no colour of (the client's statics: its lightest model)
-		if (files[picked] === PICTURE && this.makeCards && record.model && record.model.up !== 'z' && !record.over[3] && this.cardsOf().ready(record.model.src)) return 'card'
+		if (
+			files[picked] === PICTURE &&
+			this.makeCards &&
+			record.model &&
+			record.model.up !== 'z' &&
+			!record.over[3] &&
+			!record.unseen &&
+			this.cardsOf().ready(record.model.src)
+		)
+			return 'card'
 		const drawnAt = (index: number): number => {
 			for (let at = index; at > 0; at--) {
 				const file = files[at]
@@ -1389,7 +1799,9 @@ export class UnitsView {
 			}
 			return 0
 		}
-		const casts = thing ? Math.min(thing.shadow, list.length - 1) : shadowLevel(list as Parameters<typeof shadowLevel>[0], picked, this.options.detail?.shadowBias ?? 0)
+		const casts = thing
+			? Math.min(thing.shadow, list.length - 1)
+			: shadowLevel(list as Parameters<typeof shadowLevel>[0], picked, this.options.detail?.shadowBias ?? 0)
 		const drawn = drawnAt(picked)
 		bodies.atLevel(body, drawn, casts < 0 ? -1 : casts === picked ? drawn : drawnAt(casts))
 		return true
@@ -1413,14 +1825,23 @@ export class UnitsView {
 			// what just stands there (a tree, a mine) and is drawn as it stands is looked at again one frame in
 			// `STILL_EVERY` (its level by its distance), and at once when the fog of war takes or gives it: a forest of
 			// thousands costs a frame an eighth of itself
-			if (entity.isResource && !record.shake && record.visible === (!entity.hidden && !record.hiddenByGame) && (!record.visible || record.body) && (turn + entity.id) % STILL_EVERY) continue
+			if (
+				entity.isResource &&
+				!record.shake &&
+				!record.flash &&
+				!(record.body && record.overChanged) &&
+				record.visible === this.seen(record) &&
+				(!record.visible || record.body) &&
+				(turn + entity.id) % STILL_EVERY
+			)
+				continue
 			// (a building's model of another stage, or its own again once it is built: drawn anew)
 			if (record.visual.construction?.stages && this.drawnModelOf(record) !== record.model) {
 				this.redraw(record)
 				continue
 			}
 			if (selected) marks.flag(record, selected(entity.id) ? entity.rally : undefined, this.options.rallyFlag)
-			const visible = !entity.hidden && !record.hiddenByGame
+			const visible = this.seen(record)
 			if (!visible) {
 				if (record.visible) this.unshow(record)
 				marks.marker(record, undefined, undefined)
@@ -1430,7 +1851,11 @@ export class UnitsView {
 			if (fallen === 'fell') record.body?.animator.fall()
 			else if (fallen === 'rose') record.body?.animator.rise(record.visual.motion?.rise ?? RISE_TIME)
 			if (record.lunge > 0) record.lunge = Math.max(record.lunge - dt * 4, 0)
+			if (entity.unseen || record.unseen) this.stepUnseen(record, entity.unseen ? 'faded' : 'seen', dt)
+			// (a map nobody plays: it stands as its maker turns it)
+			if (record.stands !== undefined && this.unitsStand) record.stands = entity.facing
 			motion.place(record, alpha, dt)
+			if (record.aim) this.aim(record, record.aim, dt * this.clipRate)
 			if (record.shake) this.sway(record, dt)
 			const hold = record.body ? this.holdOf(record, now) : undefined
 			if (record.detail) this.followDetail(record, record.detail)
@@ -1476,7 +1901,9 @@ export class UnitsView {
 			dying.time += dt
 			// kept for the game's code: as it is, until it lets go, or half a minute at most
 			if (dying.kept && dying.time < KEPT_TIME) continue
-			if (dying.kept || !stepDeath(record, dt, this.state.corpses.has(record.entity.id))) {
+			const lies = this.state.corpses.has(record.entity.id)
+			if (dying.look.remains && !dying.kept && bodyGoes(dying, lies)) this.leave(record, dying.look)
+			if (dying.kept || !stepDeath(record, dt, lies)) {
 				this.drop(record)
 				this.dying.splice(i, 1)
 				continue
@@ -1492,9 +1919,12 @@ export class UnitsView {
 				this.bodies!.pose(record.body, dt * this.clipRate, this.turnsOf(record))
 			}
 		}
+		if (this.leaving.length) this.fadeAway(dt, now)
+		if (this.deathFx.length) this.playDeathFx(dt)
 		// the lights the models carry, where they stand now: out for what is not seen
 		if (this.options.lamps) for (const record of this.records.values()) this.lightUp(record, dt)
 		this.debris?.frame(dt)
+		this.remains?.frame(dt)
 		this.feel.frame(dt)
 		this.cards?.frame()
 		parts.flush()
@@ -1516,7 +1946,7 @@ export class UnitsView {
 			this.unlight(record)
 			return
 		}
-		const lit = (record.lit ??= { key: '', next: 0, defs: [], handles: [] })
+		const lit = (record.lit ??= { key: '', next: 0, defs: [], handles: [], share: 1 })
 		lit.next -= dt
 		if (lit.next <= 0 || !lit.handles.length) {
 			lit.next = LIGHTS_ASKED
@@ -1526,12 +1956,19 @@ export class UnitsView {
 				for (const handle of lit.handles) handle.dispose()
 				lit.key = key
 				lit.defs = wanted
-				lit.handles = wanted.map(({ at: _at, offset: _offset, ...def }) => this.options.lamps!.add({ ...def, x: record.place.x, y: record.place.y, z: record.place.z }))
+				lit.share = 1
+				lit.handles = wanted.map(({ at: _at, offset: _offset, ...def }) =>
+					this.options.lamps!.add({ ...def, x: record.place.x, y: record.place.y, z: record.place.z })
+				)
 			}
 		}
 		const m = record.body?.matrix ?? record.matrix
+		const share = record.unseen ? unseenShare(record.unseen) : 1
+		const dimmed = lit.share !== share
+		lit.share = share
 		for (let i = 0; i < lit.handles.length; i++) {
 			const { at, offset, direction } = lit.defs[i]
+			if (dimmed) lit.handles[i].set({ intensity: (lit.defs[i].intensity ?? 1) * share })
 			const [ox, oy, oz] = offset ?? [0, 0, 0]
 			const from = at && record.body && this.bodies!.point(record.body, at, LIGHT_AT) ? LIGHT_AT : undefined
 			const x = (from ? from.x : m[12]) + m[0] * ox + m[4] * oy + m[8] * oz
@@ -1571,7 +2008,11 @@ export class UnitsView {
 	 * Breaks something into pieces of what it is made of at a place, which fly and land (the client's
 	 * `RenderKit.breakApart`, with no physics on this renderer: `debris.ts`): whether it did
 	 */
-	breakApart(at: Parameters<LiteDebris['burst']>[0], pieces: Parameters<LiteDebris['burst']>[1], options?: Parameters<LiteDebris['burst']>[2]): boolean {
+	breakApart(
+		at: Parameters<LiteDebris['burst']>[0],
+		pieces: Parameters<LiteDebris['burst']>[1],
+		options?: Parameters<LiteDebris['burst']>[2]
+	): boolean {
 		if (!pieces.length) return false
 		this.debrisOf().burst(at, pieces, options)
 		return true
@@ -1580,7 +2021,8 @@ export class UnitsView {
 	/**
 	 * A unit's model cut into about `count` pieces of itself where it stands, in the pose it is drawn in (`shatter.ts`),
 	 * which fly and settle as debris does (`LiteDebris.shards`): the client's `Debris.shatter`. Each of its pieces'
-	 * share of the count by how much of the model it is; drawn with its picture and colour. Settles once they fly
+	 * share of the count by how much of the model it is; drawn with its picture and colour, and what takes its owner's
+	 * colour in that. Settles once they fly
 	 */
 	async shatter(record: UnitRecord, count: number, options: Parameters<LiteDebris['shards']>[1] = {}, random = Math.random): Promise<void> {
 		const { body } = record
@@ -1589,15 +2031,19 @@ export class UnitsView {
 		const { row, at } = this.bodies.palette(body)
 		const pose = row && row.slice(at, at + body.model.rig.joints.length * 16)
 		const matrix = body.matrix.slice()
+		const owner = [...record.carried.team]
 		const surface = await this.models.surfaceOf(body.model).catch(() => [])
 		if (this.disposed || !surface.length) return
 		const all = surface.reduce((sum, { skinned }) => sum + skinned.indices.length / 3, 0)
 		const shards: ShardLook[] = []
 		for (const { piece, skinned } of surface) {
-			const share = Math.max(1, Math.round((count * skinned.indices.length) / 3 / all))
-			const colour = piece.uniforms.data
-			for (const shard of cutShards(posedTriangles(skinned, pose, 0, matrix), share, random))
-				shards.push({ shard, colour: [colour[0], colour[1], colour[2]], picture: piece.picture })
+			const [r, g, b] = piece.uniforms.data
+			const cells = body.model.team ? piece.uniforms.data.subarray(MODEL_MATERIAL_FLOATS) : undefined
+			for (const { triangles, mean } of byTeamCell(posedTriangles(skinned, pose, 0, matrix), cells)) {
+				const share = Math.max(1, Math.round((count * triangles.positions.length) / 9 / all))
+				const colour: ShardLook['colour'] = mean ? [owner[0] / mean, owner[1] / mean, owner[2] / mean] : [r, g, b]
+				for (const shard of cutShards(triangles, share, random)) shards.push({ shard, colour, picture: piece.picture })
+			}
 		}
 		this.debrisOf().shards(shards, options, random)
 	}
@@ -1607,6 +2053,29 @@ export class UnitsView {
 		return (this.debris ??= new LiteDebris(this.parts, this.options.ground, this.renderer))
 	}
 	private debris?: LiteDebris
+
+	/**
+	 * What of an entity a ray hits, as it is drawn now: its model's triangles in its present pose with what its hands hold,
+	 * or its plain parts (`drawnMesh.ts`). `slack`: how far off the ray its edge still counts, for each unit along it.
+	 * False where it is not drawn, or with nothing to try
+	 */
+	meshHit(id: number, ray: PickRay, slack: number, out: MeshHit): boolean {
+		const record = this.records.get(id)
+		if (!record?.visible || (!record.body && !record.parts)) return false
+		const pick = (this.meshPick ??= new MeshPick())
+		pick.begin(ray, slack)
+		if (record.body) this.bodies!.pick(record.body, pick)
+		if (record.parts) this.parts.pick(record.parts, pick)
+		pick.done(out)
+		return true
+	}
+	private meshPick?: MeshPick
+
+	/** How much farther than the box it is picked by anything an entity is drawn with may reach, in cells */
+	meshReach(id: number): number {
+		const record = this.records.get(id)
+		return record?.body ? this.bodies!.reach(record.body, record.place.sx) : 0
+	}
 
 	/** A unit's box in the pick index, where it moved or its pose's box changed by more than a little */
 	private pick(record: UnitRecord): void {
@@ -1630,8 +2099,11 @@ export class UnitsView {
 			}
 		const shareBefore = carried.share
 		const cutBefore = carried.reveal?.height
+		const overBefore = carried.over
+		const rimBefore = record.rim?.[3]
 		const variant = this.variantOf(record)
-		const changed = carried.share !== shareBefore || carried.reveal?.height !== cutBefore
+		const changed =
+			carried.share !== shareBefore || carried.reveal?.height !== cutBefore || carried.over !== overBefore || record.rim?.[3] !== rimBefore
 		const parts = record.parts
 		if (parts) {
 			const load = record.entity.load
@@ -1678,6 +2150,8 @@ export class UnitsView {
 		if (unitsStand !== 'still') animator.setVisible(this.bodies!.plays(body))
 		const { x, z } = record.place
 		const { entity, visual } = record
+		// (its own share of a loop that is scattered: the golden part apart, so neighbours by id are far from each other)
+		animator.apart = (entity.id * 0.618034) % 1
 		if (unitsStand) {
 			if (record.last) {
 				record.last.x = x
@@ -1746,7 +2220,13 @@ export class UnitsView {
 	 * What is drawn at which level now, for the debug views (`detail`): each unit seen, its box in the world and the
 	 * level its distance picks; one drawn as its picture by its foot
 	 */
-	levels(visit: (thing: { min: readonly number[]; max: readonly number[] } | { x: number; y: number; z: number; reach: number }, level: number, picture: boolean) => void): void {
+	levels(
+		visit: (
+			thing: { min: readonly number[]; max: readonly number[] } | { x: number; y: number; z: number; reach: number },
+			level: number,
+			picture: boolean
+		) => void
+	): void {
 		for (const record of this.records.values()) {
 			const id = record.entity.id
 			if (this.cards?.has(id)) {
@@ -1770,7 +2250,13 @@ export class UnitsView {
 	private showCard(record: UnitRecord): void {
 		const { place, entity } = record
 		const def = record.model!
-		this.cards!.show(entity.id, def.src, { x: place.x, y: place.y, z: place.z, yaw: place.yaw + (def.turn ?? 0), scale: def.scale * Math.max(place.sx, place.sy, place.sz) })
+		this.cards!.show(entity.id, def.src, {
+			x: place.x,
+			y: place.y,
+			z: place.z,
+			yaw: place.yaw + (def.turn ?? 0),
+			scale: def.scale * Math.max(place.sx, place.sy, place.sz)
+		})
 	}
 
 	/**
@@ -1810,6 +2296,7 @@ export class UnitsView {
 				this.drop(this.dying[i])
 				this.dying.splice(i, 1)
 			}
+		this.dropLeaving(drawnWithOld)
 		reloaded.retire()
 	}
 
@@ -1821,7 +2308,7 @@ export class UnitsView {
 		if (!this.models) return false
 		const key = modelKey(def)
 		const uses = (record: UnitRecord) => !!record.model && modelKey(record.model) === key
-		if ([...this.records.values()].some(uses) || this.dying.some(uses)) return false
+		if ([...this.records.values()].some(uses) || this.dying.some(uses) || this.leaving.some(uses)) return false
 		return this.models.release(def)
 	}
 
@@ -1842,13 +2329,18 @@ export class UnitsView {
 		for (const id of this.records.keys()) this.picks?.remove(id)
 		this.records.clear()
 		this.asked.clear()
+		this.standing.clear()
 		this.debris?.dispose()
+		this.remains?.dispose()
 		this.cards?.dispose()
 		this.feel.dispose()
+		this.castEffects.dispose()
 		this.dying.length = 0
+		this.leaving.length = 0
 		this.marks.dispose()
 		this.parts.dispose()
 		this.models?.dispose()
+		this.surfaces?.dispose()
 		this.poses?.dispose()
 	}
 }

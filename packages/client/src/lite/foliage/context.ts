@@ -99,6 +99,8 @@ export interface CellLayerFrame {
 	readonly wind: WindNow
 	/** The units on the ground the player sees */
 	walkers(): readonly CellWalker[]
+	/** Rounds of the layer a cinematic has taken out of its camera's way (`Stage.sight`): what grows high leaves them clear */
+	readonly cleared?: readonly (Vec2 & { radius: number })[]
 }
 
 /**

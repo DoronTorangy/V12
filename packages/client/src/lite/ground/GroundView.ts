@@ -38,6 +38,7 @@ import type { GroundLooks, GroundPatch } from '#client/client/groundLooks'
 import type { ShoreField } from '#client/client/waterField'
 import { BED, GroundBuffers, groundTriangles } from './buffers'
 import { layLayers } from './layers'
+import { paintedLooks, tilesIn } from './painted'
 import { GroundPaints, type GroundPaintSurface } from './paint'
 import { GROUND_FLOATS, GROUND_RINGS_MAX } from './shaders'
 import { GroundTiles } from './tiles'
@@ -127,6 +128,10 @@ export class GroundView {
 	private readonly beforeFrame = new Set<() => void>()
 	private readonly offFrame: () => void
 	private disposed = false
+	/** The tiles whose textures are loaded, where not all of the looks' are (`GameView.ground.load`): more join as they are painted */
+	private readonly loaded: Set<number> | undefined
+	/** The looks as they were given, all of them */
+	private looks: GroundLooks
 	/** Every texture of the looks laid last, once drawn (`texturesReady`) */
 	private layersReady: Promise<void> = Promise.resolve()
 	/** Where it says what went wrong: the log of the game it is part of, once that has taken it */
@@ -135,13 +140,17 @@ export class GroundView {
 	/**
 	 * @param looks of the tiles of the game, by their index in the paint (see `groundLooks`): their textures, and their colours
 	 * @param works where the ground's textures made in code are made and kept: its app's (`ClientRuntime.ground`)
+	 * @param load the tiles, by their index in the paint, whose textures are loaded beside the ones the terrain is painted with; every tile's when left out
 	 */
 	constructor(
 		private readonly renderer: Renderer,
 		private readonly terrain: Terrain,
 		looks: GroundLooks = { colors: [], textures: [] },
-		private readonly works: GroundWorks
+		private readonly works: GroundWorks,
+		load?: readonly number[]
 	) {
+		this.looks = looks
+		this.loaded = load && tilesIn(terrain.tiles, 0, terrain.tiles.length, new Set(load))
 		this.buffers = this.build()
 		// (the paints' uniforms are part of the ground's block: one array, handed to both)
 		const uniforms = new Float32Array(GROUND_FLOATS)
@@ -253,6 +262,7 @@ export class GroundView {
 
 	/** Draws the tiles with other looks: another game's, or the tiles of another map. The whole ground is drawn again */
 	setLooks(looks: GroundLooks): void {
+		this.looks = looks
 		this.applyLooks(looks)
 		this.update()
 	}
@@ -386,7 +396,11 @@ export class GroundView {
 		this.colorWith(this.buffers)
 		this.colors = looks.colors
 		this.tiles.setTint(looks.tint)
-		const laid = layLayers(looks, this.works, this.log, {
+		this.tiles.setBorders(looks.borders)
+		this.tiles.setSteep(looks.steep)
+		const painted = this.loaded && paintedLooks(looks, this.loaded)
+		this.tiles.setTiles(painted?.layerOf)
+		const laid = layLayers(painted?.looks ?? looks, this.works, this.log, {
 			setLayers: (pixels, count, layout, size, relief) =>
 				this.run(async () => {
 					if (version !== this.looksVersion) return
@@ -438,6 +452,18 @@ export class GroundView {
 		this.run(() => this.updateNow(patch))
 	}
 
+	/** Whether tiles are painted there whose textures are not loaded: they are from now on, and the ground is drawn after them */
+	private loadsMore(patch?: GroundPatch): boolean {
+		if (!this.loaded) return false
+		const { tiles, width, depth } = this.terrain
+		const before = this.loaded.size
+		const from = patch ? Math.max(Math.floor(patch.z) - 1, 0) * width : 0
+		tilesIn(tiles, from, patch ? Math.min(Math.ceil(patch.z + patch.depth) + 1, depth) * width : tiles.length, this.loaded)
+		if (this.loaded.size === before) return false
+		this.applyLooks(this.looks)
+		return true
+	}
+
 	private updateNow(patch?: GroundPatch): void | Promise<void> {
 		// the terrain became another size and the mesh was not made again yet (the editor lays a map's looks before its
 		// view has the ground made again)
@@ -451,6 +477,7 @@ export class GroundView {
 				.then(() => this.water.fit())
 				.then(() => this.updateNow())
 		}
+		if (this.loadsMore(patch)) return this.run(() => this.updateNow(patch))
 		const { buffers, terrain } = this
 		// (a patch asked before the ground was first drawn whole is drawn whole)
 		const full = buffers.update(this.colors, this.ground ? patch : undefined)

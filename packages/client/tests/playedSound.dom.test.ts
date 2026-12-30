@@ -85,6 +85,15 @@ class FakeContext {
 		this.made.push(node)
 		return node
 	}
+	createDynamicsCompressor() {
+		return Object.assign(this.node('limiter'), {
+			threshold: new Param(0),
+			knee: new Param(0),
+			ratio: new Param(0),
+			attack: new Param(0),
+			release: new Param(0)
+		})
+	}
 	createGain() {
 		return this.node('gain')
 	}
@@ -178,7 +187,7 @@ describe('a sound played with a handle', () => {
 		const source = sound.source as unknown as Node
 		expect(source.started).toEqual({ at: 0, offset: 1 })
 		expect(source.playbackRate.value).toBe(1.5)
-		// source → fader → input → highpass → lowpass → post → envelope → gain → near → side → panner → the effects bus
+		// source → fader → input → highpass → lowpass → post → envelope → gain → near → side → panner → the effects bus → everything → its limiter
 		expect(chain(source)).toEqual([
 			'source',
 			'gain',
@@ -192,6 +201,8 @@ describe('a sound played with a handle', () => {
 			'panner',
 			'panner',
 			'gain',
+			'gain',
+			'limiter',
 			'gain',
 			'destination'
 		])

@@ -57,6 +57,15 @@ function camouflaged(world: World, entity: Entity): boolean {
 }
 
 /**
+ * Whether an entity is one its enemies do not see where it stands: invisible, or camouflaged (`EntityState.unseen`)
+ *
+ * @internal
+ */
+export function unseenByFoes(world: World, entity: Entity): boolean {
+	return world.sight.isInvisible(entity) || camouflaged(world, entity)
+}
+
+/**
  * What everyone in sight of an entity is told of it this tick, the same for every seat (`EntityState`): where it is,
  * its health and mana, its stats where they changed, its buffs, what the rules share for the plates over it. `name`
  * is what the map calls it, where it has a name. `commonStillTold` mirrors it: a field told here is checked there
@@ -108,7 +117,7 @@ export function commonEntityState(world: World, entity: Entity, name: string | u
 	if (entity.look) state.look = entity.look
 	if (entity.likeness) state.likeness = entity.likeness
 	// invisible, or camouflaged
-	if (world.sight.isInvisible(entity) || camouflaged(world, entity)) state.unseen = true
+	if (unseenByFoes(world, entity)) state.unseen = true
 	if (name !== undefined) state.name = name
 	// how long an illusion lasts would give it away: its side alone is told (`describe`)
 	if (entity.expires !== null && !entity.has(illusion)) state.lifetime = { left: entity.expires, total: entity.lifetime }
@@ -187,7 +196,7 @@ export function commonStillTold(world: World, entity: Entity, state: EntityState
 		state.likeness !== (entity.likeness || undefined)
 	)
 		return false
-	if (state.unseen !== (world.sight.isInvisible(entity) || camouflaged(world, entity) || undefined)) return false
+	if (state.unseen !== (unseenByFoes(world, entity) || undefined)) return false
 	if (entity.expires !== null && !entity.has(illusion)) {
 		if (!state.lifetime || state.lifetime.left !== entity.expires || state.lifetime.total !== entity.lifetime) return false
 	} else if (state.lifetime) return false

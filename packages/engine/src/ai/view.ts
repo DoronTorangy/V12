@@ -24,7 +24,7 @@ import type {
 import { type AiRole, findRoles, reachableTypes, type Roles, type RolesFinder } from './roles'
 import { Strength, type StrengthFormula } from './strength'
 import { ThreatMap } from './threat'
-import { BASE_REACH, CELL } from './reach'
+import { BASE_REACH, CELL, HALL_REACH } from './reach'
 
 /*
  * The view: a computer player's reading of its snapshot (AI plan, A2). A snapshot is plain data, one flat list of
@@ -729,7 +729,7 @@ export class AiView {
 
 	/**
 	 * The player's bases: its buildings clustered around what takes deposits (halls, what stands on a mine), each to
-	 * the nearest of those within reach; and where there is nothing that takes deposits (a game with no economy), around
+	 * the nearest of those within reach (two halls too far apart to share a mine are two bases); and where there is nothing that takes deposits (a game with no economy), around
 	 * any building, the clusters made as the buildings come. Home first
 	 */
 	bases(): readonly Base[] {
@@ -740,7 +740,8 @@ export class AiView {
 		// stands on the mine beside it), not a base of its own
 		const centres: EntityState[] = []
 		for (const building of buildings) {
-			if (!this.def(building).dropOff || centres.some((centre) => distSq(building, centre) < reach)) continue
+			const apart = this.hasRole(building, 'hall') ? HALL_REACH * HALL_REACH : reach
+			if (!this.def(building).dropOff || centres.some((centre) => distSq(building, centre) < apart)) continue
 			centres.push(building)
 		}
 		const members = new Map<number, EntityState[]>()

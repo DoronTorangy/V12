@@ -83,6 +83,23 @@ const strand = (i: number) => ({
 const braid = [strand(0), strand(1), strand(2)]
 ```
 
+### Bend a painted band into a shock ring, a slash, a rope
+
+A `band` is one painted surface, drawn without particles: `round` where the effect is (a ring, a wall of flame, a dome, the crescent of a slash) or `along` the way it faces (a path on the ground, a tail, a rope to the other end). Its sizes, colour and `erode` are curves over the part's life.
+
+```ts
+parts: [
+	// a ring that races out over the ground, and tears
+	{ for: 0.5, band: { texture: 'my/shock.png', ground: true, from: [0, 3], to: [1, 4], repeat: [4, 1], color: '#8fe6ff', erode: [[0, 0], [0.4, 0.1], [1, 1]] } },
+	// a slash from the right: a part of the way round, drawn to a point at its ends
+	{ for: 0.25, offset: [0, 1, 0], band: { texture: 'my/slash.png', from: 1, to: 2, arc: 2.6, narrow: 1, roll: 0.5, erode: [0, 1] } },
+	// a rope to the effect's other end (`toward`), a turn of it every half cell
+	{ band: { shape: 'along', facing: 'camera', toward: true, texture: 'my/rope.png', width: 0.16, every: 0.5, bulge: -0.2 } }
+]
+```
+
+`erode` takes the faint parts of the picture first, so paint its alpha as the order it should go in. A band is laid over the ground unless it says `blend: 'add'`: added light over green grass turns lime. For more pictures than 64 frames, raise `GameView.fx.pictures`.
+
 ### Change an emitter over its part's time
 
 `over` keys an emitter from 0 (part start) to 1 (part end). Each value multiplies its field.
@@ -173,13 +190,14 @@ More: **On** a unit's model, pick a **Clip** and set a part's **mark** to time i
 | Part        | What it is                                                                           |
 | ----------- | ------------------------------------------------------------------------------------ |
 | `particles` | An emitter (`ParticleDef`, below)                                                    |
-| `model`     | A glb under `models/`: a clip, its size over life, fade in and out, spin             |
+| `model`     | A glb under `models/`: a clip, its size over life, fade in and out, `turn`, `spin`, `tumble` |
 | `light`     | A scene light (`LightDef` fields), coming up and going out                           |
 | `decal`     | A ground mark that stays `time` seconds; `count` marks over `spread` cells, `size` a range |
 | `sound`     | A game sound (`GameView.sounds`), heard from where it is                             |
 | `shake`     | The view shaken, less over its `time`                                                |
 | `flash`     | The entity it's on, in a colour for a moment                                         |
 | `trail`     | A ribbon behind the part as it moves (`FxTrail`)                                     |
+| `band`      | A painted surface round it or along from it, bent and eaten away (`FxBand`)          |
 | `fx`        | Another effect, by name or inline, with knobs                                        |
 | `make`      | Your own, in code                                                                    |
 
@@ -191,6 +209,8 @@ More: **On** a unit's model, pick a **Clip** and set a part's **mark** to time i
 | `when`           | Played only when the knobs say: `(p) => p.size > 1.5`                            |
 | `orbit`          | Goes round where the effect is (`FxOrbit`)                                       |
 | `path`           | Your own way: `(age, life, params) => [x, y, z]`, after `orbit`                  |
+
+An effect that flies is pointed as it goes: `fx.play(name, { at, rotation, pitch })`, then `handle.move({ at, rotation, pitch })` each frame. `rotation` is `Math.atan2(dx, dz)`, `pitch` its nose down, `Math.atan2(-dy, flat)`, both in radians. A `model` part is turned `turn` from there (`turn: 0` for one that points ahead; random when left out) and tipped with it; bands and offsets go along.
 
 ### `FxDef`
 
@@ -215,6 +235,25 @@ More: **On** a unit's model, pick a **Clip** and set a part's **mark** to time i
 
 `color`, `width`, `time` (seconds of path kept, 0.5), `soft` (a fading band) or a tube, `blend` (`add` for light), `taper`, `strength` over the part's life, `gap` (a jump farther than this starts it anew), `linger` (seconds the old part fades).
 
+### `FxBand`
+
+| Field                            | What it does                                                                                 |
+| -------------------------------- | -------------------------------------------------------------------------------------------- |
+| `shape`, `facing`                | `round` or `along`; one along lies `flat`, stands `up`, or turns to the `camera`             |
+| `from`, `to`, `width`            | Round: its near and far edge. Along: where it begins and ends, how wide it is                |
+| `rise`, `bulge`                  | How much higher its far edge is (a wall, a funnel); how far it bulges (a dome, a sagging rope) |
+| `arc`, `narrow`, `ends`          | How much of the way round; drawn to a point; faded at its ends                               |
+| `turn`, `spin`, `tip`, `roll`    | Turned about the up axis, turning, tipped forward, rolled to a side                          |
+| `ground`, `toward`               | Lies on the ground's slope; goes to the effect's other end                                   |
+| `ripple`                         | Swings from side to side, held at both ends                                                  |
+| `texture`, `flipbook`            | Its picture, as a particle's                                                                 |
+| `repeat`, `every`, `scroll`      | How often the picture is on it, or how many cells one takes; how fast it runs over it        |
+| `color`, `far`, `alpha`          | Over life: its colour, its far edge's, how opaque                                            |
+| `erode`, `rim`, `soft`           | How much is eaten away over life, the colour and softness of that edge                       |
+| `blend`, `lit`, `fadeIn`, `fade` | `alpha` (when left out) or `add`; darker at night; seconds to come and go                    |
+
+At most 512 are drawn at once.
+
 ### `ParticleDef`
 
 Sizes and speeds in cells, times in seconds; every field can read the knobs.
@@ -228,8 +267,11 @@ Sizes and speeds in cells, times in seconds; every field can read the knobs.
 | `gravity`, `drag`, `noise`, `wind`               | Pulled down, slowed, thrown about, carried by the map's wind                                            |
 | `size`, `color`, `alpha`, `rotation`, `velocity` | Over life: a value, `[from, to]`, or keys (`[[0, 0.2], [0.3, 1], [1, 1.5]]`); colours `[r, g, b, a]` or `'#ff8030'` |
 | `texture`, `flipbook`                            | `dot`, `soft`, `puff`, `spark`, `flare`, `ring`, `drop`, `square`, `stain`, `crack`, `rays`, `streak`, `bubble`, `splat`, `plus`, `leaf`, or a picture under `textures/` |
+| `erode`                                          | Goes the faint parts of its picture first, where `alpha` falls, in place of fading all over              |
+| `flipbook: { upright }`                          | Read as a page is: the first frame at the top left, each the right way up. Without it, from the bottom row and turned over |
 | `blend`, `billboard`                             | `add`, `alpha`, `multiply`; facing the camera, `up`, `stretched`, `flat`                                |
 | `lit`, `soft`                                    | Darker at night; faded near the ground                                                                  |
+| `front`                                          | So many cells nearer to the camera, for what hides them: a glow in a hand its sleeve does not cut off   |
 | `local`, `prewarm`                               | Moves with its source; already running when seen                                                        |
 | `sub`                                            | Emitters off each particle, at its `death` or all its life (`birth`)                                    |
 | `over`                                           | `rate`, `size`, `color`, `speed`, `shape` over the part's time                                          |

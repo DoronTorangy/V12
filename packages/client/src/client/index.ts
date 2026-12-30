@@ -9,7 +9,15 @@
 // ---- Playing a game
 
 export type { GameClient, GameClientOptions, PrepareOptions } from './GameClient'
-export { DIRECTIONS, SHAPES, TRANSITION_SECONDS, TransitionRegistry, type BuiltInTransition, type TransitionDef, type TransitionOptions } from './cinematics/transitionDefs'
+export {
+	DIRECTIONS,
+	SHAPES,
+	TRANSITION_SECONDS,
+	TransitionRegistry,
+	type BuiltInTransition,
+	type TransitionDef,
+	type TransitionOptions
+} from './cinematics/transitionDefs'
 export type { GameClientApi } from './clientApi'
 export { CLIENT_PHASES, ClientFrame, type ClientPhase, type FrameInfo, type FramePhase, type PhasePlace } from './game/frame'
 export { hudData } from './game/unitHud'
@@ -104,6 +112,8 @@ export type {
 } from './maps/looks'
 export { PICTURE_ZONE_BLEND, UNPAINTED, WATER_EDGE, WATER_FALLS, WATER_WAVES } from './maps/looks'
 export type { Waterfall } from './waterfalls'
+// the shore of a map's water and which way it flows, for a game that draws its own water
+export { bakeShoreField, bakingShoreField, type FieldArea, type ShoreField, type WaterGround } from './waterField'
 export { mapLooksResizer } from './maps/resize'
 export { type MapBushes, type MapBushModel, type MapBushShake, type MapBushStyle, type MapBushWalked, readMapBushes } from './maps/mapBushes'
 export type { GameProblem, LoadedGame, ModelFacts } from './game'
@@ -161,6 +171,9 @@ export type {
 	ViewHud,
 	ShopWindowOptions,
 	ViewInput,
+	OrderMarkLook,
+	OrderTargetLook,
+	WhoseColors,
 	ViewPings,
 	ViewWorld,
 	WorldLayer,
@@ -168,6 +181,8 @@ export type {
 	ViewUnits
 } from './view'
 export { HUD_WIDGETS, HUD_PLACE_NAMES, soundsOf } from './view'
+export type { WitherDrain, WitherLook } from './wither'
+export type { SurfaceDef, SurfacesLook } from '#client/lite/scenery/surfaces'
 // what a screen knows and can do, with no element in it: its view is the client's, or the game's own
 export * from './screens/index'
 export { watch } from './watch'
@@ -178,6 +193,7 @@ export {
 	type GameSettings,
 	SETTING_SECTIONS,
 	type SettingDef,
+	type SettingsPage,
 	Settings,
 	type SettingsLike,
 	type SettingsRecord,
@@ -265,16 +281,7 @@ export type {
 } from './overlays'
 export type { FeatureRenderer, Rgb, RendererFactory } from './render/kit'
 export { type GroundRing, GROUND_RINGS_MAX } from './groundMaterial'
-export {
-	GROUND_RINGS,
-	type GroundRingsApi,
-	MARKS,
-	type MarksApi,
-	RINGS,
-	type RingsApi,
-	type Service,
-	service
-} from './render/services'
+export { GROUND_RINGS, type GroundRingsApi, MARKS, type MarksApi, RINGS, type RingsApi, type Service, service } from './render/services'
 export { type BuffMarkerLook, type RallyFlagLook } from './render/unitAppearance'
 export type { DebrisPiece } from './render/debris'
 export type {
@@ -313,16 +320,7 @@ export type { SayOptions, ShowOptions } from './cinematics/cutDialog'
 export { DialogQueue, lineTime, speakerInHud } from './dialog'
 export type { DialogLine, DialogPrefs, DialogQueueLook, LineFrom, LineSide, QueuedLine, SayInto } from './dialog'
 export type { OverlayBlend, ScreenBars, ScreenBox, ScreenColor, ScreenLook, ScreenState } from './screenState'
-export {
-	BAR_SHARE,
-	barShares,
-	betweenScreens,
-	DEFAULT_SCREEN,
-	layerTransform,
-	plainScreen,
-	screenColor,
-	WHOLE_SCREEN
-} from './screenState'
+export { BAR_SHARE, barShares, betweenScreens, DEFAULT_SCREEN, layerTransform, plainScreen, screenColor, WHOLE_SCREEN } from './screenState'
 export type {
 	CinematicDef,
 	CinematicEntry,
@@ -384,6 +382,7 @@ export { mountTitleCard, registerTitleLook, type TitleCardProps, type TitleLook,
 export type { UiClip } from './cinematics/lanes/ui'
 export type { CinematicPicture } from './picture'
 export { betweenLooks, CutPicture, type StagePicture } from './cinematics/cutPicture'
+export type { SightPoint, SightThing, StageSight } from './cinematics/sight'
 export type { PictureKey, PictureValue } from './cinematics/lanes/picture'
 export { CutEnv, CutHud, type CutProp, CutTime, CutUnits, type StageEnv, type StageTime } from './cinematics/cutWorld'
 export type { TimeClip } from './cinematics/lanes/time'
@@ -434,6 +433,8 @@ export type { CutLoop } from './cinematics/clock'
 export { CutClock } from './cinematics/clock'
 export type { CinematicHost, Interrupt, Playing, RulesCinematic } from './cinematics/player'
 export { CinematicPlayer } from './cinematics/player'
+export type { FilmedStage, FilmMade, FilmOptions, FilmProgress, FilmQuality, FilmSink } from './film/film'
+export type { Mp4Sink } from './film/mp4'
 export {
 	BUILT_IN_LANE_KINDS,
 	cinematicCode,
@@ -452,7 +453,7 @@ export type { CameraFollow } from './game/input'
 export { REST_FOV, zoomPitch } from './RtsCamera'
 export type { DaylightLook, LightLook, Lighting } from './Daylight'
 export { DAYLIGHT_COLORS, mistAtHour, skyAtHour } from './Daylight'
-export type { FogBeyond, FogBrightness } from './FogRenderer'
+export type { FogBeyond, FogBrightness, FogShroud } from './FogRenderer'
 export { beyondOf, fogBrightnessOf } from './FogRenderer'
 export type { BarsChooser, BarsLook } from './game/barsOverlay'
 export type { FloatAt, FloatHandle, FloatsApi } from './game/floatingText'
@@ -540,6 +541,7 @@ export type {
 	AbilityLook,
 	AbilityLooks,
 	ModelDef,
+	MaterialRim,
 	ModelGlow,
 	ModelLightDef,
 	ModelMaterials,
@@ -549,6 +551,7 @@ export type {
 	PointDef,
 	ShotContext,
 	ShotDef,
+	ShotSpin,
 	ShotDrawing,
 	ShotFx,
 	MotionLook,
@@ -664,19 +667,14 @@ export { AudioMix, BUSES, DEFAULT_MIX } from './mix'
 export type { EventLook, GameEventOf, ViewListener, ViewListeners } from './gameEvents'
 export { isGameEvent, listenersOf, placeOf, viewListener } from './gameEvents'
 export type { GroundColoring, GroundColors, TileLook } from './groundColors'
-export type { GroundRepeat, GroundTint, TileTexture } from './groundLooks'
+export type { GroundBorders, GroundRepeat, GroundTint, TileTexture } from './groundLooks'
 export type { CliffRocks, CliffShape } from './groundCliffShape'
 export { CLIFF_LOOKS_LAYER } from './groundCliffShape'
 export { seedOf, SHARP_GROUND, TILE_LOOKS } from './groundLooks'
 export { GroundWorks } from './groundWorks'
 export { foliage, foliageLookOf } from './foliageSource'
 export { FOLIAGE_CHUNK, FOLIAGE_LEVEL, FoliageChunks, type FoliageLevel, FoliagePool } from './foliageChunks'
-export {
-	FOLIAGE_STATE_CHANNEL,
-	FOLIAGE_STYLE_ROW,
-	FOLIAGE_STYLE_ROWS,
-	type FoliageStateChannel
-} from './foliageTextures'
+export { FOLIAGE_STATE_CHANNEL, FOLIAGE_STYLE_ROW, FOLIAGE_STYLE_ROWS, type FoliageStateChannel } from './foliageTextures'
 export {
 	type BushModel,
 	FOLIAGE_GROUPS,
@@ -743,7 +741,7 @@ export {
 export type { GroundAdjust, GroundMix, Seamless } from './groundTextures'
 export { type Alert, type AlertKind, type AlertLook, alertWords, UnderAttack } from './game/alerts'
 export { cssOf, type PlayerPing, rgbOf } from './game/pings'
-export type { ClipMask, HoverLook, InkLook, OutlineLook } from './looks'
+export type { AimLook, ClipMask, HoverLook, InkLook, OutlineLook, StandOutLook, UnseenLook } from './looks'
 export { type MaskBone, maskedBones, spineOf } from './clipMask'
 export type { BloodEvent, BloodLook } from './looks'
 export type { ViewBurning } from './looks'
@@ -773,13 +771,7 @@ export {
 	withDetail
 } from './WorldDetail'
 export { BUDGET_WORKS, type BudgetRun, type BudgetSample, type BudgetWork, FRAME_BUDGET, FrameBudget, type FrameBudgetLook } from './frameBudget'
-export {
-	type DoodadDrawn,
-	SCENERY_BATCHING,
-	type SceneryBatchLook,
-	type SceneryChunkMesh,
-	type SceneryStats
-} from './DoodadView'
+export { type DoodadDrawn, SCENERY_BATCHING, type SceneryBatchLook, type SceneryChunkMesh, type SceneryStats } from './DoodadView'
 export {
 	bytesText,
 	deleteCache,
@@ -799,14 +791,7 @@ export {
 	storageUsage
 } from './browserStorage'
 export { type Antialias, ANTIALIAS, ANTIALIAS_LABELS, antialiasOf } from './antialias'
-export {
-	blendPicture,
-	OCCLUSION_QUALITY,
-	type OcclusionQuality,
-	PLAIN_PICTURE,
-	type PictureQuality,
-	pictureAt
-} from './picture'
+export { blendPicture, OCCLUSION_QUALITY, type OcclusionQuality, PLAIN_PICTURE, type PictureQuality, pictureAt } from './picture'
 export type { PicturePass, PicturePassContext, PicturePassDef, PicturePassMaker, PicturePassOptions, PicturePlace } from './picturePasses'
 export type { ThemeSpec, TokenName, Tokens } from './theme'
 export {

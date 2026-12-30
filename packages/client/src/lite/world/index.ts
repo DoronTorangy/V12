@@ -14,5 +14,6 @@ export { beyondOf, beyondShapeOf, fogBrightnessOf, FogField, type FogTarget } fr
 export { CLIENT_PHASES, type LiteFrame, type LiteFrameHost, litePhases, runFrame } from './frame'
 export { MapLamps, mapLightWhen, nightOf, WorldLamps } from './lamps'
 export { BuildingPicks, type DrawnBoxOf, SceneryPicks } from './picks'
+export { WitherView } from './WitherView'
 export { LiteSceneShadows, type LiteShadowCaster } from './shadows'
 export { sceneryLightsOf } from './sceneryLights'

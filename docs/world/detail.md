@@ -90,7 +90,7 @@ The first level is the full model; of a thing's levels, the last that applies is
 
 ### How levels are made
 
-A level is the model simplified part by part (meshoptimizer), materials kept by name, pictures and clips left out: it draws with the full model's. Flat-shaded parts stay flat; a character keeps its skeleton. Models under 300 triangles get none. Your `assets.json` lists them (`levels`); the shared ones are in `models/levels.json`.
+A level is the model simplified part by part (meshoptimizer), materials kept by name, pictures and clips left out: it draws with the full model's. Flat-shaded parts stay flat; a character keeps its skeleton. A part of many small pieces (a brick wall, a heap of planks) is joined across its seams where they hold it back; one that shines (a lit window, a lamp) never is, so its light keeps its colour from afar. If a level caves in, give that model gentler ones: `--ratios 0.4,0.25`. Models under 300 triangles get none. Your `assets.json` lists them (`levels`); the shared ones are in `models/levels.json`.
 
 ### Shadows, pictures and memory
 

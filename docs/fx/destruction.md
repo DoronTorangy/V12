@@ -27,6 +27,19 @@ A unit look (in `GameView.units.looks`). The burrow smokes under half health and
 
 Step by step, with a hut to knock down: [Break a building to pieces when it is destroyed](/how-do-i/break-a-building-to-pieces). How it goes up: [Build a building](/how-do-i/show-a-building-being-built).
 
+### Leave a skeleton where a unit fell
+
+`remains` works for units too. It's laid as the body starts to go, so with `corpse.fade` the body fades off its own bones:
+
+```ts no-check
+death: {
+	corpse: { lie: 3, fade: 1.6 },
+	remains: { model: 'folk/knight_bones.glb', time: 9, fade: 2.5 }
+}
+```
+
+Make the bones in the pose the death clip ends in, to the same measure as the unit's model: they are drawn as big, and turned the same way. At most 160 lie on the ground at once; the oldest go first.
+
 ### Die differently by how it was killed
 
 The rules say how (`death.how`: `'burnt'`, `'crushed'`…). Set it on the attack (`AttackDef.how`), the ability (`AbilityDef.how`) or a damage effect, then give the look a `how` entry:
@@ -55,6 +68,21 @@ onDeath: (entity, death) => (death.reason === 'sold' ? { collapse: 'sink', fx: u
 
 Reasons: `damage`, `killed` (`world.kill`), `cancelled`, `expired`, `depleted`, `felled`, `removed`, or your own word.
 
+### Change the scenery while the game runs
+
+Scenery is no entity, so a town of hundreds of houses costs the rules nothing. When one of them burns down, change it from the rules:
+
+```ts no-check
+import { changeScenery } from '@v12-engine/engine'
+
+// it breaks into pieces of itself, and its ruin stands in its place
+changeScenery(world, { put: [{ ...house, model: 'town/house_ruin.glb' }], falls: { how: 'crumble' } })
+// a tower goes over toward the river, and is gone
+changeScenery(world, { remove: [tower.id], falls: { how: 'topple', to: { x: 60, z: 24 }, time: 3 } })
+```
+
+`house` is one of `world.map.doodads`. `how` is `crumble`, `cave` (from its middle), `topple`, `slide` or `sink`; without `falls` the change is at once. What the old one kept off (`blocks`, `bridge`) is let go of and what the new one does is kept off, so units walk through the gap or stop at the river. It is saved, and players who join later see the map as it is.
+
 ### Look hurt as health drops
 
 `damaged` stages turn on while health is under `below`, and off again as it heals (a repaired building stops smoking).
@@ -62,8 +90,7 @@ Reasons: `damage`, `killed` (`world.kill`), `cancelled`, `expired`, `depleted`, 
 ```ts no-check
 damaged: [
 	{ below: 0.5, fx: 'smoke', at: 'roof' },
-	{ below: 0.25, fx: 'fire', at: ['roof', 'door'], sound: 'whoosh' },
-	{ below: 0.1, model: { src: 'burrow_burnt.glb', scale: 1 }, clip: 'Sway' }
+	{ below: 0.25, fx: 'fire', at: ['roof', 'door'], sound: 'whoosh' }
 ]
 ```
 
@@ -108,28 +135,28 @@ A burning tree is not woken, so the rules look at it in the pack alone: a forest
 
 ### `UnitLook.death`
 
-| Field                           | What it is                                                                                         |
-| ------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `clip`                          | The clip it falls with (the model's `death` when left out)                                         |
-| `fx`                            | Effects as it dies: by name or inline, at a model point, after `delay`, with knobs                 |
-| `sound`                         | A game sound from where it died                                                                    |
+| Field                           | What it is                                                                                                                              |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `clip`                          | The clip it falls with (the model's `death` when left out)                                                                              |
+| `fx`                            | Effects as it dies: by name or inline, at a model point, after `delay`, with knobs                                                      |
+| `sound`                         | A game sound from where it died                                                                                                         |
 | `shatter`, `debris`, `strength` | Breaks into `shatter` pieces of itself, or the `debris` pieces given, flung away from the killer with `strength` (where physics loaded) |
-| `pieces`                        | An effect on a `share` of the pieces as they fly, and one where each lands (`landed`)              |
-| `corpse`                        | A unit's body: `lie` (2.5), then `sink` (1.5) or `fade` seconds; a `decal` under it                |
-| `collapse`                      | A building: `sink`, `crumble`, `explode`, `topple` (away from the killer); `time`, `dust`, `pieces` |
-| `remains`                       | Left where it stood: `model` for `time` seconds, then sinking (`fade`, `scale`, `decal`)           |
-| `keep`, `none`                  | Kept for your code (`client.renderer.kit.letGo(id)` lets it go), or gone at once                             |
-| `how`                           | Overrides for a death of that `how`                                                                |
+| `pieces`                        | An effect on a `share` of the pieces as they fly, and one where each lands (`landed`)                                                   |
+| `corpse`                        | A unit's body: `lie` (2.5), then `sink` (1.5) or `fade` seconds; a `decal` under it                                                     |
+| `collapse`                      | A building: `sink`, `crumble`, `explode`, `topple` (away from the killer); `time`, `dust`, `pieces`                                     |
+| `remains`                       | Left where it stood: `model` for `time` seconds, then sinking (`fade`, `scale`, `decal`)                                                |
+| `keep`, `none`                  | Kept for your code (`client.renderer.kit.letGo(id)` lets it go), or gone at once                                                        |
+| `how`                           | Overrides for a death of that `how`                                                                                                     |
 
 A short word works too: `'fall'`, `'shatter'` (a dozen pieces), `'debris'` (the look's `debris`), `'none'`, `'keep'`.
 
-| Also          | What it does                                                                     |
-| ------------- | -------------------------------------------------------------------------------- |
-| `onDeath`     | `(entity, death) => fields` over `death`, per death                              |
-| `GameView.units.deathFor` | Decides for any unit, before its type                                |
-| `damaged`     | Stages by health share: `below`, `fx`, `at`, `sound`, `model`, `clip`            |
-| `burning`     | While it burns (the burning pack): `fx`, `at`, `params`, `sound`, `light`, `tint`, `char`, by `how` |
-| `onHit`       | Per hit: `fx` (at a point or its middle), `flash`, `shake`, `sound`              |
+| Also                      | What it does                                                                                        |
+| ------------------------- | --------------------------------------------------------------------------------------------------- |
+| `onDeath`                 | `(entity, death) => fields` over `death`, per death                                                 |
+| `GameView.units.deathFor` | Decides for any unit, before its type                                                               |
+| `damaged`                 | Stages by health share: `below`, `fx`, `at`, `sound` (`model`, `clip`: not yet)                     |
+| `burning`                 | While it burns (the burning pack): `fx`, `at`, `params`, `sound`, `light`, `tint`, `char`, by `how` |
+| `onHit`                   | Per hit: `fx` (at a point or its middle), `flash`, `shake`, `sound`                                 |
 
 ### Notes
 

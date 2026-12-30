@@ -91,6 +91,7 @@ import { RevealState } from '@v12-engine/engine';
 import { Rules } from '@v12-engine/engine';
 import { SaveHeader } from '@v12-engine/engine';
 import { SaveRefusal } from '@v12-engine/engine';
+import { SceneryChange } from '@v12-engine/engine';
 import { ScoreLineState } from '@v12-engine/engine';
 import type { ScoreStatDef } from '@v12-engine/engine';
 import { ScoreState } from '@v12-engine/engine';
@@ -112,6 +113,7 @@ import { Uniforms } from '@v12-engine/render';
 import { UnitTypeDef } from '@v12-engine/engine';
 import { Vec2 } from '@v12-engine/engine';
 import { WindGust } from '@v12-engine/engine';
+import type { WitherState } from '@v12-engine/render';
 import { World } from '@v12-engine/engine';
 import { WorldSave } from '@v12-engine/engine';
 import { WorldWorkerLike } from '@v12-engine/engine';
@@ -292,6 +294,8 @@ export function cinematicLength(def: CinematicDef, lanes?: readonly LaneDef[]): 
 // @beta
 export class CinematicPlayer {
     constructor(host: CinematicHost);
+    // @internal
+    beforeFrame?: (playing: Playing) => boolean;
     cue(name: string, params?: Record<string, unknown>): boolean;
     current: Playing | null;
     frame(dt: number): void;
@@ -303,6 +307,11 @@ export class CinematicPlayer {
         interrupt?: Interrupt;
     }): Promise<Playing>;
     get queued(): readonly (string | undefined)[];
+    record(what: Cinematic | CinematicDef | string, options?: FilmOptions): Promise<Blob>;
+    recordTo(what: Cinematic | CinematicDef | string, sink: FilmSink, options?: FilmOptions): Promise<FilmMade>;
+    get shown(): boolean;
+    // @internal
+    stage(): FilmedStage;
     stopAll(): void;
 }
 
@@ -599,6 +608,7 @@ export const GROUND_RINGS: Service<GroundRingsApi>;
 
 // @beta
 export interface GroundLooks {
+    borders?: GroundBorders;
     cliff?: TileTexture;
     cliffLooks?: GroundCliffLooks;
     cliffRepeat?: GroundRepeat;
@@ -615,6 +625,7 @@ export interface GroundLooks {
     natural?: GroundColoring;
     relief?: number;
     repeats?: GroundRepeat[];
+    steep?: readonly [from: number, to: number];
     textures: TileTexture[];
     textureSize?: number;
     tint?: GroundTint;
@@ -1633,6 +1644,10 @@ export class UnitHudLayer {
         measure?: (font: string, text: string) => number;
         layer?: HTMLElement;
         icons?: IconSet;
+        unseen?: {
+            leaving(): readonly EntityView[];
+            share(id: number): number;
+        };
         now?: () => number;
     });
     collect(alpha: number, selected: ReadonlySet<number>, hovered: number | undefined, all: boolean, projectTo: ProjectTo): FrameList<DrawOp>;

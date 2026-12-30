@@ -3,7 +3,7 @@
  * game and the editor's Play here each make, and `GameMount` draws. Its lifecycle is tested here, without a component
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Logger, type WorldSave } from '@v12-engine/engine'
+import { LocalSession, Logger, type WorldSave } from '@v12-engine/engine'
 import type { ClientStop } from '#client/client/crash'
 import type { GameClient } from '#client/client/GameClient'
 import { type GameRunPlace, runGame } from '#client/client/run'
@@ -158,6 +158,98 @@ describe('a game run', () => {
 		run.start(place())
 		run.start(place())
 		expect(load).toHaveBeenCalledOnce()
+		run.dispose()
+	})
+	/** A stand-in whose session is a local game at `tick`: what the run waits on for a game's opening */
+	function localStandIn(tick: number) {
+		const made = standIn()
+		const world = { tick }
+		const session = Object.assign(Object.create(LocalSession.prototype), { registry: { game: 'melee' }, speed: 1 })
+		Object.defineProperty(session, 'world', { value: world })
+		const cinematics: { current: object | null; shown: boolean } = { current: null, shown: false }
+		Object.assign(made.client, { session, cinematics, hush: (on: boolean) => void made.said.push(on ? 'hush' : 'heard') })
+		return { ...made, world, cinematics }
+	}
+
+	it('keeps the loading screen up until the cinematic the rules open with has drawn, with nothing heard', async () => {
+		const made = localStandIn(0)
+		const run = runGame({ name: 'Mission', load: async () => made.client, restart: () => {} })
+		run.start(place())
+		await settled()
+		made.letFilesIn()
+		await settled(60)
+		// started, quiet, and not handed over: its rules have not said what they open with
+		expect(made.said).toEqual(['scene Mission', 'prepare', 'start', 'hush'])
+		expect(run.client()).toBeUndefined()
+		made.world.tick = 2
+		made.cinematics.current = {}
+		await settled(300)
+		// it plays, and has not shown anything of its own yet: the map still lies under its bars
+		expect(run.client()).toBeUndefined()
+		made.cinematics.shown = true
+		await settled(400)
+		expect(made.said.at(-1)).toBe('heard')
+		expect(run.client()).toBe(made.client)
+		run.dispose()
+	})
+
+	it('does not wait for a cinematic its scene began before the game started, though it never takes the camera', async () => {
+		const made = localStandIn(0)
+		// (a menu's backdrop: its cinematic holds the game for good and cuts nowhere)
+		made.cinematics.current = {}
+		Object.assign(made.client.session, { speed: 0 })
+		const run = runGame({ name: 'Backdrop', load: async () => made.client, restart: () => {} })
+		run.start(place())
+		await settled()
+		made.letFilesIn()
+		await settled(300)
+		expect(made.cinematics.shown).toBe(false)
+		expect(run.client()).toBe(made.client)
+		run.dispose()
+	})
+
+	it('waits for one that says it gets ready until it begins, its scene’s own too', async () => {
+		const made = localStandIn(0)
+		const cut = { preparing: true }
+		made.cinematics.current = { cut }
+		Object.assign(made.client.session, { speed: 0 })
+		const run = runGame({ name: 'Title', load: async () => made.client, restart: () => {} })
+		run.start(place())
+		await settled()
+		made.letFilesIn()
+		await settled(400)
+		expect(run.client()).toBeUndefined()
+		expect(made.said.at(-1)).toBe('hush')
+		cut.preparing = false
+		await settled(200)
+		expect(made.said.at(-1)).toBe('heard')
+		expect(run.client()).toBe(made.client)
+		run.dispose()
+	})
+
+	it('a game that opens with no cinematic is handed over after its first ticks', async () => {
+		const made = localStandIn(0)
+		const run = runGame({ name: 'Mission', load: async () => made.client, restart: () => {} })
+		run.start(place())
+		await settled()
+		made.letFilesIn()
+		await settled(60)
+		expect(run.client()).toBeUndefined()
+		made.world.tick = 4
+		await settled(250)
+		expect(run.client()).toBe(made.client)
+		run.dispose()
+	})
+
+	it('a save loaded in the middle is handed over at once: its opening is long over', async () => {
+		const made = localStandIn(300)
+		const run = runGame({ name: 'Mission', load: async () => made.client, restart: () => {} })
+		run.start(place())
+		await settled()
+		made.letFilesIn()
+		await settled()
+		expect(made.said).toEqual(['scene Mission', 'prepare', 'start'])
+		expect(run.client()).toBe(made.client)
 		run.dispose()
 	})
 })

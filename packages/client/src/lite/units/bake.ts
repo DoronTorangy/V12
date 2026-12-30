@@ -180,12 +180,17 @@ export class BakedAnimator {
 		left: number
 		attack?: boolean
 		walks?: boolean
+		/** As `Animator`'s: the attack's blow has landed; a flinch, which walking cuts */
+		struck?: boolean
+		flinch?: boolean
 		toHit?: number
 		after?: number
 		fire?: PlannedMark[]
 		time: number
 		clip: string
 	}
+	/** Where in a loop that says so it starts (`Animator.apart`) */
+	apart = 0
 	/** Told each mark of what it does once as it is reached (`Animator.onMark`) */
 	onMark?: (mark: string, clip: string) => void
 	private dead = false
@@ -218,7 +223,7 @@ export class BakedAnimator {
 		if (!clip) return
 		const ratio = kind === 'walk' ? Math.min(Math.max(speed / ((this.model.stride ?? STRIDE) * this.model.scale), 0.5), 2.5) : 1
 		// walking cuts an attack short, as `Animator.keep` does
-		if (kind === 'walk' && speed > 0 && this.action?.attack && !this.action.walks) this.cut()
+		if (kind === 'walk' && speed > 0 && ((this.action?.attack && !this.action.walks) || this.action?.flinch)) this.cut()
 		this.stood = undefined
 		if (this.loop?.clip !== clip) {
 			this.loop = { kind, clip, ratio }
@@ -357,6 +362,17 @@ export class BakedAnimator {
 		return (this.baked.clips.get(clip) ?? (isAnimationKind(clip) ? this.clip(clip) : undefined))?.length
 	}
 
+	/** It flinches as it is struck, as `Animator.flinch`: with the whole of its body, so not while it walks. Whether it did */
+	flinch(name: string): boolean {
+		const { action } = this
+		const clip = this.baked.clips.get(name)
+		if (!clip || this.dead || this.lying || this.stopped > 0 || this.loop?.kind === 'walk') return false
+		if (action && (!action.struck || action.fire?.length)) return false
+		this.start(clip, false, 1)
+		this.action = { left: clip.length, time: 0, clip: name, flinch: true }
+		return true
+	}
+
 	/** Not here: the game's clips are played on the unit's own skeleton */
 	playClip(_clip: string, _options?: ClipOptions): boolean {
 		return false
@@ -412,6 +428,8 @@ export class BakedAnimator {
 				after: action.after,
 				attack: action.attack,
 				walks: action.walks,
+				struck: action.struck,
+				flinch: action.flinch,
 				fire: action.fire && [...action.fire]
 			},
 			dead: this.dead,
@@ -442,7 +460,9 @@ export class BakedAnimator {
 		this.stood = undefined
 		const before = this.current
 		const seconds = before && this.row !== undefined ? blendSeconds(this.model.blends, this.words(before.clip), this.words(clip)) : 0
-		this.current = { clip, ratio, time: 0, repeat, backwards, leaving: seconds > 0 ? { row: this.row!, seconds, time: 0 } : undefined }
+		// (a loop each starts somewhere of its own in: `ClipDef.scatter`)
+		const time = repeat && this.apart && this.model.clips?.[this.nameOf(clip)]?.scatter ? this.apart * clip.length : 0
+		this.current = { clip, ratio, time, repeat, backwards, leaving: seconds > 0 ? { row: this.row!, seconds, time: 0 } : undefined }
 	}
 
 	update(dt: number): void {
@@ -466,6 +486,7 @@ export class BakedAnimator {
 			// past the blow: the rest as fast as the recovery takes
 			if (this.action.toHit !== undefined && (this.action.toHit -= dt) <= 0) {
 				this.action.toHit = undefined
+				if (this.action.attack) this.action.struck = true
 				if (current && this.action.after !== undefined) current.ratio = this.action.after
 			}
 			if (this.action.left <= 0) {

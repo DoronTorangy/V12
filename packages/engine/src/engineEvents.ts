@@ -503,11 +503,12 @@ export const teamChanged = engineEvent<WorldEvents['teamChanged']>('teamChanged'
 export const checkpoint = engineEvent<WorldEvents['checkpoint']>('checkpoint')
 
 /**
- * The rules play one of the view's cinematics on the screens of some players, or everyone's (see `playCinematic`)
+ * The rules play one of the view's cinematics on the screens of some players, or everyone's (see `playCinematic`). A
+ * test with no screen hears it to say the cinematic is over (`world.issue({ type: 'cinematic', … })`)
  *
  * @beta
  */
-export const cinematicCue = engineEvent<WorldEvents['cinematicCue']>('cinematicCue')
+export const cinematicPlayed = engineEvent<WorldEvents['cinematicCue']>('cinematicCue')
 
 /**
  * The rules cue the cinematic playing on some screens, or everyone's (see `cueCinematic`)

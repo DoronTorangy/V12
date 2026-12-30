@@ -1,3 +1,4 @@
+import { filming } from './film/filming'
 import { type Accessor, createSignal } from 'solid-js'
 import { type Antialias, antialiasOf } from './antialias'
 import type { GameClientApi } from './clientApi'
@@ -281,11 +282,11 @@ export class Quality {
 
 	/**
 	 * A frame went by in `dt` seconds: the client calls it each frame. Half a minute under the budget (frames a second,
-	 * `GameView.world.quality.budget`) offers the preset below, once; not while the page is out of sight or the menu open
+	 * `GameView.world.quality.budget`) offers the preset below, once; not while the page is out of sight, the menu open or a video made
 	 */
 	frame(dt: number): void {
 		const measured = this.measured
-		if (document.hidden || this.client.menu?.open() || dt > 0.5) return
+		if (document.hidden || this.client.menu?.open() || filming.now || dt > 0.5) return
 		if (measured.settle > 0) {
 			measured.settle -= dt
 			return
@@ -328,22 +329,24 @@ export class Quality {
 
 	/**
 	 * The preset below what is set. When the knobs are the player's own: the highest preset whose render resolution is
-	 * under theirs (the resolution costs the most), else below the nearest preset
+	 * under theirs (the resolution costs the most), else the one below the nearest, unless it draws more pixels than they do
 	 */
 	lower(): QualityPreset | undefined {
 		const preset = this.preset()
 		if (preset !== 'custom') return QUALITY_PRESETS[QUALITY_PRESETS.indexOf(preset) - 1]
 		const scale = this.get().renderScale
 		const below = QUALITY_PRESETS.filter((name) => this.presets[name].renderScale < scale - 1e-6).pop()
-		return below ?? QUALITY_PRESETS[QUALITY_PRESETS.indexOf(this.nearest()) - 1]
+		if (below) return below
+		const under = QUALITY_PRESETS[QUALITY_PRESETS.indexOf(this.nearest()) - 1]
+		return under && this.presets[under].renderScale <= scale + 1e-6 ? under : undefined
 	}
 
-	/** The preset nearest the knobs as they are, by the render resolution, which costs the most */
+	/** The preset nearest the knobs as they are: the one most of them are of, the higher of two as near */
 	private nearest(): QualityPreset {
-		const scale = this.get().renderScale
-		return QUALITY_PRESETS.reduce((best, name) =>
-			Math.abs(this.presets[name].renderScale - scale) < Math.abs(this.presets[best].renderScale - scale) ? name : best
-		)
+		const knobs = this.get()
+		const alike = (name: QualityPreset) =>
+			(Object.keys(knobs) as (keyof QualityKnobs)[]).filter((knob) => this.presets[name][knob] === knobs[knob]).length
+		return QUALITY_PRESETS.reduce((best, name) => (alike(name) >= alike(best) ? name : best))
 	}
 
 	/**
@@ -374,8 +377,8 @@ export class Quality {
 	}
 
 	/**
-	 * Goes lower by itself (`QualityLook.adapt`): the render resolution a tenth at a time first, which costs the most
-	 * and changes the look least, down to the next preset's resolution; then that preset, with all its knobs
+	 * Goes lower by itself (`QualityLook.adapt`): where the next preset draws fewer pixels (a game's own presets), the
+	 * render resolution a tenth at a time first, down to that preset's; then that preset, with all its knobs
 	 */
 	private adapt(lower: QualityPreset): void {
 		const scale = this.get().renderScale

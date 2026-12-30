@@ -74,6 +74,8 @@ export interface TaskState<D extends object = TaskData, M extends object = TaskM
 	phaseSince: number
 	/** The tick it last sent an order */
 	sent?: number
+	/** Where it last waited for its stragglers in vain: it does not stop for them again until it is well on from there */
+	waited?: Vec2
 	/** How it ended: none while it goes on */
 	done?: TaskDone
 	/** The tick it ended at */

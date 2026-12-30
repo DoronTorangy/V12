@@ -37,7 +37,8 @@ The pieces: `LoadingScreen`, `LoadingPicture`, `LoadingText`, `LoadingMeter` (`@
 
 ```ts no-check
 files: {
-	preload: 'all', // every unit type before the game ('map', the default: what the game starts with and what those make)
+	preload: 'all', // every unit type before the game ('map', the default: what the game starts with and what those make; a map with no units: every type)
+	// preload: ['knight'], // these unit types and no more; [] for a cinematic's scene that brings its own cast
 	later: ['lich'] // big types left out of the loading screen
 }
 client.preload({ models: ['knight', modelDef], sounds: ['hit'], textures: ['/splash.png'] }, ({ done, total, parts }) => draw(done / total))

@@ -15,9 +15,12 @@
  * The extensions of materials a standard look has no use for are passed by. A file that needs a decoder it has
  * not (Draco, meshopt, Basis) is refused by name: none of the games' or the shared art's models do (checked
  * 2026-11-21: 123 files of my-game, 1,770 of `packages/assets`: `KHR_mesh_quantization` and `EXT_texture_webp`
- * alone are required). Skeletons, clips, morphs and cameras are not read: scenery stands still.
+ * alone are required). Skeletons, clips, morphs and cameras are not read: scenery stands still, but for a gate that
+ * opens (`swing.ts`), whose moving parts are kept apart (`parseGlb`'s `partOf`).
  */
 import type { PictureSampling } from '@v12-engine/render'
+import { SURFACE_FLOATS, surfacesOf } from './surfaces'
+import { type ModelSway, swayOf } from './sway'
 
 /** How a material uses its picture's alpha */
 export type ModelAlpha = 'opaque' | 'cutout'
@@ -26,6 +29,8 @@ export interface ModelMaterial {
 	name: string
 	/** Its colour where it has no picture (with one, white) */
 	colour: [number, number, number]
+	/** What its file multiplies its picture by, where it has a picture and a colour that is not white: drawn by the scenery, and by a unit whose look says `fileColours` */
+	pictureColour?: [number, number, number]
 	/** Which of the file's pictures it is painted with */
 	image?: number
 	alpha: ModelAlpha
@@ -37,6 +42,8 @@ export interface ModelMaterial {
 	emissiveImage?: number
 	/** How its picture is sampled, as its file says (its texture's sampler): the renderer's own where it says nothing */
 	sampling?: PictureSampling
+	/** How the map's wind moves it, where its file says (`extras.sway`): the scenery's alone (`sway.ts`) */
+	sway?: ModelSway
 }
 
 /** A glTF sampler as the renderer's sampling: its wraps, its filters, its mips; anisotropic as Babylon's loader leaves a texture (4) */
@@ -63,6 +70,11 @@ export interface ModelPiece {
 	/** Three floats a vertex where a part of it has colours in its vertices (`COLOR_0`): white for a part with none, as
 	 * the client's `alike` made them; what its material's colour is drawn times */
 	colours?: Float32Array
+	/** What of it is of which surface (`_SURFACE`, `surfaces.ts`): three floats a vertex, across and down the repeating picture and
+	 * which of the file's names (`ModelFile.surfaces`), under 0 for none. Where its file says so alone */
+	surfaces?: Float32Array
+	/** The part of the model that moves on its own it is of, where they were asked to be kept apart: 0, or none, stands still */
+	part?: number
 	indices: Uint32Array
 }
 
@@ -78,6 +90,8 @@ export interface ModelFile {
 	min: [number, number, number]
 	max: [number, number, number]
 	triangles: number
+	/** The surfaces it says it is made of, by their names (`asset.extras.surfaces`, `surfaces.ts`): what its pieces' `surfaces` count */
+	surfaces?: readonly string[]
 }
 
 /** What a file may require and this reads (or has no need to) */
@@ -100,6 +114,7 @@ interface Accessor {
 	type: string
 }
 export interface Gltf {
+	asset?: { extras?: unknown }
 	extensionsRequired?: string[]
 	scene?: number
 	scenes?: { nodes?: number[] }[]
@@ -113,6 +128,7 @@ export interface Gltf {
 		emissiveFactor?: number[]
 		emissiveTexture?: { index: number }
 		pbrMetallicRoughness?: { baseColorFactor?: number[]; baseColorTexture?: { index: number } }
+		extras?: unknown
 	}[]
 	textures?: { source?: number; sampler?: number; extensions?: { EXT_texture_webp?: { source: number } } }[]
 	/** How each texture is sampled: glTF's codes (wrap 33071 clamp, 33648 mirrored, 10497 repeat; 9728 nearest, 9729 linear, 9984 to 9987 with mips) */
@@ -202,6 +218,16 @@ export interface OpenedGlb {
 	materials: ModelMaterial[]
 	/** The material of a primitive that names none */
 	blank: ModelMaterial
+}
+
+/**
+ * A model's file as it was fetched, unpacked where it is gzipped (it begins `1f 8b`): a file of many clips is mostly
+ * words, and is a quarter as big so. The browser unpacks it aside, off the thread that draws. Any other file as it is
+ */
+export async function unpacked(file: ArrayBuffer): Promise<ArrayBuffer> {
+	const [first, second] = new Uint8Array(file, 0, Math.min(file.byteLength, 2))
+	if (first !== 0x1f || second !== 0x8b) return file
+	return new Response(new Blob([file]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
 
 /** Opens a binary glTF. Throws where it is none, or needs what is not read here */
@@ -296,11 +322,14 @@ export function openGlb(file: ArrayBuffer): OpenedGlb {
 		// (a picture blended is cut out instead, as the client cuts out those that only cut: `cutOut`; one with no
 		// picture is solid. TODO: what is truly see-through, blended after the rest)
 		const cuts = material.alphaMode === 'MASK' || (material.alphaMode === 'BLEND' && image !== undefined)
+		const sway = swayOf(material.extras)
 		const sampling = image === undefined || texture?.sampler === undefined ? undefined : samplingOf(gltf.samplers?.[texture.sampler])
 		return {
 			...(sampling && { sampling }),
+			...(sway && { sway }),
 			name: material.name ?? `material ${index}`,
 			colour: image === undefined ? [factor[0], factor[1], factor[2]] : [1, 1, 1],
+			...(image !== undefined && factor.slice(0, 3).some((value) => value !== 1) && { pictureColour: [factor[0], factor[1], factor[2]] as [number, number, number] }),
 			image,
 			alpha: cuts && image !== undefined ? 'cutout' : 'opaque',
 			alphaCutOff: cuts ? (material.alphaCutoff ?? 0.5) : 0,
@@ -313,22 +342,29 @@ export function openGlb(file: ArrayBuffer): OpenedGlb {
 	return { gltf, read, images, materials, blank }
 }
 
-/** Reads a binary glTF. Throws where it is none, or needs what is not read here */
-export function parseGlb(file: ArrayBuffer): ModelFile {
-	const { gltf, read, images, materials, blank } = openGlb(file)
+/**
+ * Reads a binary glTF, or one opened already. `partOf` says which part of the model each node's triangles are of: those
+ * of different parts are different pieces. Throws where it is none, or needs what is not read here
+ */
+export function parseGlb(file: ArrayBuffer | OpenedGlb, partOf?: (node: number) => number): ModelFile {
+	const { gltf, read, images, materials, blank } = file instanceof ArrayBuffer ? openGlb(file) : file
+	const surfaces = surfacesOf(gltf.asset?.extras)
 
 	// every primitive of every node of the scene, where its node puts it, gathered by material
 	interface Gathered {
 		material: ModelMaterial
+		part: number
 		positions: number[]
 		normals: number[]
 		uvs: number[]
 		colours: number[]
+		surfaces: number[]
 		indices: number[]
 		textured: boolean
 		coloured: boolean
+		surfaced: boolean
 	}
-	const gathered = new Map<ModelMaterial, Gathered>()
+	const gathered = new Map<string, Gathered>()
 	// (Babylon's loader stands a file in its left-handed world by a root turned half round with its depth mirrored:
 	// x mirrored, in all)
 	const MIRROR = [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
@@ -355,8 +391,14 @@ export function parseGlb(file: ArrayBuffer): ModelFile {
 		for (const primitive of gltf.meshes?.[node.mesh]?.primitives ?? []) {
 			if ((primitive.mode ?? 4) !== 4 || primitive.attributes.POSITION === undefined) continue
 			const material = primitive.material === undefined ? blank : materials[primitive.material]
-			let into = gathered.get(material)
-			if (!into) gathered.set(material, (into = { material, positions: [], normals: [], uvs: [], colours: [], indices: [], textured: false, coloured: false }))
+			const part = partOf?.(index) ?? 0
+			const key = `${primitive.material ?? 'none'}|${part}`
+			let into = gathered.get(key)
+			if (!into)
+				gathered.set(
+					key,
+					(into = { material, part, positions: [], normals: [], uvs: [], colours: [], surfaces: [], indices: [], textured: false, coloured: false, surfaced: false })
+				)
 			const positions = read(primitive.attributes.POSITION, true)
 			const first = into.positions.length / 3
 			const count = positions.length / 3
@@ -376,6 +418,14 @@ export function parseGlb(file: ArrayBuffer): ModelFile {
 			if (colours && !into.coloured) {
 				into.coloured = true
 				while (into.colours.length < first * 3) into.colours.push(1)
+			}
+			// (what of it is of which surface, across and down in widths of its picture; the parts before it of none)
+			const surfaceAt = surfaces ? primitive.attributes._SURFACE : undefined
+			const laid = surfaceAt !== undefined ? read(surfaceAt, true) : undefined
+			const wide = laid ? COMPONENTS[gltf.accessors![surfaceAt!].type] : 0
+			if (laid && !into.surfaced) {
+				into.surfaced = true
+				while (into.surfaces.length < first * SURFACE_FLOATS) into.surfaces.push(0, 0, -1)
 			}
 			for (let i = 0; i < count; i++) {
 				const x = positions[i * 3]
@@ -398,6 +448,9 @@ export function parseGlb(file: ArrayBuffer): ModelFile {
 				if (into.coloured)
 					if (colours) into.colours.push(colours[i * across], colours[i * across + 1], colours[i * across + 2])
 					else into.colours.push(1, 1, 1)
+				if (into.surfaced)
+					if (laid) into.surfaces.push(laid[i * wide] / surfaces!.per, laid[i * wide + 1] / surfaces!.per, laid[i * wide + 2])
+					else into.surfaces.push(0, 0, -1)
 			}
 			// (a mesh that stands mirrored has its faces wound the other way round once that is in its vertices)
 			for (let t = 0; t + 2 < indices.length; t += 3)
@@ -415,6 +468,8 @@ export function parseGlb(file: ArrayBuffer): ModelFile {
 			normals: Float32Array.from(each.normals),
 			uvs: each.textured ? Float32Array.from(each.uvs) : undefined,
 			...(each.coloured && { colours: Float32Array.from(each.colours) }),
+			...(each.surfaced && { surfaces: Float32Array.from(each.surfaces) }),
+			...(each.part && { part: each.part }),
 			indices: Uint32Array.from(each.indices)
 		}))
 	// the faces wound to face where their normals do, all of the model alike (the client's `facesOut`), as the
@@ -459,5 +514,5 @@ export function parseGlb(file: ArrayBuffer): ModelFile {
 		min.fill(0)
 		max.fill(0)
 	}
-	return { pieces, images, min, max, triangles }
+	return { pieces, images, min, max, triangles, ...(surfaces && { surfaces: surfaces.names }) }
 }

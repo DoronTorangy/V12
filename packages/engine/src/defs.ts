@@ -566,6 +566,8 @@ export interface UnitTypeDef {
 	id: string
 	/** What the player sees the type called */
 	name: string
+	/** What it is and does, in words: shown under its button on the command card, where it is trained, built or upgraded to */
+	description?: string
 	/**
 	 * The definition this one is a copy of, made from the data (`copyOf` in a `data.json`, the editor's Copy as new):
 	 * what it is drawn, heard and pictured as where the game gives it no look of its own

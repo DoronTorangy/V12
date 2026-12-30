@@ -5,7 +5,7 @@
  */
 import { createMap, mapTerrain, updateMapTerrain, WATER_DEEP, type GameMap } from '@v12-engine/engine'
 import { describe, expect, it } from 'vitest'
-import { bakeShoreField, SHORE_BELOW, SHORE_REACH, type WaterGround } from '#client/client/waterField'
+import { bakeShoreField, bakingShoreField, SHORE_BELOW, SHORE_REACH, type WaterGround } from '#client/client/waterField'
 
 /** A map of `size` with water in the cells `wet` says */
 function mapWith(size: number, wet: (x: number, z: number) => boolean, ground?: (x: number, z: number) => number): GameMap {
@@ -78,6 +78,17 @@ describe('the shore’s field', () => {
 		const whole = bakeShoreField(terrain).field
 		expect(Array.from(part.distance)).toEqual(Array.from(whole.distance))
 		expect(Array.from(part.flow)).toEqual(Array.from(whole.flow))
+		// a step at a time it is the same, and nothing is written before the last
+		const stepped = { ...whole, distance: whole.distance.slice().fill(0), flow: whole.flow.slice().fill(0) }
+		const work = bakingShoreField(terrain, stepped)
+		let steps = 0
+		while (!work.next().done) {
+			steps++
+			expect(stepped.distance.every((far) => far === 0)).toBe(true)
+		}
+		expect(steps).toBeGreaterThan(1)
+		// (the way it flowed before is told apart from a field that is new)
+		expect(Array.from(stepped.distance)).toEqual(Array.from(whole.distance))
 		// the island is land now, and the water round it is near a shore
 		expect(part.distance[48 * terrain.vertsX + 40]).toBeLessThan(0)
 		expect(part.distance[48 * terrain.vertsX + 34]).toBeLessThan(5)

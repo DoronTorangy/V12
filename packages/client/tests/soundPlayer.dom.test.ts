@@ -60,6 +60,9 @@ class FakeContext {
 		}
 		return node
 	}
+	createDynamicsCompressor() {
+		return Object.assign(this.node('limiter'), { threshold: param(), knee: param(), ratio: param(), attack: param(), release: param() })
+	}
 	createGain() {
 		return this.node('gain')
 	}

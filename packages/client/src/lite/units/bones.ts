@@ -46,6 +46,11 @@ export interface LiteBones {
 	find(name: string): number
 	/** Where a node is in the world now, the turns of this frame so far taken in: into `out` (a new point where left out) */
 	worldOf(node: number, out?: BonePoint): BonePoint
+	/**
+	 * Which way a node's own axis points in the world now, of length 1 (`across`, `up` or `deep`, its file's x, y and z: a
+	 * joint of a rig made with none turned has its left, its up and its front there): into `out`
+	 */
+	wayOf(node: number, axis: 'across' | 'up' | 'deep', out?: BonePoint): BonePoint
 	/** Turns a node by `angle` radians about a way of the world through it (Babylon's `rotate(axis, angle, Space.WORLD)`); what hangs from it turns with it */
 	rotate(node: number, axis: BonePoint, angle: number): void
 }
@@ -103,7 +108,26 @@ export class BoneHandle implements LiteBones {
 		return out
 	}
 
+	wayOf(node: number, axis: 'across' | 'up' | 'deep', out: BonePoint = { x: 0, y: 0, z: 0 }): BonePoint {
+		const m = worldMatrixOf(this.skeleton, this.unit, node, PARENT)
+		const at = axis === 'across' ? 0 : axis === 'up' ? 4 : 8
+		const length = Math.hypot(m[at], m[at + 1], m[at + 2]) || 1
+		out.x = m[at] / length
+		out.y = m[at + 1] / length
+		out.z = m[at + 2] / length
+		return out
+	}
+
 	rotate(node: number, axis: BonePoint, angle: number): void {
+		this.turn(node, axis, angle, false)
+	}
+
+	/** As `rotate`, about where the node rests: how far a clip has moved it from there (a gun's kick) turns with it */
+	rotateAboutRest(node: number, axis: BonePoint, angle: number): void {
+		this.turn(node, axis, angle, true)
+	}
+
+	private turn(node: number, axis: BonePoint, angle: number, aboutRest: boolean): void {
 		const { skeleton } = this
 		if (node < 0 || node >= skeleton.rig.names.length || !angle) return
 		// the way in the parent's space (what the node's own turn is in): the parent's matrix in the world undone, its
@@ -148,6 +172,17 @@ export class BoneHandle implements LiteBones {
 		pose[at + 1] = qw * ry - qx * rz + qy * rw + qz * rx
 		pose[at + 2] = qw * rz + qx * ry - qy * rx + qz * rw
 		pose[at + 3] = qw * rw - qx * rx - qy * ry - qz * rz
+		if (aboutRest) {
+			const { rest } = skeleton.rig
+			const [dx, dy, dz] = [pose[at - 3] - rest[at - 3], pose[at - 2] - rest[at - 2], pose[at - 1] - rest[at - 1]]
+			// (a point turned by a turn: p + 2 q × (q × p + w p))
+			const cx = qy * dz - qz * dy + qw * dx
+			const cy = qz * dx - qx * dz + qw * dy
+			const cz = qx * dy - qy * dx + qw * dz
+			pose[at - 3] = rest[at - 3] + dx + 2 * (qy * cz - qz * cy)
+			pose[at - 2] = rest[at - 2] + dy + 2 * (qz * cx - qx * cz)
+			pose[at - 1] = rest[at - 1] + dz + 2 * (qx * cy - qy * cx)
+		}
 		skeleton.changed = true
 	}
 }
