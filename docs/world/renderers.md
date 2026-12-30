@@ -210,4 +210,4 @@ The client's placement preview shows the building's own model, see-through, in t
 
 ### Loading units late
 
-The loading screen loads the unit types the game starts with and what they make (`files.preload`, `all` for everything). `files.later` leaves big ones out of it; a unit's model is read as it is first drawn (`client.loadUnits` has nothing to do, and is kept for code that calls it). The warm-up makes ahead what would be made as a unit is first seen ([Warm-up](/world/warm-up)). See [Loading screens](/scenes/loading).
+The loading screen loads the unit types the game starts with and what they make (`files.preload`, `all` for everything). The rest come behind it as it plays: all of them, or with `files.behind: (map) => types` only those that may come on that map, which a game of many units should say (each is pictures on the graphics card). `files.later` leaves big ones out of it; a unit's model is read as it is first drawn (`client.loadUnits` has nothing to do, and is kept for code that calls it). The warm-up makes ahead what would be made as a unit is first seen ([Warm-up](/world/warm-up)). See [Loading screens](/scenes/loading).

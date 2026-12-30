@@ -226,6 +226,11 @@ fn fogRisen(foot: vec2f) -> f32 {
 }
 // The fog of war over a place of the map, and the colour beyond the map's bounds
 fn worldFogOfWar(colour: vec3f, place: vec2f) -> vec3f { return fogLaid(colour, place, world.beyondFade.w); }
+// Whether the fog of war leaves nothing of a colour there: what is drawn then is \`worldFogOfWar(vec3f(0.0), place)\`, however
+// it is lit, so a kind that costs much to light asks first
+fn worldUnseen(place: vec2f) -> bool {
+	return world.fog.z > 0.5 && textureSampleLevel(fogOfWar, mapSampler, place / world.fog.xy, 0.0).r <= 0.0;
+}
 // The same for what glows, which is added to what is behind it: without the murk, or it would shine in the dark
 fn worldFogOfGlow(colour: vec3f, place: vec2f) -> vec3f { return fogLaid(colour, place, 0.0); }
 fn fogLaid(colour: vec3f, place: vec2f, murk: f32) -> vec3f {
@@ -562,7 +567,11 @@ export const vertexBuffers = (streams: readonly VertexStream[], copyFloats: numb
 	{
 		arrayStride: 64 + copyFloats * 4,
 		stepMode: 'instance' as const,
-		attributes: Array.from({ length: 4 + copyFloats / 4 }, (_, row) => ({ shaderLocation: 1 + streams.length + row, offset: row * 16, format: 'float32x4' as const }))
+		attributes: Array.from({ length: 4 + copyFloats / 4 }, (_, row) => ({
+			shaderLocation: 1 + streams.length + row,
+			offset: row * 16,
+			format: 'float32x4' as const
+		}))
 	}
 ]
 

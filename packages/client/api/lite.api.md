@@ -12407,6 +12407,7 @@ export interface ViewFiles {
         what: string;
         where: string;
     }[];
+    behind?: (map: string) => readonly string[] | undefined;
     keepFiles?: string;
     laid?: readonly LaidFile[];
     later?: string[];

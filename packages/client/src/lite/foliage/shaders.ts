@@ -557,6 +557,7 @@ ${ruin.definitions}
 	${ruin.diffuse}
 	${MODEL_DIFFUSE}
 	if (frame.shadow.w > 0.5) { return debugView(sunlit(fragmentInputs.vPositionW, fragmentInputs.depth), fragmentInputs.depth); }
+	if (worldUnseen(fragmentInputs.vPositionW.xz)) { return vec4f(worldFogOfWar(vec3f(0.0), fragmentInputs.vPositionW.xz), 1.0); }
 	let viewDirectionW = normalize(frame.eye.xyz - fragmentInputs.vPositionW);
 	var normalW = normalize(fragmentInputs.vNormalW);
 	${twoSided ? 'if (!front) { normalW = -normalW; }' : ''}
@@ -657,5 +658,4 @@ export const FOLIAGE_MODEL_PLAIN: MaterialKind = {
 }
 
 /** A variant's WGSL as the card is handed it, for a test and for reading */
-export const foliageSource = (kind: 'grass' | 'model' | 'plain', flags: string): string =>
-	view(variantOf(kind !== 'grass', kind === 'plain', flags))
+export const foliageSource = (kind: 'grass' | 'model' | 'plain', flags: string): string => view(variantOf(kind !== 'grass', kind === 'plain', flags))

@@ -16,6 +16,7 @@ import { ground } from './ground'
 import { horizon } from './horizon'
 import { dressPhase, hud } from './hud'
 import { icons } from './icons'
+import { castOn } from './casts'
 import { missionLooks } from './missionLooks'
 import { forestFireEffects } from './forestFire'
 import { mothwoodEffects } from './mothwood'
@@ -92,6 +93,7 @@ const look: GameView = presetView({
 		deathFor: (_unit, death) => (death.reason === 'removed' ? 'none' : undefined),
 		looks: { ...looks, ...setDownLooks, ...hallLooks, ...missionLooks, tree }
 	},
+	files: { behind: castOn },
 	cinematics: { defs: cinematics, speakers, voices, dialog: { subtitles: 'films', portraitIn: 'hud' } },
 	hud: { ...hud, icons, messages: en, widgets: [...hud.widgets, unseenSign, ...questParts] },
 	framePhases: [dressPhase, questPhase, unseenPhase, seaPhase, fallenPhase(), witheringPhase(), afterFilmPhase]

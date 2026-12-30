@@ -83,7 +83,8 @@ struct Ground {
 @group(1) @binding(1) var groundLayers: texture_2d_array<f32>;
 // their normal maps, where the ground is lit by them (the layers again where it is not: never read then)
 @group(1) @binding(2) var groundNormals: texture_2d_array<f32>;
-// a texel a cell: its tile (red), its water (green), its cliff's wall (blue: the corners on the top low, the look painted high)
+// a texel a cell: its tile (red), its water (green), its cliff's wall (blue: the corners on the top low, the look painted
+// high), and how far around it is that one tile (alpha: markPlain)
 @group(1) @binding(3) var groundCells: texture_2d<f32>;
 // a colour a cell laid over the ground (the editor's)
 @group(1) @binding(4) var groundOverlay: texture_2d<f32>;
@@ -108,6 +109,28 @@ fn groundTilt(texel: vec3f, repeat: mat2x2f) -> vec2f {
 	let n = texel * 2.0 - 1.0;
 	return (n.xy * repeat) / (length(repeat[0]) * max(n.z, 0.25));
 }
+// a tile's picture at a point of the ground: its colour, its height there in alpha, how it tilts the ground, and how
+// deep it blends into others. The unpainted ground's (tile 0) is its own texture, or one in grey over \`natural\`, the
+// colours of its slope and height
+struct GroundPicture { colour: vec4f, tilt: vec2f, depth: f32 }
+fn groundPicture(tile: f32, place: vec2f, dpx: vec2f, dpy: vec2f, natural: vec3f) -> GroundPicture {
+	let painted = tile > 0.5;
+	let layer = i32(select(uniforms.groundLayout.x, tile, painted));
+	let how = textureLoad(groundRepeats, vec2i(layer, 0), 0);
+	let bareRepeat = 1.0 / uniforms.groundInfo.z;
+	var repeat = mat2x2f(bareRepeat, 0.0, 0.0, bareRepeat);
+	if (painted) { repeat = groundRepeatOf(how); }
+	let at = repeat * place;
+	let dx = repeat * dpx;
+	let dy = repeat * dpy;
+	var picture = GroundPicture(textureSampleGrad(groundLayers, repeatSampler, at, layer, dx, dy), vec2f(0.0), how.b);
+	if (!painted && uniforms.groundLayout.y < 0.5) { picture.colour = vec4f(natural * picture.colour.rgb * 2.0, picture.colour.a); }
+	// (how deep the pictures' normals light the ground, GroundLooks.relief: sampled beside the colours, where it is on)
+	if (uniforms.groundShown.z > 0.0) {
+		picture.tilt = groundTilt(textureSampleGrad(groundNormals, repeatSampler, at, layer, dx, dy).xyz, repeat);
+	}
+	return picture;
+}
 fn groundHash(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453); }
 fn groundNoise(p: vec2f) -> f32 {
 	let i = floor(p);
@@ -115,6 +138,11 @@ fn groundNoise(p: vec2f) -> f32 {
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(groundHash(i), groundHash(i + vec2f(1.0, 0.0)), f.x), mix(groundHash(i + vec2f(0.0, 1.0)), groundHash(i + vec2f(1.0, 1.0)), f.x), f.y);
 }
+// the nine cells around a point: the middle first, then its sides, then its corners, the ones with the largest shares first
+const groundAround = array<vec2f, 9>(
+	vec2f(0.0, 0.0), vec2f(-1.0, 0.0), vec2f(1.0, 0.0), vec2f(0.0, -1.0), vec2f(0.0, 1.0),
+	vec2f(-1.0, -1.0), vec2f(1.0, -1.0), vec2f(-1.0, 1.0), vec2f(1.0, 1.0)
+);
 // how far down a cliff's wall the ground on its top hangs, at most, a share of the wall
 const groundCliffLip = 0.3;
 // how far up the wall of a cliff a point of its cell is, 0..1, by the corners on the top (cliffUp)
@@ -139,17 +167,18 @@ fn groundCliffTop(bits: i32) -> vec2f {
 	return sign(to);
 }
 // the tile a cell is painted with, as it is seen from a point of the cell \`own\`: a cliff's wall seen from its top is
-// the top's ground, which keeps its paint to the edge
-fn groundTileAt(cell: vec2i, own: vec2i) -> f32 {
+// the top's ground, which keeps its paint to the edge. Then its own water
+fn groundCellAt(at: vec2f, own: vec2i) -> vec2f {
+	let cell = vec2i(clamp(at, vec2f(0.0), uniforms.groundInfo.xy - 1.0));
 	let texel = textureLoad(groundCells, cell, 0);
 	let wall = i32(texel.b * 255.0 + 0.5) & 15;
 	if (wall > 0) {
 		let toTop = groundCliffTop(wall);
 		if (dot(vec2f(own - cell), toTop) > 0.0) {
-			return floor(textureLoad(groundCells, vec2i(clamp(vec2f(cell) + toTop, vec2f(0.0), uniforms.groundInfo.xy - 1.0)), 0).r * 255.0 + 0.5);
+			return vec2f(floor(textureLoad(groundCells, vec2i(clamp(vec2f(cell) + toTop, vec2f(0.0), uniforms.groundInfo.xy - 1.0)), 0).r * 255.0 + 0.5), texel.g);
 		}
 	}
-	return floor(texel.r * 255.0 + 0.5);
+	return vec2f(floor(texel.r * 255.0 + 0.5), texel.g);
 }
 `
 
@@ -158,37 +187,10 @@ fn groundTileAt(cell: vec2i, own: vec2i) -> f32 {
 const groundTiles = (cliff: boolean): string => /* wgsl */ `
 	{
 		let place = in.world.xz;
-		let wobble = vec2f(groundNoise(place * 0.55), groundNoise(place * 0.55 + 19.7)) - 0.5;
-		// (and in small tatters on top, GroundBorders.ragged: hills on hills, so no one size of them shows)
-		var tatters = vec2f(0.0);
-		if (uniforms.groundTint.z > 0.0) {
-			let large = vec2f(groundNoise(place * 2.3 + 3.1), groundNoise(place * 2.3 + 41.3));
-			let small = vec2f(groundNoise(place * 5.1 + 11.9), groundNoise(place * 5.1 + 67.7));
-			tatters = (large + 0.5 * small - 0.75) * uniforms.groundTint.z;
-		}
-		let f = place + wobble * uniforms.groundInfo.w + tatters - 0.5;
-		let corner = floor(f);
-		let t = fract(f);
-		let uv = place / uniforms.groundInfo.z;
-		let du = dpdx(uv);
-		let dv = dpdy(uv);
 		let dpx = dpdx(place);
 		let dpy = dpdy(place);
 		let normal = normalize(in.normal);
-		// how deep the pictures' normals light the ground (GroundLooks.relief): sampled beside the colours, where it is on
 		let relief = uniforms.groundShown.z;
-		// the unpainted ground: its own texture, or grass in grey over the colours of its slope and height; its height in
-		// alpha. Sampled at the first corner that has no paint (most points have none such)
-		var bare = vec4f(0.0);
-		var bareTilt = vec2f(0.0);
-		var natural = vec3f(0.0);
-		var bareTaken = false;
-		var tilts = array<vec2f, 4>(vec2f(0.0), vec2f(0.0), vec2f(0.0), vec2f(0.0));
-		// each corner's tile, and its picture's height: a corner of a tile already sampled takes that sample (the same
-		// place, layer and gradients: the same texel), most points being four corners of one tile
-		var taken = vec4f(-1.0);
-		var alphas = vec4f(0.0);
-		let bareDepth = textureLoad(groundRepeats, vec2i(i32(uniforms.groundLayout.x), 0), 0).b;
 		// the cell this point is in: the walls of cliffs are by it (cliffCells)
 ${
 	cliff
@@ -200,144 +202,126 @@ ${
 		let own = vec2i(clamp(floor(place), vec2f(0.0), uniforms.groundInfo.xy - 1.0));
 `
 }
-		var colors = array<vec3f, 4>(vec3f(0.0), vec3f(0.0), vec3f(0.0), vec3f(0.0));
-		var heights = vec4f(0.0);
-		var depths = vec4f(0.0);
-		var tiles = array<f32, 4>(0.0, 0.0, 0.0, 0.0);
-		var weights = array<f32, 4>(0.0, 0.0, 0.0, 0.0);
-		// the cells whose tiles meet here and how much of each: the four around the point; or, with rounded borders
-		// (GroundBorders.round), the first four tiles of the nine around it, each with all of its cells' share
-		var cells = array<vec2i, 4>(vec2i(0), vec2i(0), vec2i(0), vec2i(0));
-		var found = 0;
-		if (uniforms.groundTint.w > 0.5) {
-			let middle = floor(f + 0.5);
-			let d = f - middle;
-			let across = array<vec2f, 3>(0.5 * (0.5 - d) * (0.5 - d), 0.75 - d * d, 0.5 * (0.5 + d) * (0.5 + d));
-			for (var k = 0; k < 9; k++) {
-				// (the middle first, then its sides, then its corners: the ones with the largest shares)
-				let o = array<vec2i, 9>(vec2i(1, 1), vec2i(0, 1), vec2i(2, 1), vec2i(1, 0), vec2i(1, 2), vec2i(0, 0), vec2i(2, 0), vec2i(0, 2), vec2i(2, 2))[k];
-				let cell = vec2i(clamp(middle + vec2f(o) - 1.0, vec2f(0.0), uniforms.groundInfo.xy - 1.0));
-				let tile = groundTileAt(cell, own);
-				var slot = 0;
-				while (slot < found && tiles[slot] != tile) { slot++; }
-				if (slot > 3) { continue; }
-				if (slot == found) {
-					tiles[slot] = tile;
-					cells[slot] = cell;
-					found++;
-				}
-				weights[slot] += across[o.x].x * across[o.y].y;
+		var blended = vec3f(0.0);
+		var tilt = vec2f(0.0);
+		// a cell whose points are of one tile however the borders wander says so (1); else, wandered, the middle of the
+		// cells that meet here may say that those are of one (0.5). Then no border is looked for
+		var only = textureLoad(groundCells, vec2i(clamp(floor(place), vec2f(0.0), uniforms.groundInfo.xy - 1.0)), 0);
+		var f = place - 0.5;
+		if (only.a < 0.9) {
+			let wobble = vec2f(groundNoise(place * 0.55), groundNoise(place * 0.55 + 19.7)) - 0.5;
+			// (and in small tatters on top, GroundBorders.ragged: hills on hills, so no one size of them shows)
+			var tatters = vec2f(0.0);
+			if (uniforms.groundTint.z > 0.0) {
+				let large = vec2f(groundNoise(place * 2.3 + 3.1), groundNoise(place * 2.3 + 41.3));
+				let small = vec2f(groundNoise(place * 5.1 + 11.9), groundNoise(place * 5.1 + 67.7));
+				tatters = (large + 0.5 * small - 0.75) * uniforms.groundTint.z;
 			}
-		} else {
-			found = 4;
-			for (var k = 0; k < 4; k++) {
-				let o = vec2f(f32(k % 2), f32(k / 2));
-				cells[k] = vec2i(clamp(corner + o, vec2f(0.0), uniforms.groundInfo.xy - 1.0));
-				tiles[k] = groundTileAt(cells[k], own);
-				weights[k] = select(1.0 - t.x, t.x, o.x > 0.5) * select(1.0 - t.y, t.y, o.y > 0.5);
-			}
+			f = place + wobble * uniforms.groundInfo.w + tatters - 0.5;
+			only = textureLoad(groundCells, vec2i(clamp(floor(f + 0.5), vec2f(0.0), uniforms.groundInfo.xy - 1.0)), 0);
 		}
-		for (var k = 0; k < 4; k++) {
-			if (k >= found) {
-				// (nothing here: under whatever there is)
-				heights[k] = -2.0;
-				tiles[k] = -2.0;
-				taken[k] = -2.0;
-				continue;
-			}
-			let cell = cells[k];
-			let tile = tiles[k];
-			var color = vec4f(0.0);
-			var depth = 0.0;
-			var tilt = vec2f(0.0);
-			var same = -1;
-			for (var j = 0; j < k; j++) {
-				if (same < 0 && taken[j] == tile) {
-					same = j;
-				}
-			}
-			if (same >= 0) {
-				color = vec4f(colors[same], alphas[same]);
-				depth = depths[same];
-				tilt = tilts[same];
-			} else if (tile > 0.5) {
-				let how = textureLoad(groundRepeats, vec2i(i32(tile), 0), 0);
-				let repeat = groundRepeatOf(how);
-				color = textureSampleGrad(groundLayers, repeatSampler, repeat * place, i32(tile), repeat * dpx, repeat * dpy);
-				depth = how.b;
-				if (relief > 0.0) {
-					tilt = groundTilt(textureSampleGrad(groundNormals, repeatSampler, repeat * place, i32(tile), repeat * dpx, repeat * dpy).xyz, repeat);
+		if (only.a > 0.4) {
+			let picture = groundPicture(floor(only.r * 255.0 + 0.5), place, dpx, dpy, baseColor.rgb);
+			blended = picture.colour.rgb;
+			tilt = picture.tilt;
+		} else {
+			let corner = floor(f);
+			let t = fract(f);
+			// the tiles that meet here, how much of each, and whether each is under water: those of the four cells around the
+			// point; or, with rounded borders (GroundBorders.round), the first four tiles of the nine around it, each with
+			// all of its cells' share. (Vectors, not arrays: a card keeps those in its registers)
+			var tiles = vec4f(-2.0);
+			var weights = vec4f(0.0);
+			var wet = vec4<bool>(false);
+			if (uniforms.groundTint.w > 0.5) {
+				let middle = floor(f + 0.5);
+				let d = f - middle;
+				let low = 0.5 * (0.5 - d) * (0.5 - d);
+				let high = 0.5 * (0.5 + d) * (0.5 + d);
+				let most = 0.75 - d * d;
+				for (var k = 0; k < 9; k++) {
+					let o = groundAround[k];
+					let cell = groundCellAt(middle + o, own);
+					let shares = select(select(most, low, o < vec2f(0.0)), high, o > vec2f(0.0));
+					var slot = tiles == vec4f(cell.x);
+					if (!any(slot)) {
+						// (the first place still empty; none where four are there)
+						let empty = tiles < vec4f(-1.0);
+						slot = vec4<bool>(empty.x, empty.y && !empty.x, empty.z && !empty.y, empty.w && !empty.z);
+						tiles = select(tiles, vec4f(cell.x), slot);
+						wet = select(wet, vec4<bool>(cell.y > 0.0), slot);
+					}
+					weights += select(vec4f(0.0), vec4f(shares.x * shares.y), slot);
 				}
 			} else {
-				if (!bareTaken) {
-					bareTaken = true;
-					bare = textureSampleGrad(groundLayers, repeatSampler, uv, i32(uniforms.groundLayout.x), du, dv);
-					if (relief > 0.0) {
-						let bareRepeat = 1.0 / uniforms.groundInfo.z;
-						bareTilt = groundTilt(textureSampleGrad(groundNormals, repeatSampler, uv, i32(uniforms.groundLayout.x), du, dv).xyz, mat2x2f(bareRepeat, 0.0, 0.0, bareRepeat));
+				let c0 = groundCellAt(corner, own);
+				let c1 = groundCellAt(corner + vec2f(1.0, 0.0), own);
+				let c2 = groundCellAt(corner + vec2f(0.0, 1.0), own);
+				let c3 = groundCellAt(corner + vec2f(1.0, 1.0), own);
+				tiles = vec4f(c0.x, c1.x, c2.x, c3.x);
+				wet = vec4f(c0.y, c1.y, c2.y, c3.y) > vec4f(0.0);
+				weights = vec4f(1.0 - t.x, t.x, 1.0 - t.x, t.x) * vec4f(1.0 - t.y, 1.0 - t.y, t.y, t.y);
+			}
+			// their pictures: a tile that is there twice is sampled once (the same place, layer and gradients: the same texel)
+			let there = tiles > vec4f(-1.0);
+			let p0 = groundPicture(tiles.x, place, dpx, dpy, baseColor.rgb);
+			var p1 = p0;
+			var p2 = p0;
+			var p3 = p0;
+			if (there.y && tiles.y != tiles.x) { p1 = groundPicture(tiles.y, place, dpx, dpy, baseColor.rgb); }
+			if (there.z && tiles.z != tiles.x) {
+				p2 = p1;
+				if (tiles.z != tiles.y) { p2 = groundPicture(tiles.z, place, dpx, dpy, baseColor.rgb); }
+			}
+			if (there.w && tiles.w != tiles.x) {
+				p3 = p1;
+				if (tiles.w == tiles.z) { p3 = p2; } else if (tiles.w != tiles.y) { p3 = groundPicture(tiles.w, place, dpx, dpy, baseColor.rgb); }
+			}
+			// how high each stands here: its picture's height, raised the nearer its cells are (what is not there: under all)
+			let heights = select(vec4f(-2.0), vec4f(p0.colour.a, p1.colour.a, p2.colour.a, p3.colour.a) + weights, there);
+			let depths = select(vec4f(0.0), vec4f(p0.depth, p1.depth, p2.depth, p3.depth), there);
+			// blended by height (heightBlend): what is within the depth of the highest shows, the higher the more
+			let cut = max(max(heights.x, heights.y), max(heights.z, heights.w)) - max(dot(depths, weights), 0.01);
+			var share = max(heights - cut, vec4f(0.0));
+			share /= share.x + share.y + share.z + share.w;
+			blended = p0.colour.rgb * share.x + p1.colour.rgb * share.y + p2.colour.rgb * share.z + p3.colour.rgb * share.w;
+			tilt = p0.tilt * share.x + p1.tilt * share.y + p2.tilt * share.z + p3.tilt * share.w;
+			// the border of the two tiles that most of this point is: their texture along it, when they have one
+			if (uniforms.groundLayout.z > 0.5) {
+				// (to the borders, water is water whatever is painted under it)
+				let kinds = select(tiles, vec4f(uniforms.groundLayout.w), wet);
+				let none = vec4f(0.0);
+				let sums = vec4f(
+					dot(select(none, weights, kinds == kinds.xxxx), vec4f(1.0)),
+					dot(select(none, weights, kinds == kinds.yyyy), vec4f(1.0)),
+					dot(select(none, weights, kinds == kinds.zzzz), vec4f(1.0)),
+					dot(select(none, weights, kinds == kinds.wwww), vec4f(1.0))
+				);
+				var a = kinds.x;
+				var wa = sums.x;
+				if (sums.y > wa) { a = kinds.y; wa = sums.y; }
+				if (sums.z > wa) { a = kinds.z; wa = sums.z; }
+				if (sums.w > wa) { a = kinds.w; wa = sums.w; }
+				var b = -1.0;
+				var wb = 0.0;
+				if (kinds.x != a && sums.x > wb) { b = kinds.x; wb = sums.x; }
+				if (kinds.y != a && sums.y > wb) { b = kinds.y; wb = sums.y; }
+				if (kinds.z != a && sums.z > wb) { b = kinds.z; wb = sums.z; }
+				if (kinds.w != a && sums.w > wb) { b = kinds.w; wb = sums.w; }
+				if (b > -0.5) {
+					let pair = textureLoad(groundPairs, vec2i(i32(a), i32(b)), 0);
+					let layer = floor(pair.r * 255.0 + 0.5);
+					if (layer > 0.5) {
+						// 0 on the border, 1 in the middle of a cell, and a little ragged
+						let off = (wa - wb) / max(wa + wb, 0.0001) + (groundNoise(place * 1.7 + 7.3) - 0.5) * 0.3;
+						let reach = max(pair.g, 0.02);
+						let band = 1.0 - smoothstep(reach * 0.5, reach, off);
+						let edgeRepeat = groundRepeat(layer);
+						let border = textureSampleGrad(groundLayers, repeatSampler, edgeRepeat * place, i32(layer), edgeRepeat * dpx, edgeRepeat * dpy);
+						blended = mix(blended, border.rgb, band * border.a);
+						// (a border's picture has no normals of its own: it lies flat)
+						tilt *= 1.0 - band * border.a;
 					}
-					natural = select(baseColor.rgb * bare.rgb * 2.0, bare.rgb, uniforms.groundLayout.y > 0.5);
-				}
-				color = vec4f(natural, bare.a);
-				depth = bareDepth;
-				tilt = bareTilt;
-			}
-			taken[k] = tile;
-			alphas[k] = color.a;
-			tilts[k] = tilt;
-			colors[k] = color.rgb;
-			// how high it stands here: its picture's height, raised the nearer its cell is
-			heights[k] = color.a + weights[k];
-			depths[k] = depth;
-			// to the borders, water is water whatever is painted under it
-			tiles[k] = select(tile, uniforms.groundLayout.w, textureLoad(groundCells, cell, 0).g > 0.0);
-		}
-		// blended by height (heightBlend): what is within the depth of the highest shows, the higher the more
-		let nearness = vec4f(weights[0], weights[1], weights[2], weights[3]);
-		let cut = max(max(heights.x, heights.y), max(heights.z, heights.w)) - max(dot(depths, nearness), 0.01);
-		var share = max(heights - cut, vec4f(0.0));
-		share /= share.x + share.y + share.z + share.w;
-		var blended = colors[0] * share.x + colors[1] * share.y + colors[2] * share.z + colors[3] * share.w;
-		var tilt = tilts[0] * share.x + tilts[1] * share.y + tilts[2] * share.z + tilts[3] * share.w;
-		// the border of the two tiles that most of this point is: their texture along it, when they have one
-		if (uniforms.groundLayout.z > 0.5) {
-			var sums = array<f32, 4>(0.0, 0.0, 0.0, 0.0);
-			for (var k = 0; k < 4; k++) {
-				for (var j = 0; j < 4; j++) {
-					if (tiles[j] == tiles[k]) {
-						sums[k] += weights[j];
-					}
-				}
-			}
-			var a = tiles[0];
-			var wa = sums[0];
-			for (var k = 1; k < 4; k++) {
-				if (sums[k] > wa) {
-					a = tiles[k];
-					wa = sums[k];
-				}
-			}
-			var b = -1.0;
-			var wb = 0.0;
-			for (var k = 0; k < 4; k++) {
-				if (tiles[k] != a && sums[k] > wb) {
-					b = tiles[k];
-					wb = sums[k];
-				}
-			}
-			if (b > -0.5) {
-				let pair = textureLoad(groundPairs, vec2i(i32(a), i32(b)), 0);
-				let layer = floor(pair.r * 255.0 + 0.5);
-				if (layer > 0.5) {
-					// 0 on the border, 1 in the middle of a cell, and a little ragged
-					let off = (wa - wb) / max(wa + wb, 0.0001) + (groundNoise(place * 1.7 + 7.3) - 0.5) * 0.3;
-					let reach = max(pair.g, 0.02);
-					let band = 1.0 - smoothstep(reach * 0.5, reach, off);
-					let edgeRepeat = groundRepeat(layer);
-					let border = textureSampleGrad(groundLayers, repeatSampler, edgeRepeat * place, i32(layer), edgeRepeat * dpx, edgeRepeat * dpy);
-					blended = mix(blended, border.rgb, band * border.a);
-					// (a border's picture has no normals of its own: it lies flat)
-					tilt *= 1.0 - band * border.a;
 				}
 			}
 		}
@@ -597,7 +581,11 @@ struct Out {
 	out.depth = out.clip.w;
 	return out;
 }
+// (it leaves at once where nothing is seen, and asks how things change across pixels after: beside such a pixel that is
+// not known, and what is drawn there is all but black)
+@diagnostic(off, derivative_uniformity)
 @fragment fn fragmentMain(in: Out) -> @location(0) vec4f {
+	if (frame.shadow.w < 0.5 && worldUnseen(in.world.xz)) { return vec4f(worldFogOfWar(vec3f(0.0), in.world.xz), 1.0); }
 	var baseColor = vec4f(1.0);
 	var normalW = normalize(in.normal);
 	// the ground's own colour of its slope and height, a vertex (a rock's: its copy's)

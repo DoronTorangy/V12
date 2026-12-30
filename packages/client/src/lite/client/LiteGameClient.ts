@@ -1603,7 +1603,8 @@ export class LiteGameClient {
 					kitCursor: () => this.kitPointer?.cursor,
 					heightOf: (type) => visuals?.[type]?.height,
 					outline: (id, look) => this.outline(id, look),
-					light: (id, colour, strength, seconds) => (units as Partial<UnitsView> | undefined)?.flash?.(id, [colour[0], colour[1], colour[2]], strength, seconds),
+					light: (id, colour, strength, seconds) =>
+						(units as Partial<UnitsView> | undefined)?.flash?.(id, [colour[0], colour[1], colour[2]], strength, seconds),
 					// a building being placed drawn as its own model, seen through: a prop of the units' view (the client's PlacementGhost)
 					...(units?.prop && {
 						ghostModels: {
@@ -2887,7 +2888,9 @@ export class LiteGameClient {
 			// (a list is all there is to load: nothing comes behind the game)
 			const listed = typeof asked === 'object'
 			const scope = listed ? new Set(asked) : asked === 'all' || !seeds.size ? undefined : scopedTypes(seeds, unit)
-			this.modelsBehind = scope && !listed ? types.filter((type) => !scope.has(type)) : []
+			const said = this.session instanceof LocalSession ? this.view.files?.behind?.(this.session.world.map.name) : undefined
+			const cast = said && scopedTypes(said, unit)
+			this.modelsBehind = scope && !listed ? types.filter((type) => !scope.has(type) && (!cast || cast.has(type))) : []
 			const sounds = preloadOf(soundsOf(this.view), this.view.sounds?.preload ?? (scope && scopedSounds(this.view, scope, unit)))
 			later = sounds.later
 			count('ground')(0, 1)

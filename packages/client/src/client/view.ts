@@ -266,6 +266,13 @@ export interface ViewFiles {
 	 * `[]`. `later` and `GameView.sounds.preload` say first either way
 	 */
 	preload?: 'map' | 'all' | readonly string[]
+	/**
+	 * Which of the other unit types come behind the game (`preload: 'map'`): every one when left out, which for a game of
+	 * many units is all the card's room for what a map never shows. A game whose maps know their cast says it by the map's
+	 * name: these, and what they make, build or turn into. Any other type is read as it first shows up; `undefined` for a
+	 * map is every one
+	 */
+	behind?: (map: string) => readonly string[] | undefined
 }
 
 /**

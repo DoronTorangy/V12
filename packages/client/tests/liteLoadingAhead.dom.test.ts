@@ -8,6 +8,7 @@
  * screen's pieces (`GameMount.tsx`) are the page's, on no renderer
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { LocalSession } from '@v12-engine/engine'
 import { LiteGameClient, loadModelsAhead } from '#client/lite/client/LiteGameClient'
 
 afterEach(() => {
@@ -35,7 +36,8 @@ function standIn(view: Record<string, unknown> = { sounds: { preload: ['hit'] },
 	}
 	return { client, sounds, loaded }
 }
-const preload = (client: unknown, ...args: Parameters<LiteGameClient['preload']>) => LiteGameClient.prototype.preload.apply(client as LiteGameClient, args)
+const preload = (client: unknown, ...args: Parameters<LiteGameClient['preload']>) =>
+	LiteGameClient.prototype.preload.apply(client as LiteGameClient, args)
 
 describe('LiteGameClient.preload (loadingAhead.dom.test.tsx)', () => {
 	it('loads exactly what is named, and tells how far each kind is', async () => {
@@ -64,7 +66,6 @@ describe('LiteGameClient.preload (loadingAhead.dom.test.tsx)', () => {
 		// (the sounds none the game names, the ground 1 of 1)
 		expect(told.at(-1)).toMatchObject({ done: 1, total: 1 })
 	})
-
 })
 
 describe('LiteGameClient.preload, the models (loadingAhead.dom.test.tsx)', () => {
@@ -79,7 +80,16 @@ describe('LiteGameClient.preload, the models (loadingAhead.dom.test.tsx)', () =>
 		})
 		const client = {
 			sounds: { load: vi.fn(async () => {}), loadLater: vi.fn(async () => {}) },
-			view: { ...view, lite: { visuals: { knight: { shapes: [], model: knight, baked: { model: knightBaked } }, boss: { shapes: [], model: boss }, peasant: { shapes: [] } } } },
+			view: {
+				...view,
+				lite: {
+					visuals: {
+						knight: { shapes: [], model: knight, baked: { model: knightBaked } },
+						boss: { shapes: [], model: boss },
+						peasant: { shapes: [] }
+					}
+				}
+			},
 			world: { terrainView: { texturesReady: Promise.resolve() }, units: { prepare } },
 			log: { error: vi.fn() },
 			session: { registry: { unit: (id: string) => ({ id }), units: { all: () => [] } }, snapshot: () => ({ entities: on }) },
@@ -104,13 +114,40 @@ describe('LiteGameClient.preload, the models (loadingAhead.dom.test.tsx)', () =>
 			await preload(client, undefined, (progress) => told.push(progress))
 			return { first: read.flat().sort(), behind: [...client.modelsBehind].sort(), models: told.at(-1)!.parts['models'] }
 		}
-		expect(await run({}, [{ type: 'knight' }])).toEqual({ first: ['knight-low.glb', 'knight.glb'], behind: ['boss', 'peasant'], models: { done: 2, total: 2 } })
-		expect(await run({ files: { preload: 'all' } }, [{ type: 'knight' }])).toEqual({ first: ['boss.glb', 'knight-low.glb', 'knight.glb'], behind: [], models: { done: 3, total: 3 } })
+		expect(await run({}, [{ type: 'knight' }])).toEqual({
+			first: ['knight-low.glb', 'knight.glb'],
+			behind: ['boss', 'peasant'],
+			models: { done: 2, total: 2 }
+		})
+		expect(await run({ files: { preload: 'all' } }, [{ type: 'knight' }])).toEqual({
+			first: ['boss.glb', 'knight-low.glb', 'knight.glb'],
+			behind: [],
+			models: { done: 3, total: 3 }
+		})
 		expect(await run({}, [])).toEqual({ first: ['boss.glb', 'knight-low.glb', 'knight.glb'], behind: [], models: { done: 3, total: 3 } })
-		expect(await run({ files: { later: ['boss'] } }, [])).toEqual({ first: ['knight-low.glb', 'knight.glb'], behind: [], models: { done: 2, total: 2 } })
+		expect(await run({ files: { later: ['boss'] } }, [])).toEqual({
+			first: ['knight-low.glb', 'knight.glb'],
+			behind: [],
+			models: { done: 2, total: 2 }
+		})
 		// (a list: those and no more, neither before the game nor behind it)
-		expect(await run({ files: { preload: ['boss'] } }, [{ type: 'knight' }])).toEqual({ first: ['boss.glb'], behind: [], models: { done: 1, total: 1 } })
+		expect(await run({ files: { preload: ['boss'] } }, [{ type: 'knight' }])).toEqual({
+			first: ['boss.glb'],
+			behind: [],
+			models: { done: 1, total: 1 }
+		})
 		expect(await run({ files: { preload: [] } }, [])).toEqual({ first: [], behind: [], models: { done: 0, total: 0 } })
+	})
+
+	it('has behind the game only who may come on the map, where the game says (`files.behind`)', async () => {
+		const behindOn = async (map: string) => {
+			const { client } = withModels({ files: { behind: (name: string) => (name === 'The bridge' ? ['peasant'] : undefined) } }, [{ type: 'knight' }])
+			Object.setPrototypeOf(client.session, LocalSession.prototype)
+			await preload(Object.assign(client, { session: Object.defineProperty(client.session, 'world', { value: { map: { name: map } } }) }), undefined)
+			return [...client.modelsBehind].sort()
+		}
+		expect(await behindOn('The bridge')).toEqual(['peasant'])
+		expect(await behindOn('The ford')).toEqual(['boss', 'peasant'])
 	})
 
 	it('counts a model that does not load, and loads none where no unit is drawn', async () => {
@@ -131,7 +168,10 @@ describe('LiteGameClient.preload, the models (loadingAhead.dom.test.tsx)', () =>
 			await preload(client, undefined)
 			read.length = 0
 			// (the client's own steps on the stand-in: what it has of its own over them)
-			const started = Object.setPrototypeOf(Object.assign(client, { started: false, resting: true, stop_: false, disposed: false, lite: { start: vi.fn() } }), LiteGameClient.prototype) as LiteGameClient
+			const started = Object.setPrototypeOf(
+				Object.assign(client, { started: false, resting: true, stop_: false, disposed: false, lite: { start: vi.fn() } }),
+				LiteGameClient.prototype
+			) as LiteGameClient
 			started.start()
 			await vi.advanceTimersByTimeAsync(2000)
 			expect(read).toEqual([])

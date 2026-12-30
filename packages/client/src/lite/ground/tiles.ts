@@ -35,6 +35,46 @@ const STEEP = [55, 70] as const
  */
 const REPEAT_TEXEL = [TEXTURE_CELLS * 8, 0, Math.round(BLEND_DEPTH * 255), 0]
 
+/** What the fourth byte of a cell says (`markPlain`): the cells beside it are as it is; or all a wandering border reaches */
+const ALIKE_BESIDE = 128
+const ALIKE_AROUND = 255
+
+/**
+ * Marks the plain cells of some rows (the fourth byte of `bytes`): those with one tile, wet or dry alike and no wall, in
+ * the cells beside them, and those with that for `reach` cells around, so that the shader need look for no border there
+ */
+export function markPlain(bytes: Uint8Array, width: number, depth: number, reach: number, z0 = 0, z1 = depth): void {
+	for (let c = z0 * width; c < z1 * width; c++) bytes[c * 4 + 3] = 0
+	markAlike(bytes, width, depth, 1, ALIKE_BESIDE, z0, z1)
+	markAlike(bytes, width, depth, reach, ALIKE_AROUND, z0, z1)
+}
+
+/** Marks with `mark` the cells of some rows that are as every cell within `reach` of them */
+function markAlike(bytes: Uint8Array, width: number, depth: number, reach: number, mark: number, z0: number, z1: number): void {
+	/** What a cell is to its neighbours: its tile and whether it is wet; -1 with a wall, like no other */
+	const kind = (c: number) => (bytes[c * 4 + 2] & 15 ? -1 : bytes[c * 4] * 2 + (bytes[c * 4 + 1] ? 1 : 0))
+	/** Up to each cell of a row, how many are of its kind without a break */
+	const across = new Int32Array(width)
+	/** Up to this row, how many rows are of its kind without a break for `reach` cells to either side; and that kind */
+	const rows = new Int32Array(width)
+	const kinds = new Int32Array(width).fill(-2)
+	const top = Math.max(z0 - reach, 0)
+	for (let z = top; z < z1 + reach; z++) {
+		// (beyond the last row it is as the last row is: the shader reads the nearest cell of the map)
+		const row = Math.min(z, depth - 1) * width
+		for (let x = 0; x < width; x++) across[x] = x && kind(row + x) === kind(row + x - 1) ? across[x - 1] + 1 : 1
+		const middle = z - reach
+		for (let x = 0; x < width; x++) {
+			const mine = kind(row + x)
+			const right = Math.min(x + reach, width - 1)
+			const alike = mine >= 0 && across[right] > right - Math.max(x - reach, 0)
+			rows[x] = alike ? (kinds[x] === mine ? rows[x] + 1 : 1) : 0
+			kinds[x] = mine
+			if (middle >= z0 && middle < z1 && rows[x] >= Math.min(2 * reach + 1, z - top + 1)) bytes[(middle * width + x) * 4 + 3] = mark
+		}
+	}
+}
+
 export class GroundTiles {
 	/** The ground's block of uniforms: written in place, sent once a frame where it changed (`send`) */
 	readonly uniforms: Uniforms
@@ -209,8 +249,15 @@ export class GroundTiles {
 
 	/** How the borders between tiles run from now on */
 	setBorders(borders: GroundBorders | undefined): void {
+		const { reach } = this
 		this.borders = borders
 		this.dirty = true
+		if (this.reach !== reach && this.fits) this.writeCells(0, this.terrain.depth)
+	}
+
+	/** How many cells away the tiles a point is blended of can be: as far as its border wanders, and the cell beside that */
+	private get reach(): number {
+		return 1 + Math.ceil((this.borders?.wander ?? WANDER) * 0.5 + (this.borders?.ragged ?? 0) * 0.75)
 	}
 
 	/** Which layer each tile of the paint has, where not every tile has one of its own index (`PaintedLooks.layerOf`) */
@@ -320,7 +367,16 @@ export class GroundTiles {
 			bytes[c * 4 + 1] = water[c]
 			bytes[c * 4 + 2] = walls[c]
 		}
-		this.cells!.write(bytes.subarray(z0 * width * 4, z1 * width * 4), { y: z0, height: z1 - z0 })
+		this.writeCells(z0, z1)
+	}
+
+	/** Sends rows of cells to the card, and those around whose plain cells (`markPlain`) they change */
+	private writeCells(from: number, to: number): void {
+		const { width, depth } = this.terrain
+		const z0 = Math.max(from - this.reach, 0)
+		const z1 = Math.min(to + this.reach, depth)
+		markPlain(this.cellBytes, width, depth, this.reach, z0, z1)
+		this.cells!.write(this.cellBytes.subarray(z0 * width * 4, z1 * width * 4), { y: z0, height: z1 - z0 })
 	}
 
 	/** The uniforms said to have changed (the paints write theirs into the same block) */
