@@ -543,6 +543,8 @@ export type {
 	ModelDef,
 	MaterialRim,
 	ModelGlow,
+	ModelHangs,
+	HangLook,
 	ModelLightDef,
 	ModelMaterials,
 	MaterialDef,

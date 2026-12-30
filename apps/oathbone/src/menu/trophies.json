@@ -364,7 +364,7 @@
 		"name": "Cinderhart",
 		"called": "Ashka",
 		"about": "Ashka, mother of her people, who will do anything at all to keep them warm: wings burnt to the quill, a fur, a cloak with the hands of children on it, a breastplate that was broken and clamped shut over what still burns",
-		"height": 3.05,
+		"height": 3.06,
 		"weapons": ["Ember brand"],
 		"strengths": ["A hero: grows with every fight", "Health 1480, armor 5", "Strikes for 47 every 1.4 s", "Knows Heartfire, Cinderleap, Phoenixfire"],
 		"states": ["corrupted", "laststand", "unburied", "wounded"],

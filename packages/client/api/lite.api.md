@@ -5313,6 +5313,14 @@ export interface HandheldOptions {
 }
 
 // @beta
+export interface HangLook {
+    air?: number;
+    bends?: number;
+    damping?: number;
+    swing?: number;
+}
+
+// @beta
 export const hasViewPack: (view: {
     packs?: readonly ViewPack[];
 }, id: string) => boolean;
@@ -7865,6 +7873,7 @@ export interface ModelDef {
     detail?: DetailLevel[];
     fileColours?: boolean;
     glow?: number | false | ModelGlow;
+    hangs?: ModelHangs;
     hide?: string[];
     hold?: {
         src: string;
@@ -7912,6 +7921,12 @@ export interface ModelGlow {
     color?: [number, number, number];
     day?: number;
     night?: number;
+}
+
+// @beta
+export interface ModelHangs {
+    joints: Record<string, HangLook>;
+    off?: [from: string, to: string, radius: number][];
 }
 
 // @beta

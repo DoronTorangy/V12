@@ -471,6 +471,7 @@ export class LiteWorldView {
 				? options.units(context)
 				: options.visualOf &&
 					new UnitsView(renderer, {
+						wind: () => this.environment.windNow,
 						lamps: this.lights,
 						holes: holes.resource,
 						surfaces: view.world?.surfaces,

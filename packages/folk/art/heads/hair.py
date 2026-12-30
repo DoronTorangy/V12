@@ -12,6 +12,63 @@ from form import tube
 from stuff import strands
 
 
+class Along:
+	"""
+	Whose joints a ribbon of hair goes with, told by how far down it one is: `table`, rows of (v, {joint: how much}), what lies between them
+	mixed. So the hairs side by side on it move as one, which joints told by their nearness do not give
+	"""
+	def __init__(self, table):
+		self.at = np.array([v for v, _ in table]); self.names = sorted({n for _, w in table for n in w})
+		self.much = np.array([[w.get(n, 0.0) for n in self.names] for _, w in table])
+
+	def __iter__(self): return iter(self.names)
+
+	def on_card(self, uv):
+		return {n: np.interp(uv[:, 1], self.at, self.much[:, i]) for i, n in enumerate(self.names)}
+
+
+def wisps(base, light, many=13, glow=None, seed=0, full=.42, thin=.10):
+	"""
+	A ribbon of single hairs and nothing between them: one body at its root, parting from `full` of the way down, each ending where it likes.
+	`glow(c, tip)`: what is laid over it, `tip` how near its own end each hair is there
+	"""
+	B, L = rgb(base), rgb(light)
+	def paint(c):
+		r = np.random.RandomState(seed * 31 + 7)
+		u, v = np.broadcast_arrays(c.u, c.v)
+		there, tone, high, tip = np.zeros(u.shape, 'f4'), np.tile(B * .45, u.shape + (1,)).astype('f4'), np.zeros(u.shape, 'f4'), np.zeros(u.shape, 'f4')
+		# (those that lie on top last)
+		for i in r.permutation(many):
+			s = (i + .5) / many
+			ends = r.uniform(.74, 1.0) - .16 * abs(s * 2 - 1) ** 2
+			lean, wave, at = r.uniform(-.10, .10), r.uniform(.010, .035), r.uniform(0, 6.3)
+			x = .5 + (s - .5) * (1 - .30 * v) + lean * np.clip(v - .25, 0, 1) + wave * np.sin(v * r.uniform(5, 9) + at) * span(v, .1, .5)
+			left = np.clip((ends - v) / ends, 0, 1)
+			# (thick enough at its root that no light comes between it and the next)
+			half = mix(thin, 1.05 / many, span(v, full + .25, full - .25)) * r.uniform(.75, 1.15) * np.clip(left * 5, 0, 1) ** .6 * (.5 + .5 * left) * span(v, .0, .10) ** .5
+			d = np.abs(u - x) / np.maximum(half, 1e-4)
+			# (each comes out of the skin where it likes too: a ribbon has no edge at its root)
+			starts = r.uniform(.0, .15) + .06 * abs(s * 2 - 1)
+			on = span(d, 1.05, .80) * (v < ends) * span(v, starts, starts + .02)
+			own = mix(B, L, r.uniform(.0, .85) ** 1.5) * r.uniform(.72, 1.1)
+			shine = np.exp(-((v - r.uniform(.20, .30)) / .10) ** 2) * r.uniform(.15, .50) + np.exp(-((v - r.uniform(.52, .74)) / .08) ** 2) * r.uniform(.05, .30)
+			lit = own * (1.08 - .72 * d[..., None] ** 2) + (L - own) * (shine * (1 - d ** 2).clip(0, 1))[..., None] * .8
+			tone = mix(tone, np.clip(lit, 0, 1), on[..., None]); high = high * (1 - on) + on * .0022 * (1 - d ** 2).clip(0, 1); tip = tip * (1 - on) + on * (1 - left)
+			there = np.maximum(there, on)
+		tone = tone * (1 - .45 * span(v, .16, .0))[..., None]
+		c.lay(tone, 1)
+		c.high = c.high + high
+		if glow: glow(c, tip)
+		c.cut(there)
+	return paint
+
+
+def HEADS(k, p):
+	"""Places in heads (…, 3) as places of the model"""
+	o, x, y, z = (np.array(k.H(*e), 'f8') for e in ((0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)))
+	return o + p[..., :1] * (x - o) + p[..., 1:2] * (y - o) + p[..., 2:3] * (z - o)
+
+
 def undyed(k):
 	"""The card made last keeps its colours, whatever its wearer's clothes are dyed (`wear.DYES`)"""
 	if k.m.cards: k.m.cards[-1]['plain'] = True
@@ -87,6 +144,36 @@ class Hair:
 		k.m.surf(tube(pts, table, front=[tuple(p) for p in away], square=2.0), sides, lines, paint or self.paint, bones or self.bones,
 			share=share or self.name, fine=fine, off=None)
 		undyed(self.k)
+
+	def wisps(self, *said, **more):
+		"""`wisps`, as whoever paints pictures of them has it (`finery.py` takes its place)"""
+		return wisps(*said, **more)
+
+	def ribbon(self, path, wide, bones, paint, share, lines=9, across=2, arch=.22, root=.9, tip=.55, roll=0.0, fine=1.6):
+		"""
+		A flat ribbon of hairs (`wisps`) along `path`, arched over what it lies on. `wide`: half its width, in heads; `roll`: how far it is turned
+		about its own way, so that a head of them is not a wall of shingles
+		"""
+		k = self.k
+		if k.m.dry: return
+		q = curve([self.place(p) for p in path], 8)
+		t = np.linspace(0, 1, len(q))
+		way = np.gradient(q, axis=0); way = way / np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-6)
+		away = q - np.array((0, .05, .50)); away[:, 2] *= .45
+		away = away - way * (away * way).sum(1, keepdims=True); away = away / np.maximum(np.linalg.norm(away, axis=1, keepdims=True), 1e-6)
+		side = np.cross(way, away)
+		a = (roll * span(t, .15, .8))[:, None]
+		away, side = away * np.cos(a) + side * np.sin(a), side * np.cos(a) - away * np.sin(a)
+		half = wide * np.interp(t, (0, .18, .60, 1), (root, 1.0, .92, tip))
+		def fn(u, v):
+			u, v = np.broadcast_arrays(np.asarray(u, 'f8'), np.asarray(v, 'f8'))
+			at = lambda table: np.stack([np.interp(v, t, table[:, i]) for i in range(3)], -1)
+			x, w = u * 2 - 1, np.interp(v, t, half)
+			p = at(q) + at(side) * (x * w)[..., None] + at(away) * ((1 - x * x) * w * arch)[..., None]
+			return np.stack([np.asarray(each, 'f8') for each in np.moveaxis(HEADS(k, p), -1, 0)], -1)
+		middle = tuple(float(e) for e in k.H(0, .05, .35))
+		k.m.surf(fn, across, lines, paint, bones, share=share, fine=fine, off=middle)
+		undyed(k)
 
 	def fall(self, turns, start, ends, wide=.075, by=.055, jitter=1.0, out=.03, bones=None, **more):
 		"""A row of locks that start at height `start` and fall to `ends` (numbers, or by the turn), side by side"""

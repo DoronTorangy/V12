@@ -22,6 +22,7 @@ import type { Batch, Geometry, Material, Renderer, SideView } from '@v12-engine/
 import { portraitClips, type PortraitSubject } from '#client/client/cinematics/portrait'
 import type { ShapeDef } from '#client/client/looks'
 import { Animator } from '../units/Animator'
+import { Hanging } from '../units/hanging'
 import { type UnitAssets, type UnitModel, UnitModels } from '../units/models'
 import { PART_SHADOWS } from '../units/parts'
 import { composeInto, partInto, underInto } from '../units/place'
@@ -201,6 +202,7 @@ export function unitFigures(renderer: Renderer, assets: UnitAssets): UnitFigures
 		let clips = portraitClips(animator.clips, subject.framing)
 		let talking = false
 		let nodding = false
+		const hanging = def.hangs && new Hanging(model.rig, def.hangs)
 		let time = 0
 		let wrote = -1
 		// (in its idle from the first frame, not blended in from its rest: the camera is placed at the head as it stands then, and who sits or stoops has it lower)
@@ -241,6 +243,8 @@ export function unitFigures(renderer: Renderer, assets: UnitAssets): UnitFigures
 				if (nodding) skeleton.pose.set(rest, at)
 				animator.update(seconds)
 				skeleton.update(seconds)
+				// (the clips' own pose kept, to go on from: what hangs is swung over it)
+				if (hanging) skeleton.turning(true)
 				nodding = head >= 0 && talking && clips.nod
 				if (nodding) {
 					rest.set(skeleton.pose.subarray(at, at + 4))
@@ -248,6 +252,7 @@ export function unitFigures(renderer: Renderer, assets: UnitAssets): UnitFigures
 					nodInto(skeleton.pose, at, rest, nod.yaw, nod.pitch)
 					skeleton.changed = true
 				}
+				hanging?.swing(skeleton, unit, seconds)
 				if (skeleton.changed || wrote !== rows.rowOf(row)) write()
 			},
 			reframe(next) {

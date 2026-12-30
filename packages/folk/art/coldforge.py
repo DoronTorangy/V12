@@ -12,7 +12,7 @@ from dress import *
 from beast import *
 from frame import *
 from heads import HERO, hero
-from heads.hair import free
+from heads.hair import Along, free
 from kiln import *
 import kiln
 import trinkets
@@ -774,6 +774,108 @@ def plume(c):
 		burns(c, np.exp(-((end - .90) / .050) ** 2) * span(noise(x, y, .06, c.seed + 9, 2), .34, .50), span(end, .6, .9) * .4)
 
 
+def ashkas_mane(k, hair, end):
+	"""
+	Her hair, long and combed back by the heat of what she stands before: ribbons of single hairs in three layers over the close cap, on chains
+	of their own (`mane*`, `tress*`) that the client swings by itself (`hangs` in `src/looks.ts`). Its ends have burnt, and some still do. Gives
+	back the two chains before her ears, by the side
+	"""
+	r = k.rig
+	# where it hangs, from behind the one ear round to the other: each a line down, in heads
+	lines = [[(-.35, .14, .70), (-.52, .38, .48), (-.66, .64, .20), (-.76, .86, -.14)],
+		[(-.24, .36, .74), (-.36, .66, .48), (-.44, .94, .12), (-.48, 1.12, -.32), (-.48, 1.22, -.80)],
+		[(0, .42, .72), (0, .74, .44), (0, 1.02, .08), (0, 1.22, -.38), (0, 1.32, -.88)]]
+	lines += [[(-x, y, z) for x, y, z in line] for line in (lines[1], lines[0])]
+	chains = [r.chain('mane%d' % i, 'head', [k.H(*p) for p in line], stiff=.16, thick=.03, hang=.35) for i, line in enumerate(lines)]
+	fronts = {s: r.chain('tress%d' % i, 'head', [k.H(s * x, y, z) for x, y, z in ((.285, -.09, .62), (.33, -.14, .34), (.31, -.20, .06), (.28, -.27, -.24))], stiff=.16, thick=.02, hang=.35) for i, s in enumerate((1, -1))}
+	if k.m.dry: return fronts
+
+	def guide(t, s):
+		"""Where the mane lies `t` (-1 the right ear, 1 the left) and `s` of the way down"""
+		at = (t + 1) * 2; i = min(int(at), 3)
+		down = lambda line: np.array([np.interp(s * (len(line) - 1), range(len(line)), [p[n] for p in line]) for n in range(3)])
+		return mix(down(lines[i]), down(lines[i + 1]), at - i)
+
+	def goes(t, froms):
+		"""Which joints go with a hair at `t`, from the head at `froms` of its length on"""
+		at = (t + 1) * 2; i = min(int(at), 3); f = at - i
+		table = [(0, {'head': 1}), (froms, {'head': 1})]
+		for step in range(1, 9):
+			much = {}
+			for names, share in ((chains[i], 1 - f), (chains[i + 1], f)):
+				# (a joint has the most say in the middle of its link)
+				link = step / 8 * len(names) - .5; low = int(math.floor(link))
+				for j, w in ((low, 1 - (link - low)), (low + 1, link - low)):
+					name = 'head' if j < 0 else names[min(j, len(names) - 1)]
+					much[name] = much.get(name, 0) + w * share
+			table.append((froms + (1 - froms) * step / 8, much))
+		return Along(table)
+
+	dark, pale = dict(freezing=('#45372f', '#a88b72'), corrupted=('#6a3226', '#d98a4c'), laststand=('#43353a', '#94806f'))[now()]
+	ember = dict(freezing=.40, corrupted=1.0, laststand=.75)[now()]
+	def glow(seed):
+		def lay(c, tip):
+			x, y = metres(c)
+			some = span(noise(c.u * 6, c.v * 1.2, 1.0, seed + 3, 2), .62 - .30 * ember, .80 - .30 * ember)
+			c.lay('#2a2023', span(tip, .62, .95) * .6)
+			burns(c, span(tip, 1 - .30 * ember, 1.0) * some, span(tip, .80 - .35 * ember, 1.0) * some * .6)
+		return lay
+	paints = [hair.wisps(dark, pale, 16 + i % 3 * 3, glow(i), i, full=(.50, .40, .34, .46, .28)[i], thin=(.036, .032, .030, .034, .027)[i]) for i in range(5)]
+	wind = np.random.RandomState(8)
+	hairline = np.array(hair.line, 'f8')
+
+	def stands(t, tall, wide, card):
+		"""What the demons gave: it stands over her like the fire of a kiln, and leans back only at its tips"""
+		a = t * .46
+		edge = float(np.interp(abs(a), hairline[:, 0], hairline[:, 1]))
+		x, back, sway = t * .30, wind.uniform(-.05, .30), wind.uniform(-.09, .09)
+		path = [(a, edge + .02, .004), free(x * .95, back - .10, .98 - .14 * t * t), free(x * 1.15 + sway * .4, back + tall * .10, .98 + tall * .45), free(x * 1.25 - sway, back + tall * .28, .98 + tall * .80), free(x * 1.1 + sway, back + tall * .55, .98 + tall)]
+		first = chains[2][0]
+		hair.ribbon(path, wide, Along([(0, {'head': 1}), (.45, {'head': 1}), (1, {'head': .45, first: .55})]), paints[card], 'strands %d' % card, lines=9, roll=wind.uniform(-.6, .6))
+
+	def lay(t, high, lift, long, wide, card, roll=0.0, over=False):
+		"""One ribbon: from the scalp at `high` (or, `over`, from her hairline and across her crown) down the mane at `t`"""
+		if over:
+			a = t * .46
+			edge = float(np.interp(abs(a), hairline[:, 0], hairline[:, 1]))
+			rise = (.045 + lift * 1.1) * (1 - .35 * t * t) * wind.uniform(.6, 1.7)
+			path = [(a, edge + .030, .004), (a, min(edge + .085, .97), .030 + rise * .55), free(t * .33, .02, .98 + rise - .20 * t * t), free(t * .43, .30, .90 + rise * 1.2 - .16 * t * t)]
+			froms = .42
+		else:
+			a = math.copysign(1 - abs(t) * .56, t or 1)
+			path = [(a, high, .004), (a, high - .08, lift)]
+			froms = .16
+		out = np.array((t * .5, .8, .10)) * lift
+		sway = wind.uniform(-.10, .10)
+		for s in (.22, .45, .72, 1.0):
+			path.append(guide(t, s * long) + out * (1 + s * .6) + np.array((sway * s * 1.6 + wind.uniform(-.03, .03), wind.uniform(-.03, .03), wind.uniform(-.03, .03))))
+		hair.ribbon(path, wide, goes(t, froms), paints[card], 'strands %d' % card, lines=14 if over else 9, roll=roll)
+
+	burnt = lambda n: end and n % 5 in (0, 3)
+	for row, (many, high, lift, long, wide) in enumerate(((12, .46, .016, .86, .100), (13, .62, .034, .96, .095), (12, .78, .050, .92, .090))):
+		for i in range(many):
+			t = np.clip((i + .5 * (row % 2)) / (many - 1) * 2 - 1 + wind.uniform(-.04, .04), -1, 1)
+			lay(t, high, lift, long * wind.uniform(.66, 1.10) * (.62 if burnt(i + row) else 1), wide * wind.uniform(.85, 1.15), (i * 2 + row) % 5, wind.uniform(-.35, .35))
+	for row, (many, lift, long) in enumerate(((14, .024, 1.0), (13, .048, .86), (11, .072, .66))):
+		for i in range(many):
+			t = np.clip((i + .5 * (row % 2)) / (many - .5) * 2.1 - 1.05 + wind.uniform(-.04, .04), -1, 1)
+			lay(t, 0, lift + wind.uniform(0, .02), long * wind.uniform(.66, 1.12) * (.55 if burnt(i + row) else 1), .080 * wind.uniform(.70, 1.20), (i * 3 + row) % 5, wind.uniform(-.45, .45), over=True)
+	if now('corrupted'):
+		for i in range(34):
+			t = np.clip((i * .618) % 1 * 2 - 1, -.96, .96)
+			stands(t, wind.uniform(.42, .92) * (1 - .45 * t * t), .075 * wind.uniform(.75, 1.2), i % 5)
+	# (a few that got loose before her ears)
+	for s in (1, -1):
+		names = fronts[s]
+		for i in range(4):
+			x, w = .285 + .012 * i, wind.uniform(.7, 1.1)
+			low = wind.uniform(-.30, .05)
+			table = [(0, {'head': 1}), (.22, {'head': 1}), (.45, {names[0]: 1}), (.70, {names[1]: 1}), (.95, {names[2]: 1}), (1, {names[2]: 1})]
+			hair.ribbon([free(s * (x - .02), -.10 + .05 * i, .80), free(s * (x + .035), -.12 + .05 * i, .58), free(s * (x + .060), -.15 + .04 * i, .30), free(s * (x + .035), -.20 + .04 * i, low + .16), free(s * x, -.23 + .05 * i, low)],
+				.050 * w, Along(table), paints[4 - i % 2], 'strands %d' % (4 - i % 2), lines=7, roll=s * .3)
+	return fronts
+
+
 @person
 def cinderhart():
 	"""Ashka, mother of her people, who will do anything at all to keep them warm: wings burnt to the quill, a fur, a cloak with the hands of children on it, a breastplate that was broken and clamped shut over what still burns"""
@@ -850,28 +952,11 @@ def cinderhart():
 
 	# ---- her head
 	hd, hair = hero(k, .248)
-	hair.roots(.034, paint=lambda c: (strands(c, '#5a4a4a', '#94847e', 24), burns(c, span(c.v, .75, 1.0) * span(noise(c.u * 8, c.v * 2, 1.0, 3, 2), .5, .65) * (0 if now('freezing') else .8))))
-	blaze = r.chain('flame', 'head', [k.H(0, .20, .95), k.H(0, .50, 1.10), k.H(0, .85, 1.02), k.H(0, 1.20, .80), k.H(0, 1.50, .50)], stiff=.30, thick=.02)
-	held = tuple(blaze) + ('head',)
-	hair.back((-.27, -.23, -.19, -.15, -.11, -.07, -.03, .01, .05, .09, .13, .17, .21, .25), .062, to=(.88, .66), by=.045, paint=burning_hair)
-	hair.fall((.42, .52, .64, .78, .94, -.42, -.52, -.64, -.78), .66, .02, .090, by=.035, out=.0, paint=burning_hair)
-	wind = np.random.RandomState(4)
-	rise, far_ = dict(freezing=(.16, 1.0), corrupted=(.74, 1.15), laststand=(.34, .95))[now()]
-	drop = dict(freezing=-.75, corrupted=.55, laststand=-.35)[now()]
-	for row, (many, start, up, long, wide) in enumerate(((5, .03, .8, .95, .078), (6, .20, 1.0, 1.20, .088), (6, .44, .9, 1.35, .092), (5, .68, .5, 1.25, .092))):
-		for i in range(many):
-			s = i / (many - 1) * 2 - 1
-			x, tall = s * (.21 + .025 * row), rise * up * (1 - .42 * s * s) * wind.uniform(.72, 1.18)
-			far, turn_ = far_ * long * wind.uniform(.66, 1.14) * (1 - .22 * s * s), wind.uniform(-.09, .09)
-			fall = drop * wind.uniform(.6, 1.2)
-			# (on the last night half of it has burnt away)
-			if end and (row * 7 + i * 3) % 5 in (0, 2, 3): continue
-			foot = free(x, -.33 + start, 1.0 - .55 * (start - .30) ** 2 - .10 * s * s)
-			hair.lock([foot, free(x * 1.30 + turn_ * .4, -.35 + start + far * .10, 1.02 + tall * .55), free(x * 1.45 + turn_, -.28 + start + far * .38, 1.0 + tall + fall * .10), free(x * 1.55 - turn_, -.28 + start + far * .72, .98 + tall * .8 + fall * .48),
-				free(x * 1.4 + turn_, -.28 + start + far, 1.0 + tall * .7 + fall)], wide * wind.uniform(.70, 1.15), flat=.50, tip=.03, lines=8, sides=5, bones=held, root=.55, share='blaze', paint=burning_hair)
+	hair.roots(.034, paint=lambda c: strands(c, *(dict(corrupted=('#5a2c22', '#b8703e')).get(now()) or ('#45372f', '#a58a74')), 30))
+	plaits = ashkas_mane(k, hair, end)
 	# (two thin plaits before her ears, tied with a rag: somebody small did them)
 	for s in (1, -1):
-		hair.lock([free(s * .275, -.10, .66), free(s * .325, -.14, .40), free(s * .30, -.20, .10), free(s * .27, -.27, -.22)], .040, flat=.8, tip=.5, lines=8, share='plait', bones=('head',), paint=lambda c: (strands(c, '#54444a', '#9a8a84', 7),
+		hair.lock([free(s * .275, -.10, .66), free(s * .325, -.14, .40), free(s * .30, -.20, .10), free(s * .27, -.27, -.22)], .040, flat=.8, tip=.5, lines=8, share='plait', bones=tuple(plaits[s]) + ('head',), paint=lambda c: (strands(c, '#4a3b34', '#b89a80', 7),
 			c.lay('#2f2428', span(np.sin(c.v * 46 + np.abs(c.u - .5) * 6), .35, .9) * .7), c.lay('#a99c90', span(np.abs(c.v - .86), .05, .03)), burns(c, span(c.v, .93, 1) * .8)))
 
 	# ---- fur, cloak, wings

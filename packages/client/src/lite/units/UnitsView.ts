@@ -54,6 +54,8 @@ import type {
 import { withMaterials } from '#client/client/materialDefs'
 import type { DetailLevel, DetailTarget, DetailThing } from '#client/client/WorldDetail'
 import { act, type Acting, attack, attackCancelled, casting, castLookOver } from './actions'
+import { Hanging } from './hanging'
+import type { WindNow } from '#client/client/wind'
 import { aimAt, aimAtRest, type Aiming, aimOf, type AimResolved, isAiming, stepAim, turnJoint } from './aiming'
 import { Animator, type ClipOptions, hitAtOf } from './Animator'
 import { clipsOfLook } from './attackLooks'
@@ -149,6 +151,8 @@ export interface UnitsOptions {
 	surfaces?: SurfacesLook
 	/** Whether the player knows nothing yet of a thing that stands on the map, though the screen does (`FogSettings.startKnown`): not drawn until then */
 	unknown?: (entity: EntityView) => boolean
+	/** The wind as it blows now, for what hangs from a model (`ModelDef.hangs`): none when left out */
+	wind?: () => WindNow
 	/** Where the models' files are. Without it every unit is drawn by its parts */
 	assets?: UnitAssets
 	/**
@@ -1421,26 +1425,50 @@ export class UnitsView {
 		}
 	}
 
-	/** The turns of a unit's bones, its aim's and then the game's, as the bodies' pose step runs them: none where nothing turns them */
+	/** The turns of a unit's bones, its aim's, the game's and then those of what hangs from it, as the bodies' pose step runs them: none where nothing turns them */
 	private turnsOf(record: UnitRecord): ((skeleton: Skeleton, dt: number) => void) | undefined {
 		const turn = record.boneTurns
 		const body = record.body
 		const aim = record.aim && isAiming(record.aim) ? record.aim : undefined
-		if (!(turn || aim) || !body) return undefined
+		const hanging = body && this.hangingOf(body)
+		if (!(turn || aim || hanging) || !body) return undefined
 		return (skeleton, dt) => {
-			if (record.bones?.skeleton !== skeleton) record.bones = new BoneHandle(skeleton, body.matrix)
-			const bones = record.bones
-			bones.facing = record.place.yaw
-			if (aim) turnJoint(bones, aim, record.aimLook!, this.restOf(record))
-			if (!turn) return
-			try {
-				turn(bones, dt)
-			} catch (error) {
-				// (said once: the game's turns let go of, the clips' pose drawn)
-				clientLog.error('units', `The turns of the bones of ${record.entity.id} threw: they are let go of`, { error: errorFields(error) })
-				record.boneTurns = undefined
-				skeleton.turning(false)
-			}
+			this.turnBones(record, body, skeleton, dt, aim, turn)
+			// (last: it hangs from what they turned)
+			hanging?.swing(skeleton, body.matrix, dt, this.options.wind?.())
+		}
+	}
+
+	/** What hangs from a unit and swings by itself, where its look says so and it has a skeleton */
+	private hangingOf(body: ModelBody): Hanging | undefined {
+		const { hangs } = body.def
+		if (!hangs || !body.skeleton) return undefined
+		if (body.hanging?.of !== body.skeleton) body.hanging = { of: body.skeleton, swings: new Hanging(body.model.rig, hangs) }
+		return body.hanging.swings
+	}
+
+	/** What aims and what a game turns, over the clips' pose of the frame */
+	private turnBones(
+		record: UnitRecord,
+		body: ModelBody,
+		skeleton: Skeleton,
+		dt: number,
+		aim: Aiming | undefined,
+		turn: UnitRecord['boneTurns']
+	): void {
+		if (!(turn || aim)) return
+		if (record.bones?.skeleton !== skeleton) record.bones = new BoneHandle(skeleton, body.matrix)
+		const bones = record.bones
+		bones.facing = record.place.yaw
+		if (aim) turnJoint(bones, aim, record.aimLook!, this.restOf(record))
+		if (!turn) return
+		try {
+			turn(bones, dt)
+		} catch (error) {
+			// (said once: the game's turns let go of, the clips' pose drawn)
+			clientLog.error('units', `The turns of the bones of ${record.entity.id} threw: they are let go of`, { error: errorFields(error) })
+			record.boneTurns = undefined
+			skeleton.turning(false)
 		}
 	}
 

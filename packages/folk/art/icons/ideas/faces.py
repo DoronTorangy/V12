@@ -53,7 +53,7 @@ NEAR = dict(
 	salt_villager_3=dict(side=-12, high=12, head=(-10, 6, -6), hair='#a87a44', skin=.98, lamp=30),
 	# ---- Coldforge: soot, and the fire from below
 	ashraker=dict(side=22, high=0, head=(10, 0, 5), lids=8, hair='#6a6058', skin=.58, lamp=60, low=40),
-	cinderhart=dict(side=-20, high=-6, head=(-6, -4, 0), hair='#c44a1c', skin=.86, lamp=0, sees=.80),
+	cinderhart=dict(side=-20, high=-6, head=(-6, -4, 0), hair='#8a5a3c', skin=.86, lamp=0, sees=.80),
 	emberwright=dict(side=34, high=-4, head=(0, 6, -4), hair='#4a3a34', lamp=90, low=36, sees=.80),
 	fusewick=dict(side=-30, high=6, roll=8, head=(-4, 10, 10), lamp=20, low=40, sees=.80),
 	glazemother=dict(side=-46, high=4, head=(4, 10, -4), lids=8, hair='#d8d0c4', skin=.86, lamp=-10, sees=.80),

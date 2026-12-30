@@ -35,6 +35,7 @@ import type { Rgb, UnitVisual } from './looks'
 import type { UnitModel } from './models'
 import { composeInto, underInto } from './place'
 import { type ModelPoint, pointInto } from './points'
+import type { Hanging } from './hanging'
 import type { PoseRows } from './pose'
 import { MODEL_FLOATS, TEAM_FLOATS } from './shaders'
 import { type ClipPlayer, maskOf, posedWorlds, Skeleton } from './skeleton'
@@ -73,7 +74,8 @@ export function bakedNear(own: UnitVisual['baked'], game: false | { near?: numbe
 
 /** Whether a ball is in a view or within `margin` of it: on the inner side of each of its planes (a, b, c, d each) */
 export function nearView(planes: Float32Array, x: number, y: number, z: number, radius: number, margin: number): boolean {
-	for (let p = 0; p < planes.length; p += 4) if (planes[p] * x + planes[p + 1] * y + planes[p + 2] * z + planes[p + 3] < -(radius + margin)) return false
+	for (let p = 0; p < planes.length; p += 4)
+		if (planes[p] * x + planes[p + 1] * y + planes[p + 2] * z + planes[p + 3] < -(radius + margin)) return false
 	return true
 }
 
@@ -127,6 +129,8 @@ export interface ModelBody {
 	 * hidden, or its colour times another, that part alone (`UnitsView.setPart`). Changed: written again as it is placed
 	 */
 	parts?: ReadonlyMap<string, PartSay>
+	/** What hangs from it (`ModelDef.hangs`), swung on this skeleton of its own */
+	hanging?: { of: Skeleton; swings: Hanging }
 	partsChanged?: boolean
 }
 
@@ -183,7 +187,10 @@ export class UnitBodies {
 		this.now = performance.now()
 		this.frameNo++
 		const { camera } = this.renderer
-		const speed = this.eyeKnown && dt > 0 ? Math.hypot(camera.position[0] - this.eye[0], camera.position[1] - this.eye[1], camera.position[2] - this.eye[2]) / dt : 0
+		const speed =
+			this.eyeKnown && dt > 0
+				? Math.hypot(camera.position[0] - this.eye[0], camera.position[1] - this.eye[1], camera.position[2] - this.eye[2]) / dt
+				: 0
 		this.margin = VIEW_MARGIN + Math.min(speed * VIEW_LEAD, MOST_LEAD)
 		this.eye[0] = camera.position[0]
 		this.eye[1] = camera.position[1]

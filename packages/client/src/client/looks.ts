@@ -466,6 +466,46 @@ export interface ModelDef {
 	 * nothing. The game's and the map's say over it (`GameView.world.detail`, `MapEnvironment.detail`). At full always when left out
 	 */
 	detail?: DetailLevel[]
+	/**
+	 * What hangs from it and swings by itself: hair, a beard, a braid. While a unit has a skeleton of its own (up close, in a
+	 * cinematic, on a portrait) those joints come after its body, swing past it and take the wind; from further away
+	 * they move as its clips say
+	 */
+	hangs?: ModelHangs
+}
+
+/**
+ * What hangs from a model (`ModelDef.hangs`)
+ *
+ * @beta
+ */
+export interface ModelHangs {
+	/**
+	 * How it swings, by the joint it hangs from the body by: that joint and those under it are its links. A name that ends in
+	 * `*` is every joint whose name begins so (`'tress*'`)
+	 */
+	joints: Record<string, HangLook>
+	/**
+	 * What it is kept out of: round the line from one joint to another, as thick as that, in the file's units
+	 * (`['neck', 'head', 0.12]`). What the clips have closer to it already is let be
+	 */
+	off?: [from: string, to: string, radius: number][]
+}
+
+/**
+ * How one thing that hangs swings
+ *
+ * @beta
+ */
+export interface HangLook {
+	/** Swings a second, 1.5 when left out: long and heavy hair fewer, a short plait more */
+	swing?: number
+	/** How soon a swing dies away: 0 never, 1 at once; 0.18 when left out */
+	damping?: number
+	/** How much the air holds it back as its unit runs, and the wind takes it: 1.2 when left out, 0 not at all */
+	air?: number
+	/** Degrees a link bends at most from the way its clips have it: 70 when left out */
+	bends?: number
 }
 
 /**

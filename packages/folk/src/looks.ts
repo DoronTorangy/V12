@@ -4,7 +4,19 @@
  * make the models (`folk.json`, by `art/build.py`); what they are in the rules is in `roster.ts`, what flies
  * and bursts in `effects.ts`
  */
-import type { AttackLook, BloodLook, DamagedStage, EntityView, ModelDef, PointDef, ShotDef, ShotSpin, UnitLook, UnseenLook } from '@v12-engine/client'
+import type {
+	AttackLook,
+	BloodLook,
+	DamagedStage,
+	EntityView,
+	ModelDef,
+	ModelHangs,
+	PointDef,
+	ShotDef,
+	ShotSpin,
+	UnitLook,
+	UnseenLook
+} from '@v12-engine/client'
 import type { EffectName } from './effects'
 import told from './acting.json'
 import { unburied as gotUp } from './dead/unburied'
@@ -275,6 +287,22 @@ function edge(id: Folk): PointDef {
 /** The clips it strikes with: of whose model it is drawn with */
 const swings = (id: Folk) => FIGHTERS[wearing(id)].clips
 
+/**
+ * Whose hair swings by itself (`ModelDef.hangs`): on joints of its own, `mane*` down the back and `tress*` before the ears (`art/coldforge.py`,
+ * `ashkas_mane`), kept out of the neck and off the shoulders
+ */
+const HAIR: Partial<Record<Folk, ModelHangs>> = {
+	cinderhart: {
+		joints: { 'mane*': { swing: 1.25, damping: 0.2, air: 1.4 }, 'tress*': { swing: 2.1, damping: 0.24, air: 0.7, bends: 24 } },
+		off: [
+			['neck', 'head', 0.1],
+			['chest', 'neck', 0.15],
+			['chest', 'upperarm.l', 0.12],
+			['chest', 'upperarm.r', 0.12]
+		]
+	}
+}
+
 /** Its model: what it holds in its hands (each a model of its own), and the marks of its clips, as shares of them */
 function model(id: Folk): ModelDef {
 	const made = person(id)
@@ -295,6 +323,7 @@ function model(id: Folk): ModelDef {
 		},
 		points: { launch: launch(id), edge: edge(id) },
 		team: TEAM,
+		hangs: HAIR[wearing(id)],
 		...(made.race === 'dreadmourn' && DREAD),
 		// (what burns in the cracks of them is painted as light: `art/kiln.py`, `burns`)
 		...(made.race === 'coldforge' && { glow: halo(1) }),

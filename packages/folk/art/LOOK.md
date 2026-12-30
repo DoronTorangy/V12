@@ -86,3 +86,7 @@ Nothing of theirs was forged, tanned or cut from a tree: they have spun it or sh
 **The mouth in a film.** An open jaw on a narrow face is a square hole. `corners` in `heads/sculpt.py` says how much of the mouth's width drops with the jaw (small: the corners stay shut), long upper teeth and a dark gum hide the roots, and `MUTTERS` in the film kit (`apps/oathbone/src/cinematics/kit/looks.ts`) halves the reach of Malcor's and Sylie's jaw in speech; a shout keeps all of it.
 
 **Villagers** (`mothfolk.py`: `wood_mother`, `wood_elder`, `wood_child_1`, `wood_child_2`) wear nobody's colour, and a pupa's felt where the soldiers have shell. The silks of the fighters made lilac statues of them; so their clothes are wool, each dyed its own (wine, slate, moss, old ochre), their shawls ivory, their hair brown, ash or black, and `living` takes the violet out of every shadow, last of all. A child is not a small woman: its `Kin` has no waist.
+
+## Hair of strands
+
+Ashka's is the first (`ashkas_mane` in `coldforge.py`): `Hair.ribbon` lays flat ribbons over the close cap (`roots`), each painted as single hairs with nothing between them (`wisps`), in layers: from the scalp, then combed over the crown. They go with chains of their own by how far down the ribbon one is (`Along`), not by which joint is near. The client swings those chains by itself: `HAIR` in `src/looks.ts` names them (`ModelDef.hangs`). Keep the same chains in every state, and make `acting.py` and `duel.py -- bake` again when they change.

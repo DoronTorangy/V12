@@ -95,6 +95,14 @@ def _tress(*said, _was=heads.hair.tress, **more):
 	return lock
 
 
+def _wisps(*said, _was=heads.hair.wisps, **more):
+	paint = _was(*said, **more)
+	def ribbon(card):
+		paint(card)
+		told(card, 'hair', 1.0)
+	return ribbon
+
+
 def _eyeball(card, *said, _was=heads.head.eyeball, **more):
 	_was(card, *said, **more)
 	told(card, 'wet', 1.0)
@@ -106,7 +114,7 @@ def _flesh(face, *said, shade=1.0, shine=1.0, _was=heads.paint.Skin.flesh, **mor
 	told(face.c, 'skin', 1.0)
 
 
-heads.hair.tress, heads.head.eyeball, heads.paint.Skin.flesh = _tress, _eyeball, _flesh
+heads.hair.tress, heads.hair.wisps, heads.head.eyeball, heads.paint.Skin.flesh = _tress, _wisps, _eyeball, _flesh
 
 
 # ================================================================ making one finer
