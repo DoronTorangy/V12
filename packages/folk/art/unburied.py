@@ -23,7 +23,7 @@ from stuff import metres
 MADE = ('conchbreaker', 'kilnhurler', 'slagdrifter', 'boltwain')
 # (what a hanging thing's card is called, in all four races)
 HANGS = ('cape', 'cloak', 'hem', 'skirt', 'sash', 'tabard', 'rag', 'cloth', 'strip', 'banner', 'sail', 'veil', 'apron', 'scarf', 'tail', 'fringe', 'flap', 'coat', 'mantle', 'net', 'wing', 'fur')
-HAIR = ('hair', 'beard', 'brow', 'lash', 'braid', 'lock', 'plait', 'moustache', 'feather', 'plume', 'crest')
+HAIR = ('hair', 'strands', 'beard', 'brow', 'lash', 'braid', 'lock', 'plait', 'moustache', 'feather', 'plume', 'crest')
 EYES = ('eye', 'iris', 'pupil', 'ball')
 MUD, ASH, ROT = '#2c2420', '#8f8c86', '#2f2524'
 

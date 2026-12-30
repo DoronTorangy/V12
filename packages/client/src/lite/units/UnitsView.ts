@@ -729,7 +729,9 @@ export class UnitsView {
 	/** A unit as the picker of levels has it (`DetailTarget`): its kind, its model and its levels, where it stands, what holds it */
 	private detailTarget(record: UnitRecord, def: ModelDef): DetailTarget {
 		const { entity, visual } = record
-		const height = (visual.height || 1) * entity.scale
+		// (who has no height said, a figure of a film or of a menu, is as tall as its model stands: taken for a cell high, one
+		// that fills the screen was drawn as if it were far away)
+		const height = (visual.height || (record.body && this.bodies!.tall(record.body)) || 1) * entity.scale
 		return {
 			kind: entity.isUnit ? 'unit' : entity.isResource ? 'tree' : 'building',
 			model: def.src,

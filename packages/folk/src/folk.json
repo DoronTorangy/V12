@@ -686,7 +686,7 @@
 			"race": "mothveil",
 			"about": "Malcor. He was seven when they ran, and he is the last who saw it. An old man wrapped in the wings of the moth that carried him, black shell at his throat and to his elbows. The mask he wears before strangers is pushed up on his brow, so whoever looks down on him meets that first; under it is his face. Pieces of the mirror he looked back through still turn about him",
 			"height": 2.61,
-			"triangles": 23112,
+			"triangles": 23208,
 			"hold": [
 				{
 					"src": "looking_sceptre",
@@ -1215,7 +1215,7 @@
 			"race": "coldforge",
 			"about": "Oma, who threw the first of them on her wheel and has outlived most: her gown is a vessel as tall as a man, broken so often that it is more staple than glaze, a hide roped about it, a town's worth of names on her belt",
 			"height": 2.05,
-			"triangles": 20916,
+			"triangles": 21670,
 			"hold": [
 				{
 					"src": "kiln_paddle",
@@ -1708,7 +1708,7 @@
 			"race": "windhollow",
 			"about": "Bram, older than the paths, keeper of the graves: a man to the belt and a yak from there. In his antlers hang the bells of herds that are gone, and the names of those who have nobody else to carry them",
 			"height": 2.72,
-			"triangles": 19958,
+			"triangles": 22392,
 			"hold": [
 				{
 					"src": "tally_post",
@@ -2345,7 +2345,7 @@
 			"race": "brinehold",
 			"about": "Vaela, Orsen's daughter, wed to what lies under the harbour so that it would leave the harbour alone. She went down to it in her mother's linen. It has not let go of her since: its arms stand over her brow and coil under her hem, and where her blood should show, something pale does",
 			"height": 2.03,
-			"triangles": 17160,
+			"triangles": 17636,
 			"hold": [
 				{
 					"src": "tolling_bell",
@@ -2634,7 +2634,7 @@
 			"race": "mothveil",
 			"about": "Sylie. Born in the wood, never told what for: the whitest thing in it. Four wings of a moon moth, a cage of bone needles drawn close about her ribs, bare arms bound where the bowstring and the blade have cut them. Eyes too large for her face, and dark where others' are white",
 			"height": 2.14,
-			"triangles": 17936,
+			"triangles": 18352,
 			"hold": [
 				{
 					"src": "wing_blade",
@@ -3060,7 +3060,7 @@
 			"race": "mothveil",
 			"about": "Vesh. She made what they wear until the other half of her grew. White to the hips and black from there, eight legs like drawn blades, six eyes over the two; at her neck a web on needles, wider than her shoulders. What she has caught she carries with her, wound up, on her back",
 			"height": 2.14,
-			"triangles": 16816,
+			"triangles": 17644,
 			"hold": [
 				{
 					"src": "spindle_hook",
@@ -3328,7 +3328,7 @@
 			"race": "windhollow",
 			"about": "The best shot on the plateau, and she would rather it were never needed: Ilka, under a falcon of horn and iron, a mantle of wings, and on every arrow a name that somebody is owed",
 			"height": 2.13,
-			"triangles": 13334,
+			"triangles": 13694,
 			"hold": [
 				{
 					"src": "eagle_bow",
@@ -3601,7 +3601,7 @@
 			"race": "windhollow",
 			"about": "Torrun, head of the herds: a hard man under great horns and whole fleeces. The names of his dead are written on his right arm, up to the shoulder. There is no room left",
 			"height": 2.13,
-			"triangles": 16982,
+			"triangles": 19200,
 			"hold": [
 				{
 					"src": "storm_crook",
@@ -3795,7 +3795,7 @@
 			"race": "brinehold",
 			"about": "Orsen, king of Lantern Harbor. He has drowned three villages of his own to stop an army, and he counted the houses first. The armour was gold; he went down with his ship in it and came up again, and nobody has been let near it since",
 			"height": 2.58,
-			"triangles": 19988,
+			"triangles": 22278,
 			"hold": [
 				{
 					"src": "anchor_maul",
@@ -3948,7 +3948,7 @@
 			"race": "brinehold",
 			"about": "Harrow, the last of a crew of forty, captain of the last ships there are. He wears the jaw of what sank them for a yoke. The rope about his hand is the one he did not let go of; it was the boat that let go",
 			"height": 1.98,
-			"triangles": 16808,
+			"triangles": 18458,
 			"hold": [
 				{
 					"src": "whale_lance",
@@ -4016,7 +4016,7 @@
 			"race": "dreadmourn",
 			"about": "Aldrec the Unmourned, who was king of Brinehold and went down with his ships. He was a good king. He does as he is told now, and gives orders to a fleet that sank with him",
 			"height": 2.25,
-			"triangles": 18360,
+			"triangles": 18744,
 			"hold": [
 				{
 					"src": "drowned_crownblade",
@@ -4372,7 +4372,7 @@
 			"race": "dreadmourn",
 			"about": "Mother Rend. She goes on the ribs of her own skirt, eight of them, and under it hang those who are not born yet. Everyone is her child sooner or later",
 			"height": 3.03,
-			"triangles": 19970,
+			"triangles": 20450,
 			"hold": [],
 			"clips": {
 				"Idle_A": {

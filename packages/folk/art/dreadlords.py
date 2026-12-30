@@ -28,6 +28,7 @@ from demonparts import (
 	talons,
 )
 from form import V, tube
+from heads.hair import wisps
 from model import unit
 from stuff import metres
 
@@ -692,14 +693,7 @@ def crown_of_ribs(k, head):
 
 def her_hair(k, head):
 	"""Wet black lengths of it, to her waist"""
-	def strands_(c):
-		c.flat()
-		x, y = metres(c)
-		c.lay('#241d24')
-		lines = noise(x, y * .05, .010, c.seed, 2)
-		c.lay('#0c090d', span(lines, .5, .3) * .8)
-		c.lay('#6f6470', span(lines, .56, .74) * .7)
-		c.cut(span(noise(x, y * .05, .012, c.seed + 3, 2) + (1 - c.v) * 1.5 - .5 * np.abs(c.u - .5), .42, .50))
+	hairs = [wisps('#171217', '#7d7080', 13 + 4 * i, None, i, .46 - .06 * i, .040) for i in range(3)]
 
 	for number, (turn, long) in enumerate(((1.35, .74), (1.95, .90), (2.6, .98), (-1.35, .70), (-1.95, .94), (-2.6, 1.02))):
 		out = V(math.sin(turn), -math.cos(turn), 0)
@@ -708,13 +702,15 @@ def her_hair(k, head):
 		points = [foot, foot + out * .035 - V(0, 0, .14), foot + out * .06 + V(0, .02, -long * .45), foot + out * .07 + V(0, .03, -long * .75), foot + out * .06 + V(0, .03, -long)]
 		chain = k.rig.chain('hair%d' % number, 'head', [tuple(p) for p in points], stiff=.05, thick=.03, weight=.8)
 
-		def lock_(u, v, points=points, side=side, out=out):
-			s, v = np.asarray(u, 'f8') * 2 - 1, np.asarray(v, 'f8')
-			at = np.stack([np.interp(v, (0, .18, .5, .77, 1), [p[i] for p in points]) for i in range(3)], -1)
-			half = .052 * (1 - .35 * v)
-			return at + side * (s * half)[..., None] + out * ((1 - s * s) * .016 + .008 * np.sin(v * 11 + s * 2))[..., None]
+		for layer in range(4):
+			def lock_(u, v, points=points, side=side, out=out, layer=layer):
+				s, v = np.asarray(u, 'f8') * 2 - 1, np.asarray(v, 'f8')
+				at = np.stack([np.interp(v, (0, .18, .5, .77, 1), [p[i] for p in points]) for i in range(3)], -1)
+				half = (.060, .046, .046, .034)[layer] * (1 - .25 * v)
+				aside = (0, -.030, .030, .012)[layer] * (.4 + v) + .010 * np.sin(v * 5 + number + layer)
+				return at + side * (s * half + aside)[..., None] + out * ((1 - s * s) * .014 + .007 * layer + .008 * np.sin(v * 11 + s * 2))[..., None] + V(0, 0, 1) * (v * .05 * layer)[..., None]
 
-		k.m.surf(lock_, 4, 10, strands_, tuple(chain) + ('head',), share='rag hair %d' % (number % 3), fine=1.0, off=tuple(foot - out * 2), sharp=4)
+			k.m.surf(lock_, 2, 10, hairs[layer % 3], tuple(chain) + ('head',), share='rag hair %d' % (layer % 3), fine=1.5, off=tuple(foot - out * 2), sharp=4)
 
 
 def her_face(k, head, eye):
@@ -970,27 +966,25 @@ def kings_head(k, head, eye):
 	eyes(k, spot, (.0150, .0135, .0118), -.04, slit=False)
 	brow_lids(k, spot, (.0172, .0162, .0150), '#6d7a74')
 	# hair and beard: his own, white, and what has grown among it
-	def lank(c):
-		c.flat()
+	def weeds(c, tip):
 		x, y = metres(c)
-		c.lay('#8f9a94')
-		lines = noise(x, y * .06, .009, c.seed, 2)
-		c.lay('#3c4a44', span(lines, .52, .30) * .85)
-		c.lay('#dfe4da', span(lines, .56, .74) * .7)
-		c.lay('#3f5a34', span(noise(x, y * .3, .05, c.seed + 4, 2), .56, .70) * .8)
-		c.cut(span(noise(x, y * .06, .010, c.seed + 3, 2) + (1 - c.v) * 1.5, .42, .50))
+		c.lay('#3f5a34', span(noise(x, y * .3, .05, c.seed + 4, 2), .56, .70) * .7)
+
+	lank = [wisps('#4a5852', '#e2e7dd', 11 + 4 * i, weeds, i, .46 - .06 * i, .042) for i in range(3)]
 
 	def lock_(foot, points, wide, out, name, joint):
 		chain = k.rig.chain(name, joint, [tuple(p) for p in points], stiff=.08, thick=.02, weight=.7)
 		side = unit(np.cross(out, V(0, 0, 1)))
 
-		def fn(u, v):
-			s, v = np.asarray(u, 'f8') * 2 - 1, np.asarray(v, 'f8')
-			spots = np.linspace(0, 1, len(points))
-			at_ = np.stack([np.interp(v, spots, [p[i] for p in points]) for i in range(3)], -1)
-			return at_ + side * (s * wide * (1 - .55 * v))[..., None] + out * ((1 - s * s) * .012)[..., None]
+		for layer in range(3):
+			def fn(u, v, layer=layer):
+				s, v = np.asarray(u, 'f8') * 2 - 1, np.asarray(v, 'f8')
+				spots = np.linspace(0, 1, len(points))
+				at_ = np.stack([np.interp(v, spots, [p[i] for p in points]) for i in range(3)], -1)
+				aside = (0, -.55, .55)[layer] * wide * (.3 + v)
+				return at_ + side * (s * wide * (1.15, .85, .85)[layer] * (1 - .35 * v) + aside)[..., None] + out * ((1 - s * s) * .012 + .006 * layer)[..., None] + V(0, 0, 1) * (v * .035 * layer)[..., None]
 
-		k.m.surf(fn, 4, 8, lank, tuple(chain) + (joint,), share='rag %s' % name[:4], fine=1.2, off=tuple(foot - out * 2), sharp=4)
+			k.m.surf(fn, 2, 8, lank[layer], tuple(chain) + (joint,), share='rag %s %d' % (name[:4], layer), fine=1.5, off=tuple(foot - out * 2), sharp=4)
 
 	for number, (x, y, z, long, wide) in enumerate(((.0, -.092, .030, .30, .026), (.026, -.080, .032, .26, .024), (-.026, -.080, .032, .27, .024), (.048, -.044, .046, .20, .022), (-.048, -.044, .046, .21, .022))):
 		foot = at(x, y, z)

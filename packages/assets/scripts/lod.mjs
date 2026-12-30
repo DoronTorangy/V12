@@ -104,6 +104,52 @@ function simplifyAcrossSeams(primitive, { ratio, error, borders }) {
 }
 
 /**
+ * What a corner of a character minds as it is simplified, beside its place: its place on the picture (u, v), the way it
+ * faces (x, y, z), and on its head its place once more, for a face is what is looked at. By its shape alone, wrinkles
+ * and eyes slide over a face that has kept its outline
+ */
+const SKIN_WEIGHTS = [1.6, 1.6, 0.12, 0.12, 0.12, 1, 1, 1]
+/** How much more all of that counts on a head: the most that still lets the model come down to the triangles asked for */
+const HEADS = [14, 5, 2, 1]
+/** The joints a face goes with, by how they are named */
+const HEAD_JOINTS = /head|skull|face|jaw|lid|eye|brow/i
+
+/** Simplifies a part of a character by its shape, its picture and its light together, its head the least */
+function simplifySkin(primitive, joints, { ratio, error, borders }) {
+	const uv = primitive.getAttribute('TEXCOORD_0')
+	const normal = primitive.getAttribute('NORMAL')
+	const position = primitive.getAttribute('POSITION')
+	if (!uv || !normal || !primitive.getIndices()) return false
+	const count = position.getCount()
+	const places = new Float32Array(position.getArray())
+	const indices = new Uint32Array(primitive.getIndices().getArray())
+	// (places as parts of its size, as the simplifier has its errors)
+	const size = MeshoptSimplifier.getScale(places, 3) || 1
+	const heads = new Set(joints.flatMap((joint, i) => (HEAD_JOINTS.test(joint.getName()) ? [i] : [])))
+	const bones = primitive.getAttribute('JOINTS_0')
+	const weights = primitive.getAttribute('WEIGHTS_0')
+	const onHead = Array.from({ length: count }, (_, i) => {
+		const weight = weights?.getElement(i, []) ?? []
+		return (bones?.getElement(i, []) ?? []).reduce((sum, bone, k) => sum + (heads.has(bone) ? weight[k] : 0), 0)
+	})
+	const wanted = Math.floor((indices.length / 3) * ratio) * 3
+	const flags = /** @type {'LockBorder'[]} */ (borders ? ['LockBorder'] : [])
+	const kept = new Float32Array(count * SKIN_WEIGHTS.length)
+	let left = indices
+	for (const much of HEADS) {
+		for (let i = 0; i < count; i++) {
+			const own = [...uv.getElement(i, []), ...normal.getElement(i, [])].map((value) => value * (1 + (much - 1) * onHead[i]))
+			kept.set([...own, ...position.getElement(i, []).map((value) => (value / size) * much * onHead[i])], i * SKIN_WEIGHTS.length)
+		}
+		left = MeshoptSimplifier.simplifyWithAttributes(indices, places, 3, kept, SKIN_WEIGHTS.length, SKIN_WEIGHTS, null, wanted, error, flags)[0]
+		if (left.length <= wanted * HELD_BACK) break
+	}
+	primitive.setIndices(primitive.getIndices().clone().setArray(left))
+	compactPrimitive(primitive)
+	return true
+}
+
+/**
  * Gives a corner that looks away from its face a vertex of its own, facing as the face does: joined across a hard edge
  * (a plank's, a brick's) it may have kept the other side's normal, and the face would be drawn black
  */
@@ -194,7 +240,9 @@ export async function makeLevel(document, { ratio, error, flatError = error, bor
 			// (a character is held back by how far it may stray, not by its seams)
 			const shining = !skinned && shines(primitive)
 			const stray = Math.min(error, flat ? flatError : error, shining ? SHINING_ERROR : error)
-			if (flat || skinned || shining || !simplifyAcrossSeams(primitive, { ratio, error, borders }))
+			const joints = root.listSkins()[0]?.listJoints() ?? []
+			const done = skinned && !flat && simplifySkin(primitive, joints, { ratio, error, borders })
+			if (!done && (flat || skinned || shining || !simplifyAcrossSeams(primitive, { ratio, error, borders })))
 				simplifyPrimitive(primitive, { simplifier: MeshoptSimplifier, ratio, error: stray, lockBorder: borders })
 			// a part simplified to nothing (a window's pane) is not drawn at this distance
 			if (!(primitive.getIndices()?.getCount() ?? primitive.getAttribute('POSITION')?.getCount() ?? 0)) {

@@ -1914,6 +1914,8 @@ def glazemother():
 
 	hd, hair = hero(k, .262)
 	hair.roots(.050)
+	hair.strands(18)
+	for i, s in enumerate((1, -1)): hair.along('loose%d' % i, [(s * .30, -.13, .52), (s * .33, -.17, .30), (s * .32, -.19, .08), (s * .33, -.15, -.18)], 'head')
 	# (drawn up from all round into the lowest of the jars; locks of it have come down)
 	for a in (*np.arange(-.27, .30, .06), .35, .42, .50, .58, .66, .75, .85, .95, -.35, -.42, -.50, -.58, -.66, -.75, -.85):
 		edge = float(np.interp(abs(a), *np.array(hair.line).T))
@@ -2042,7 +2044,7 @@ def fusewick():
 	hd, _ = hero(k, .345)
 	for s in (1, -1):
 		if s < 0 and end: continue
-		trinkets.pendant(k, k.H(s * .392, .045, .425), iron, .030, 'ring', 'earring.' + 'lr'[s < 0], share='earring')
+		trinkets.pendant(k, k.H(s * .392, .045, .425), iron, .030, 'ring', 'earring.' + 'lr'[s < 0], share='earring', parent='head')
 	for x, z, l in ((.15, .86, .30), (.255, .745, .25)): k.lock([(x * .92, -.20 + x * .4, z - .03), (x * 1.3, -.32 + x * .4, z + l * .6), (x * 1.35, -.22 + x * .4, z + l)], .060, nails, share='horn', flat=.9, sides=6, lines=4)
 	# (the wick, charred most of the way down: it swings, and what is left of its flame with it)
 	wp = [k.H(0, .06, .92), k.H(0, .08, 1.24), k.H(0, .26, 1.52), k.H(0, .54, 1.58), k.H(0, .74, 1.42)]

@@ -178,6 +178,8 @@ def duskregent():
 
 	# ---- the mask, the hood, and what stands on it
 	hd, locks = hero(k, .262)
+	locks.strands(7)
+	for i, s in enumerate((1, -1)): locks.along('thread%d' % i, [(s * .27, -.14, .34), (s * .29, -.18, .02), (s * .30, -.20, -.34), (s * .29, -.21, -.80)], 'head')
 	# (what hair he has left: a few threads of it at each temple, let hang)
 	for side in (1, -1):
 		for i, (a, x, low) in enumerate(((.235, .24, -.55), (.265, .27, -.95), (.290, .30, -.70))):
@@ -381,6 +383,12 @@ def palewing():
 			c.lay(SOOT, span(c.v, .84, 1.0) * .85)
 	locks.paint = singed
 	locks.roots(.036)
+	def burnt_ends(c, tip):
+		if now('scarred'):
+			c.lay(SINGED, span(tip, .50, .85) * .75)
+			c.lay(SOOT, span(tip, .80, 1.0) * .85)
+	locks.strands(15, glow=burnt_ends)
+	for i, s in enumerate((1, -1)): locks.along('tress%d' % i, [(s * .32, -.06, .46), (s * .33, -.10, .10), (s * .33, -.10, -.35), (s * .34, -.06, -1.0 * short)], 'head')
 	for side in (1, -1):
 		for i, (a_, low) in enumerate(((.165, .02), (.210, -.45), (.260, -.95), (.320, -1.30))):
 			low = low * short
@@ -388,12 +396,14 @@ def palewing():
 				.056, flat=.42, tip=.05, lines=8, curl=.014)
 	locks.back((-.12, -.07, -.02, .03, .08, .13), .080, to=(.84, .55), by=.04)
 	locks.fall((.46, .58, .72, .88, -.46, -.58, -.72, -.88), .80, -.60 * short, .105, out=.05)
-	mane = r.chain('mane', 'head', [k.H(0, .36, .40), k.H(0, .52, -.20), k.H(0, .60, -.95), k.H(0, .60, -1.8), k.H(0, .56, -2.5)], stiff=.12, thick=.05)
+	# (as long as her back, on three chains side by side)
+	for i, x in enumerate((0, .22, -.22)):
+		locks.along('mane%d' % i, [(x, .40, .40), (x * 1.4, .56, -.20), (x * 1.7, .64, -.80 * short), (x * 1.6, .64, -1.6 * short), (x * 1.2, .60, -2.4 * short)], 'head', stiff=.12, thick=.04)
 	for i, (x, wide, low) in enumerate(((0, .150, -2.65), (.105, .125, -2.35), (-.105, .125, -2.45), (.200, .100, -1.95), (-.200, .100, -2.05), (.055, .110, -2.80))):
 		if now('scarred'): low = low * (.42 + .07 * (i % 3))
 		q = low / -2.6
 		locks.lock([free(x * .8, .33, .86), free(x, .50 + .02 * (i % 2), .62), free(x, .56 + .02 * (i % 2), .30), free(x * 1.25, .60 + .03 * (i % 2), -.30 * q), free(x * 1.5, .66, -1.0 * q), free(x * 1.35, .66 + .02 * (i % 2), -1.75 * q), free(x * .9, .58, low)],
-			wide, flat=.40, tip=.05, lines=11, sides=6, bones=tuple(mane) + ('head',), curl=.018, share='mane')
+			wide, flat=.40, tip=.05, lines=11, sides=6, curl=.018)
 	antennae(k, long=1.05, out=.52, wide=.27, high=.93, back=.20, root=(.10, -.26), broken=True, dark=True)
 	for x, l in ((.17, .62), (-.24, .70)): needles(k, [(V(*k.H(x, .30, .80)), V(x * 2.4, .55, .42), l * .258)], 'head', .0068)
 
@@ -819,6 +829,7 @@ def silkreaver():
 	# ---- her head, and the web behind it
 	hd, locks = hero(k, .248)
 	locks.roots(.026)
+	locks.strands(18)
 	locks.back((-.26, -.22, -.18, -.14, -.10, -.06, -.02, .02, .06, .10, .14, .18, .22, .26), .056, to=(.94, .80), by=.030)
 	locks.fall((.40, .52, .66, .82, 1.0, -.40, -.52, -.66, -.82), .60, .06, .085, by=.03, out=.0)
 	egg(k, (0, .24, 1.00), (.23, .24, .20), hair('#2c2430', '#7d7282'), 'head', us=12, vs=7, share='bun', mirror=False)

@@ -10,6 +10,7 @@ from dress import *
 from beast import *
 from frame import *
 from heads import HERO, hero
+from heads.hair import Chain
 from heads.worn import antlers, bound, circlet
 import steppe
 from steppe import (BONE, CORD, HIDEDARK, HIDELIGHT, PAINT, SOOT, TEAMDARK, WOOLDARK, arm_names, bars, bindings, brow_marks, cheek_marks, frayed, half_mask, hip_names, iron_scales,
@@ -636,12 +637,13 @@ def stormshepherd():
 	k.over(lambda u: nk + .010 - .050 * np.cos(u * math.pi), lambda u: nk - .15 - .03 * np.abs(np.cos(u * 8 * math.pi)), lambda u, v: .034 + .070 * np.sin(np.clip(v * 1.1, 0, 1) * math.pi) ** .8 + .02 * v, of_fur('#8f7f69', '#d2c4a8', .044), 11, 4, 1.4, .020, bones=('chest', 'neck'))
 	k.leg(P.cloth_(INKW, 0, more=lambda c: creases(c, (.3, .5, .6), INKW)), 1.30, (0, .64), .14); boots(k, 1.36)
 	hd, hair = hero(k, .278)
-	hair.roots(.045)
+	hair.roots(.045); hair.strands(14); hair.hang((.40, .74, 1.0, -.74, -.40), lambda a: -.40 - .35 * a)
 	hair.fall((-.06, -.02, .03, .08), .97, lambda a: .80, .085, out=.0, by=.05)
 	hair.back((-.16, -.10, -.04, .02, .08, .14), .090, to=(.80, .30), long=-.70)
 	hair.fall((.36, .43, -.36, -.43), .70, lambda a: -.20 - .7 * a, .082, jitter=1.3, out=.04)
 	hair.fall((.54, .68, .84, 1.0, -.54, -.68, -.84), .74, -.72, .115, out=.09)
 	beard = r.chain('beard', 'jaw', [k.H(0, -.40, .04), k.H(0, -.70, -.26), k.H(0, -.70, -.80)], stiff=.30, thick=0.0)
+	hair.chains.append(Chain(beard, [(0, -.40, .04), (0, -.70, -.26), (0, -.70, -.80)], 'jaw'))
 	hair.beard(.80, tuple(beard) + ('jaw',), wide=.40, point=.50, thick=.085, jaw=.46, start=.28, curl=.026, seed=5, out=.24)
 	hair.tache(.30, .26, .050, many=3, out=.01)
 	for s in (1, -1): bound(k, (s * .13, -.73, -.46), .075, beard[1], BRONZE, TURQ)
@@ -678,7 +680,7 @@ def skyquiver():
 	yy = k.yn; k.wing('mantle', [(.11, yy + .13, nk + .02), (.25, yy + .20, nk - .08), (.33, yy + .28, nk - .42), (.29, yy + .34, nk - .92)], (.85, .35, -.12), (.06, .11, .13, .12, .08, .02), (.05, .12, .16, .16, .12, .02), lambda c: (feathers(c, IVORY, BLUE, .075), c.lay(ILKADARK, span(c.v, .55, .98) * .85), c.flat(), [c.line([(c.wide * a, c.tall * .30), (c.wide * a * 1.15, c.tall * .98)], .007, IVORY, .003, .6, (.3, .3)) for a in np.linspace(-.40, .40, 7)], [c.lay(SAFFRON, np.exp(-((c.v - q) / .018) ** 4) * .85) for q in (.46, .52)]), felt('#8f7f69', 2), bulge=.055, fine=1.5, across=8)
 	k.over(lambda u: nk + .050, lambda u: nk - .09 - .02 * np.abs(np.cos(u * 9 * math.pi)), lambda u, v: .026 + .050 * np.sin(np.clip(v * 1.1, 0, 1) * math.pi) ** .8, lambda c: feathers(c, IVORY, SAFFRON, .040), 11, 4, 1.4, .014, bones=('chest', 'neck'))
 	hd, hair = hero(k, .244)
-	hair.roots(.036)
+	hair.roots(.036); hair.strands(12); hair.hang((.28, -.28), .0, start=.60, by=.04, links=2, name='fringe')
 	hair.fall((.17, .215, .255, .30, .36, -.17, -.215, -.255, -.30, -.36), .84, lambda a: .36 - 1.2 * (a - .17), .048, out=.012, by=.035)
 	k.braid('plait', [(0, .44, .50), (0, .56, .0), (0, .62, -.8), (0, .56, -1.7), (0, .60, -2.3)], .125, '#2a1d24', '#8a6050', CORD, joints=4)
 	k.braid('side', [(.31, -.14, .40), (.36, -.16, .0), (.36, -.18, -.50), (.32, -.16, -.95)], .062, '#2a1d24', '#8a6050', PAINT, mirror=True)
@@ -724,13 +726,14 @@ def herdfather():
 	k.arm(lambda c: (bare(c, TN), c.flat(), [c.lay(PAINT, np.exp(-((c.v - q) / .010) ** 6) * .8) for q in (.32, .36)]), 1.30, fine=1.4, bulge=.9); k.cuff(lambda c: (fur(c, COATL, '#cabb9e', size=.040), wood(c, RUST, np.exp(-((np.abs(c.v - .5) - .18) / .05) ** 4))), (.55, .98), 1.40, by=.020, flare=.030); k.fist(lambda c: hand(c, TN), 1.28)
 	k.over(lambda u: nk + .055 - .125 * np.exp(-(u / .22) ** 2), lambda u: nk - .16 - .04 * np.abs(np.cos(u * 8 * math.pi)), lambda u, v: (.045 + .110 * np.sin(np.clip(v * 1.1, 0, 1) * math.pi) ** .8 + .02 * v) * (1 - .62 * np.exp(-(u / .17) ** 2)), lambda c: (strands(c, COAT, '#b79b78', 20), fur(c, COAT, COATL, size=.060)), 12, 5, 1.4, .020, bones=('chest', 'neck'))
 	hd, hair = hero(k, .290)
-	hair.roots(.050)
+	hair.roots(.050); hair.strands(11); hair.hang((.34, .72, 1.0, -.72, -.34), lambda a: -.22 - .42 * a)
 	# (a forelock between the horns, as a yak has, and a mane that runs into the pelt)
 	hair.fall((-.075, -.035, .005, .045, .085), .98, lambda a: .665 + a * .5, .060, out=.03, jitter=1.4)
 	hair.back((-.17, -.11, .11, .17), .095, to=(.80, .28), long=-.50)
 	hair.fall((.24, .28, .32, .37, .43, -.24, -.28, -.32, -.37, -.43), .72, lambda a: .06 - .8 * a, .062, jitter=2.2, out=.08, curl=.035, tip=.05)
 	hair.fall((.52, .66, .82, 1.0, -.52, -.66, -.82), .76, -.55, .125, jitter=1.4, out=.10)
 	beard = r.chain('beard', 'jaw', [k.H(0, -.44, .04), k.H(0, -.76, -.30), k.H(0, -.78, -.85), k.H(0, -.74, -1.45)], stiff=.24, thick=.02)
+	hair.chains.append(Chain(beard, [(0, -.44, .04), (0, -.76, -.30), (0, -.78, -.85), (0, -.74, -1.45)], 'jaw'))
 	hair.beard(1.42, tuple(beard) + ('jaw',), wide=.38, point=.30, thick=.088, jaw=.45, start=.25, curl=.036, seed=6, split=.10, out=.30)
 	for s in (1, -1):
 		for y, w in ((-.62, .088), (-.98, .070)): bound(k, (s * .155, -.80, y), w, beard[1 if y > -.8 else 2], BRONZE, TURQ)

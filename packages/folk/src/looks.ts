@@ -287,20 +287,38 @@ function edge(id: Folk): PointDef {
 /** The clips it strikes with: of whose model it is drawn with */
 const swings = (id: Folk) => FIGHTERS[wearing(id)].clips
 
+/** How hair swings: long and loose, before the ears, a beard (short of play, or it hides who speaks), a plait (heavy, the wind has little of it) */
+const LOOSE = { swing: 1.25, damping: 0.2, air: 1.4 }
+const TRESS = { swing: 2.1, damping: 0.24, air: 0.7, bends: 24 }
+const BEARD = { swing: 2.3, damping: 0.3, air: 0.45, bends: 18 }
+const PLAIT = { swing: 1.5, damping: 0.2, air: 0.4, bends: 40 }
+
+/** What hair is kept out of: the neck, the chest, the shoulders */
+const BODY: ModelHangs['off'] = [
+	['neck', 'head', 0.1],
+	['chest', 'neck', 0.15],
+	['chest', 'upperarm.l', 0.12],
+	['chest', 'upperarm.r', 0.12]
+]
+
 /**
- * Whose hair swings by itself (`ModelDef.hangs`): on joints of its own, `mane*` down the back and `tress*` before the ears (`art/coldforge.py`,
- * `ashkas_mane`), kept out of the neck and off the shoulders
+ * Whose hair swings by itself (`ModelDef.hangs`), by the joints it was given for that (`Hair.hang` and `along` in `art/heads/hair.py`): `mane*`
+ * down the back, `tress*` before the ears, `beard*` from the jaw
  */
 const HAIR: Partial<Record<Folk, ModelHangs>> = {
-	cinderhart: {
-		joints: { 'mane*': { swing: 1.25, damping: 0.2, air: 1.4 }, 'tress*': { swing: 2.1, damping: 0.24, air: 0.7, bends: 24 } },
-		off: [
-			['neck', 'head', 0.1],
-			['chest', 'neck', 0.15],
-			['chest', 'upperarm.l', 0.12],
-			['chest', 'upperarm.r', 0.12]
-		]
-	}
+	cinderhart: { joints: { 'mane*': LOOSE, 'tress*': TRESS }, off: BODY },
+	glazemother: { joints: { 'loose*': TRESS }, off: BODY },
+	tidesworn: { joints: { 'mane*': LOOSE, 'beard*': BEARD }, off: BODY },
+	krakenbride: { joints: { 'mane*': { ...LOOSE, air: 0.7 } }, off: BODY },
+	whalebane: { joints: { 'mane*': { ...LOOSE, swing: 1.7 }, 'beard*': BEARD }, off: BODY },
+	stormshepherd: { joints: { 'mane*': LOOSE, 'beard*': BEARD }, off: BODY },
+	skyquiver: { joints: { 'fringe*': TRESS, 'plait*': PLAIT, 'side*': PLAIT }, off: BODY },
+	herdfather: { joints: { 'mane*': { ...LOOSE, swing: 1.5 }, 'beard*': { ...BEARD, swing: 1.7 } }, off: BODY },
+	galesinger: { joints: { 'plait*': PLAIT }, off: BODY },
+	duskregent: { joints: { 'thread*': { ...TRESS, air: 1.6 } }, off: BODY },
+	palewing: { joints: { 'mane*': LOOSE, 'tress*': TRESS }, off: BODY },
+	motherrend: { joints: { 'hair*': { ...LOOSE, air: 0.8 } }, off: BODY },
+	aldrec: { joints: { 'mane*': LOOSE, 'beard*': BEARD }, off: BODY }
 }
 
 /** Its model: what it holds in its hands (each a model of its own), and the marks of its clips, as shares of them */

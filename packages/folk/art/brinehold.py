@@ -17,7 +17,7 @@ from beast import *
 from dress import *
 from frame import *
 from heads import HERO, hero
-from heads.hair import free, undyed
+from heads.hair import Chain, free, undyed
 from heads.worn import hoop, veil
 from kiln import mantle
 from motion import Clip, keys
@@ -865,10 +865,13 @@ def tidesworn():
 
 	hd, hair = hero(k, .274)
 	hair.roots(.040)
+	hair.strands(13)
+	hair.hang((.32, .72, 1.0, -.72, -.32), lambda a: -.52 - .20 * a)
 	hair.back((-.13, -.07, -.02, .03, .08, .14), .085, to=(.82, .30), long=-.62, high=.96)
 	hair.fall((.23, .30, .38, -.23, -.30, -.38), .70, lambda a: -.42 - .30 * a, .080, jitter=1.6, out=.06)
 	hair.fall((.48, .62, .78, .96, -.48, -.62, -.78), .74, -.62, .100, jitter=1.5, out=.07)
 	beard = r.chain('beard', 'jaw', [k.H(0, -.36, .04), k.H(0, -.42, -.24), k.H(0, -.42, -.66)], stiff=.30, thick=0.0)
+	hair.chains.append(Chain(beard, [(0, -.36, .04), (0, -.42, -.24), (0, -.42, -.66)], 'jaw'))
 	hair.beard(.74, tuple(beard) + ('jaw',), wide=.30, point=.34, thick=.060, curl=.030)
 	hair.tache(.25, .20, .040, curl=.02)
 	tie = [k.H(.118 * math.sin(a), -.445 - .095 * math.cos(a), -.36 - .012 * a) for a in np.linspace(0, math.tau * 3, 25)]
@@ -1901,6 +1904,9 @@ def krakenbride():
 
 	hd, hair = hero(k, .244)
 	hair.roots(.036)
+	# (wet: few and heavy to a lock)
+	hair.strands(9)
+	hair.hang((.30, .70, 1.0, -.70, -.30), lambda a: -.62 - .10 * a)
 	# (wet, parted in the middle, clinging to her cheeks)
 	for side in (1, -1):
 		for i, (a, out, low) in enumerate(((.125, .215, -.13), (.170, .270, -.20), (.215, .315, -.17), (.270, .370, -.80), (.340, .440, -.70))):
@@ -2054,10 +2060,13 @@ def whalebane():
 
 	hd, hair = hero(k, .272)
 	hair.roots(.040)
+	hair.strands(12)
+	hair.hang((.36, .80, -.80, -.36), -.38, links=2)
 	hair.fall((.24, .29, .34, .41, -.24, -.29, -.34, -.41), .70, lambda a: .22 - .9 * (a - .24), .060, jitter=1.8, out=.05)
 	hair.fall((.50, .62, .76, .90, -.50, -.62, -.76), .72, -.30, .085, jitter=1.7, out=.06)
 	# (a sailor's beard: no moustache to freeze, all of it under the jaw)
 	beard = r.chain('beard', 'jaw', [k.H(0, -.34, .04), k.H(0, -.40, -.16), k.H(0, -.40, -.40)], stiff=.34, thick=0.0)
+	hair.chains.append(Chain(beard, [(0, -.34, .04), (0, -.40, -.16), (0, -.40, -.40)], 'jaw'))
 	hair.beard(.40, tuple(beard) + ('jaw',), wide=.36, point=.72, thick=.056, jaw=.46, start=.30, low=-.035, curl=.034, seed=8, lip=False)
 	# (his sou'wester: its brim long at the nape, stiff as a board, cracked)
 	def brimmed(c):

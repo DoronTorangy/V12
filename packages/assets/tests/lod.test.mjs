@@ -248,6 +248,28 @@ describe('npm run lod', () => {
 		expect(trianglesOf(await io.read(levels[0].file))).toBeLessThan(trianglesOf(await io.read(file)) * 0.5)
 	})
 
+	it('thins the face of a character less than its body', async () => {
+		const file = join(scratch(), 'knight.glb')
+		cpSync(join(PACKAGE, 'groups/characters/models/characters/knight.glb'), file)
+		const { levels } = await writeLevels(file, { ratios: [0.4] })
+		/** The part of a model's triangles that go with its head */
+		const onHead = async (path) => {
+			const root = (await io.read(path)).getRoot()
+			const joints = root.listSkins()[0].listJoints()
+			const parts = root.listMeshes().flatMap((mesh) => mesh.listPrimitives())
+			const faces = parts.flatMap((part) => {
+				const indices = part.getIndices().getArray()
+				const [bones, weights] = [part.getAttribute('JOINTS_0'), part.getAttribute('WEIGHTS_0')]
+				return Array.from({ length: indices.length / 3 }, (_, i) => {
+					const weight = weights.getElement(indices[i * 3], [])
+					return /head/i.test(joints[bones.getElement(indices[i * 3], [])[weight.indexOf(Math.max(...weight))]].getName())
+				})
+			})
+			return faces.filter(Boolean).length / faces.length
+		}
+		expect(await onHead(levels[0].file)).toBeGreaterThan((await onHead(file)) * 1.1)
+	})
+
 	it('makes no level of what is too small, and none that saves too little; and takes away levels made before', async () => {
 		const folder = scratch()
 		const small = await hill(join(folder, 'pebble.glb'), 8)

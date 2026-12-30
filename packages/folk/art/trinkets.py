@@ -51,9 +51,9 @@ def beads(k, colours, low=.17, r=.013, by=.030, n=26, share='beads', up=None, bo
 	def paint(c): i = np.floor(c.v * many); q = np.abs(np.mod(c.v * many, 1) - .5) * 2; [c.lay(x, (np.mod(i, len(colours)) == j) * 1.0) for j, x in enumerate(colours)]; c.flat(); c.lay('#fffaf0', bump(c.u, np.mod(c.v * many, 1), .5, .35, .12, .22) * .75); c.lay((.25, .20, .26), span(q, .55, 1) * .85, 'times'); c.lay((.5, .42, .5), span(np.abs(c.u - .5), .2, .5) * .6, 'times')
 	k.m.surf(tube(P, [(0, r, r), (1, r, r)], front=(0, -1, 0)), 5, n, paint, bones, fine=2.0, share=share, off=None); return P[0]
 
-def pendant(k, at, paint, size=.05, shape='disc', name='pendant', share=None, stiff=.22):
-	"""What hangs on the beads"""
-	j = swing(k, name, V(*at) + V(0, .012, 0), size * 2.2, 'chest', stiff, 1.2); at = V(*at) + V(0, -.006, 0)
+def pendant(k, at, paint, size=.05, shape='disc', name='pendant', share=None, stiff=.22, parent='chest'):
+	"""What hangs on the beads (or, `parent`, from an ear)"""
+	j = swing(k, name, V(*at) + V(0, .012, 0), size * 2.2, parent, stiff, 1.2); at = V(*at) + V(0, -.006, 0)
 	if shape == 'disc': c = at - V(0, 0, size * 1.05); fn = lambda u, v: (lambda a, b: np.stack([c[0] + np.sin(a) * np.sin(b) * size, c[1] - np.cos(b) * size * .34, c[2] + np.cos(a) * np.sin(b) * size], -1))(np.asarray(u, 'f8') * math.tau, np.asarray(v, 'f8') * math.pi); k.m.surf(fn, 12, 6, paint, tuple(j), fine=2.0, share=share, off=tuple(c))
 	else: k.m.surf(lock([at, at - V(size * .10, .01, size), at - V(-size * .15, .0, size * 2.2)], size * .42, .8), 6, 5, paint, tuple(j), fine=1.8, share=share)
 

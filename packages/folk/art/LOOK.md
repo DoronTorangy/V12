@@ -90,3 +90,5 @@ Nothing of theirs was forged, tanned or cut from a tree: they have spun it or sh
 ## Hair of strands
 
 Ashka's is the first (`ashkas_mane` in `coldforge.py`): `Hair.ribbon` lays flat ribbons over the close cap (`roots`), each painted as single hairs with nothing between them (`wisps`), in layers: from the scalp, then combed over the crown. They go with chains of their own by how far down the ribbon one is (`Along`), not by which joint is near. The client swings those chains by itself: `HAIR` in `src/looks.ts` names them (`ModelDef.hangs`). Keep the same chains in every state, and make `acting.py` and `duel.py -- bake` again when they change.
+
+The other heroes' came from the locks they had: after `Hair.strands` a `lock` is laid as ribbons (`parted`) along the same line, on the chains `hang` and `along` give it; a stub shorter than half a head stays a solid rope, for ribbons that short show the skin. `beard` keeps a thinner rope under its hairs. Built small, a model does not fit the lighter levels of the full one: build it in full and run `lod.mjs` before judging it from afar.

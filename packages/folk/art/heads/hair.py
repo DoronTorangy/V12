@@ -27,6 +27,24 @@ class Along:
 		return {n: np.interp(uv[:, 1], self.at, self.much[:, i]) for i, n in enumerate(self.names)}
 
 
+class Chain:
+	"""Joints a part of the hair hangs from: `names` through `line` (…, 3, in heads, from the top down, its end the last), and what holds the first"""
+	def __init__(self, names, line, holds):
+		self.names, self.line, self.holds = list(names), np.array(line, 'f8'), holds
+
+	def turn(self): return math.atan2(self.line[-1][0], self.line[-1][1])
+
+	def goes(self, height):
+		"""Which of them go with a hair at `height`: a joint has the most say in the middle of its link"""
+		up = self.line[::-1, 2]
+		link = float(np.interp(height, up, np.arange(len(up))[::-1])) - .5
+		low = int(math.floor(link)); much = {}
+		for j, w in ((low, 1 - (link - low)), (low + 1, link - low)):
+			name = self.holds if j < 0 else self.names[min(j, len(self.names) - 1)]
+			much[name] = much.get(name, 0) + w
+		return much
+
+
 def wisps(base, light, many=13, glow=None, seed=0, full=.42, thin=.10):
 	"""
 	A ribbon of single hairs and nothing between them: one body at its root, parting from `full` of the way down, each ending where it likes.
@@ -106,12 +124,53 @@ class Hair:
 		self.k, self.line, self.base, self.light = k, look.hair[0], look.hair[1], look.hair[2]
 		self.name, self.bones, self.r = name, bones, np.random.RandomState(seed)
 		self.paint = tress(self.base, self.light, glow=glow)
+		self.chains, self.wisped = [], None
 
 	def roots(self, by=.040, line=None, top=1.0, fine=1.0, paint=None, lift=0.0):
 		"""The close hair under the locks: no skull is seen between them"""
 		self.k.cap(paint or (lambda c: strands(c, mix(rgb(self.base), rgb(self.light), .22) * .92, self.light, 22, wave=.02)), line or self.line, by,
 			top=top, us=ROOTS, fine=fine, rim=.004, lift=lift, hug=.90)
 		undyed(self.k)
+
+	def strands(self, many=14, glow=None, base=None, light=None):
+		"""From here on a lock is no rope but ribbons of single hairs, `many` to each, over each other. `glow(c, tip)`: as in `wisps`"""
+		full, thin = (.50, .40, .34, .46), (.040, .036, .033, .037)
+		self.wisped = [self.wisps(base or self.base, light or self.light, many + i % 3 * 3, glow, i, full[i], thin[i]) for i in range(4)]
+
+	def hang(self, turns, long, start=.42, by=.06, links=3, stiff=.18, name='mane'):
+		"""
+		Chains for what falls, one at each of `turns`, from the height `start` to `long` (a number, or by the turn). The client swings them by
+		itself (`HAIR` in `src/looks.ts`)
+		"""
+		for i, a in enumerate(turns):
+			low = long(abs(a)) if callable(long) else long
+			line = []
+			for z in np.linspace(start, low, links + 1):
+				at = self.place((a, max(z, -.30), by))
+				line.append(at * (1, 1, 0) + (0, 0, z))
+			self.along('%s%d' % (name, i), line, 'head', stiff)
+
+	def along(self, name, line, holds, stiff=.18, thick=.02):
+		"""One chain through `line` (in heads), which the locks near it go with"""
+		names = self.k.rig.chain(name, holds, [self.k.H(*p) for p in line], stiff=stiff, thick=thick, hang=.35)
+		self.chains.append(Chain(names, line, holds))
+		return names
+
+	def goes(self, q, holds):
+		"""Which joints go with a lock along `q`: those of the two chains it hangs between, by how low each part of it is"""
+		mine = [chain for chain in self.chains if chain.holds == holds]
+		if not mine: return holds
+		turn = math.atan2(q[-1][0], q[-1][1])
+		off = lambda chain: abs((chain.turn() - turn + math.pi) % math.tau - math.pi)
+		near = sorted(mine, key=off)[:2]
+		share = [1.0] if len(near) == 1 else [off(near[1]) + 1e-6, off(near[0]) + 1e-6]
+		table = []
+		for i in np.linspace(0, len(q) - 1, 11).round().astype(int):
+			much = {}
+			for chain, w in zip(near, share):
+				for name, part in chain.goes(q[i][2]).items(): much[name] = much.get(name, 0) + part * w / sum(share)
+			table.append((i / (len(q) - 1), much))
+		return Along(table)
 
 	def place(self, spot):
 		"""A place of a path, in heads: to its left, to its back, up"""
@@ -125,6 +184,8 @@ class Hair:
 		"""One lock along `path`. `wide`: half its width at its widest, in heads; `curl`: how much it winds; `twist`: how far it turns over"""
 		k, h = self.k, self.k.hd.h
 		if k.m.dry: return
+		# (a stub of a lock has no room to part)
+		if self.wisped and not paint and np.linalg.norm(np.diff([self.place(p) for p in path], axis=0), axis=1).sum() > .46: return self.parted([self.place(p) for p in path], wide, bones, curl)
 		q = curve([self.place(p) for p in path], 6)
 		t = np.linspace(0, 1, len(q))
 		if curl: q = q + np.stack([np.sin(t * 9 + wide * 90), np.cos(t * 9 + wide * 90) * .5, 0 * t], -1) * (curl * t)[:, None]
@@ -148,6 +209,25 @@ class Hair:
 	def wisps(self, *said, **more):
 		"""`wisps`, as whoever paints pictures of them has it (`finery.py` takes its place)"""
 		return wisps(*said, **more)
+
+	def parted(self, path, wide, bones=None, curl=0.0, over=(1.45, 1.10, .95)):
+		"""A lock as single hairs: a broad ribbon, and narrower ones over it that part from it towards their ends"""
+		r, holds = self.r, bones if isinstance(bones, str) else self.bones
+		for chain in self.chains:
+			if bones and not isinstance(bones, str) and chain.names[0] in tuple(bones): holds = chain.holds
+		path = np.array(path, 'f8')
+		down = np.linspace(0, 1, len(path))[:, None]
+		out = path - np.array((0, .05, .50)); out[:, 2] *= .3
+		out = out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-6)
+		beside = np.stack([-out[:, 1], out[:, 0], 0 * out[:, 0]], -1)
+		for i, much in enumerate(over):
+			own = path + out * (.012 * i) * (1 - .4 * down) + beside * (r.uniform(-1, 1) * wide * (.25 + .75 * down)) * (i > 0)
+			own = own + r.uniform(-1, 1, 3) * (.020 + curl) * down ** 2
+			own[-1] = own[-1] + (own[-1] - own[-2]) * r.uniform(-.22, .16)
+			q = curve([p for p in own], 8)
+			card = r.randint(len(self.wisped))
+			self.ribbon(list(own), wide * much * r.uniform(.88, 1.12), self.goes(q, holds), self.wisped[card], '%s strands %d' % (self.name, card),
+				lines=8, root=.75, tip=.50, roll=r.uniform(-.35, .35), fine=1.3)
 
 	def ribbon(self, path, wide, bones, paint, share, lines=9, across=2, arch=.22, root=.9, tip=.55, roll=0.0, fine=1.6):
 		"""
@@ -242,8 +322,12 @@ class Hair:
 				path = [root, first, mid, end]
 				if out: path[2:3] = [np.array((mid[0], chin[1] - out * .72, min(root[2] - .06, .02))),
 					np.array((mid[0], min(chin[1] - out, mid[1]) - .02, chin[2] - reach * .45))]
-				self.lock(path, thick * r.uniform(.85, 1.15) * (1 - .20 * abs(s)), flat=.60, bones=bones, curl=curl, share=self.name + ' beard', fine=fine,
-					lines=5, root=.45)
+				own = thick * r.uniform(.85, 1.15) * (1 - .20 * abs(s))
+				if self.wisped and row < rows - 1:
+					# (what the hairs lie on, so that no chin is seen between them: shorter than they are)
+					under = [self.place(p) for p in path]; under[-1] = under[-1] * .5 + under[-2] * .5
+					self.lock(under, own * .85, flat=.60, bones=bones, share=self.name + ' beard', lines=4, root=.45, fine=1, paint=self.paint)
+				self.lock(path, own, flat=.60, bones=bones, curl=curl, share=self.name + ' beard', fine=fine, lines=5, root=.45)
 
 	def tache(self, wide=.21, drop=.12, thick=.034, bones='head', curl=0.0, many=3, out=.0):
 		"""Over the lip, from under the nose out and down, `many` locks a side"""

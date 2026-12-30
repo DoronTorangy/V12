@@ -15,6 +15,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GameState } from '#client/client/GameState'
+import type { DetailTarget } from '#client/client/WorldDetail'
 import type { ModelDef } from '#client/client/looks'
 import { readLooksEntry } from '#client/client/looksFile'
 import { SceneryView } from '#client/lite/scenery/SceneryView'
@@ -24,7 +25,18 @@ import { UnitModels } from '#client/lite/units/models'
 import type { PartShadows } from '#client/lite/units/parts'
 import { PoseRows } from '#client/lite/units/pose'
 import { UNIT_MODEL } from '#client/lite/units/shaders'
-import { type Clip, CLIP_FPS, type ClipPlayer, LINEAR, maskBonesOf, maskOf, POSE_FLOATS, type Rig, ROTATION, Skeleton } from '#client/lite/units/skeleton'
+import {
+	type Clip,
+	CLIP_FPS,
+	type ClipPlayer,
+	LINEAR,
+	maskBonesOf,
+	maskOf,
+	POSE_FLOATS,
+	type Rig,
+	ROTATION,
+	Skeleton
+} from '#client/lite/units/skeleton'
 import { UnitsView } from '#client/lite/units/UnitsView'
 import { PLAYER, testWorld } from './helpers'
 import { keptRenderer, model as artModel } from './liteUnitsStage'
@@ -53,7 +65,11 @@ function glb(nodes: string[], clips: string[]): Uint8Array {
 		],
 		buffers: [{ byteLength: bin.byteLength }],
 		...(clips.length && {
-			animations: clips.map((name) => ({ name, samplers: [{ input: 0, output: 1 }], channels: [{ sampler: 0, target: { node: 0, path: 'rotation' } }] }))
+			animations: clips.map((name) => ({
+				name,
+				samplers: [{ input: 0, output: 1 }],
+				channels: [{ sampler: 0, target: { node: 0, path: 'rotation' } }]
+			}))
 		})
 	}
 	const pad = (bytes: Uint8Array, fill: number) => {
@@ -94,7 +110,11 @@ function library(files: Record<string, Uint8Array> = {}) {
 	const renderer = createTestRenderer()
 	const pictures = vi.spyOn(renderer, 'picture')
 	const poses = new PoseRows(renderer)
-	const models = new UnitModels(renderer, { modelUrl: (src) => src }, poses, { skeletons: 8, copies: 8, shadows: { small: 0, near: 0, smallFade: 0 } as unknown as PartShadows })
+	const models = new UnitModels(renderer, { modelUrl: (src) => src }, poses, {
+		skeletons: 8,
+		copies: 8,
+		shadows: { small: 0, near: 0, smallFade: 0 } as unknown as PartShadows
+	})
 	return { renderer, models, fetched, pictures }
 }
 
@@ -173,7 +193,10 @@ describe('modelClipsFile.test.ts: ModelDef.clipsFile', () => {
 
 	it('reads an animation file’s table from looks.json, and refuses what is no animation file (the client’s reader, which lite reads with)', () => {
 		const animationFiles = { 'animations/walk.anim.glb': { bones: { Arm: 'arm' } }, 'animations/idle.anim.glb': {} }
-		const entry = readLooksEntry({ height: 1, model: { src: 'k.glb', scale: 1, animations: { walk: 'animations/walk.anim.glb' }, animationFiles } }, 'k')
+		const entry = readLooksEntry(
+			{ height: 1, model: { src: 'k.glb', scale: 1, animations: { walk: 'animations/walk.anim.glb' }, animationFiles } },
+			'k'
+		)
 		expect(entry.model?.animationFiles).toEqual(animationFiles)
 		const read = (files: unknown) => readLooksEntry({ height: 1, model: { src: 'k.glb', scale: 1, animationFiles: files } }, 'k')
 		expect(() => read({ 'walk.glb': {} })).toThrow(/an animation file is a \.anim\.glb/)
@@ -186,7 +209,10 @@ describe('modelClipsFile.test.ts: ModelDef.clipsFile', () => {
 describe('modelSharing.test.ts: what the models’ files share', () => {
 	it('keeps one picture for a picture in two files (a pack’s atlas in every model of it)', async () => {
 		const { models, pictures } = library()
-		const [minion, warrior] = [{ src: 'characters/skeleton_minion.glb', scale: 1 }, { src: 'characters/skeleton_warrior.glb', scale: 1 }]
+		const [minion, warrior] = [
+			{ src: 'characters/skeleton_minion.glb', scale: 1 },
+			{ src: 'characters/skeleton_warrior.glb', scale: 1 }
+		]
 		await models.load(minion)
 		const one = pictures.mock.calls.length
 		await models.load(warrior)
@@ -201,7 +227,8 @@ describe('modelSharing.test.ts: what the models’ files share', () => {
 
 	it('tells small pictures apart by every byte', async () => {
 		const { models, pictures } = library()
-		const of = (bytes: number[]) => (models as unknown as { pictureOf(bytes: Uint8Array, mime: string): Promise<unknown> }).pictureOf(new Uint8Array(bytes), 'image/png')
+		const of = (bytes: number[]) =>
+			(models as unknown as { pictureOf(bytes: Uint8Array, mime: string): Promise<unknown> }).pictureOf(new Uint8Array(bytes), 'image/png')
 		const a = await of([1, 2, 3, 4, 5, 6, 7, 8, 9])
 		const b = await of([1, 2, 3, 4, 5, 6, 7, 0, 9])
 		expect(await of([1, 2, 3, 4, 5, 6, 7, 8, 9])).toBe(a)
@@ -230,7 +257,8 @@ describe('modelSharing.test.ts: what the models’ files share', () => {
 
 	it('tells large pictures apart by every byte', async () => {
 		const { models, pictures } = library()
-		const of = (bytes: Uint8Array) => (models as unknown as { pictureOf(bytes: Uint8Array, mime: string): Promise<unknown> }).pictureOf(bytes, 'image/png')
+		const of = (bytes: Uint8Array) =>
+			(models as unknown as { pictureOf(bytes: Uint8Array, mime: string): Promise<unknown> }).pictureOf(bytes, 'image/png')
 		// two atlases of 64 KB that differ in one byte between where a sample of every 16th would look
 		const a = new Uint8Array(65536).map((_, i) => i * 7)
 		const b = a.slice()
@@ -253,7 +281,10 @@ describe('modelSharing.test.ts: what the models’ files share', () => {
 
 	it('lets go of a file without taking the picture another file shows from it, and of the picture with the last (`release`)', async () => {
 		const { models, pictures, renderer } = library()
-		const [minion, warrior] = [{ src: 'characters/skeleton_minion.glb', scale: 1 }, { src: 'characters/skeleton_warrior.glb', scale: 1 }]
+		const [minion, warrior] = [
+			{ src: 'characters/skeleton_minion.glb', scale: 1 },
+			{ src: 'characters/skeleton_warrior.glb', scale: 1 }
+		]
 		await models.load(minion)
 		const alone = renderer.live().length
 		await models.load(warrior)
@@ -282,7 +313,7 @@ describe('modelSharing.test.ts: what the models’ files share', () => {
 })
 
 /** The units' view over the fixture game, the knight's files from the disk */
-async function unitsStage(look: Partial<UnitVisual> = {}) {
+async function unitsStage(look: Partial<UnitVisual> = {}, options: Partial<ConstructorParameters<typeof UnitsView>[1]> = {}) {
 	keptRenderer()
 	const world = await testWorld()
 	const session = new LocalSession(world, PLAYER)
@@ -292,7 +323,15 @@ async function unitsStage(look: Partial<UnitVisual> = {}) {
 	Object.assign(renderer.camera, { position: [24, 8, 16], target: [24, 0, 24] })
 	renderer.frame(0)
 	const visual: UnitVisual = { height: 1.8, shapes: [], model: KNIGHT, ...look }
-	const view = new UnitsView(renderer, { ground: session.terrain, state, visualOf: () => visual, assets: { modelUrl: (src) => src }, aspect: () => renderer.aspect, baked: false })
+	const view = new UnitsView(renderer, {
+		ground: session.terrain,
+		state,
+		visualOf: () => visual,
+		assets: { modelUrl: (src) => src },
+		aspect: () => renderer.aspect,
+		baked: false,
+		...options
+	})
 	const tick = (dt = 1 / 20) => {
 		for (const taken of session.update(dt)) view.sync(state.apply(taken))
 		view.frame(session.alpha, dt)
@@ -396,7 +435,8 @@ describe('sharedVertices.test.ts: copies of a model each drawing copies of their
 		/** The copies over each geometry of the swords' (a piece of the model each), in the view (those cast apart for the shadows are copies over it too) */
 		const byGeometry = () => {
 			const copies = new Map<unknown, number>()
-			for (const batch of renderer.live((each) => each.count > 0 && !each.options.box && each.options.seen !== false)) copies.set(batch.geometry, (copies.get(batch.geometry) ?? 0) + batch.count)
+			for (const batch of renderer.live((each) => each.count > 0 && !each.options.box && each.options.seen !== false))
+				copies.set(batch.geometry, (copies.get(batch.geometry) ?? 0) + batch.count)
 			return copies
 		}
 		const both = byGeometry()
@@ -435,7 +475,9 @@ function clipOf(name: string, node: number): Clip {
 		from: 0,
 		to: end,
 		timelines: [new Float32Array([0, end])],
-		tracks: [{ node, path: ROTATION, timeline: 0, values: new Float32Array([0, 0, 0, 1, 0, Math.sin(1.5), 0, Math.cos(1.5)]), mode: LINEAR, constant: false }]
+		tracks: [
+			{ node, path: ROTATION, timeline: 0, values: new Float32Array([0, 0, 0, 1, 0, Math.sin(1.5), 0, Math.cos(1.5)]), mode: LINEAR, constant: false }
+		]
 	}
 }
 
@@ -487,7 +529,6 @@ describe('propAnimator.test.ts: a clip by its kind', () => {
 	it('finds a clip by the end of a prefixed name', () => {
 		expect(animatorOf(['Armature|Wave']).animator.find('Wave')?.name).toBe('Armature|Wave')
 	})
-
 })
 
 describe('propAnimator.test.ts: a prop on lite’s Animator (`UnitsView.prop`, the props lane of `LiteCinematicBridge`)', () => {
@@ -514,6 +555,16 @@ describe('propAnimator.test.ts: a prop on lite’s Animator (`UnitsView.prop`, t
 		prop.place({ x: 26, z: 25 }, 2)
 		frame(1 / 60)
 		expect([prop.root.position.x, prop.root.position.z, prop.root.rotation.y]).toEqual([26, 25, 2])
+	})
+
+	it('is as tall as its model stands to what picks its level of detail, not a cell high', async () => {
+		const tracked: DetailTarget[] = []
+		const picker = { track: (target: DetailTarget) => (tracked.push(target), { target, levels: [{}], level: 0, shadow: 0, untrack: () => {} }) }
+		const { view } = await unitsStage({}, { detail: { picker } as unknown as ConstructorParameters<typeof UnitsView>[1]['detail'] })
+		await view.prop(KNIGHT, { x: 24, z: 24 }, { scale: 3 })
+		expect(tracked).toHaveLength(1)
+		expect(tracked[0].height).toBeGreaterThan(5)
+		expect(tracked[0].y).toBeGreaterThan(2.5)
 	})
 
 	it('has its bones turned after its clip, the moment of the clip it is held in too, until told no longer', async () => {
