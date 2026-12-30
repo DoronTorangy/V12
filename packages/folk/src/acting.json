@@ -1,0 +1,3187 @@
+{
+	"clips": {
+		"Talk_Point": {
+			"seconds": 2.5,
+			"loop": false,
+			"marks": [
+				[
+					"point",
+					0.62
+				]
+			]
+		},
+		"Talk_OpenHand": {
+			"seconds": 2.6,
+			"loop": false,
+			"marks": [
+				[
+					"open",
+					0.8
+				]
+			]
+		},
+		"Talk_BothHands": {
+			"seconds": 2.9,
+			"loop": false,
+			"marks": [
+				[
+					"open",
+					0.88
+				]
+			]
+		},
+		"Talk_ShakeHead": {
+			"seconds": 2.3,
+			"loop": false
+		},
+		"Talk_Nod": {
+			"seconds": 1.8,
+			"loop": false
+		},
+		"Talk_Fist": {
+			"seconds": 2.4,
+			"loop": false,
+			"marks": [
+				[
+					"hit",
+					1.08
+				]
+			]
+		},
+		"Talk_LeanIn": {
+			"seconds": 3.4,
+			"loop": false,
+			"marks": [
+				[
+					"foot",
+					0.6
+				],
+				[
+					"point",
+					1.55
+				],
+				[
+					"foot",
+					3.1
+				]
+			]
+		},
+		"Talk_WaveAway": {
+			"seconds": 2.2,
+			"loop": false,
+			"marks": [
+				[
+					"sweep",
+					0.55
+				]
+			]
+		},
+		"Talk_Shrug": {
+			"seconds": 1.9,
+			"loop": false
+		},
+		"Talk_Stop": {
+			"seconds": 2.2,
+			"loop": false,
+			"marks": [
+				[
+					"open",
+					0.5
+				]
+			]
+		},
+		"Talk_LookDown": {
+			"seconds": 3.4,
+			"loop": false
+		},
+		"Talk_LookAway": {
+			"seconds": 2.8,
+			"loop": false
+		},
+		"Talk_Bow": {
+			"seconds": 3.0,
+			"loop": false
+		},
+		"Talk_OwnBreast": {
+			"seconds": 2.8,
+			"loop": false
+		},
+		"Talk_HandOnWeapon": {
+			"seconds": 3.0,
+			"loop": false,
+			"marks": [
+				[
+					"grip",
+					0.6
+				]
+			]
+		},
+		"Talk_Listen": {
+			"seconds": 6.4,
+			"loop": true
+		},
+		"Talk_TurnBack": {
+			"seconds": 2.2,
+			"loop": false,
+			"marks": [
+				[
+					"foot",
+					0.85
+				],
+				[
+					"foot",
+					1.5
+				]
+			]
+		},
+		"Talk_BackTurned": {
+			"seconds": 6.4,
+			"loop": true
+		},
+		"Talk_TurnToFace": {
+			"seconds": 2.1,
+			"loop": false,
+			"marks": [
+				[
+					"foot",
+					1.15
+				],
+				[
+					"foot",
+					1.58
+				]
+			]
+		},
+		"Execute": {
+			"seconds": 4.2,
+			"loop": false,
+			"marks": [
+				[
+					"hit",
+					2.18
+				]
+			],
+			"pair": {
+				"other": "Executed",
+				"forward": 1.05,
+				"left": 0.0,
+				"turn": 90
+			}
+		},
+		"Guard_Shaking": {
+			"seconds": 4.8,
+			"loop": true
+		},
+		"Guard_GivesWay": {
+			"seconds": 3.0,
+			"loop": false,
+			"marks": [
+				[
+					"foot",
+					1.45
+				],
+				[
+					"foot",
+					2.1
+				]
+			]
+		},
+		"Look_Round": {
+			"seconds": 6.0,
+			"loop": false
+		},
+		"Battle_Cry": {
+			"seconds": 3.4,
+			"loop": false,
+			"marks": [
+				[
+					"cry",
+					0.74
+				],
+				[
+					"cry ends",
+					2.4
+				]
+			]
+		},
+		"Charge_Start": {
+			"seconds": 1.0,
+			"loop": false,
+			"marks": [
+				[
+					"foot",
+					0.95
+				]
+			]
+		},
+		"Wounded_Stagger": {
+			"seconds": 1.9,
+			"loop": true,
+			"marks": [
+				[
+					"foot",
+					0.11
+				],
+				[
+					"foot",
+					1.06
+				]
+			]
+		},
+		"Wounded_Stand": {
+			"seconds": 4.8,
+			"loop": true
+		},
+		"Tired_Walk": {
+			"seconds": 1.7,
+			"loop": true,
+			"marks": [
+				[
+					"foot",
+					0.1
+				],
+				[
+					"foot",
+					0.95
+				]
+			]
+		},
+		"Free_Point": {
+			"seconds": 2.5,
+			"loop": false,
+			"marks": [
+				[
+					"point",
+					0.62
+				]
+			],
+			"empty": true
+		},
+		"Free_OpenHand": {
+			"seconds": 2.6,
+			"loop": false,
+			"marks": [
+				[
+					"open",
+					0.8
+				]
+			],
+			"empty": true
+		},
+		"Free_BothHands": {
+			"seconds": 2.9,
+			"loop": false,
+			"marks": [
+				[
+					"open",
+					0.88
+				]
+			],
+			"empty": true
+		},
+		"Free_ShakeHead": {
+			"seconds": 2.3,
+			"loop": false,
+			"empty": true
+		},
+		"Free_Nod": {
+			"seconds": 1.8,
+			"loop": false,
+			"empty": true
+		},
+		"Free_Fist": {
+			"seconds": 2.4,
+			"loop": false,
+			"marks": [
+				[
+					"hit",
+					1.08
+				]
+			],
+			"empty": true
+		},
+		"Free_LeanIn": {
+			"seconds": 3.4,
+			"loop": false,
+			"marks": [
+				[
+					"foot",
+					0.6
+				],
+				[
+					"point",
+					1.55
+				],
+				[
+					"foot",
+					3.1
+				]
+			],
+			"empty": true
+		},
+		"Free_WaveAway": {
+			"seconds": 2.2,
+			"loop": false,
+			"marks": [
+				[
+					"sweep",
+					0.55
+				]
+			],
+			"empty": true
+		},
+		"Free_Shrug": {
+			"seconds": 1.9,
+			"loop": false,
+			"empty": true
+		},
+		"Free_Stop": {
+			"seconds": 2.2,
+			"loop": false,
+			"marks": [
+				[
+					"open",
+					0.5
+				]
+			],
+			"empty": true
+		},
+		"Free_LookDown": {
+			"seconds": 3.4,
+			"loop": false,
+			"empty": true
+		},
+		"Free_LookAway": {
+			"seconds": 2.8,
+			"loop": false,
+			"empty": true
+		},
+		"Free_Bow": {
+			"seconds": 3.0,
+			"loop": false,
+			"empty": true
+		},
+		"Free_OwnBreast": {
+			"seconds": 2.8,
+			"loop": false,
+			"empty": true
+		},
+		"Free_HandOnWeapon": {
+			"seconds": 3.0,
+			"loop": false,
+			"marks": [
+				[
+					"grip",
+					0.6
+				]
+			],
+			"empty": true
+		},
+		"Free_Listen": {
+			"seconds": 6.4,
+			"loop": true,
+			"empty": true
+		},
+		"Free_TurnBack": {
+			"seconds": 2.2,
+			"loop": false,
+			"marks": [
+				[
+					"foot",
+					0.85
+				],
+				[
+					"foot",
+					1.5
+				]
+			],
+			"empty": true
+		},
+		"Free_BackTurned": {
+			"seconds": 6.4,
+			"loop": true,
+			"empty": true
+		},
+		"Free_TurnToFace": {
+			"seconds": 2.1,
+			"loop": false,
+			"marks": [
+				[
+					"foot",
+					1.15
+				],
+				[
+					"foot",
+					1.58
+				]
+			],
+			"empty": true
+		},
+		"Free_Idle": {
+			"seconds": 9.6,
+			"loop": true,
+			"empty": true
+		},
+		"Free_CrossArms": {
+			"seconds": 1.5,
+			"loop": false,
+			"empty": true
+		},
+		"Free_ArmsCrossed": {
+			"seconds": 6.4,
+			"loop": true,
+			"empty": true
+		},
+		"Free_UncrossArms": {
+			"seconds": 1.3,
+			"loop": false,
+			"empty": true
+		},
+		"Kneel_Down": {
+			"seconds": 2.2,
+			"loop": false,
+			"marks": [
+				[
+					"knee",
+					0.98
+				],
+				[
+					"knee",
+					1.42
+				]
+			],
+			"empty": true
+		},
+		"Kneel_Idle": {
+			"seconds": 6.4,
+			"loop": true,
+			"empty": true
+		},
+		"Kneel_Up": {
+			"seconds": 2.4,
+			"loop": false,
+			"marks": [
+				[
+					"foot",
+					0.62
+				]
+			],
+			"empty": true
+		},
+		"OneKnee_Down": {
+			"seconds": 1.7,
+			"loop": false,
+			"marks": [
+				[
+					"foot",
+					0.55
+				],
+				[
+					"knee",
+					1.08
+				]
+			],
+			"empty": true
+		},
+		"OneKnee_Idle": {
+			"seconds": 6.4,
+			"loop": true,
+			"empty": true
+		},
+		"OneKnee_Up": {
+			"seconds": 1.8,
+			"loop": false,
+			"empty": true
+		},
+		"Beg": {
+			"seconds": 4.8,
+			"loop": true,
+			"empty": true
+		},
+		"Collapse": {
+			"seconds": 3.6,
+			"loop": false,
+			"marks": [
+				[
+					"knee",
+					1.42
+				],
+				[
+					"hands",
+					2.5
+				]
+			],
+			"empty": true
+		},
+		"Collapsed": {
+			"seconds": 4.8,
+			"loop": true,
+			"empty": true
+		},
+		"Collapsed_Up": {
+			"seconds": 2.4,
+			"loop": false,
+			"empty": true
+		},
+		"Cover_Face": {
+			"seconds": 1.8,
+			"loop": false,
+			"empty": true
+		},
+		"Weep": {
+			"seconds": 4.8,
+			"loop": true,
+			"empty": true
+		},
+		"Uncover_Face": {
+			"seconds": 1.9,
+			"loop": false,
+			"empty": true
+		},
+		"Stand_Over": {
+			"seconds": 6.4,
+			"loop": true,
+			"empty": true
+		},
+		"Cower_Down": {
+			"seconds": 1.1,
+			"loop": false,
+			"empty": true
+		},
+		"Cower_Idle": {
+			"seconds": 4.0,
+			"loop": true,
+			"empty": true
+		},
+		"Cower_Up": {
+			"seconds": 2.6,
+			"loop": false,
+			"empty": true
+		},
+		"Lie_Idle": {
+			"seconds": 6.4,
+			"loop": true,
+			"empty": true
+		},
+		"Lie_Dead": {
+			"seconds": 1.0,
+			"loop": true
+		},
+		"Grab_Collar": {
+			"seconds": 1.5,
+			"loop": false,
+			"marks": [
+				[
+					"grab",
+					0.52
+				]
+			],
+			"empty": true,
+			"pair": {
+				"other": "Grabbed",
+				"forward": 0.66,
+				"left": 0.0,
+				"turn": 180
+			}
+		},
+		"Grabbed": {
+			"seconds": 1.5,
+			"loop": false,
+			"empty": true
+		},
+		"Grab_Hold": {
+			"seconds": 4.8,
+			"loop": true,
+			"empty": true,
+			"pair": {
+				"other": "Grabbed_Hold",
+				"forward": 0.66,
+				"left": 0.0,
+				"turn": 180
+			}
+		},
+		"Grabbed_Hold": {
+			"seconds": 4.8,
+			"loop": true,
+			"empty": true
+		},
+		"Grab_LetGo": {
+			"seconds": 1.6,
+			"loop": false,
+			"marks": [
+				[
+					"let go",
+					0.42
+				]
+			],
+			"empty": true,
+			"pair": {
+				"other": "Grabbed_LetGo",
+				"forward": 0.66,
+				"left": 0.0,
+				"turn": 180
+			}
+		},
+		"Grabbed_LetGo": {
+			"seconds": 2.6,
+			"loop": false,
+			"marks": [
+				[
+					"foot",
+					0.72
+				]
+			],
+			"empty": true
+		},
+		"Shove": {
+			"seconds": 1.7,
+			"loop": false,
+			"marks": [
+				[
+					"hit",
+					0.47
+				]
+			],
+			"empty": true,
+			"pair": {
+				"other": "Shoved",
+				"forward": 0.8,
+				"left": 0.0,
+				"turn": 180
+			}
+		},
+		"Shove_Down": {
+			"seconds": 1.7,
+			"loop": false,
+			"marks": [
+				[
+					"hit",
+					0.47
+				]
+			],
+			"empty": true,
+			"pair": {
+				"other": "Shoved_Down",
+				"forward": 0.8,
+				"left": 0.0,
+				"turn": 180
+			}
+		},
+		"Shoved": {
+			"seconds": 2.4,
+			"loop": false,
+			"marks": [
+				[
+					"foot",
+					0.8
+				],
+				[
+					"foot",
+					1.1
+				]
+			],
+			"empty": true
+		},
+		"Shoved_Down": {
+			"seconds": 2.0,
+			"loop": false,
+			"marks": [
+				[
+					"fall",
+					1.02
+				]
+			],
+			"empty": true
+		},
+		"Fallen_Idle": {
+			"seconds": 4.8,
+			"loop": true,
+			"empty": true
+		},
+		"Fallen_Up": {
+			"seconds": 2.4,
+			"loop": false,
+			"empty": true
+		},
+		"Move_Aside": {
+			"seconds": 3.0,
+			"loop": false,
+			"marks": [
+				[
+					"grab",
+					0.7
+				],
+				[
+					"let go",
+					2.1
+				]
+			],
+			"empty": true,
+			"pair": {
+				"other": "Moved_Aside",
+				"forward": 0.7,
+				"left": 0.0,
+				"turn": 180
+			}
+		},
+		"Moved_Aside": {
+			"seconds": 3.0,
+			"loop": false,
+			"marks": [
+				[
+					"foot",
+					1.4
+				],
+				[
+					"foot",
+					2.05
+				]
+			],
+			"empty": true
+		},
+		"Drag_Body": {
+			"seconds": 1.6,
+			"loop": true,
+			"marks": [
+				[
+					"foot",
+					0.1
+				],
+				[
+					"foot",
+					0.9
+				]
+			],
+			"empty": true,
+			"pair": {
+				"other": "Dragged",
+				"forward": 1.24,
+				"left": 0.0,
+				"turn": 0
+			}
+		},
+		"Dragged": {
+			"seconds": 1.6,
+			"loop": true,
+			"empty": true
+		},
+		"Bound_Kneel": {
+			"seconds": 4.8,
+			"loop": true,
+			"empty": true
+		},
+		"Executed": {
+			"seconds": 4.2,
+			"loop": false,
+			"marks": [
+				[
+					"hit",
+					2.18
+				],
+				[
+					"fall",
+					2.95
+				]
+			],
+			"empty": true
+		},
+		"Hold_Back": {
+			"seconds": 3.2,
+			"loop": true,
+			"empty": true,
+			"pair": {
+				"other": "Held_Back",
+				"forward": 0.36,
+				"left": 0.0,
+				"turn": 0
+			}
+		},
+		"Held_Back": {
+			"seconds": 3.2,
+			"loop": true,
+			"empty": true
+		},
+		"Hold_Dying": {
+			"seconds": 4.8,
+			"loop": true,
+			"empty": true,
+			"pair": {
+				"other": "Dying_Held",
+				"forward": 0.5,
+				"left": -0.3,
+				"turn": -90
+			}
+		},
+		"Hold_Dies": {
+			"seconds": 6.0,
+			"loop": false,
+			"empty": true,
+			"pair": {
+				"other": "Dying_Dies",
+				"forward": 0.5,
+				"left": -0.3,
+				"turn": -90
+			}
+		},
+		"Hold_Dead": {
+			"seconds": 4.8,
+			"loop": true,
+			"pair": {
+				"other": "Dead_Held",
+				"forward": 0.5,
+				"left": -0.3,
+				"turn": -90
+			}
+		},
+		"Dying_Held": {
+			"seconds": 4.8,
+			"loop": true,
+			"empty": true
+		},
+		"Dying_Dies": {
+			"seconds": 6.0,
+			"loop": false,
+			"marks": [
+				[
+					"dies",
+					3.3
+				]
+			],
+			"empty": true
+		},
+		"Dead_Held": {
+			"seconds": 4.8,
+			"loop": true
+		},
+		"Lay_Down": {
+			"seconds": 4.2,
+			"loop": false,
+			"marks": [
+				[
+					"down",
+					2.0
+				]
+			],
+			"empty": true,
+			"pair": {
+				"other": "Laid_Down",
+				"forward": 0.5,
+				"left": -0.3,
+				"turn": -90
+			}
+		},
+		"Laid_Down": {
+			"seconds": 4.2,
+			"loop": false,
+			"empty": true
+		},
+		"Turn_Body": {
+			"seconds": 5.0,
+			"loop": false,
+			"marks": [
+				[
+					"grab",
+					1.0
+				],
+				[
+					"down",
+					2.35
+				]
+			],
+			"empty": true,
+			"pair": {
+				"other": "Turned_Body",
+				"forward": 0.5,
+				"left": -0.3,
+				"turn": -90
+			}
+		},
+		"Turned_Body": {
+			"seconds": 5.0,
+			"loop": false,
+			"marks": [
+				[
+					"down",
+					2.35
+				]
+			],
+			"empty": true
+		},
+		"Close_Eyes": {
+			"seconds": 4.4,
+			"loop": false,
+			"marks": [
+				[
+					"close",
+					2.0
+				]
+			],
+			"empty": true,
+			"pair": {
+				"other": "Eyes_Closed",
+				"forward": 0.5,
+				"left": -0.3,
+				"turn": -90
+			}
+		},
+		"Eyes_Closed": {
+			"seconds": 4.4,
+			"loop": false,
+			"empty": true
+		},
+		"Carry_Child": {
+			"seconds": 4.8,
+			"loop": true,
+			"empty": true,
+			"pair": {
+				"other": "Carried_Child",
+				"forward": 0.24,
+				"left": 0.1,
+				"turn": 180,
+				"lift": [
+					"hip",
+					0.17
+				]
+			}
+		},
+		"Carry_Child_Walk": {
+			"seconds": 1.367,
+			"loop": true,
+			"marks": [
+				[
+					"foot",
+					0.08
+				],
+				[
+					"foot",
+					0.76
+				]
+			],
+			"empty": true,
+			"pair": {
+				"other": "Carried_Child_Walk",
+				"forward": 0.24,
+				"left": 0.1,
+				"turn": 180,
+				"lift": [
+					"hip",
+					0.17
+				]
+			}
+		},
+		"Carried_Child": {
+			"seconds": 4.8,
+			"loop": true,
+			"empty": true
+		},
+		"Carried_Child_Walk": {
+			"seconds": 1.367,
+			"loop": true,
+			"empty": true
+		},
+		"Carry_Shoulder": {
+			"seconds": 4.8,
+			"loop": true,
+			"empty": true,
+			"pair": {
+				"other": "Carried_Shoulder",
+				"forward": 0.08,
+				"left": -0.2,
+				"turn": 180,
+				"lift": [
+					"shoulder",
+					0.14
+				]
+			}
+		},
+		"Carry_Shoulder_Walk": {
+			"seconds": 1.367,
+			"loop": true,
+			"marks": [
+				[
+					"foot",
+					0.08
+				],
+				[
+					"foot",
+					0.76
+				]
+			],
+			"empty": true,
+			"pair": {
+				"other": "Carried_Shoulder_Walk",
+				"forward": 0.08,
+				"left": -0.2,
+				"turn": 180,
+				"lift": [
+					"shoulder",
+					0.14
+				]
+			}
+		},
+		"Carried_Shoulder": {
+			"seconds": 4.8,
+			"loop": true,
+			"empty": true
+		},
+		"Carried_Shoulder_Walk": {
+			"seconds": 1.367,
+			"loop": true,
+			"empty": true
+		},
+		"Carry_Arms": {
+			"seconds": 4.8,
+			"loop": true,
+			"empty": true,
+			"pair": {
+				"other": "Carried_Arms",
+				"forward": 0.4,
+				"left": -0.16,
+				"turn": -90,
+				"lift": [
+					"hip",
+					0.16
+				]
+			}
+		},
+		"Carry_Arms_Walk": {
+			"seconds": 1.367,
+			"loop": true,
+			"marks": [
+				[
+					"foot",
+					0.08
+				],
+				[
+					"foot",
+					0.76
+				]
+			],
+			"empty": true,
+			"pair": {
+				"other": "Carried_Arms_Walk",
+				"forward": 0.4,
+				"left": -0.16,
+				"turn": -90,
+				"lift": [
+					"hip",
+					0.16
+				]
+			}
+		},
+		"Carried_Arms": {
+			"seconds": 4.8,
+			"loop": true,
+			"empty": true
+		},
+		"Carried_Arms_Walk": {
+			"seconds": 1.367,
+			"loop": true,
+			"empty": true
+		},
+		"Put_To_Bed": {
+			"seconds": 6.4,
+			"loop": false,
+			"marks": [
+				[
+					"down",
+					1.7
+				],
+				[
+					"cover",
+					3.2
+				]
+			],
+			"empty": true,
+			"pair": {
+				"other": "Put_In_Bed",
+				"forward": 0.4,
+				"left": -0.16,
+				"turn": -90,
+				"lift": [
+					"hip",
+					0.16
+				]
+			}
+		},
+		"Put_In_Bed": {
+			"seconds": 6.4,
+			"loop": false,
+			"empty": true
+		},
+		"Hand_Over": {
+			"seconds": 3.0,
+			"loop": false,
+			"marks": [
+				[
+					"give",
+					1.3
+				]
+			],
+			"empty": true,
+			"pair": {
+				"other": "Take_Over",
+				"forward": 0.98,
+				"left": 0.0,
+				"turn": 180
+			}
+		},
+		"Take_Over": {
+			"seconds": 3.0,
+			"loop": false,
+			"marks": [
+				[
+					"give",
+					1.3
+				]
+			],
+			"empty": true
+		},
+		"Help_Up": {
+			"seconds": 3.4,
+			"loop": false,
+			"marks": [
+				[
+					"grab",
+					1.1
+				],
+				[
+					"let go",
+					2.75
+				]
+			],
+			"empty": true,
+			"pair": {
+				"other": "Helped_Up",
+				"forward": 0.86,
+				"left": 0.0,
+				"turn": 180
+			}
+		},
+		"Helped_Up": {
+			"seconds": 3.4,
+			"loop": false,
+			"empty": true
+		},
+		"Pull_Out": {
+			"seconds": 4.0,
+			"loop": false,
+			"marks": [
+				[
+					"grab",
+					1.05
+				],
+				[
+					"out",
+					2.45
+				]
+			],
+			"empty": true,
+			"pair": {
+				"other": "Pulled_Out",
+				"forward": 0.82,
+				"left": 0.0,
+				"turn": 180
+			}
+		},
+		"Pulled_Out": {
+			"seconds": 4.0,
+			"loop": false,
+			"marks": [
+				[
+					"grab",
+					1.05
+				],
+				[
+					"out",
+					2.45
+				]
+			],
+			"empty": true
+		},
+		"Wheel_Start": {
+			"seconds": 4.4,
+			"loop": false,
+			"marks": [
+				[
+					"grip",
+					0.7
+				],
+				[
+					"turn",
+					3.05
+				]
+			],
+			"empty": true
+		},
+		"Wheel_Turn": {
+			"seconds": 2.4,
+			"loop": true,
+			"empty": true
+		},
+		"Push_Door": {
+			"seconds": 4.6,
+			"loop": false,
+			"marks": [
+				[
+					"push",
+					1.2
+				],
+				[
+					"gives",
+					2.75
+				],
+				[
+					"foot",
+					3.4
+				]
+			],
+			"empty": true
+		},
+		"Pull_Lever": {
+			"seconds": 3.6,
+			"loop": false,
+			"marks": [
+				[
+					"grip",
+					0.6
+				],
+				[
+					"gives",
+					1.85
+				],
+				[
+					"stop",
+					2.1
+				]
+			],
+			"empty": true
+		},
+		"Light_Fire": {
+			"seconds": 5.0,
+			"loop": false,
+			"marks": [
+				[
+					"light",
+					2.15
+				]
+			],
+			"empty": true
+		},
+		"Hand_Over_Ash": {
+			"seconds": 6.0,
+			"loop": true,
+			"empty": true
+		},
+		"Pick_Up": {
+			"seconds": 3.4,
+			"loop": false,
+			"marks": [
+				[
+					"take",
+					1.45
+				]
+			],
+			"empty": true
+		},
+		"Holds_Small": {
+			"seconds": 6.4,
+			"loop": true,
+			"empty": true
+		},
+		"Set_Down": {
+			"seconds": 4.0,
+			"loop": false,
+			"marks": [
+				[
+					"down",
+					1.5
+				]
+			],
+			"empty": true
+		},
+		"Read_Letter": {
+			"seconds": 6.4,
+			"loop": true,
+			"empty": true
+		},
+		"Drop_Letter": {
+			"seconds": 4.2,
+			"loop": false,
+			"marks": [
+				[
+					"let go",
+					2.25
+				]
+			],
+			"empty": true
+		},
+		"Press_Stone": {
+			"seconds": 4.6,
+			"loop": false,
+			"marks": [
+				[
+					"touch",
+					1.28
+				],
+				[
+					"press",
+					1.8
+				],
+				[
+					"let go",
+					3.4
+				]
+			],
+			"empty": true
+		},
+		"Dig_Hands": {
+			"seconds": 1.8,
+			"loop": true,
+			"marks": [
+				[
+					"scrape",
+					0.2
+				],
+				[
+					"scrape",
+					1.1
+				]
+			],
+			"empty": true
+		},
+		"Dig_Spade": {
+			"seconds": 3.0,
+			"loop": true,
+			"marks": [
+				[
+					"dig",
+					0.95
+				],
+				[
+					"throw",
+					2.05
+				]
+			],
+			"empty": true
+		},
+		"Cut_Rope": {
+			"seconds": 3.2,
+			"loop": false,
+			"marks": [
+				[
+					"hit",
+					0.92
+				],
+				[
+					"hit",
+					1.92
+				],
+				[
+					"parts",
+					1.95
+				]
+			],
+			"empty": true
+		},
+		"Throw_Down": {
+			"seconds": 2.4,
+			"loop": false,
+			"marks": [
+				[
+					"let go",
+					0.64
+				],
+				[
+					"lands",
+					0.85
+				]
+			],
+			"empty": true
+		},
+		"Throw_At": {
+			"seconds": 2.3,
+			"loop": false,
+			"marks": [
+				[
+					"let go",
+					0.64
+				]
+			],
+			"empty": true
+		},
+		"Push_Aside": {
+			"seconds": 3.4,
+			"loop": false,
+			"marks": [
+				[
+					"touch",
+					0.65
+				],
+				[
+					"open",
+					1.3
+				]
+			],
+			"empty": true
+		},
+		"Touch_Face": {
+			"seconds": 3.6,
+			"loop": false,
+			"marks": [
+				[
+					"touch",
+					1.05
+				]
+			],
+			"empty": true
+		},
+		"Touch_Child": {
+			"seconds": 3.6,
+			"loop": false,
+			"marks": [
+				[
+					"touch",
+					0.88
+				]
+			],
+			"empty": true
+		},
+		"Wounded_Crawl": {
+			"seconds": 2.4,
+			"loop": true,
+			"marks": [
+				[
+					"hand",
+					0.1
+				],
+				[
+					"hand",
+					1.3
+				]
+			],
+			"empty": true
+		},
+		"Startled": {
+			"seconds": 2.4,
+			"loop": false,
+			"marks": [
+				[
+					"hear",
+					0.45
+				],
+				[
+					"see",
+					1.65
+				]
+			],
+			"empty": true
+		},
+		"Refugee_Walk_1": {
+			"seconds": 1.133,
+			"loop": true,
+			"marks": [
+				[
+					"foot",
+					0.07
+				],
+				[
+					"foot",
+					0.64
+				]
+			],
+			"empty": true
+		},
+		"Refugee_Walk_2": {
+			"seconds": 1.467,
+			"loop": true,
+			"marks": [
+				[
+					"foot",
+					0.09
+				],
+				[
+					"foot",
+					0.81
+				]
+			],
+			"empty": true
+		},
+		"Refugee_Walk_3": {
+			"seconds": 1.733,
+			"loop": true,
+			"marks": [
+				[
+					"foot",
+					0.1
+				],
+				[
+					"foot",
+					0.98
+				]
+			],
+			"empty": true
+		},
+		"Walk_LookBack": {
+			"seconds": 5.2,
+			"loop": true,
+			"marks": [
+				[
+					"look",
+					1.98
+				]
+			],
+			"empty": true
+		},
+		"Into_Light": {
+			"seconds": 2.6,
+			"loop": true,
+			"marks": [
+				[
+					"foot",
+					0.16
+				],
+				[
+					"foot",
+					1.46
+				]
+			],
+			"empty": true
+		},
+		"Sit_Down": {
+			"seconds": 3.0,
+			"loop": false,
+			"marks": [
+				[
+					"sit",
+					1.28
+				]
+			],
+			"empty": true
+		},
+		"Sit_Fire": {
+			"seconds": 9.0,
+			"loop": true,
+			"empty": true
+		},
+		"Sit_Eat": {
+			"seconds": 9.0,
+			"loop": true,
+			"marks": [
+				[
+					"bite",
+					1.55
+				]
+			],
+			"empty": true
+		},
+		"Sit_Up": {
+			"seconds": 2.8,
+			"loop": false,
+			"empty": true
+		},
+		"Chained_Stand": {
+			"seconds": 6.4,
+			"loop": true,
+			"empty": true
+		},
+		"Chained_Walk": {
+			"seconds": 1.133,
+			"loop": true,
+			"marks": [
+				[
+					"foot",
+					0.07
+				],
+				[
+					"foot",
+					0.64
+				]
+			],
+			"empty": true
+		},
+		"Chains_Off": {
+			"seconds": 4.4,
+			"loop": false,
+			"marks": [
+				[
+					"let go",
+					0.55
+				]
+			],
+			"empty": true
+		},
+		"Walk_Line": {
+			"seconds": 1.1,
+			"loop": true,
+			"marks": [
+				[
+					"foot",
+					0.07
+				],
+				[
+					"foot",
+					0.62
+				]
+			],
+			"empty": true
+		},
+		"Lead_Child": {
+			"seconds": 6.4,
+			"loop": true,
+			"empty": true,
+			"pair": {
+				"other": "Led_Child",
+				"forward": 0.0,
+				"left": 0.66,
+				"turn": 0
+			}
+		},
+		"Lead_Child_Walk": {
+			"seconds": 1.3,
+			"loop": true,
+			"marks": [
+				[
+					"foot",
+					0.08
+				],
+				[
+					"foot",
+					0.73
+				]
+			],
+			"empty": true,
+			"pair": {
+				"other": "Led_Child_Walk",
+				"forward": 0.0,
+				"left": 0.66,
+				"turn": 0
+			}
+		},
+		"Led_Child": {
+			"seconds": 6.4,
+			"loop": true,
+			"empty": true
+		},
+		"Led_Child_Walk": {
+			"seconds": 0.933,
+			"loop": true,
+			"marks": [
+				[
+					"foot",
+					0.06
+				],
+				[
+					"foot",
+					0.53
+				]
+			],
+			"empty": true
+		},
+		"Hand_In_Hand_L": {
+			"seconds": 6.4,
+			"loop": true,
+			"empty": true,
+			"pair": {
+				"other": "Hand_In_Hand_R",
+				"forward": 0.0,
+				"left": 0.64,
+				"turn": 0
+			}
+		},
+		"Hand_In_Hand_L_Walk": {
+			"seconds": 1.3,
+			"loop": true,
+			"marks": [
+				[
+					"foot",
+					0.08
+				],
+				[
+					"foot",
+					0.73
+				]
+			],
+			"empty": true,
+			"pair": {
+				"other": "Hand_In_Hand_R_Walk",
+				"forward": 0.0,
+				"left": 0.64,
+				"turn": 0
+			}
+		},
+		"Hand_In_Hand_R": {
+			"seconds": 6.4,
+			"loop": true,
+			"empty": true
+		},
+		"Hand_In_Hand_R_Walk": {
+			"seconds": 1.3,
+			"loop": true,
+			"marks": [
+				[
+					"foot",
+					0.08
+				],
+				[
+					"foot",
+					0.73
+				]
+			],
+			"empty": true
+		},
+		"Sleep": {
+			"seconds": 8.0,
+			"loop": true,
+			"empty": true
+		},
+		"Sleep_Back": {
+			"seconds": 8.0,
+			"loop": true,
+			"empty": true
+		},
+		"Wake": {
+			"seconds": 3.2,
+			"loop": false,
+			"empty": true
+		},
+		"Shiver": {
+			"seconds": 4.8,
+			"loop": true,
+			"empty": true
+		},
+		"Shiver_Sit": {
+			"seconds": 4.8,
+			"loop": true,
+			"empty": true
+		},
+		"Cry": {
+			"seconds": 4.8,
+			"loop": true,
+			"empty": true
+		},
+		"Run_Scared": {
+			"seconds": 3.367,
+			"loop": true,
+			"empty": true
+		},
+		"Wave": {
+			"seconds": 2.6,
+			"loop": false,
+			"empty": true
+		},
+		"Idle_Dead": {
+			"seconds": 7.0,
+			"loop": true
+		},
+		"Walking_Dead": {
+			"seconds": 1.7,
+			"loop": true,
+			"marks": [
+				[
+					"foot",
+					0.1
+				],
+				[
+					"foot",
+					0.95
+				]
+			]
+		},
+		"Walking_Dead_2": {
+			"seconds": 1.5,
+			"loop": true,
+			"marks": [
+				[
+					"foot",
+					0.09
+				],
+				[
+					"foot",
+					0.84
+				]
+			]
+		},
+		"Running_Dead": {
+			"seconds": 0.733,
+			"loop": true,
+			"marks": [
+				[
+					"foot",
+					0.04
+				],
+				[
+					"foot",
+					0.41
+				]
+			]
+		},
+		"Rise_Dead_1": {
+			"seconds": 4.6,
+			"loop": false,
+			"marks": [
+				[
+					"stirs",
+					0.4
+				],
+				[
+					"stands",
+					3.86
+				]
+			]
+		},
+		"Rise_Dead_2": {
+			"seconds": 5.4,
+			"loop": false,
+			"marks": [
+				[
+					"stirs",
+					0.45
+				],
+				[
+					"stands",
+					4.54
+				]
+			]
+		},
+		"Rise_Dead_3": {
+			"seconds": 4.8,
+			"loop": false,
+			"marks": [
+				[
+					"stirs",
+					0.55
+				],
+				[
+					"stands",
+					4.03
+				]
+			]
+		},
+		"Sit_Warm": {
+			"seconds": 5.6,
+			"loop": false,
+			"marks": [
+				[
+					"smile",
+					2.1
+				],
+				[
+					"smile ends",
+					3.4
+				]
+			],
+			"empty": true
+		}
+	},
+	"bodies": {
+		"aldrec": {
+			"hip": 1.14,
+			"shoulder": 1.645
+		},
+		"ashraker": {
+			"hip": 0.905,
+			"shoulder": 1.41
+		},
+		"barbcaster": {
+			"hip": 0.915,
+			"shoulder": 1.385
+		},
+		"bonewright": {
+			"hip": 1.14,
+			"shoulder": 1.645
+		},
+		"cinderhart": {
+			"hip": 1.02,
+			"shoulder": 1.49
+		},
+		"clawtide": {
+			"hip": 0.75,
+			"shoulder": 1.255
+		},
+		"cragtalon": {
+			"hip": 0.93,
+			"shoulder": 1.435
+		},
+		"deepcaller": {
+			"hip": 0.905,
+			"shoulder": 1.41
+		},
+		"dreadhulk": {
+			"hip": 2.15,
+			"shoulder": 2.655
+		},
+		"drumcaller": {
+			"hip": 0.905,
+			"shoulder": 1.41
+		},
+		"duskneedle": {
+			"hip": 0.98,
+			"shoulder": 1.485
+		},
+		"duskregent": {
+			"hip": 1.23,
+			"shoulder": 1.735
+		},
+		"embermaw": {
+			"hip": 0.87,
+			"shoulder": 1.375
+		},
+		"emberwright": {
+			"hip": 0.905,
+			"shoulder": 1.41
+		},
+		"fleshhook": {
+			"hip": 0.83,
+			"shoulder": 1.335
+		},
+		"flockhand": {
+			"hip": 0.915,
+			"shoulder": 1.385
+		},
+		"fusewick": {
+			"hip": 0.62,
+			"shoulder": 1.125
+		},
+		"galesinger": {
+			"hip": 0.99,
+			"shoulder": 1.46
+		},
+		"glazemother": {
+			"hip": 1.02,
+			"shoulder": 1.49
+		},
+		"glazewarden": {
+			"hip": 0.75,
+			"shoulder": 1.255
+		},
+		"gloomstitch": {
+			"hip": 1.085,
+			"shoulder": 1.59
+		},
+		"gustcleaver": {
+			"hip": 0.905,
+			"shoulder": 1.41
+		},
+		"hawkflint": {
+			"hip": 0.98,
+			"shoulder": 1.485
+		},
+		"herdfather": {
+			"hip": 1.19,
+			"shoulder": 1.695
+		},
+		"hushweaver": {
+			"hip": 1.01,
+			"shoulder": 1.48
+		},
+		"kell": {
+			"hip": 0.905,
+			"shoulder": 1.41
+		},
+		"kiln_child_1": {
+			"hip": 0.53,
+			"shoulder": 0.8
+		},
+		"kiln_child_2": {
+			"hip": 0.53,
+			"shoulder": 0.8
+		},
+		"kiln_child_3": {
+			"hip": 0.53,
+			"shoulder": 0.8
+		},
+		"kiln_mother": {
+			"hip": 0.915,
+			"shoulder": 1.385
+		},
+		"kilnback": {
+			"hip": 0.81,
+			"shoulder": 1.315
+		},
+		"kitelancer": {
+			"hip": 0.95,
+			"shoulder": 1.42
+		},
+		"krakenbride": {
+			"hip": 1.03,
+			"shoulder": 1.5
+		},
+		"lampkeeper": {
+			"hip": 0.99,
+			"shoulder": 1.495
+		},
+		"liarmouth": {
+			"hip": 1.09,
+			"shoulder": 1.595
+		},
+		"marrowhand": {
+			"hip": 0.84,
+			"shoulder": 1.345
+		},
+		"netmender": {
+			"hip": 0.905,
+			"shoulder": 1.41
+		},
+		"painchoir": {
+			"hip": 0.95,
+			"shoulder": 1.455
+		},
+		"palewing": {
+			"hip": 1.04,
+			"shoulder": 1.51
+		},
+		"pearlseer": {
+			"hip": 0.915,
+			"shoulder": 1.385
+		},
+		"promisebound": {
+			"hip": 0.99,
+			"shoulder": 1.495
+		},
+		"pyrecantor": {
+			"hip": 0.905,
+			"shoulder": 1.41
+		},
+		"reefpiker": {
+			"hip": 0.96,
+			"shoulder": 1.43
+		},
+		"salt_villager_1": {
+			"hip": 0.905,
+			"shoulder": 1.41
+		},
+		"salt_villager_2": {
+			"hip": 0.85,
+			"shoulder": 1.32
+		},
+		"salt_villager_3": {
+			"hip": 0.574,
+			"shoulder": 0.876
+		},
+		"shardrunner": {
+			"hip": 0.95,
+			"shoulder": 1.455
+		},
+		"shoalguard": {
+			"hip": 0.93,
+			"shoulder": 1.435
+		},
+		"silkreaver": {
+			"hip": 1.01,
+			"shoulder": 1.48
+		},
+		"silkspinner": {
+			"hip": 0.915,
+			"shoulder": 1.385
+		},
+		"skarneth": {
+			"hip": 1.37,
+			"shoulder": 1.875
+		},
+		"skyquiver": {
+			"hip": 1.07,
+			"shoulder": 1.54
+		},
+		"slagbarrel": {
+			"hip": 0.905,
+			"shoulder": 1.41
+		},
+		"spitejaw": {
+			"hip": 1.01,
+			"shoulder": 1.1
+		},
+		"stormshepherd": {
+			"hip": 0.99,
+			"shoulder": 1.495
+		},
+		"thornmantle": {
+			"hip": 1.07,
+			"shoulder": 1.575
+		},
+		"tidesworn": {
+			"hip": 0.98,
+			"shoulder": 1.485
+		},
+		"veildancer": {
+			"hip": 1.0,
+			"shoulder": 1.47
+		},
+		"whalebane": {
+			"hip": 1.01,
+			"shoulder": 1.515
+		},
+		"wood_child_1": {
+			"hip": 0.53,
+			"shoulder": 0.8
+		},
+		"wood_child_2": {
+			"hip": 0.53,
+			"shoulder": 0.8
+		},
+		"wood_elder": {
+			"hip": 1.01,
+			"shoulder": 1.515
+		},
+		"wood_mother": {
+			"hip": 1.03,
+			"shoulder": 1.5
+		}
+	},
+	"strides": {
+		"aldrec": {
+			"Wounded_Stagger": 0.313,
+			"Tired_Walk": 0.384,
+			"Drag_Body": -0.39,
+			"Carry_Child_Walk": 0.595,
+			"Carry_Shoulder_Walk": 0.595,
+			"Carry_Arms_Walk": 0.595,
+			"Wounded_Crawl": 0.283,
+			"Refugee_Walk_1": 0.632,
+			"Refugee_Walk_2": 0.451,
+			"Refugee_Walk_3": 0.296,
+			"Walk_LookBack": 0.608,
+			"Into_Light": 0.183,
+			"Chained_Walk": 0.301,
+			"Walk_Line": 0.459,
+			"Lead_Child_Walk": 0.598,
+			"Led_Child_Walk": 1.015,
+			"Hand_In_Hand_L_Walk": 0.598,
+			"Hand_In_Hand_R_Walk": 0.598,
+			"Run_Scared": 4.375,
+			"Walking_Dead": 0.45,
+			"Walking_Dead_2": 0.479,
+			"Running_Dead": 3.626
+		},
+		"ashraker": {
+			"Wounded_Stagger": 0.247,
+			"Tired_Walk": 0.304,
+			"Drag_Body": -0.308,
+			"Carry_Shoulder_Walk": 0.47,
+			"Wounded_Crawl": 0.224,
+			"Chained_Walk": 0.238,
+			"Run_Scared": 3.46,
+			"Walking_Dead": 0.356,
+			"Walking_Dead_2": 0.379,
+			"Running_Dead": 2.868
+		},
+		"barbcaster": {
+			"Wounded_Stagger": 0.25,
+			"Tired_Walk": 0.308,
+			"Drag_Body": -0.312,
+			"Carry_Shoulder_Walk": 0.476,
+			"Wounded_Crawl": 0.227,
+			"Chained_Walk": 0.241,
+			"Run_Scared": 3.504,
+			"Walking_Dead": 0.361,
+			"Walking_Dead_2": 0.384,
+			"Running_Dead": 2.905
+		},
+		"bonewright": {
+			"Wounded_Stagger": 0.268,
+			"Tired_Walk": 0.329,
+			"Drag_Body": -0.334,
+			"Carry_Child_Walk": 0.51,
+			"Carry_Shoulder_Walk": 0.51,
+			"Carry_Arms_Walk": 0.51,
+			"Wounded_Crawl": 0.243,
+			"Refugee_Walk_1": 0.542,
+			"Refugee_Walk_2": 0.386,
+			"Refugee_Walk_3": 0.254,
+			"Walk_LookBack": 0.521,
+			"Into_Light": 0.157,
+			"Chained_Walk": 0.258,
+			"Walk_Line": 0.393,
+			"Lead_Child_Walk": 0.513,
+			"Led_Child_Walk": 0.87,
+			"Hand_In_Hand_L_Walk": 0.513,
+			"Hand_In_Hand_R_Walk": 0.513,
+			"Run_Scared": 3.75,
+			"Walking_Dead": 0.386,
+			"Walking_Dead_2": 0.411,
+			"Running_Dead": 3.108
+		},
+		"cinderhart": {
+			"Wounded_Stagger": 0.281,
+			"Tired_Walk": 0.345,
+			"Drag_Body": -0.35,
+			"Carry_Child_Walk": 0.534,
+			"Carry_Shoulder_Walk": 0.534,
+			"Carry_Arms_Walk": 0.534,
+			"Wounded_Crawl": 0.255,
+			"Refugee_Walk_1": 0.568,
+			"Refugee_Walk_2": 0.405,
+			"Refugee_Walk_3": 0.266,
+			"Walk_LookBack": 0.546,
+			"Into_Light": 0.164,
+			"Chained_Walk": 0.27,
+			"Walk_Line": 0.412,
+			"Lead_Child_Walk": 0.537,
+			"Led_Child_Walk": 0.912,
+			"Hand_In_Hand_L_Walk": 0.537,
+			"Hand_In_Hand_R_Walk": 0.537,
+			"Run_Scared": 3.929,
+			"Walking_Dead": 0.404,
+			"Walking_Dead_2": 0.43,
+			"Running_Dead": 3.256
+		},
+		"clawtide": {
+			"Drag_Body": -0.239,
+			"Carry_Shoulder_Walk": 0.364,
+			"Wounded_Crawl": 0.174,
+			"Chained_Walk": 0.184,
+			"Wounded_Stagger": 0.191,
+			"Tired_Walk": 0.235,
+			"Run_Scared": 2.679,
+			"Walking_Dead": 0.276,
+			"Walking_Dead_2": 0.293,
+			"Running_Dead": 2.22
+		},
+		"cragtalon": {
+			"Wounded_Stagger": 0.255,
+			"Tired_Walk": 0.314,
+			"Drag_Body": -0.318,
+			"Carry_Shoulder_Walk": 0.486,
+			"Wounded_Crawl": 0.231,
+			"Chained_Walk": 0.246,
+			"Run_Scared": 3.571,
+			"Walking_Dead": 0.368,
+			"Walking_Dead_2": 0.391,
+			"Running_Dead": 2.96
+		},
+		"deepcaller": {
+			"Wounded_Stagger": 0.247,
+			"Tired_Walk": 0.304,
+			"Drag_Body": -0.308,
+			"Carry_Shoulder_Walk": 0.47,
+			"Wounded_Crawl": 0.224,
+			"Chained_Walk": 0.238,
+			"Run_Scared": 3.46,
+			"Walking_Dead": 0.356,
+			"Walking_Dead_2": 0.379,
+			"Running_Dead": 2.868
+		},
+		"dreadhulk": {
+			"Wounded_Stagger": 0.498,
+			"Tired_Walk": 0.612,
+			"Drag_Body": -0.62,
+			"Carry_Shoulder_Walk": 0.947,
+			"Wounded_Crawl": 0.451,
+			"Chained_Walk": 0.479,
+			"Run_Scared": 6.964,
+			"Walking_Dead": 0.717,
+			"Walking_Dead_2": 0.763,
+			"Running_Dead": 5.772
+		},
+		"drumcaller": {
+			"Wounded_Stagger": 0.247,
+			"Tired_Walk": 0.304,
+			"Drag_Body": -0.308,
+			"Carry_Shoulder_Walk": 0.47,
+			"Wounded_Crawl": 0.224,
+			"Chained_Walk": 0.238,
+			"Run_Scared": 3.46,
+			"Walking_Dead": 0.356,
+			"Walking_Dead_2": 0.379,
+			"Running_Dead": 2.868
+		},
+		"duskneedle": {
+			"Wounded_Stagger": 0.271,
+			"Tired_Walk": 0.333,
+			"Drag_Body": -0.338,
+			"Carry_Shoulder_Walk": 0.516,
+			"Wounded_Crawl": 0.246,
+			"Chained_Walk": 0.261,
+			"Run_Scared": 3.795,
+			"Walking_Dead": 0.391,
+			"Walking_Dead_2": 0.416,
+			"Running_Dead": 3.145
+		},
+		"duskregent": {
+			"Wounded_Stagger": 0.344,
+			"Tired_Walk": 0.424,
+			"Drag_Body": -0.43,
+			"Carry_Child_Walk": 0.655,
+			"Carry_Shoulder_Walk": 0.655,
+			"Carry_Arms_Walk": 0.655,
+			"Wounded_Crawl": 0.312,
+			"Refugee_Walk_1": 0.697,
+			"Refugee_Walk_2": 0.497,
+			"Refugee_Walk_3": 0.327,
+			"Walk_LookBack": 0.67,
+			"Into_Light": 0.202,
+			"Chained_Walk": 0.331,
+			"Walk_Line": 0.506,
+			"Lead_Child_Walk": 0.659,
+			"Led_Child_Walk": 1.119,
+			"Hand_In_Hand_L_Walk": 0.659,
+			"Hand_In_Hand_R_Walk": 0.659,
+			"Run_Scared": 4.821,
+			"Walking_Dead": 0.496,
+			"Walking_Dead_2": 0.528,
+			"Running_Dead": 3.996
+		},
+		"embermaw": {
+			"Drag_Body": -0.294,
+			"Carry_Shoulder_Walk": 0.449,
+			"Wounded_Crawl": 0.214,
+			"Chained_Walk": 0.227,
+			"Wounded_Stagger": 0.236,
+			"Tired_Walk": 0.29,
+			"Run_Scared": 3.304,
+			"Walking_Dead": 0.34,
+			"Walking_Dead_2": 0.362,
+			"Running_Dead": 2.738
+		},
+		"emberwright": {
+			"Wounded_Stagger": 0.247,
+			"Tired_Walk": 0.304,
+			"Drag_Body": -0.308,
+			"Carry_Shoulder_Walk": 0.47,
+			"Wounded_Crawl": 0.224,
+			"Chained_Walk": 0.238,
+			"Run_Scared": 3.46,
+			"Walking_Dead": 0.356,
+			"Walking_Dead_2": 0.379,
+			"Running_Dead": 2.868
+		},
+		"fleshhook": {
+			"Drag_Body": -0.27,
+			"Carry_Shoulder_Walk": 0.413,
+			"Wounded_Crawl": 0.197,
+			"Chained_Walk": 0.209,
+			"Wounded_Stagger": 0.217,
+			"Tired_Walk": 0.267,
+			"Run_Scared": 3.036,
+			"Walking_Dead": 0.312,
+			"Walking_Dead_2": 0.332,
+			"Running_Dead": 2.516
+		},
+		"flockhand": {
+			"Wounded_Stagger": 0.25,
+			"Tired_Walk": 0.308,
+			"Drag_Body": -0.312,
+			"Carry_Shoulder_Walk": 0.476,
+			"Wounded_Crawl": 0.227,
+			"Chained_Walk": 0.241,
+			"Run_Scared": 3.504,
+			"Walking_Dead": 0.361,
+			"Walking_Dead_2": 0.384,
+			"Running_Dead": 2.905
+		},
+		"fusewick": {
+			"Wounded_Stagger": 0.156,
+			"Tired_Walk": 0.192,
+			"Drag_Body": -0.195,
+			"Carry_Child_Walk": 0.297,
+			"Carry_Shoulder_Walk": 0.297,
+			"Carry_Arms_Walk": 0.297,
+			"Wounded_Crawl": 0.142,
+			"Refugee_Walk_1": 0.316,
+			"Refugee_Walk_2": 0.225,
+			"Refugee_Walk_3": 0.148,
+			"Walk_LookBack": 0.304,
+			"Into_Light": 0.092,
+			"Chained_Walk": 0.15,
+			"Walk_Line": 0.229,
+			"Lead_Child_Walk": 0.299,
+			"Led_Child_Walk": 0.508,
+			"Hand_In_Hand_L_Walk": 0.299,
+			"Hand_In_Hand_R_Walk": 0.299,
+			"Run_Scared": 2.187,
+			"Walking_Dead": 0.225,
+			"Walking_Dead_2": 0.24,
+			"Running_Dead": 1.813
+		},
+		"galesinger": {
+			"Wounded_Stagger": 0.274,
+			"Tired_Walk": 0.337,
+			"Drag_Body": -0.342,
+			"Carry_Shoulder_Walk": 0.522,
+			"Wounded_Crawl": 0.249,
+			"Chained_Walk": 0.264,
+			"Run_Scared": 3.839,
+			"Walking_Dead": 0.395,
+			"Walking_Dead_2": 0.42,
+			"Running_Dead": 3.182
+		},
+		"glazemother": {
+			"Wounded_Stagger": 0.274,
+			"Tired_Walk": 0.337,
+			"Drag_Body": -0.342,
+			"Carry_Child_Walk": 0.522,
+			"Carry_Shoulder_Walk": 0.522,
+			"Carry_Arms_Walk": 0.522,
+			"Wounded_Crawl": 0.249,
+			"Refugee_Walk_1": 0.555,
+			"Refugee_Walk_2": 0.395,
+			"Refugee_Walk_3": 0.26,
+			"Walk_LookBack": 0.533,
+			"Into_Light": 0.161,
+			"Chained_Walk": 0.264,
+			"Walk_Line": 0.403,
+			"Lead_Child_Walk": 0.525,
+			"Led_Child_Walk": 0.891,
+			"Hand_In_Hand_L_Walk": 0.525,
+			"Hand_In_Hand_R_Walk": 0.525,
+			"Run_Scared": 3.839,
+			"Walking_Dead": 0.395,
+			"Walking_Dead_2": 0.42,
+			"Running_Dead": 3.182
+		},
+		"glazewarden": {
+			"Wounded_Stagger": 0.191,
+			"Tired_Walk": 0.235,
+			"Drag_Body": -0.239,
+			"Carry_Shoulder_Walk": 0.364,
+			"Wounded_Crawl": 0.174,
+			"Chained_Walk": 0.184,
+			"Run_Scared": 2.679,
+			"Walking_Dead": 0.276,
+			"Walking_Dead_2": 0.293,
+			"Running_Dead": 2.22
+		},
+		"gloomstitch": {
+			"Wounded_Stagger": 0.301,
+			"Tired_Walk": 0.371,
+			"Drag_Body": -0.376,
+			"Carry_Shoulder_Walk": 0.574,
+			"Wounded_Crawl": 0.273,
+			"Chained_Walk": 0.29,
+			"Run_Scared": 4.219,
+			"Walking_Dead": 0.434,
+			"Walking_Dead_2": 0.462,
+			"Running_Dead": 3.497
+		},
+		"gustcleaver": {
+			"Wounded_Stagger": 0.247,
+			"Tired_Walk": 0.304,
+			"Drag_Body": -0.308,
+			"Carry_Shoulder_Walk": 0.47,
+			"Wounded_Crawl": 0.224,
+			"Chained_Walk": 0.238,
+			"Run_Scared": 3.46,
+			"Walking_Dead": 0.356,
+			"Walking_Dead_2": 0.379,
+			"Running_Dead": 2.868
+		},
+		"hawkflint": {
+			"Wounded_Stagger": 0.271,
+			"Tired_Walk": 0.333,
+			"Drag_Body": -0.338,
+			"Carry_Shoulder_Walk": 0.516,
+			"Wounded_Crawl": 0.246,
+			"Chained_Walk": 0.261,
+			"Run_Scared": 3.795,
+			"Walking_Dead": 0.391,
+			"Walking_Dead_2": 0.416,
+			"Running_Dead": 3.145
+		},
+		"herdfather": {
+			"Walking_Dead": 0.787,
+			"Walking_Dead_2": 0.664,
+			"Running_Dead": 7.09
+		},
+		"hushweaver": {
+			"Wounded_Stagger": 0.281,
+			"Tired_Walk": 0.345,
+			"Drag_Body": -0.35,
+			"Carry_Shoulder_Walk": 0.534,
+			"Wounded_Crawl": 0.255,
+			"Chained_Walk": 0.27,
+			"Run_Scared": 3.929,
+			"Walking_Dead": 0.404,
+			"Walking_Dead_2": 0.43,
+			"Running_Dead": 3.256
+		},
+		"kell": {
+			"Wounded_Stagger": 0.247,
+			"Tired_Walk": 0.304,
+			"Drag_Body": -0.308,
+			"Carry_Child_Walk": 0.47,
+			"Carry_Shoulder_Walk": 0.47,
+			"Carry_Arms_Walk": 0.47,
+			"Wounded_Crawl": 0.224,
+			"Refugee_Walk_1": 0.5,
+			"Refugee_Walk_2": 0.356,
+			"Refugee_Walk_3": 0.234,
+			"Walk_LookBack": 0.481,
+			"Into_Light": 0.145,
+			"Chained_Walk": 0.238,
+			"Walk_Line": 0.363,
+			"Lead_Child_Walk": 0.473,
+			"Led_Child_Walk": 0.803,
+			"Hand_In_Hand_L_Walk": 0.473,
+			"Hand_In_Hand_R_Walk": 0.473,
+			"Run_Scared": 3.46,
+			"Walking_Dead": 0.356,
+			"Walking_Dead_2": 0.379,
+			"Running_Dead": 2.868
+		},
+		"kiln_child_1": {
+			"Drag_Body": -0.171,
+			"Carry_Child_Walk": 0.261,
+			"Carry_Shoulder_Walk": 0.261,
+			"Carry_Arms_Walk": 0.261,
+			"Wounded_Crawl": 0.124,
+			"Refugee_Walk_1": 0.277,
+			"Refugee_Walk_2": 0.198,
+			"Refugee_Walk_3": 0.13,
+			"Walk_LookBack": 0.267,
+			"Into_Light": 0.08,
+			"Chained_Walk": 0.132,
+			"Wounded_Stagger": 0.137,
+			"Tired_Walk": 0.169,
+			"Walk_Line": 0.201,
+			"Lead_Child_Walk": 0.263,
+			"Led_Child_Walk": 0.445,
+			"Hand_In_Hand_L_Walk": 0.263,
+			"Hand_In_Hand_R_Walk": 0.263,
+			"Run_Scared": 1.92,
+			"Walking_Dead": 0.198,
+			"Walking_Dead_2": 0.21,
+			"Running_Dead": 1.591
+		},
+		"kiln_child_2": {
+			"Drag_Body": -0.171,
+			"Carry_Child_Walk": 0.261,
+			"Carry_Shoulder_Walk": 0.261,
+			"Carry_Arms_Walk": 0.261,
+			"Wounded_Crawl": 0.124,
+			"Refugee_Walk_1": 0.277,
+			"Refugee_Walk_2": 0.198,
+			"Refugee_Walk_3": 0.13,
+			"Walk_LookBack": 0.267,
+			"Into_Light": 0.08,
+			"Chained_Walk": 0.132,
+			"Wounded_Stagger": 0.137,
+			"Tired_Walk": 0.169,
+			"Walk_Line": 0.201,
+			"Lead_Child_Walk": 0.263,
+			"Led_Child_Walk": 0.445,
+			"Hand_In_Hand_L_Walk": 0.263,
+			"Hand_In_Hand_R_Walk": 0.263,
+			"Run_Scared": 1.92,
+			"Walking_Dead": 0.198,
+			"Walking_Dead_2": 0.21,
+			"Running_Dead": 1.591
+		},
+		"kiln_child_3": {
+			"Drag_Body": -0.171,
+			"Carry_Child_Walk": 0.261,
+			"Carry_Shoulder_Walk": 0.261,
+			"Carry_Arms_Walk": 0.261,
+			"Wounded_Crawl": 0.124,
+			"Refugee_Walk_1": 0.277,
+			"Refugee_Walk_2": 0.198,
+			"Refugee_Walk_3": 0.13,
+			"Walk_LookBack": 0.267,
+			"Into_Light": 0.08,
+			"Chained_Walk": 0.132,
+			"Wounded_Stagger": 0.137,
+			"Tired_Walk": 0.169,
+			"Walk_Line": 0.201,
+			"Lead_Child_Walk": 0.263,
+			"Led_Child_Walk": 0.445,
+			"Hand_In_Hand_L_Walk": 0.263,
+			"Hand_In_Hand_R_Walk": 0.263,
+			"Run_Scared": 1.92,
+			"Walking_Dead": 0.198,
+			"Walking_Dead_2": 0.21,
+			"Running_Dead": 1.591
+		},
+		"kiln_mother": {
+			"Drag_Body": -0.312,
+			"Carry_Child_Walk": 0.476,
+			"Carry_Shoulder_Walk": 0.476,
+			"Carry_Arms_Walk": 0.476,
+			"Wounded_Crawl": 0.227,
+			"Refugee_Walk_1": 0.506,
+			"Refugee_Walk_2": 0.361,
+			"Refugee_Walk_3": 0.237,
+			"Walk_LookBack": 0.487,
+			"Into_Light": 0.147,
+			"Chained_Walk": 0.241,
+			"Wounded_Stagger": 0.25,
+			"Tired_Walk": 0.308,
+			"Walk_Line": 0.368,
+			"Lead_Child_Walk": 0.479,
+			"Led_Child_Walk": 0.813,
+			"Hand_In_Hand_L_Walk": 0.479,
+			"Hand_In_Hand_R_Walk": 0.479,
+			"Run_Scared": 3.504,
+			"Walking_Dead": 0.361,
+			"Walking_Dead_2": 0.384,
+			"Running_Dead": 2.905
+		},
+		"kilnback": {
+			"Wounded_Stagger": 0.207,
+			"Tired_Walk": 0.255,
+			"Drag_Body": -0.259,
+			"Carry_Shoulder_Walk": 0.394,
+			"Wounded_Crawl": 0.188,
+			"Chained_Walk": 0.199,
+			"Run_Scared": 2.902,
+			"Walking_Dead": 0.299,
+			"Walking_Dead_2": 0.318,
+			"Running_Dead": 2.405
+		},
+		"kitelancer": {
+			"Wounded_Stagger": 0.262,
+			"Tired_Walk": 0.322,
+			"Drag_Body": -0.326,
+			"Carry_Shoulder_Walk": 0.498,
+			"Wounded_Crawl": 0.237,
+			"Chained_Walk": 0.252,
+			"Run_Scared": 3.661,
+			"Walking_Dead": 0.377,
+			"Walking_Dead_2": 0.401,
+			"Running_Dead": 3.034
+		},
+		"krakenbride": {
+			"Wounded_Stagger": 0.281,
+			"Tired_Walk": 0.345,
+			"Drag_Body": -0.35,
+			"Carry_Child_Walk": 0.534,
+			"Carry_Shoulder_Walk": 0.534,
+			"Carry_Arms_Walk": 0.534,
+			"Wounded_Crawl": 0.255,
+			"Refugee_Walk_1": 0.568,
+			"Refugee_Walk_2": 0.405,
+			"Refugee_Walk_3": 0.266,
+			"Walk_LookBack": 0.546,
+			"Into_Light": 0.164,
+			"Chained_Walk": 0.27,
+			"Walk_Line": 0.412,
+			"Lead_Child_Walk": 0.537,
+			"Led_Child_Walk": 0.912,
+			"Hand_In_Hand_L_Walk": 0.537,
+			"Hand_In_Hand_R_Walk": 0.537,
+			"Run_Scared": 3.929,
+			"Walking_Dead": 0.404,
+			"Walking_Dead_2": 0.43,
+			"Running_Dead": 3.256
+		},
+		"lampkeeper": {
+			"Wounded_Stagger": 0.274,
+			"Tired_Walk": 0.337,
+			"Drag_Body": -0.342,
+			"Carry_Shoulder_Walk": 0.522,
+			"Wounded_Crawl": 0.249,
+			"Chained_Walk": 0.264,
+			"Run_Scared": 3.839,
+			"Walking_Dead": 0.395,
+			"Walking_Dead_2": 0.42,
+			"Running_Dead": 3.182
+		},
+		"liarmouth": {
+			"Drag_Body": -0.334,
+			"Carry_Shoulder_Walk": 0.51,
+			"Wounded_Crawl": 0.243,
+			"Chained_Walk": 0.258,
+			"Wounded_Stagger": 0.268,
+			"Tired_Walk": 0.329,
+			"Run_Scared": 3.75,
+			"Walking_Dead": 0.386,
+			"Walking_Dead_2": 0.411,
+			"Running_Dead": 3.108
+		},
+		"marrowhand": {
+			"Drag_Body": -0.243,
+			"Carry_Child_Walk": 0.37,
+			"Carry_Shoulder_Walk": 0.37,
+			"Carry_Arms_Walk": 0.37,
+			"Wounded_Crawl": 0.176,
+			"Refugee_Walk_1": 0.394,
+			"Refugee_Walk_2": 0.28,
+			"Refugee_Walk_3": 0.185,
+			"Walk_LookBack": 0.378,
+			"Into_Light": 0.114,
+			"Chained_Walk": 0.187,
+			"Wounded_Stagger": 0.195,
+			"Tired_Walk": 0.239,
+			"Walk_Line": 0.286,
+			"Lead_Child_Walk": 0.372,
+			"Led_Child_Walk": 0.632,
+			"Hand_In_Hand_L_Walk": 0.372,
+			"Hand_In_Hand_R_Walk": 0.372,
+			"Run_Scared": 2.723,
+			"Walking_Dead": 0.28,
+			"Walking_Dead_2": 0.298,
+			"Running_Dead": 2.257
+		},
+		"netmender": {
+			"Wounded_Stagger": 0.247,
+			"Tired_Walk": 0.304,
+			"Drag_Body": -0.308,
+			"Carry_Shoulder_Walk": 0.47,
+			"Wounded_Crawl": 0.224,
+			"Chained_Walk": 0.238,
+			"Run_Scared": 3.46,
+			"Walking_Dead": 0.356,
+			"Walking_Dead_2": 0.379,
+			"Running_Dead": 2.868
+		},
+		"painchoir": {
+			"Drag_Body": -0.286,
+			"Carry_Shoulder_Walk": 0.437,
+			"Wounded_Crawl": 0.208,
+			"Chained_Walk": 0.221,
+			"Wounded_Stagger": 0.23,
+			"Tired_Walk": 0.282,
+			"Run_Scared": 3.214,
+			"Walking_Dead": 0.331,
+			"Walking_Dead_2": 0.352,
+			"Running_Dead": 2.664
+		},
+		"palewing": {
+			"Wounded_Stagger": 0.287,
+			"Tired_Walk": 0.353,
+			"Drag_Body": -0.358,
+			"Carry_Child_Walk": 0.546,
+			"Carry_Shoulder_Walk": 0.546,
+			"Carry_Arms_Walk": 0.546,
+			"Wounded_Crawl": 0.26,
+			"Refugee_Walk_1": 0.581,
+			"Refugee_Walk_2": 0.414,
+			"Refugee_Walk_3": 0.272,
+			"Walk_LookBack": 0.558,
+			"Into_Light": 0.168,
+			"Chained_Walk": 0.276,
+			"Walk_Line": 0.421,
+			"Lead_Child_Walk": 0.549,
+			"Led_Child_Walk": 0.932,
+			"Hand_In_Hand_L_Walk": 0.549,
+			"Hand_In_Hand_R_Walk": 0.549,
+			"Run_Scared": 4.018,
+			"Walking_Dead": 0.414,
+			"Walking_Dead_2": 0.44,
+			"Running_Dead": 3.33
+		},
+		"pearlseer": {
+			"Wounded_Stagger": 0.25,
+			"Tired_Walk": 0.308,
+			"Drag_Body": -0.312,
+			"Carry_Shoulder_Walk": 0.476,
+			"Wounded_Crawl": 0.227,
+			"Chained_Walk": 0.241,
+			"Run_Scared": 3.504,
+			"Walking_Dead": 0.361,
+			"Walking_Dead_2": 0.384,
+			"Running_Dead": 2.905
+		},
+		"promisebound": {
+			"Wounded_Stagger": 0.268,
+			"Tired_Walk": 0.329,
+			"Drag_Body": -0.334,
+			"Carry_Shoulder_Walk": 0.51,
+			"Wounded_Crawl": 0.243,
+			"Chained_Walk": 0.258,
+			"Run_Scared": 3.75,
+			"Walking_Dead": 0.386,
+			"Walking_Dead_2": 0.411,
+			"Running_Dead": 3.108
+		},
+		"pyrecantor": {
+			"Wounded_Stagger": 0.247,
+			"Tired_Walk": 0.304,
+			"Drag_Body": -0.308,
+			"Carry_Shoulder_Walk": 0.47,
+			"Wounded_Crawl": 0.224,
+			"Chained_Walk": 0.238,
+			"Run_Scared": 3.46,
+			"Walking_Dead": 0.356,
+			"Walking_Dead_2": 0.379,
+			"Running_Dead": 2.868
+		},
+		"reefpiker": {
+			"Wounded_Stagger": 0.265,
+			"Tired_Walk": 0.325,
+			"Drag_Body": -0.33,
+			"Carry_Shoulder_Walk": 0.504,
+			"Wounded_Crawl": 0.24,
+			"Chained_Walk": 0.255,
+			"Run_Scared": 3.705,
+			"Walking_Dead": 0.381,
+			"Walking_Dead_2": 0.406,
+			"Running_Dead": 3.071
+		},
+		"salt_villager_1": {
+			"Drag_Body": -0.308,
+			"Carry_Child_Walk": 0.47,
+			"Carry_Shoulder_Walk": 0.47,
+			"Carry_Arms_Walk": 0.47,
+			"Wounded_Crawl": 0.224,
+			"Refugee_Walk_1": 0.5,
+			"Refugee_Walk_2": 0.356,
+			"Refugee_Walk_3": 0.234,
+			"Walk_LookBack": 0.481,
+			"Into_Light": 0.145,
+			"Chained_Walk": 0.238,
+			"Wounded_Stagger": 0.247,
+			"Tired_Walk": 0.304,
+			"Walk_Line": 0.363,
+			"Lead_Child_Walk": 0.473,
+			"Led_Child_Walk": 0.803,
+			"Hand_In_Hand_L_Walk": 0.473,
+			"Hand_In_Hand_R_Walk": 0.473,
+			"Run_Scared": 3.46,
+			"Walking_Dead": 0.356,
+			"Walking_Dead_2": 0.379,
+			"Running_Dead": 2.868
+		},
+		"salt_villager_2": {
+			"Drag_Body": -0.286,
+			"Carry_Child_Walk": 0.437,
+			"Carry_Shoulder_Walk": 0.437,
+			"Carry_Arms_Walk": 0.437,
+			"Wounded_Crawl": 0.208,
+			"Refugee_Walk_1": 0.465,
+			"Refugee_Walk_2": 0.331,
+			"Refugee_Walk_3": 0.218,
+			"Walk_LookBack": 0.447,
+			"Into_Light": 0.135,
+			"Chained_Walk": 0.221,
+			"Wounded_Stagger": 0.23,
+			"Tired_Walk": 0.282,
+			"Walk_Line": 0.337,
+			"Lead_Child_Walk": 0.44,
+			"Led_Child_Walk": 0.746,
+			"Hand_In_Hand_L_Walk": 0.44,
+			"Hand_In_Hand_R_Walk": 0.44,
+			"Run_Scared": 3.214,
+			"Walking_Dead": 0.331,
+			"Walking_Dead_2": 0.352,
+			"Running_Dead": 2.664
+		},
+		"salt_villager_3": {
+			"Drag_Body": -0.186,
+			"Carry_Child_Walk": 0.284,
+			"Carry_Shoulder_Walk": 0.284,
+			"Carry_Arms_Walk": 0.284,
+			"Wounded_Crawl": 0.135,
+			"Refugee_Walk_1": 0.302,
+			"Refugee_Walk_2": 0.215,
+			"Refugee_Walk_3": 0.142,
+			"Walk_LookBack": 0.29,
+			"Into_Light": 0.087,
+			"Chained_Walk": 0.144,
+			"Wounded_Stagger": 0.149,
+			"Tired_Walk": 0.184,
+			"Walk_Line": 0.219,
+			"Lead_Child_Walk": 0.286,
+			"Led_Child_Walk": 0.485,
+			"Hand_In_Hand_L_Walk": 0.286,
+			"Hand_In_Hand_R_Walk": 0.286,
+			"Run_Scared": 2.089,
+			"Walking_Dead": 0.215,
+			"Walking_Dead_2": 0.229,
+			"Running_Dead": 1.732
+		},
+		"shardrunner": {
+			"Drag_Body": -0.326,
+			"Carry_Shoulder_Walk": 0.498,
+			"Wounded_Crawl": 0.237,
+			"Chained_Walk": 0.252,
+			"Wounded_Stagger": 0.262,
+			"Tired_Walk": 0.322,
+			"Run_Scared": 3.661,
+			"Walking_Dead": 0.377,
+			"Walking_Dead_2": 0.401,
+			"Running_Dead": 3.034
+		},
+		"shoalguard": {
+			"Wounded_Stagger": 0.255,
+			"Tired_Walk": 0.314,
+			"Drag_Body": -0.318,
+			"Carry_Shoulder_Walk": 0.486,
+			"Wounded_Crawl": 0.231,
+			"Chained_Walk": 0.246,
+			"Run_Scared": 3.571,
+			"Walking_Dead": 0.368,
+			"Walking_Dead_2": 0.391,
+			"Running_Dead": 2.96
+		},
+		"silkreaver": {
+			"Walking_Dead": 0.755,
+			"Walking_Dead_2": 0.637,
+			"Running_Dead": 3.991
+		},
+		"silkspinner": {
+			"Wounded_Stagger": 0.25,
+			"Tired_Walk": 0.308,
+			"Drag_Body": -0.312,
+			"Carry_Shoulder_Walk": 0.476,
+			"Wounded_Crawl": 0.227,
+			"Chained_Walk": 0.241,
+			"Run_Scared": 3.504,
+			"Walking_Dead": 0.361,
+			"Walking_Dead_2": 0.384,
+			"Running_Dead": 2.905
+		},
+		"skarneth": {
+			"Wounded_Stagger": 0.319,
+			"Tired_Walk": 0.392,
+			"Drag_Body": -0.398,
+			"Carry_Child_Walk": 0.607,
+			"Carry_Shoulder_Walk": 0.607,
+			"Carry_Arms_Walk": 0.607,
+			"Wounded_Crawl": 0.289,
+			"Refugee_Walk_1": 0.645,
+			"Refugee_Walk_2": 0.46,
+			"Refugee_Walk_3": 0.303,
+			"Walk_LookBack": 0.62,
+			"Into_Light": 0.187,
+			"Chained_Walk": 0.307,
+			"Walk_Line": 0.468,
+			"Lead_Child_Walk": 0.611,
+			"Led_Child_Walk": 1.036,
+			"Hand_In_Hand_L_Walk": 0.611,
+			"Hand_In_Hand_R_Walk": 0.611,
+			"Run_Scared": 4.464,
+			"Walking_Dead": 0.46,
+			"Walking_Dead_2": 0.489,
+			"Running_Dead": 3.7
+		},
+		"skyquiver": {
+			"Wounded_Stagger": 0.297,
+			"Tired_Walk": 0.365,
+			"Drag_Body": -0.37,
+			"Carry_Child_Walk": 0.564,
+			"Carry_Shoulder_Walk": 0.564,
+			"Carry_Arms_Walk": 0.564,
+			"Wounded_Crawl": 0.269,
+			"Refugee_Walk_1": 0.6,
+			"Refugee_Walk_2": 0.428,
+			"Refugee_Walk_3": 0.281,
+			"Walk_LookBack": 0.577,
+			"Into_Light": 0.174,
+			"Chained_Walk": 0.285,
+			"Walk_Line": 0.436,
+			"Lead_Child_Walk": 0.568,
+			"Led_Child_Walk": 0.963,
+			"Hand_In_Hand_L_Walk": 0.568,
+			"Hand_In_Hand_R_Walk": 0.568,
+			"Run_Scared": 4.152,
+			"Walking_Dead": 0.427,
+			"Walking_Dead_2": 0.455,
+			"Running_Dead": 3.441
+		},
+		"slagbarrel": {
+			"Wounded_Stagger": 0.247,
+			"Tired_Walk": 0.304,
+			"Drag_Body": -0.308,
+			"Carry_Shoulder_Walk": 0.47,
+			"Wounded_Crawl": 0.224,
+			"Chained_Walk": 0.238,
+			"Run_Scared": 3.46,
+			"Walking_Dead": 0.356,
+			"Walking_Dead_2": 0.379,
+			"Running_Dead": 2.868
+		},
+		"spitejaw": {
+			"Drag_Body": -0.286,
+			"Carry_Shoulder_Walk": 0.437,
+			"Wounded_Crawl": 0.208,
+			"Chained_Walk": 0.221,
+			"Wounded_Stagger": 0.23,
+			"Tired_Walk": 0.282,
+			"Run_Scared": 3.214,
+			"Walking_Dead": 0.331,
+			"Walking_Dead_2": 0.352,
+			"Running_Dead": 2.664
+		},
+		"stormshepherd": {
+			"Wounded_Stagger": 0.268,
+			"Tired_Walk": 0.329,
+			"Drag_Body": -0.334,
+			"Carry_Child_Walk": 0.51,
+			"Carry_Shoulder_Walk": 0.51,
+			"Carry_Arms_Walk": 0.51,
+			"Wounded_Crawl": 0.243,
+			"Refugee_Walk_1": 0.542,
+			"Refugee_Walk_2": 0.386,
+			"Refugee_Walk_3": 0.254,
+			"Walk_LookBack": 0.521,
+			"Into_Light": 0.157,
+			"Chained_Walk": 0.258,
+			"Walk_Line": 0.393,
+			"Lead_Child_Walk": 0.513,
+			"Led_Child_Walk": 0.87,
+			"Hand_In_Hand_L_Walk": 0.513,
+			"Hand_In_Hand_R_Walk": 0.513,
+			"Run_Scared": 3.75,
+			"Walking_Dead": 0.386,
+			"Walking_Dead_2": 0.411,
+			"Running_Dead": 3.108
+		},
+		"thornmantle": {
+			"Drag_Body": -0.374,
+			"Carry_Shoulder_Walk": 0.57,
+			"Wounded_Crawl": 0.272,
+			"Chained_Walk": 0.288,
+			"Wounded_Stagger": 0.3,
+			"Tired_Walk": 0.369,
+			"Run_Scared": 4.196,
+			"Walking_Dead": 0.432,
+			"Walking_Dead_2": 0.46,
+			"Running_Dead": 3.478
+		},
+		"tidesworn": {
+			"Wounded_Stagger": 0.268,
+			"Tired_Walk": 0.329,
+			"Drag_Body": -0.334,
+			"Carry_Child_Walk": 0.51,
+			"Carry_Shoulder_Walk": 0.51,
+			"Carry_Arms_Walk": 0.51,
+			"Wounded_Crawl": 0.243,
+			"Refugee_Walk_1": 0.542,
+			"Refugee_Walk_2": 0.386,
+			"Refugee_Walk_3": 0.254,
+			"Walk_LookBack": 0.521,
+			"Into_Light": 0.157,
+			"Chained_Walk": 0.258,
+			"Walk_Line": 0.393,
+			"Lead_Child_Walk": 0.513,
+			"Led_Child_Walk": 0.87,
+			"Hand_In_Hand_L_Walk": 0.513,
+			"Hand_In_Hand_R_Walk": 0.513,
+			"Run_Scared": 3.75,
+			"Walking_Dead": 0.386,
+			"Walking_Dead_2": 0.411,
+			"Running_Dead": 3.108
+		},
+		"veildancer": {
+			"Wounded_Stagger": 0.278,
+			"Tired_Walk": 0.341,
+			"Drag_Body": -0.346,
+			"Carry_Shoulder_Walk": 0.528,
+			"Wounded_Crawl": 0.252,
+			"Chained_Walk": 0.267,
+			"Run_Scared": 3.884,
+			"Walking_Dead": 0.4,
+			"Walking_Dead_2": 0.425,
+			"Running_Dead": 3.219
+		},
+		"whalebane": {
+			"Wounded_Stagger": 0.274,
+			"Tired_Walk": 0.337,
+			"Drag_Body": -0.342,
+			"Carry_Child_Walk": 0.522,
+			"Carry_Shoulder_Walk": 0.522,
+			"Carry_Arms_Walk": 0.522,
+			"Wounded_Crawl": 0.249,
+			"Refugee_Walk_1": 0.555,
+			"Refugee_Walk_2": 0.395,
+			"Refugee_Walk_3": 0.26,
+			"Walk_LookBack": 0.533,
+			"Into_Light": 0.161,
+			"Chained_Walk": 0.264,
+			"Walk_Line": 0.403,
+			"Lead_Child_Walk": 0.525,
+			"Led_Child_Walk": 0.891,
+			"Hand_In_Hand_L_Walk": 0.525,
+			"Hand_In_Hand_R_Walk": 0.525,
+			"Run_Scared": 3.839,
+			"Walking_Dead": 0.395,
+			"Walking_Dead_2": 0.42,
+			"Running_Dead": 3.182
+		},
+		"wood_child_1": {
+			"Drag_Body": -0.171,
+			"Carry_Child_Walk": 0.261,
+			"Carry_Shoulder_Walk": 0.261,
+			"Carry_Arms_Walk": 0.261,
+			"Wounded_Crawl": 0.124,
+			"Refugee_Walk_1": 0.277,
+			"Refugee_Walk_2": 0.198,
+			"Refugee_Walk_3": 0.13,
+			"Walk_LookBack": 0.267,
+			"Into_Light": 0.08,
+			"Chained_Walk": 0.132,
+			"Wounded_Stagger": 0.137,
+			"Tired_Walk": 0.169,
+			"Walk_Line": 0.201,
+			"Lead_Child_Walk": 0.263,
+			"Led_Child_Walk": 0.445,
+			"Hand_In_Hand_L_Walk": 0.263,
+			"Hand_In_Hand_R_Walk": 0.263,
+			"Run_Scared": 1.92,
+			"Walking_Dead": 0.198,
+			"Walking_Dead_2": 0.21,
+			"Running_Dead": 1.591
+		},
+		"wood_child_2": {
+			"Drag_Body": -0.171,
+			"Carry_Child_Walk": 0.261,
+			"Carry_Shoulder_Walk": 0.261,
+			"Carry_Arms_Walk": 0.261,
+			"Wounded_Crawl": 0.124,
+			"Refugee_Walk_1": 0.277,
+			"Refugee_Walk_2": 0.198,
+			"Refugee_Walk_3": 0.13,
+			"Walk_LookBack": 0.267,
+			"Into_Light": 0.08,
+			"Chained_Walk": 0.132,
+			"Wounded_Stagger": 0.137,
+			"Tired_Walk": 0.169,
+			"Walk_Line": 0.201,
+			"Lead_Child_Walk": 0.263,
+			"Led_Child_Walk": 0.445,
+			"Hand_In_Hand_L_Walk": 0.263,
+			"Hand_In_Hand_R_Walk": 0.263,
+			"Run_Scared": 1.92,
+			"Walking_Dead": 0.198,
+			"Walking_Dead_2": 0.21,
+			"Running_Dead": 1.591
+		},
+		"wood_elder": {
+			"Drag_Body": -0.35,
+			"Carry_Child_Walk": 0.534,
+			"Carry_Shoulder_Walk": 0.534,
+			"Carry_Arms_Walk": 0.534,
+			"Wounded_Crawl": 0.255,
+			"Refugee_Walk_1": 0.568,
+			"Refugee_Walk_2": 0.405,
+			"Refugee_Walk_3": 0.266,
+			"Walk_LookBack": 0.546,
+			"Into_Light": 0.164,
+			"Chained_Walk": 0.27,
+			"Wounded_Stagger": 0.281,
+			"Tired_Walk": 0.345,
+			"Walk_Line": 0.412,
+			"Lead_Child_Walk": 0.537,
+			"Led_Child_Walk": 0.912,
+			"Hand_In_Hand_L_Walk": 0.537,
+			"Hand_In_Hand_R_Walk": 0.537,
+			"Run_Scared": 3.929,
+			"Walking_Dead": 0.404,
+			"Walking_Dead_2": 0.43,
+			"Running_Dead": 3.256
+		},
+		"wood_mother": {
+			"Drag_Body": -0.358,
+			"Carry_Child_Walk": 0.546,
+			"Carry_Shoulder_Walk": 0.546,
+			"Carry_Arms_Walk": 0.546,
+			"Wounded_Crawl": 0.26,
+			"Refugee_Walk_1": 0.581,
+			"Refugee_Walk_2": 0.414,
+			"Refugee_Walk_3": 0.272,
+			"Walk_LookBack": 0.558,
+			"Into_Light": 0.168,
+			"Chained_Walk": 0.276,
+			"Wounded_Stagger": 0.287,
+			"Tired_Walk": 0.353,
+			"Walk_Line": 0.421,
+			"Lead_Child_Walk": 0.549,
+			"Led_Child_Walk": 0.932,
+			"Hand_In_Hand_L_Walk": 0.549,
+			"Hand_In_Hand_R_Walk": 0.549,
+			"Run_Scared": 4.018,
+			"Walking_Dead": 0.414,
+			"Walking_Dead_2": 0.44,
+			"Running_Dead": 3.33
+		}
+	}
+}

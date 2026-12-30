@@ -1,0 +1,30 @@
+{
+	"name": "wilds",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "vite --port 3400 --strictPort",
+		"build": "vite build",
+		"preview": "vite preview",
+		"test": "vitest run",
+		"typecheck": "tsc --noEmit",
+		"maps": "tsx --conditions=@v12-engine/source scripts/maps.ts"
+	},
+	"dependencies": {
+		"@v12-engine/assets": "^0.5.0",
+		"@v12-engine/client": "^0.5.0",
+		"@v12-engine/engine": "^0.5.0",
+		"@v12-engine/editor": "^0.5.0",
+		"folk": "*"
+	},
+	"devDependencies": {
+		"@tailwindcss/vite": "^4.3.3",
+		"@types/node": "^26.6.5",
+		"tailwindcss": "^4.3.3",
+		"tsx": "^4.23.15",
+		"typescript": "^7.0.2",
+		"vite": "^8.3.4",
+		"vite-plugin-solid": "^2.11.14",
+		"vitest": "^5.0.5"
+	}
+}

@@ -1,0 +1,5584 @@
+{
+	"folk": {
+		"ashraker": {
+			"race": "coldforge",
+			"about": "Who works, and works still: soft clay never glazed, in every rag there was, a basket of coals on his back for other people's hearths, the lid of a pot for a hat",
+			"height": 1.87,
+			"triangles": 9892,
+			"hold": [
+				{
+					"src": "ash_rake",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"corrupted",
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.633,
+					"stride": 4.54
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.06
+				},
+				"Hit_A": {
+					"seconds": 0.533
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 1.067,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Melee_1H_Attack_Slice_Diagonal": {
+					"seconds": 1.067,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Melee_1H_Attack_Stab": {
+					"seconds": 1.033,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.367
+						}
+					]
+				},
+				"Chop": {
+					"seconds": 1.067,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.86
+						}
+					]
+				},
+				"Pickaxing": {
+					"seconds": 1.1,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.9
+						}
+					]
+				},
+				"Hammering": {
+					"seconds": 0.7,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.6
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"barbcaster": {
+			"race": "brinehold",
+			"about": "A harpooner. She has the oilskin of her father and the eye of nobody: the line took hers when it ran out. Stiff with salt, all of it; it stands when she takes it off",
+			"height": 1.99,
+			"triangles": 10550,
+			"hold": [
+				{
+					"src": "harpoon_gun",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.62,
+					"stride": 4.6
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.07
+				},
+				"Hit_A": {
+					"seconds": 0.46
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Ranged_2H_Shoot": {
+					"seconds": 1.1,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.33
+						}
+					]
+				},
+				"Ranged_2H_Reload": {
+					"seconds": 1.8
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 0.9,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.42
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"boltwain": {
+			"race": "windhollow",
+			"about": "A herder's wagon that learned to bite: a roof of hides that a family of nine lived under, and before it a bow as wide as three men, wound back by a crank",
+			"height": 2.02,
+			"triangles": 6742,
+			"muzzle": {
+				"at": "bow",
+				"offset": [
+					0.0,
+					0.065,
+					0.762
+				]
+			},
+			"hold": [],
+			"states": [
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 16.0
+				},
+				"Running_A": {
+					"seconds": 1.133,
+					"stride": 2.21
+				},
+				"Walking_A": {
+					"seconds": 2.0,
+					"stride": 1.27
+				},
+				"Hit_A": {
+					"seconds": 0.433
+				},
+				"Ranged_2H_Shoot": {
+					"seconds": 1.5,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.4
+						}
+					]
+				},
+				"Death_A": {
+					"seconds": 1.7
+				}
+			}
+		},
+		"brinewing": {
+			"race": "brinehold",
+			"about": "A ray that swims the wind as it swam the deep. Slate above, a drowned belly below; hooks nobody could get out are still in it, and it follows the ships because of what falls from them",
+			"height": 2.73,
+			"triangles": 4616,
+			"muzzle": {
+				"at": "head",
+				"offset": [
+					0.0,
+					-0.087,
+					0.725
+				]
+			},
+			"hold": [],
+			"states": [
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 16.0
+				},
+				"Running_A": {
+					"seconds": 4.4,
+					"stride": 3.6
+				},
+				"Walking_A": {
+					"seconds": 4.4,
+					"stride": 1.8
+				},
+				"Hit_A": {
+					"seconds": 0.52
+				},
+				"Ranged_Magic_Shoot": {
+					"seconds": 1.2,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.48
+						}
+					]
+				},
+				"Death_A": {
+					"seconds": 1.9
+				}
+			}
+		},
+		"cinderhart": {
+			"race": "coldforge",
+			"about": "Ashka, mother of her people, who will do anything at all to keep them warm: wings burnt to the quill, a fur, a cloak with the hands of children on it, a breastplate that was broken and clamped shut over what still burns",
+			"height": 1.88,
+			"triangles": 23202,
+			"hold": [
+				{
+					"src": "ember_brand",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"corrupted",
+				"laststand",
+				"unburied",
+				"wounded"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.633,
+					"stride": 5.15
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.2
+				},
+				"Hit_A": {
+					"seconds": 0.433
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 1.333,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.471
+						}
+					]
+				},
+				"Melee_2H_Attack_Slice": {
+					"seconds": 1.233,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.439
+						}
+					]
+				},
+				"Melee_2H_Attack_Spin": {
+					"seconds": 1.1,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.52
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				},
+				"Ultimate": {
+					"seconds": 1.8,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.92
+						}
+					]
+				},
+				"talk": {
+					"seconds": 5.2
+				}
+			}
+		},
+		"clawtide": {
+			"race": "brinehold",
+			"about": "What came up after the tide had gone out of the villages: a crab as big as a cart, and no two of its plates the same colour any more. Its shell is a boat's bottom, overgrown; the chain it was held with is still on it",
+			"height": 1.71,
+			"triangles": 10236,
+			"hold": [],
+			"states": [
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 18.0
+				},
+				"Running_A": {
+					"seconds": 0.92,
+					"stride": 1.21
+				},
+				"Walking_A": {
+					"seconds": 1.3,
+					"stride": 0.54
+				},
+				"Hit_A": {
+					"seconds": 0.46
+				},
+				"Death_A": {
+					"seconds": 1.5
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 1.296,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.469
+						}
+					]
+				},
+				"Melee_1H_Attack_Slice_Diagonal": {
+					"seconds": 1.296,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.469
+						}
+					]
+				},
+				"Melee_Dualwield_Attack_Chop": {
+					"seconds": 1.47,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.519
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"conchbreaker": {
+			"race": "brinehold",
+			"about": "A conch as long as a boat, rolled up out of the deep and set on the half of one. They pack it with powder and with the nails of the houses, and once a minute it speaks. The keel is the bows of a ferry; one can still read the name of the village",
+			"height": 2.02,
+			"triangles": 6248,
+			"muzzle": {
+				"at": "barrel",
+				"offset": [
+					0.0,
+					0.72,
+					0.644
+				]
+			},
+			"hold": [],
+			"states": [
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 16.0
+				},
+				"Running_A": {
+					"seconds": 1.15,
+					"stride": 2.3
+				},
+				"Walking_A": {
+					"seconds": 2.0,
+					"stride": 1.32
+				},
+				"Hit_A": {
+					"seconds": 0.5
+				},
+				"Ranged_2H_Shoot": {
+					"seconds": 1.5,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.42
+						}
+					]
+				},
+				"Death_A": {
+					"seconds": 1.7
+				}
+			}
+		},
+		"cragtalon": {
+			"race": "windhollow",
+			"about": "They nest above the herds and are paid in bones, and there have never been so many: a tall bird, bald in the face, feathers down its arms, a ring of iron that comes back",
+			"height": 1.8,
+			"triangles": 10242,
+			"hold": [
+				{
+					"src": "gale_ring",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.6,
+					"stride": 5.19
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.09
+				},
+				"Hit_A": {
+					"seconds": 0.433
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Throw": {
+					"seconds": 1.267,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.435
+						}
+					]
+				},
+				"Melee_1H_Attack_Stab": {
+					"seconds": 1.033,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.367
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"deepcaller": {
+			"race": "brinehold",
+			"about": "Who went down farther than the light, and came back with one of its own. It is they who open the gates of the sea. A cowl cut from an angler's jaws, its teeth about the face, its lure still burning: the one true light in the whole of this people",
+			"height": 2.02,
+			"triangles": 11194,
+			"hold": [
+				{
+					"src": "fathom_hook",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 18.0
+				},
+				"Running_A": {
+					"seconds": 0.66,
+					"stride": 3.34
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 0.85
+				},
+				"Hit_A": {
+					"seconds": 0.62
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Ranged_Magic_Shoot": {
+					"seconds": 1.144,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.407
+						}
+					]
+				},
+				"Ranged_Magic_Spellcasting_Long": {
+					"seconds": 2.0
+				},
+				"Ranged_Magic_Raise": {
+					"seconds": 1.3,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.62
+						}
+					]
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 1.08,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"drumcaller": {
+			"race": "windhollow",
+			"about": "Who speaks with the wind, and has buried four sons: an old man under an antelope's crown, the drum on his back painted with all their names",
+			"height": 2.12,
+			"triangles": 8848,
+			"hold": [
+				{
+					"src": "wind_staff",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 18.0
+				},
+				"Running_A": {
+					"seconds": 0.667,
+					"stride": 3.34
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 0.85
+				},
+				"Hit_A": {
+					"seconds": 0.567
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Ranged_Magic_Shoot": {
+					"seconds": 1.133,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.407
+						}
+					]
+				},
+				"Ranged_Magic_Spellcasting_Long": {
+					"seconds": 2.0
+				},
+				"Ranged_Magic_Raise": {
+					"seconds": 1.3,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.62
+						}
+					]
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 1.067,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"duskneedle": {
+			"race": "mothveil",
+			"about": "Who shoots, and then there is only a moth on a tree. Its cloak is a moth at rest, wings laid back to a wide point, two eyes on them that have never shut; from before one sees a hood and a hand",
+			"height": 2.01,
+			"triangles": 10500,
+			"hold": [
+				{
+					"src": "crescent_bow",
+					"at": "handslot.l"
+				},
+				{
+					"src": "needle_quiver",
+					"at": "backslot"
+				}
+			],
+			"states": [
+				"laststand",
+				"scarred",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.56,
+					"stride": 5.91
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.16
+				},
+				"Hit_A": {
+					"seconds": 0.42
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Ranged_Bow_Release": {
+					"seconds": 1.25,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.77
+						}
+					]
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 0.85,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.4
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"duskregent": {
+			"race": "mothveil",
+			"about": "Malcor. He was seven when they ran, and he is the last who saw it. An old man wrapped in the wings of the moth that carried him, black shell at his throat and to his elbows. The mask he wears before strangers is pushed up on his brow, so whoever looks down on him meets that first; under it is his face. Pieces of the mirror he looked back through still turn about him",
+			"height": 2.61,
+			"triangles": 23112,
+			"hold": [
+				{
+					"src": "looking_sceptre",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"laststand",
+				"scarred",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 18.0
+				},
+				"Running_A": {
+					"seconds": 0.66,
+					"stride": 4.65
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.19
+				},
+				"Hit_A": {
+					"seconds": 0.62
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Ranged_Magic_Shoot": {
+					"seconds": 1.144,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.407
+						}
+					]
+				},
+				"Ranged_Magic_Spellcasting_Long": {
+					"seconds": 2.0
+				},
+				"Ranged_Magic_Raise": {
+					"seconds": 1.3,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.62
+						}
+					]
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 1.08,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				},
+				"Ultimate": {
+					"seconds": 2.0,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 1.06
+						}
+					]
+				},
+				"talk": {
+					"seconds": 6.0
+				}
+			}
+		},
+		"embermaw": {
+			"race": "coldforge",
+			"about": "It nested in cooling kilns and there are no kilns left: a lizard black as slag, thin, its ribs showing, the light in its belly down to a few seams; somebody loves it, and has tied a blanket on it",
+			"height": 1.77,
+			"triangles": 9682,
+			"muzzle": {
+				"at": "head",
+				"offset": [
+					0.0,
+					0.088,
+					0.303
+				]
+			},
+			"hold": [],
+			"states": [
+				"corrupted",
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 17.6
+				},
+				"Running_A": {
+					"seconds": 0.533,
+					"stride": 5.93
+				},
+				"Walking_A": {
+					"seconds": 1.1,
+					"stride": 0.9
+				},
+				"Hit_A": {
+					"seconds": 0.433
+				},
+				"Death_A": {
+					"seconds": 1.5
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 0.833,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.279
+						}
+					]
+				},
+				"Melee_1H_Attack_Slice_Diagonal": {
+					"seconds": 0.833,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.279
+						}
+					]
+				},
+				"Melee_Dualwield_Attack_Chop": {
+					"seconds": 1.067,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.439
+						}
+					]
+				},
+				"Feed": {
+					"seconds": 1.2
+				},
+				"Cheer": {
+					"seconds": 1.8
+				},
+				"Ranged_Magic_Shoot": {
+					"seconds": 1.1,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.44
+						}
+					]
+				}
+			}
+		},
+		"emberwright": {
+			"race": "coldforge",
+			"about": "Who carries the fire from hearth to hearth, and there are few hearths left: a patched robe, a fur, a tall mask with soot run down it, a crown of clay flames that has gone out but for the tips",
+			"height": 1.97,
+			"triangles": 11596,
+			"hold": [
+				{
+					"src": "ember_staff",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"corrupted",
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 18.0
+				},
+				"Running_A": {
+					"seconds": 0.667,
+					"stride": 3.34
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 0.85
+				},
+				"Hit_A": {
+					"seconds": 0.5
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Ranged_Magic_Shoot": {
+					"seconds": 1.133,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.407
+						}
+					]
+				},
+				"Ranged_Magic_Spellcasting_Long": {
+					"seconds": 2.0
+				},
+				"Ranged_Magic_Raise": {
+					"seconds": 1.3,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.62
+						}
+					]
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 1.067,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"fleshhook": {
+			"race": "dreadmarrow",
+			"about": "The common hand of the Dreadmarrow: no legs and no face to speak of, only arms. It throws a claw out ahead of it, sinks it, and drags the rest of itself after",
+			"height": 1.97,
+			"triangles": 12156,
+			"hold": [],
+			"clips": {
+				"Idle_A": {
+					"seconds": 7.6
+				},
+				"Walking_A": {
+					"seconds": 1.7,
+					"stride": 0.95
+				},
+				"Running_A": {
+					"seconds": 0.967,
+					"stride": 2.44
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 1.1,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.52
+						}
+					]
+				},
+				"Melee_1H_Attack_Slice_Diagonal": {
+					"seconds": 1.067,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.5
+						}
+					]
+				},
+				"Melee_Dualwield_Attack_Chop": {
+					"seconds": 1.3,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.68
+						}
+					]
+				},
+				"Drag": {
+					"seconds": 1.6,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.52
+						}
+					]
+				},
+				"Hit_A": {
+					"seconds": 0.5
+				},
+				"Death_A": {
+					"seconds": 2.3
+				},
+				"Rise": {
+					"seconds": 1.7
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"flockhand": {
+			"race": "windhollow",
+			"about": "Who works: a stout woman whose sheep are half of them dead; a coat of undyed wool patched with what was left of her husband's, a fleece on her back, his name on her arm",
+			"height": 1.79,
+			"triangles": 8296,
+			"hold": [
+				{
+					"src": "stone_pick",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.633,
+					"stride": 4.6
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.07
+				},
+				"Hit_A": {
+					"seconds": 0.533
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 1.067,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Melee_1H_Attack_Slice_Diagonal": {
+					"seconds": 1.067,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Melee_1H_Attack_Stab": {
+					"seconds": 1.033,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.367
+						}
+					]
+				},
+				"Chop": {
+					"seconds": 1.067,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.86
+						}
+					]
+				},
+				"Pickaxing": {
+					"seconds": 1.1,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.9
+						}
+					]
+				},
+				"Hammering": {
+					"seconds": 0.7,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.6
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"fusewick": {
+			"race": "coldforge",
+			"about": "Half as tall as the rest and twice as loud, because somebody has to be: a kiln imp in a dead man's coat, his wick burnt down to a stump, two rockets left of all he ever made, a finger gone, grinning",
+			"height": 1.8,
+			"triangles": 14278,
+			"hold": [
+				{
+					"src": "dragon_mortar",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"corrupted",
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.633,
+					"stride": 2.87
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 0.67
+				},
+				"Hit_A": {
+					"seconds": 0.367
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Ranged_2H_Shoot": {
+					"seconds": 1.1,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.33
+						}
+					]
+				},
+				"Ranged_2H_Reload": {
+					"seconds": 1.8
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 0.9,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.42
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				},
+				"Ultimate": {
+					"seconds": 2.2,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.6
+						}
+					]
+				},
+				"talk": {
+					"seconds": 5.2
+				}
+			}
+		},
+		"galesinger": {
+			"race": "windhollow",
+			"about": "She calls it by name and it comes: a robe the grey of a sky before rain, a kite for a crown sewn from the strips of a whole clan; she is the last of it",
+			"height": 2.13,
+			"triangles": 10224,
+			"hold": [
+				{
+					"src": "gale_fan",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 18.0
+				},
+				"Running_A": {
+					"seconds": 0.667,
+					"stride": 3.7
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 0.95
+				},
+				"Hit_A": {
+					"seconds": 0.6
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Ranged_Magic_Shoot": {
+					"seconds": 1.133,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.407
+						}
+					]
+				},
+				"Ranged_Magic_Spellcasting_Long": {
+					"seconds": 2.0
+				},
+				"Ranged_Magic_Raise": {
+					"seconds": 1.3,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.62
+						}
+					]
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 1.067,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"glazemother": {
+			"race": "coldforge",
+			"about": "Oma, who threw the first of them on her wheel and has outlived most: her gown is a vessel as tall as a man, broken so often that it is more staple than glaze, a hide roped about it, a town's worth of names on her belt",
+			"height": 2.05,
+			"triangles": 20916,
+			"hold": [
+				{
+					"src": "kiln_paddle",
+					"at": "handslot.r"
+				},
+				{
+					"src": "great_charger",
+					"at": "handslot.l"
+				}
+			],
+			"states": [
+				"corrupted",
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.633,
+					"stride": 5.04
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.18
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 1.067,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Melee_1H_Attack_Slice_Diagonal": {
+					"seconds": 1.067,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Melee_1H_Attack_Stab": {
+					"seconds": 1.033,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.367
+						}
+					]
+				},
+				"Melee_2H_Attack_Slice": {
+					"seconds": 1.167,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.487
+						}
+					]
+				},
+				"Melee_Blocking": {
+					"seconds": 1.6
+				},
+				"Hit_A": {
+					"seconds": 0.6
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Cheer": {
+					"seconds": 1.8
+				},
+				"Ultimate": {
+					"seconds": 1.8,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.8
+						}
+					]
+				},
+				"talk": {
+					"seconds": 5.2
+				}
+			}
+		},
+		"glazewarden": {
+			"race": "coldforge",
+			"about": "A jar taller than a door, that somebody taught to walk so the last of the embers could be carried in it: black glaze gone dull, broken and stapled, roped about with fur; under its lid, a glow",
+			"height": 1.9,
+			"triangles": 8728,
+			"hold": [
+				{
+					"src": "glaze_pestle",
+					"at": "handslot.r"
+				},
+				{
+					"src": "kiln_door",
+					"at": "handslot.l"
+				}
+			],
+			"states": [
+				"corrupted",
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.633,
+					"stride": 3.51
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 0.82
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 1.067,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Melee_1H_Attack_Slice_Diagonal": {
+					"seconds": 1.067,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Melee_1H_Attack_Stab": {
+					"seconds": 1.033,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.367
+						}
+					]
+				},
+				"Melee_2H_Attack_Slice": {
+					"seconds": 1.167,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.487
+						}
+					]
+				},
+				"Melee_Blocking": {
+					"seconds": 1.6
+				},
+				"Hit_A": {
+					"seconds": 0.433
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"gloomstag": {
+			"race": "mothveil",
+			"about": "It starved here with them and did not die. Every rib of it can be counted; its antlers go on growing, and what they catch between them hangs there: web, cocoons, a bird",
+			"height": 3.16,
+			"triangles": 8568,
+			"hold": [],
+			"states": [
+				"laststand",
+				"scarred",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.0
+				},
+				"Running_A": {
+					"seconds": 0.62,
+					"stride": 8.47
+				},
+				"Walking_A": {
+					"seconds": 1.3,
+					"stride": 1.06
+				},
+				"Hit_A": {
+					"seconds": 0.44
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 1.35,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.48
+						}
+					]
+				},
+				"Melee_1H_Attack_Slice_Diagonal": {
+					"seconds": 1.15,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.36
+						}
+					]
+				},
+				"Death_A": {
+					"seconds": 1.7
+				},
+				"Cheer": {
+					"seconds": 1.7
+				}
+			}
+		},
+		"gloomstitch": {
+			"race": "mothveil",
+			"about": "Who is not seen until it is behind them. It goes on bent knees, its shins and its forearms too long, a small head low between the cases of its wings, and feelers wider than its shoulders. Black shell where it bends, matted cocoon where it does not. Its mouth is wound shut: that was the vow",
+			"height": 2.15,
+			"triangles": 10290,
+			"hold": [
+				{
+					"src": "stitch_fang",
+					"at": "handslot.r"
+				},
+				{
+					"src": "stitch_fang",
+					"at": "handslot.l"
+				}
+			],
+			"states": [
+				"laststand",
+				"scarred",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.5,
+					"stride": 7.46
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.29
+				},
+				"Hit_A": {
+					"seconds": 0.38
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Melee_Dualwield_Attack_Chop": {
+					"seconds": 1.072,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.327
+						}
+					]
+				},
+				"Melee_Dualwield_Attack_Slice": {
+					"seconds": 1.0,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.28
+						},
+						{
+							"name": "hit2",
+							"at": 0.5
+						}
+					]
+				},
+				"Melee_1H_Attack_Stab": {
+					"seconds": 0.943,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.295
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"gustcleaver": {
+			"race": "windhollow",
+			"about": "Who holds the line: a coat of scales off four dead men of three peoples, a pelt, a ram's horns on his cap; he has painted himself for war so often that it does not wash off",
+			"height": 1.95,
+			"triangles": 10556,
+			"hold": [
+				{
+					"src": "horn_cleaver",
+					"at": "handslot.r"
+				},
+				{
+					"src": "hide_targe",
+					"at": "handslot.l"
+				}
+			],
+			"states": [
+				"grave",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.633,
+					"stride": 4.54
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.06
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 1.067,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Melee_1H_Attack_Slice_Diagonal": {
+					"seconds": 1.067,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Melee_1H_Attack_Stab": {
+					"seconds": 1.033,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.367
+						}
+					]
+				},
+				"Melee_2H_Attack_Slice": {
+					"seconds": 1.167,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.487
+						}
+					]
+				},
+				"Melee_Blocking": {
+					"seconds": 1.6
+				},
+				"Hit_A": {
+					"seconds": 0.433
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"harborshell": {
+			"race": "brinehold",
+			"about": "Older than the walls. Coral took root on it and has died; the light on its back was the last one lit when the harbour fell, and there is a watch in it still. Where it stands the tide comes in",
+			"height": 3.04,
+			"triangles": 9426,
+			"hold": [],
+			"states": [
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.0
+				},
+				"Running_A": {
+					"seconds": 0.6,
+					"stride": 2.51
+				},
+				"Walking_A": {
+					"seconds": 1.3,
+					"stride": 0.57
+				},
+				"Hit_A": {
+					"seconds": 0.6
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 1.35,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.48
+						}
+					]
+				},
+				"Melee_1H_Attack_Slice_Diagonal": {
+					"seconds": 1.15,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.36
+						}
+					]
+				},
+				"Death_A": {
+					"seconds": 1.7
+				},
+				"Cheer": {
+					"seconds": 1.7
+				}
+			}
+		},
+		"hawkflint": {
+			"race": "windhollow",
+			"about": "Who sees farthest: a long rifle, a wide felt hat, the blanket he was carried away in when they burnt his village; he has a mark on the stock for each of those who did it",
+			"height": 1.85,
+			"triangles": 8488,
+			"hold": [
+				{
+					"src": "hawk_rifle",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"grave",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.633,
+					"stride": 4.98
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.16
+				},
+				"Hit_A": {
+					"seconds": 0.467
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Ranged_2H_Shoot": {
+					"seconds": 1.1,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.33
+						}
+					]
+				},
+				"Ranged_2H_Reload": {
+					"seconds": 1.8
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 0.9,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.42
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"herdfather": {
+			"race": "windhollow",
+			"about": "Bram, older than the paths, keeper of the graves: a man to the belt and a yak from there. In his antlers hang the bells of herds that are gone, and the names of those who have nobody else to carry them",
+			"height": 2.72,
+			"triangles": 19958,
+			"hold": [
+				{
+					"src": "tally_post",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.667,
+					"stride": 7.8
+				},
+				"Walking_A": {
+					"seconds": 1.267,
+					"stride": 1.06
+				},
+				"Hit_A": {
+					"seconds": 0.533
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 1.333,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.471
+						}
+					]
+				},
+				"Melee_2H_Attack_Slice": {
+					"seconds": 1.233,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.439
+						}
+					]
+				},
+				"Melee_2H_Attack_Spin": {
+					"seconds": 1.1,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.52
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				},
+				"Ultimate": {
+					"seconds": 2.0,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 1.02
+						}
+					]
+				},
+				"talk": {
+					"seconds": 5.2
+				}
+			}
+		},
+		"hornrider": {
+			"race": "windhollow",
+			"about": "Who rides in their line: a lean one in hide and laced ribs on a horned horse of the steppe, a long lance with the names of the dead under its blade",
+			"height": 2.4,
+			"triangles": 13078,
+			"hold": [
+				{
+					"src": "name_lance",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 16.8
+				},
+				"Running_A": {
+					"seconds": 0.6,
+					"stride": 6.4
+				},
+				"Walking_A": {
+					"seconds": 1.2,
+					"stride": 1.05
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 1.3,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.5
+						}
+					]
+				},
+				"Melee_1H_Attack_Slice_Diagonal": {
+					"seconds": 1.2,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.44
+						}
+					]
+				},
+				"Hit_A": {
+					"seconds": 0.533
+				},
+				"Death_A": {
+					"seconds": 2.3
+				},
+				"Rear": {
+					"seconds": 2.1
+				},
+				"Shy": {
+					"seconds": 1.7
+				},
+				"Swept": {
+					"seconds": 3.2
+				},
+				"Cheer": {
+					"seconds": 2.1
+				}
+			}
+		},
+		"hornrider_hessa": {
+			"race": "windhollow",
+			"about": "Hessa, a captain of the riders: no helm, a crown of bone and small horns, the names of a whole company down her back, on an ash-grey horse with one horn broken",
+			"height": 2.4,
+			"triangles": 13460,
+			"hold": [
+				{
+					"src": "captain_blade",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 16.8
+				},
+				"Running_A": {
+					"seconds": 0.6,
+					"stride": 6.4
+				},
+				"Walking_A": {
+					"seconds": 1.2,
+					"stride": 1.05
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 1.3,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.5
+						}
+					]
+				},
+				"Melee_1H_Attack_Slice_Diagonal": {
+					"seconds": 1.2,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.44
+						}
+					]
+				},
+				"Hit_A": {
+					"seconds": 0.533
+				},
+				"Death_A": {
+					"seconds": 2.3
+				},
+				"Rear": {
+					"seconds": 2.1
+				},
+				"Shy": {
+					"seconds": 1.7
+				},
+				"Swept": {
+					"seconds": 3.2
+				},
+				"Cheer": {
+					"seconds": 2.1
+				}
+			}
+		},
+		"hornrider_kell": {
+			"race": "windhollow",
+			"about": "Kell, younger brother of Torrun, on the red horse nobody else could sit",
+			"height": 2.4,
+			"triangles": 12386,
+			"hold": [
+				{
+					"src": "rider_axe",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 16.8
+				},
+				"Running_A": {
+					"seconds": 0.6,
+					"stride": 6.4
+				},
+				"Walking_A": {
+					"seconds": 1.2,
+					"stride": 1.05
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 1.3,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.5
+						}
+					]
+				},
+				"Melee_1H_Attack_Slice_Diagonal": {
+					"seconds": 1.2,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.44
+						}
+					]
+				},
+				"Hit_A": {
+					"seconds": 0.533
+				},
+				"Death_A": {
+					"seconds": 2.3
+				},
+				"Rear": {
+					"seconds": 2.1
+				},
+				"Shy": {
+					"seconds": 1.7
+				},
+				"Swept": {
+					"seconds": 3.2
+				},
+				"Cheer": {
+					"seconds": 2.1
+				}
+			}
+		},
+		"hushweaver": {
+			"race": "mothveil",
+			"about": "Who sings them to sleep, and winds what comes out of them off a spindle. The hoop on her back is bone, the web in it is her own and never finished: wide as she is tall, and hung with drops of resin. Under it a dark gown, and a face with the eyes let down",
+			"height": 2.37,
+			"triangles": 10696,
+			"hold": [
+				{
+					"src": "dream_spindle",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"laststand",
+				"scarred",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 18.0
+				},
+				"Running_A": {
+					"seconds": 0.66,
+					"stride": 3.79
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 0.97
+				},
+				"Hit_A": {
+					"seconds": 0.62
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Ranged_Magic_Shoot": {
+					"seconds": 1.144,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.407
+						}
+					]
+				},
+				"Ranged_Magic_Spellcasting_Long": {
+					"seconds": 2.0
+				},
+				"Ranged_Magic_Raise": {
+					"seconds": 1.3,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.62
+						}
+					]
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 1.08,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"kell": {
+			"race": "windhollow",
+			"about": "Kell on foot, as he comes back from the river stone: the same coat, the same band, the same names",
+			"height": 1.77,
+			"triangles": 6020,
+			"hold": [
+				{
+					"src": "rider_axe",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 5.2
+				},
+				"Running_A": {
+					"seconds": 0.633,
+					"stride": 4.54
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.06
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 1.067,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Melee_1H_Attack_Slice_Diagonal": {
+					"seconds": 1.067,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Melee_1H_Attack_Stab": {
+					"seconds": 1.033,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.367
+						}
+					]
+				},
+				"Melee_2H_Attack_Slice": {
+					"seconds": 1.167,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.487
+						}
+					]
+				},
+				"Melee_Blocking": {
+					"seconds": 1.6
+				},
+				"Hit_A": {
+					"seconds": 0.433
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"kilnback": {
+			"race": "coldforge",
+			"about": "A walking kiln, and the last warm place for a hundred miles: soldiers sleep against it. Brick clamped with iron, a blanket over its back, one chimney broken, coals behind the grate of its belly",
+			"height": 1.91,
+			"triangles": 11392,
+			"hold": [
+				{
+					"src": "slag_maul",
+					"at": "handslot.r"
+				},
+				{
+					"src": "kiln_tongs",
+					"at": "handslot.l"
+				}
+			],
+			"states": [
+				"corrupted",
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 18.0
+				},
+				"Running_A": {
+					"seconds": 0.933,
+					"stride": 1.31
+				},
+				"Walking_A": {
+					"seconds": 1.3,
+					"stride": 0.58
+				},
+				"Hit_A": {
+					"seconds": 0.467
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 1.3,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.469
+						}
+					]
+				},
+				"Melee_1H_Attack_Slice_Diagonal": {
+					"seconds": 1.3,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.469
+						}
+					]
+				},
+				"Melee_Dualwield_Attack_Chop": {
+					"seconds": 1.467,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.519
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"kilnhurler": {
+			"race": "coldforge",
+			"about": "The last kiln of a town, put on wheels with an arm out of its roof beams: it throws what it has been melting, which is the town's bells and pans",
+			"height": 1.71,
+			"triangles": 5731,
+			"muzzle": {
+				"at": "arm",
+				"offset": [
+					0.0,
+					-0.52,
+					-1.369
+				]
+			},
+			"hold": [],
+			"states": [
+				"corrupted",
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 16.0
+				},
+				"Running_A": {
+					"seconds": 1.133,
+					"stride": 2.21
+				},
+				"Walking_A": {
+					"seconds": 2.0,
+					"stride": 1.27
+				},
+				"Hit_A": {
+					"seconds": 0.567
+				},
+				"Ranged_2H_Shoot": {
+					"seconds": 1.733,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.46
+						}
+					]
+				},
+				"Death_A": {
+					"seconds": 1.7
+				}
+			}
+		},
+		"kitelancer": {
+			"race": "windhollow",
+			"about": "Who throws: light on her feet, barely of age, in her mother's coat cut short; the kite on her back is sewn of the names of those she was not in time for",
+			"height": 2.0,
+			"triangles": 8736,
+			"hold": [
+				{
+					"src": "gale_javelin",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.6,
+					"stride": 5.32
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.12
+				},
+				"Hit_A": {
+					"seconds": 0.4
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Throw": {
+					"seconds": 1.267,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.435
+						}
+					]
+				},
+				"Melee_1H_Attack_Stab": {
+					"seconds": 1.033,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.367
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"krakenarm": {
+			"race": "brinehold",
+			"about": "One arm of eight. The rest of him is still down there",
+			"height": 2.8,
+			"triangles": 2316,
+			"hold": [],
+			"states": [
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 3.2
+				},
+				"Running_A": {
+					"seconds": 1.0,
+					"stride": 2.0
+				},
+				"Walking_A": {
+					"seconds": 1.8,
+					"stride": 1.0
+				},
+				"Hit_A": {
+					"seconds": 0.45
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 1.15,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.54
+						}
+					]
+				},
+				"Melee_2H_Attack_Slice": {
+					"seconds": 1.2,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.48
+						}
+					]
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Raise": {
+					"seconds": 0.9
+				}
+			}
+		},
+		"krakenbride": {
+			"race": "brinehold",
+			"about": "Vaela, Orsen's daughter, wed to what lies under the harbour so that it would leave the harbour alone. She went down to it in her mother's linen. It has not let go of her since: its arms stand over her brow and coil under her hem, and where her blood should show, something pale does",
+			"height": 2.03,
+			"triangles": 17160,
+			"hold": [
+				{
+					"src": "tolling_bell",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 18.0
+				},
+				"Running_A": {
+					"seconds": 0.66,
+					"stride": 3.79
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 0.97
+				},
+				"Hit_A": {
+					"seconds": 0.52
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Ranged_Magic_Shoot": {
+					"seconds": 1.144,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.407
+						}
+					]
+				},
+				"Ranged_Magic_Spellcasting_Long": {
+					"seconds": 2.0
+				},
+				"Ranged_Magic_Raise": {
+					"seconds": 1.3,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.62
+						}
+					]
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 1.08,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				},
+				"Ultimate": {
+					"seconds": 1.9,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 1.0
+						}
+					]
+				},
+				"talk": {
+					"seconds": 6.0
+				}
+			}
+		},
+		"lampkeeper": {
+			"race": "mothveil",
+			"about": "Who keeps the last fire of the other world, and has never told anybody that it was carried through the door in a cocoon. Bowed under the pole it hangs on; a cowl, a ruff of down as wide as it is, a thread of a beard, and the lamp, the one warm light they have",
+			"height": 2.14,
+			"triangles": 14360,
+			"hold": [
+				{
+					"src": "lamp_staff",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"laststand",
+				"scarred",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 18.0
+				},
+				"Running_A": {
+					"seconds": 0.66,
+					"stride": 3.7
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 0.95
+				},
+				"Hit_A": {
+					"seconds": 0.58
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Ranged_Magic_Shoot": {
+					"seconds": 1.144,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.407
+						}
+					]
+				},
+				"Ranged_Magic_Spellcasting_Long": {
+					"seconds": 2.0
+				},
+				"Ranged_Magic_Raise": {
+					"seconds": 1.3,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.62
+						}
+					]
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 1.08,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"lullwing": {
+			"race": "mothveil",
+			"about": "It finds them by their lamps and does not leave. Wide as a barn door, a skull's face on its back that no one drew there; its dust puts armies to sleep",
+			"height": 2.11,
+			"triangles": 5612,
+			"muzzle": {
+				"at": "lamp.3",
+				"offset": [
+					0.0,
+					-0.192,
+					-0.003
+				]
+			},
+			"hold": [],
+			"states": [
+				"laststand",
+				"scarred",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 16.0
+				},
+				"Running_A": {
+					"seconds": 1.52,
+					"stride": 3.6
+				},
+				"Walking_A": {
+					"seconds": 1.52,
+					"stride": 1.8
+				},
+				"Hit_A": {
+					"seconds": 0.56
+				},
+				"Ranged_Magic_Shoot": {
+					"seconds": 1.2,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.48
+						}
+					]
+				},
+				"Death_A": {
+					"seconds": 1.9
+				}
+			}
+		},
+		"netmender": {
+			"race": "brinehold",
+			"about": "Who mends and hauls and digs. The sea has taken the fish with everything else; he goes out for what floats. All he wears was a sail, and the sun has eaten it white",
+			"height": 1.95,
+			"triangles": 9974,
+			"hold": [
+				{
+					"src": "bill_hook",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.62,
+					"stride": 4.54
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.06
+				},
+				"Hit_A": {
+					"seconds": 0.5
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 1.08,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Melee_1H_Attack_Slice_Diagonal": {
+					"seconds": 1.08,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Melee_1H_Attack_Stab": {
+					"seconds": 1.037,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.367
+						}
+					]
+				},
+				"Chop": {
+					"seconds": 1.05,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.86
+						}
+					]
+				},
+				"Pickaxing": {
+					"seconds": 1.1,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.9
+						}
+					]
+				},
+				"Hammering": {
+					"seconds": 0.7,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.6
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"palewing": {
+			"race": "mothveil",
+			"about": "Sylie. Born in the wood, never told what for: the whitest thing in it. Four wings of a moon moth, a cage of bone needles drawn close about her ribs, bare arms bound where the bowstring and the blade have cut them. Eyes too large for her face, and dark where others' are white",
+			"height": 2.14,
+			"triangles": 17936,
+			"hold": [
+				{
+					"src": "wing_blade",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"laststand",
+				"scarred",
+				"unburied",
+				"wounded"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.62,
+					"stride": 5.27
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.23
+				},
+				"Hit_A": {
+					"seconds": 0.44
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 1.334,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.471
+						}
+					]
+				},
+				"Melee_2H_Attack_Slice": {
+					"seconds": 1.244,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.439
+						}
+					]
+				},
+				"Melee_2H_Attack_Spin": {
+					"seconds": 1.1,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.52
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				},
+				"Ultimate": {
+					"seconds": 2.2,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.96
+						}
+					]
+				},
+				"talk": {
+					"seconds": 5.2
+				}
+			}
+		},
+		"pearlseer": {
+			"race": "brinehold",
+			"about": "A reader of tides. She says who will be let up again. She has been down there too long and too often herself: a drowned bride's linen, white, with the dark climbing up it, a shell open behind her head as if it had not finished with her",
+			"height": 2.05,
+			"triangles": 12346,
+			"hold": [
+				{
+					"src": "pearl_staff",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 18.0
+				},
+				"Running_A": {
+					"seconds": 0.66,
+					"stride": 3.38
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 0.86
+				},
+				"Hit_A": {
+					"seconds": 0.56
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Ranged_Magic_Shoot": {
+					"seconds": 1.144,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.407
+						}
+					]
+				},
+				"Ranged_Magic_Spellcasting_Long": {
+					"seconds": 2.0
+				},
+				"Ranged_Magic_Raise": {
+					"seconds": 1.3,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.62
+						}
+					]
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 1.08,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"pyrecantor": {
+			"race": "coldforge",
+			"about": "It sang and things burnt; now it sings so that they will not go out. A great round singer in a scorched robe under a bearskin, a sun of black iron behind the head with half its rays gone, clay bells about the hem",
+			"height": 2.26,
+			"triangles": 13132,
+			"hold": [
+				{
+					"src": "fire_censer",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"corrupted",
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 18.0
+				},
+				"Running_A": {
+					"seconds": 0.667,
+					"stride": 3.34
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 0.85
+				},
+				"Hit_A": {
+					"seconds": 0.6
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Ranged_Magic_Shoot": {
+					"seconds": 1.133,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.407
+						}
+					]
+				},
+				"Ranged_Magic_Spellcasting_Long": {
+					"seconds": 2.0
+				},
+				"Ranged_Magic_Raise": {
+					"seconds": 1.3,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.62
+						}
+					]
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 1.067,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"reefpiker": {
+			"race": "brinehold",
+			"about": "Who keeps them off, twice her height away. She stood in the gap at Saltmarsh until the reef had begun to grow on her: dead coral to the elbow, white as a bone from afar, and a cap that somebody else lived in first, broken",
+			"height": 1.87,
+			"triangles": 11878,
+			"hold": [
+				{
+					"src": "reef_pike",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.6,
+					"stride": 5.02
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.13
+				},
+				"Hit_A": {
+					"seconds": 0.44
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Melee_2H_Attack_Stab": {
+					"seconds": 1.005,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.327
+						}
+					]
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 1.094,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.359
+						}
+					]
+				},
+				"Melee_2H_Attack_Slice": {
+					"seconds": 1.204,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.439
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"shardrunner": {
+			"race": "coldforge",
+			"about": "The quick one, sent out first: thin limbs wound in rags, a breastplate of broken pots, claws, a fox's mask that has lost a piece, hair burnt down to wire",
+			"height": 1.86,
+			"triangles": 12102,
+			"hold": [],
+			"states": [
+				"corrupted",
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 17.6
+				},
+				"Running_A": {
+					"seconds": 0.533,
+					"stride": 6.57
+				},
+				"Walking_A": {
+					"seconds": 1.1,
+					"stride": 0.99
+				},
+				"Hit_A": {
+					"seconds": 0.367
+				},
+				"Death_A": {
+					"seconds": 1.5
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 0.833,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.279
+						}
+					]
+				},
+				"Melee_1H_Attack_Slice_Diagonal": {
+					"seconds": 0.833,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.279
+						}
+					]
+				},
+				"Melee_Dualwield_Attack_Chop": {
+					"seconds": 1.067,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.439
+						}
+					]
+				},
+				"Feed": {
+					"seconds": 1.2
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"shoalguard": {
+			"race": "brinehold",
+			"about": "Who holds the wall. He was given the armour of a man who went down in it, and it has not been dry since",
+			"height": 1.88,
+			"triangles": 11540,
+			"hold": [
+				{
+					"src": "shoal_blade",
+					"at": "handslot.r"
+				},
+				{
+					"src": "shell_shield",
+					"at": "handslot.l"
+				}
+			],
+			"states": [
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.62,
+					"stride": 4.69
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.09
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 1.08,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Melee_1H_Attack_Slice_Diagonal": {
+					"seconds": 1.08,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Melee_1H_Attack_Stab": {
+					"seconds": 1.037,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.367
+						}
+					]
+				},
+				"Melee_2H_Attack_Slice": {
+					"seconds": 1.168,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.487
+						}
+					]
+				},
+				"Melee_Blocking": {
+					"seconds": 1.6
+				},
+				"Hit_A": {
+					"seconds": 0.42
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"silkreaver": {
+			"race": "mothveil",
+			"about": "Vesh. She made what they wear until the other half of her grew. White to the hips and black from there, eight legs like drawn blades, six eyes over the two; at her neck a web on needles, wider than her shoulders. What she has caught she carries with her, wound up, on her back",
+			"height": 2.14,
+			"triangles": 16816,
+			"hold": [
+				{
+					"src": "spindle_hook",
+					"at": "handslot.r"
+				},
+				{
+					"src": "spindle_hook",
+					"at": "handslot.l"
+				}
+			],
+			"states": [
+				"laststand",
+				"scarred",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.46,
+					"stride": 4.39
+				},
+				"Walking_A": {
+					"seconds": 0.95,
+					"stride": 1.02
+				},
+				"Hit_A": {
+					"seconds": 0.38
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Melee_Dualwield_Attack_Chop": {
+					"seconds": 1.072,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.327
+						}
+					]
+				},
+				"Melee_Dualwield_Attack_Slice": {
+					"seconds": 1.0,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.28
+						},
+						{
+							"name": "hit2",
+							"at": 0.5
+						}
+					]
+				},
+				"Melee_1H_Attack_Stab": {
+					"seconds": 0.943,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.295
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				},
+				"Ultimate": {
+					"seconds": 1.5,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.7
+						}
+					]
+				},
+				"talk": {
+					"seconds": 5.2
+				}
+			}
+		},
+		"silkspinner": {
+			"race": "mothveil",
+			"about": "Who works. Bent under a cocoon as long as its back, half unwound: that is what all the rest wear. A dyed kerchief, arms black with gall to the elbow, an apron stiff with it",
+			"height": 1.89,
+			"triangles": 9440,
+			"hold": [
+				{
+					"src": "silk_shears",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"laststand",
+				"scarred",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.62,
+					"stride": 4.6
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.07
+				},
+				"Hit_A": {
+					"seconds": 0.5
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 1.08,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Melee_1H_Attack_Slice_Diagonal": {
+					"seconds": 1.08,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Melee_1H_Attack_Stab": {
+					"seconds": 1.037,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.367
+						}
+					]
+				},
+				"Chop": {
+					"seconds": 1.05,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.86
+						}
+					]
+				},
+				"Pickaxing": {
+					"seconds": 1.1,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.9
+						}
+					]
+				},
+				"Hammering": {
+					"seconds": 0.7,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.6
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"skarneth": {
+			"race": "dreadmarrow",
+			"about": "Skarneth the Promisemaker: he keeps every bargain to the letter. Tall and burnt, one wing left to him, a pale cold fire behind his head, and never in a hurry",
+			"height": 3.55,
+			"triangles": 24806,
+			"hold": [
+				{
+					"src": "vow_cleaver",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"hornless",
+				"wounded"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 9.0
+				},
+				"Walking_A": {
+					"seconds": 1.533,
+					"stride": 0.89
+				},
+				"Running_A": {
+					"seconds": 1.067,
+					"stride": 2.63
+				},
+				"Melee_2H_Attack_Slice": {
+					"seconds": 1.533,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.6
+						}
+					]
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 1.7,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.76
+						}
+					]
+				},
+				"Ranged_Magic_Shoot": {
+					"seconds": 1.1,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.44
+						}
+					]
+				},
+				"Beckon": {
+					"seconds": 2.0,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 1.1
+						}
+					]
+				},
+				"Command": {
+					"seconds": 2.5,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 1.0
+						}
+					]
+				},
+				"Hit_A": {
+					"seconds": 0.633
+				},
+				"Death_A": {
+					"seconds": 2.9
+				},
+				"Rise": {
+					"seconds": 2.6
+				},
+				"Cheer": {
+					"seconds": 2.6
+				},
+				"talk": {
+					"seconds": 9.0
+				}
+			}
+		},
+		"skyquiver": {
+			"race": "windhollow",
+			"about": "The best shot on the plateau, and she would rather it were never needed: Ilka, under a falcon of horn and iron, a mantle of wings, and on every arrow a name that somebody is owed",
+			"height": 2.13,
+			"triangles": 13334,
+			"hold": [
+				{
+					"src": "eagle_bow",
+					"at": "handslot.l"
+				},
+				{
+					"src": "kite_quiver",
+					"at": "backslot"
+				}
+			],
+			"states": [
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.567,
+					"stride": 6.47
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.27
+				},
+				"Hit_A": {
+					"seconds": 0.367
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Ranged_Bow_Release": {
+					"seconds": 1.267,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.77
+						}
+					]
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 0.867,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.4
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				},
+				"Ultimate": {
+					"seconds": 1.7,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.9
+						}
+					]
+				},
+				"talk": {
+					"seconds": 5.2
+				}
+			}
+		},
+		"slagbarrel": {
+			"race": "coldforge",
+			"about": "Two barrels of fired clay and not much left to put in them: a sapper's coat with the stuffing coming out, goggles one glass of which is gone, a keg on his back he sleeps an arm's length from",
+			"height": 1.79,
+			"triangles": 10676,
+			"hold": [
+				{
+					"src": "slag_scatter",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"corrupted",
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.633,
+					"stride": 4.54
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.06
+				},
+				"Hit_A": {
+					"seconds": 0.533
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Ranged_2H_Shoot": {
+					"seconds": 1.1,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.33
+						}
+					]
+				},
+				"Ranged_2H_Reload": {
+					"seconds": 1.8
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 0.9,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.42
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"slagdrifter": {
+			"race": "coldforge",
+			"about": "A bag sewn from the tents of the dead, full of the last heat they could spare, a cracked jar slung under it, and under the jar a ladle of slag: it drifts over the wall and tips",
+			"height": 3.69,
+			"triangles": 5680,
+			"muzzle": {
+				"at": "pot",
+				"offset": [
+					0.0,
+					-0.46,
+					-0.0
+				]
+			},
+			"hold": [],
+			"states": [
+				"corrupted",
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 16.0
+				},
+				"Running_A": {
+					"seconds": 2.0,
+					"stride": 3.0
+				},
+				"Walking_A": {
+					"seconds": 3.0,
+					"stride": 1.6
+				},
+				"Hit_A": {
+					"seconds": 0.633
+				},
+				"Ranged_2H_Shoot": {
+					"seconds": 1.5,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.46
+						}
+					]
+				},
+				"Death_A": {
+					"seconds": 1.9
+				}
+			}
+		},
+		"sporelobber": {
+			"race": "mothveil",
+			"about": "It carries what it lives on: a shell older than the wood, grey shelves growing out of it and one great sac of dust, open at the top. It leans back, and what it throws goes on growing where it lands",
+			"height": 2.28,
+			"triangles": 7868,
+			"muzzle": {
+				"at": "shell",
+				"offset": [
+					0.118,
+					1.705,
+					-0.054
+				]
+			},
+			"hold": [],
+			"states": [
+				"laststand",
+				"scarred",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.0
+				},
+				"Running_A": {
+					"seconds": 0.9,
+					"stride": 2.5
+				},
+				"Walking_A": {
+					"seconds": 1.6,
+					"stride": 1.25
+				},
+				"Hit_A": {
+					"seconds": 0.6
+				},
+				"Ranged_2H_Shoot": {
+					"seconds": 1.6,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.48
+						}
+					]
+				},
+				"Death_A": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"stormroc": {
+			"race": "windhollow",
+			"about": "The bird the weather belongs to: slate and ash, a crest of storm yellow, lightning asleep in the bars of its wings. It comes to whoever still knows its name",
+			"height": 2.99,
+			"triangles": 10868,
+			"muzzle": {
+				"at": "head",
+				"offset": [
+					0.0,
+					-0.03,
+					0.663
+				]
+			},
+			"hold": [],
+			"states": [
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 16.0
+				},
+				"Running_A": {
+					"seconds": 3.2,
+					"stride": 3.6
+				},
+				"Walking_A": {
+					"seconds": 3.2,
+					"stride": 1.8
+				},
+				"Hit_A": {
+					"seconds": 0.467
+				},
+				"Ranged_Magic_Shoot": {
+					"seconds": 1.2,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.48
+						}
+					]
+				},
+				"Death_A": {
+					"seconds": 1.9
+				}
+			}
+		},
+		"stormshepherd": {
+			"race": "windhollow",
+			"about": "Torrun, head of the herds: a hard man under great horns and whole fleeces. The names of his dead are written on his right arm, up to the shoulder. There is no room left",
+			"height": 2.13,
+			"triangles": 16982,
+			"hold": [
+				{
+					"src": "storm_crook",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 18.0
+				},
+				"Running_A": {
+					"seconds": 0.667,
+					"stride": 3.62
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 0.92
+				},
+				"Hit_A": {
+					"seconds": 0.433
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Ranged_Magic_Shoot": {
+					"seconds": 1.133,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.407
+						}
+					]
+				},
+				"Ranged_Magic_Spellcasting_Long": {
+					"seconds": 2.0
+				},
+				"Ranged_Magic_Raise": {
+					"seconds": 1.3,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.62
+						}
+					]
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 1.067,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.391
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				},
+				"Ultimate": {
+					"seconds": 1.9,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 1.0
+						}
+					]
+				},
+				"talk": {
+					"seconds": 6.0
+				}
+			}
+		},
+		"thornmantle": {
+			"race": "mothveil",
+			"about": "It stands among dead branches and is one until it moves. A mantis the grey of old leaves, a crest on its head like a leaf that curled, its scythes the only clean thing on it",
+			"height": 2.13,
+			"triangles": 8804,
+			"hold": [],
+			"states": [
+				"laststand",
+				"scarred",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.5,
+					"stride": 7.42
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.28
+				},
+				"Hit_A": {
+					"seconds": 0.44
+				},
+				"Death_A": {
+					"seconds": 1.5
+				},
+				"Melee_Dualwield_Attack_Chop": {
+					"seconds": 1.072,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.327
+						}
+					]
+				},
+				"Melee_Dualwield_Attack_Slice": {
+					"seconds": 1.0,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.28
+						},
+						{
+							"name": "hit2",
+							"at": 0.5
+						}
+					]
+				},
+				"Melee_1H_Attack_Stab": {
+					"seconds": 0.943,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.295
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"thunderram": {
+			"race": "windhollow",
+			"about": "The herds' own: as high as a man at the shoulder, horns bound in iron and one of its ears gone, a drum on either flank that sounds when it lands. It has carried three riders into the ground",
+			"height": 1.66,
+			"triangles": 7534,
+			"hold": [],
+			"states": [
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.0
+				},
+				"Running_A": {
+					"seconds": 0.633,
+					"stride": 7.14
+				},
+				"Walking_A": {
+					"seconds": 1.3,
+					"stride": 0.89
+				},
+				"Hit_A": {
+					"seconds": 0.467
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 1.333,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.48
+						}
+					]
+				},
+				"Melee_1H_Attack_Slice_Diagonal": {
+					"seconds": 1.133,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.36
+						}
+					]
+				},
+				"Death_A": {
+					"seconds": 1.7
+				},
+				"Cheer": {
+					"seconds": 1.7
+				}
+			}
+		},
+		"tidesworn": {
+			"race": "brinehold",
+			"about": "Orsen, king of Lantern Harbor. He has drowned three villages of his own to stop an army, and he counted the houses first. The armour was gold; he went down with his ship in it and came up again, and nobody has been let near it since",
+			"height": 2.58,
+			"triangles": 19988,
+			"hold": [
+				{
+					"src": "anchor_maul",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"laststand",
+				"unburied",
+				"wounded"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.62,
+					"stride": 4.92
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.15
+				},
+				"Hit_A": {
+					"seconds": 0.4
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 1.334,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.471
+						}
+					]
+				},
+				"Melee_2H_Attack_Slice": {
+					"seconds": 1.244,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.439
+						}
+					]
+				},
+				"Melee_2H_Attack_Spin": {
+					"seconds": 1.1,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.52
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				},
+				"Ultimate": {
+					"seconds": 1.7,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.84
+						}
+					]
+				},
+				"talk": {
+					"seconds": 5.2
+				}
+			}
+		},
+		"veildancer": {
+			"race": "mothveil",
+			"about": "Who fights as the wind moves a curtain. One veil from the crown to the heels, dyed, and behind it four thin wings with tails like a moon moth's. Black shell under all that gauze, and no face to be seen but the light of the eyes",
+			"height": 2.04,
+			"triangles": 10256,
+			"hold": [
+				{
+					"src": "twin_crescent",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"laststand",
+				"scarred",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.54,
+					"stride": 6.36
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.19
+				},
+				"Hit_A": {
+					"seconds": 0.48
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 1.334,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.471
+						}
+					]
+				},
+				"Melee_2H_Attack_Slice": {
+					"seconds": 1.244,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.439
+						}
+					]
+				},
+				"Melee_2H_Attack_Spin": {
+					"seconds": 1.1,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.52
+						}
+					]
+				},
+				"Melee_2H_Attack_Stab": {
+					"seconds": 0.974,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.295
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"whalebane": {
+			"race": "brinehold",
+			"about": "Harrow, the last of a crew of forty, captain of the last ships there are. He wears the jaw of what sank them for a yoke. The rope about his hand is the one he did not let go of; it was the boat that let go",
+			"height": 1.98,
+			"triangles": 16808,
+			"hold": [
+				{
+					"src": "whale_lance",
+					"at": "handslot.r"
+				}
+			],
+			"states": [
+				"laststand",
+				"unburied"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 15.6
+				},
+				"Running_A": {
+					"seconds": 0.6,
+					"stride": 5.58
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.18
+				},
+				"Hit_A": {
+					"seconds": 0.4
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Throw": {
+					"seconds": 1.277,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.435
+						}
+					]
+				},
+				"Melee_1H_Attack_Stab": {
+					"seconds": 1.037,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.367
+						}
+					]
+				},
+				"Cheer": {
+					"seconds": 1.8
+				},
+				"Ultimate": {
+					"seconds": 1.5,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.72
+						}
+					]
+				},
+				"talk": {
+					"seconds": 5.2
+				}
+			}
+		},
+		"aldrec": {
+			"race": "dreadmarrow",
+			"about": "Aldrec the Unmourned, who was king of Brinehold and went down with his ships. He was a good king. He does as he is told now, and gives orders to a fleet that sank with him",
+			"height": 2.25,
+			"triangles": 18360,
+			"hold": [
+				{
+					"src": "drowned_crownblade",
+					"at": "handslot.r"
+				}
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 9.2
+				},
+				"Walking_A": {
+					"seconds": 1.5,
+					"stride": 1.04
+				},
+				"Running_A": {
+					"seconds": 0.933,
+					"stride": 3.2
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 1.667,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.72
+						}
+					]
+				},
+				"Melee_2H_Attack_Slice": {
+					"seconds": 1.5,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.6
+						}
+					]
+				},
+				"Drown": {
+					"seconds": 2.3,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 1.1
+						}
+					]
+				},
+				"Command": {
+					"seconds": 2.2,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.95
+						}
+					]
+				},
+				"Hit_A": {
+					"seconds": 0.6
+				},
+				"Death_A": {
+					"seconds": 2.6
+				},
+				"Rise": {
+					"seconds": 3.0
+				},
+				"Cheer": {
+					"seconds": 2.4
+				},
+				"talk": {
+					"seconds": 9.2
+				}
+			}
+		},
+		"bonewright": {
+			"race": "dreadmarrow",
+			"about": "It mends what the war leaves and sends it back. A yoke of backbone lies over its shoulders, hung with those it has not finished; the needle is for the threading",
+			"height": 2.01,
+			"triangles": 11676,
+			"hold": [
+				{
+					"src": "marrow_needle",
+					"at": "handslot.r"
+				}
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 8.4
+				},
+				"Walking_A": {
+					"seconds": 1.333,
+					"stride": 0.78
+				},
+				"Running_A": {
+					"seconds": 0.8,
+					"stride": 2.62
+				},
+				"Ranged_Magic_Shoot": {
+					"seconds": 1.3,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.58
+						}
+					]
+				},
+				"Raise": {
+					"seconds": 2.4,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 1.2
+						}
+					]
+				},
+				"Hit_A": {
+					"seconds": 0.533
+				},
+				"Death_A": {
+					"seconds": 2.2
+				},
+				"Rise": {
+					"seconds": 2.6
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"dreadhulk": {
+			"race": "dreadmarrow",
+			"about": "A gaol that walks. Those it takes are kept behind its ribs, where the fire is; now and then an arm comes out between them",
+			"height": 3.69,
+			"triangles": 19042,
+			"hold": [
+				{
+					"src": "grief_maul",
+					"at": "handslot.r"
+				}
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 9.0
+				},
+				"Walking_A": {
+					"seconds": 2.033,
+					"stride": 1.87
+				},
+				"Running_A": {
+					"seconds": 1.267,
+					"stride": 5.88
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 1.933,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.86
+						}
+					]
+				},
+				"Melee_2H_Attack_Slice": {
+					"seconds": 1.9,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.8
+						}
+					]
+				},
+				"Stomp": {
+					"seconds": 1.9,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.86
+						}
+					]
+				},
+				"Devour": {
+					"seconds": 3.0,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 1.6
+						}
+					]
+				},
+				"Hit_A": {
+					"seconds": 0.667
+				},
+				"Death_A": {
+					"seconds": 2.8
+				},
+				"Rise": {
+					"seconds": 3.2
+				},
+				"Cheer": {
+					"seconds": 2.2
+				}
+			}
+		},
+		"goreram": {
+			"race": "dreadmarrow",
+			"about": "What opens gates for them: a wall of grown bone with two arms under it. What was behind it has long since worn away to smoke",
+			"height": 2.59,
+			"triangles": 13288,
+			"hold": [],
+			"clips": {
+				"Idle_A": {
+					"seconds": 8.2
+				},
+				"Walking_A": {
+					"seconds": 1.9,
+					"stride": 0.9
+				},
+				"Running_A": {
+					"seconds": 1.133,
+					"stride": 2.21
+				},
+				"Charge": {
+					"seconds": 0.833,
+					"stride": 3.85
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 1.6,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.7
+						}
+					]
+				},
+				"Hit_A": {
+					"seconds": 0.533
+				},
+				"Death_A": {
+					"seconds": 2.6
+				},
+				"Rise": {
+					"seconds": 1.7
+				},
+				"Cheer": {
+					"seconds": 1.9
+				}
+			}
+		},
+		"liarmouth": {
+			"race": "dreadmarrow",
+			"about": "It has one mouth for you and one for what it means. Behind it stands a fan of long fingers, an eye in the tip of each, and they are all looking",
+			"height": 2.54,
+			"triangles": 12260,
+			"hold": [],
+			"clips": {
+				"Idle_A": {
+					"seconds": 7.8
+				},
+				"Walking_A": {
+					"seconds": 2.4
+				},
+				"Running_A": {
+					"seconds": 1.8
+				},
+				"Ranged_Magic_Shoot": {
+					"seconds": 1.2,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.52
+						}
+					]
+				},
+				"Whisper": {
+					"seconds": 1.9,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.9
+						}
+					]
+				},
+				"Command": {
+					"seconds": 2.0,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.9
+						}
+					]
+				},
+				"Hit_A": {
+					"seconds": 0.533
+				},
+				"Death_A": {
+					"seconds": 2.2
+				},
+				"Rise": {
+					"seconds": 1.7
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"marrowhand": {
+			"race": "dreadmarrow",
+			"about": "It digs for them. Bent under a creel of ribs, full of what it has dug, one hand grown to a spade of bone; two round eyes, and a mouth that was sewn up",
+			"height": 1.76,
+			"triangles": 12066,
+			"hold": [],
+			"clips": {
+				"Idle_A": {
+					"seconds": 7.4
+				},
+				"Walking_A": {
+					"seconds": 1.067,
+					"stride": 0.72
+				},
+				"Running_A": {
+					"seconds": 0.667,
+					"stride": 1.93
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 1.067,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.46
+						}
+					]
+				},
+				"Dig": {
+					"seconds": 1.5,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.4
+						}
+					]
+				},
+				"Hit_A": {
+					"seconds": 0.6
+				},
+				"Death_A": {
+					"seconds": 1.9
+				},
+				"Rise": {
+					"seconds": 2.4
+				},
+				"Cheer": {
+					"seconds": 1.5
+				}
+			}
+		},
+		"motherrend": {
+			"race": "dreadmarrow",
+			"about": "Mother Rend. She goes on the ribs of her own skirt, eight of them, and under it hang those who are not born yet. Everyone is her child sooner or later",
+			"height": 3.03,
+			"triangles": 19970,
+			"hold": [],
+			"clips": {
+				"Idle_A": {
+					"seconds": 9.6
+				},
+				"Walking_A": {
+					"seconds": 2.4
+				},
+				"Running_A": {
+					"seconds": 1.8
+				},
+				"Melee_Dualwield_Attack_Chop": {
+					"seconds": 1.4,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.58
+						}
+					]
+				},
+				"Melee_2H_Attack_Slice": {
+					"seconds": 1.3,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.5
+						}
+					]
+				},
+				"Birth": {
+					"seconds": 3.0,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 1.7
+						}
+					]
+				},
+				"Scream": {
+					"seconds": 2.0,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.8
+						}
+					]
+				},
+				"Hit_A": {
+					"seconds": 0.6
+				},
+				"Death_A": {
+					"seconds": 3.0
+				},
+				"Rise": {
+					"seconds": 1.7
+				},
+				"Cheer": {
+					"seconds": 2.2
+				},
+				"talk": {
+					"seconds": 9.6
+				}
+			}
+		},
+		"painchoir": {
+			"race": "dreadmarrow",
+			"about": "They were four who would not let go of each other, and were not made to. They have one body now, and one song",
+			"height": 1.94,
+			"triangles": 11100,
+			"muzzle": {
+				"at": "head",
+				"offset": [
+					0.0,
+					0.195,
+					-0.001
+				]
+			},
+			"hold": [],
+			"clips": {
+				"Idle_A": {
+					"seconds": 8.4
+				},
+				"Walking_A": {
+					"seconds": 2.4
+				},
+				"Running_A": {
+					"seconds": 1.8
+				},
+				"Ranged_Magic_Shoot": {
+					"seconds": 1.333,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.6
+						}
+					]
+				},
+				"Sing": {
+					"seconds": 3.2
+				},
+				"Scream": {
+					"seconds": 1.7,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.7
+						}
+					]
+				},
+				"Hit_A": {
+					"seconds": 0.6
+				},
+				"Death_A": {
+					"seconds": 2.4
+				},
+				"Rise": {
+					"seconds": 1.7
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"promisebound": {
+			"race": "dreadmarrow",
+			"about": "He was promised that his village would live. It does; it does not open its doors to him. The hand that signed is not his any more, and it is still growing",
+			"height": 1.98,
+			"triangles": 11978,
+			"hold": [
+				{
+					"src": "broken_oath",
+					"at": "handslot.l"
+				}
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 7.9
+				},
+				"Walking_A": {
+					"seconds": 1.2,
+					"stride": 1.04
+				},
+				"Running_A": {
+					"seconds": 0.733,
+					"stride": 3.43
+				},
+				"Melee_2H_Attack_Chop": {
+					"seconds": 1.467,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.62
+						}
+					]
+				},
+				"Melee_2H_Attack_Slice": {
+					"seconds": 1.3,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.5
+						}
+					]
+				},
+				"Change": {
+					"seconds": 2.6,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 1.3
+						}
+					]
+				},
+				"Hit_A": {
+					"seconds": 0.533
+				},
+				"Death_A": {
+					"seconds": 2.0
+				},
+				"Rise": {
+					"seconds": 2.4
+				},
+				"Cheer": {
+					"seconds": 1.7
+				}
+			}
+		},
+		"rendling": {
+			"race": "dreadmarrow",
+			"about": "What Mother Rend takes out of people: a mouth, two hooks, and nothing else yet",
+			"height": 1.05,
+			"triangles": 2708,
+			"hold": [],
+			"clips": {
+				"Idle_A": {
+					"seconds": 7.0
+				},
+				"Walking_A": {
+					"seconds": 0.6,
+					"stride": 1.13
+				},
+				"Running_A": {
+					"seconds": 0.333,
+					"stride": 2.82
+				},
+				"Melee_1H_Attack_Chop": {
+					"seconds": 0.8,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.4
+						}
+					]
+				},
+				"Melee_1H_Attack_Slice_Diagonal": {
+					"seconds": 0.733,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.3
+						}
+					]
+				},
+				"Hit_A": {
+					"seconds": 0.5
+				},
+				"Death_A": {
+					"seconds": 1.2
+				},
+				"Rise": {
+					"seconds": 0.9
+				},
+				"Cheer": {
+					"seconds": 1.8
+				}
+			}
+		},
+		"skinwing": {
+			"race": "dreadmarrow",
+			"about": "A skin that was taken off something great and would not lie still. It is stretched between ten long fingers, and flies",
+			"height": 2.71,
+			"triangles": 9888,
+			"muzzle": {
+				"at": "head",
+				"offset": [
+					0.0,
+					0.042,
+					0.22
+				]
+			},
+			"hold": [],
+			"clips": {
+				"Idle_A": {
+					"seconds": 7.5
+				},
+				"Walking_A": {
+					"seconds": 1.4
+				},
+				"Running_A": {
+					"seconds": 1.0
+				},
+				"Ranged_Magic_Shoot": {
+					"seconds": 1.133,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.5
+						}
+					]
+				},
+				"Dive": {
+					"seconds": 1.3,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.6
+						}
+					]
+				},
+				"Hit_A": {
+					"seconds": 0.5
+				},
+				"Death_A": {
+					"seconds": 2.2
+				},
+				"Rise": {
+					"seconds": 1.7
+				},
+				"Cheer": {
+					"seconds": 1.6
+				}
+			}
+		},
+		"spitejaw": {
+			"race": "dreadmarrow",
+			"about": "It has no use for a face: a neck, and a jaw that opens in four. Its own teeth, burning, are what it spits",
+			"height": 2.0,
+			"triangles": 11550,
+			"muzzle": {
+				"at": "head",
+				"offset": [
+					0.0,
+					0.018,
+					0.357
+				]
+			},
+			"hold": [],
+			"clips": {
+				"Idle_A": {
+					"seconds": 7.8
+				},
+				"Walking_A": {
+					"seconds": 1.133,
+					"stride": 1.01
+				},
+				"Running_A": {
+					"seconds": 0.633,
+					"stride": 3.79
+				},
+				"Ranged_1H_Shoot": {
+					"seconds": 1.267,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.56
+						}
+					]
+				},
+				"Bite": {
+					"seconds": 0.933,
+					"marks": [
+						{
+							"name": "hit",
+							"at": 0.4
+						}
+					]
+				},
+				"Hit_A": {
+					"seconds": 0.5
+				},
+				"Death_A": {
+					"seconds": 2.1
+				},
+				"Rise": {
+					"seconds": 2.4
+				},
+				"Cheer": {
+					"seconds": 1.6
+				}
+			}
+		}
+	},
+	"gear": {
+		"anchor_maul": {
+			"triangles": 1870,
+			"team": true,
+			"long": 1.06
+		},
+		"arrow_bed": {
+			"triangles": 1566,
+			"team": true,
+			"long": 2.04
+		},
+		"arrow_flight": {
+			"triangles": 174,
+			"team": true,
+			"long": 0.09
+		},
+		"ash_rake": {
+			"triangles": 756,
+			"team": false,
+			"long": 0.9
+		},
+		"bill_hook": {
+			"triangles": 392,
+			"team": true,
+			"long": 0.97
+		},
+		"bolt_shot": {
+			"triangles": 172,
+			"team": false,
+			"long": 0.11
+		},
+		"bomb_shot": {
+			"triangles": 196,
+			"team": false,
+			"long": 0.41
+		},
+		"captain_blade": {
+			"triangles": 354,
+			"team": true,
+			"long": 1.14
+		},
+		"crescent_bow": {
+			"triangles": 852,
+			"team": true,
+			"long": 0.87
+		},
+		"dragon_mortar": {
+			"triangles": 1892,
+			"team": true,
+			"tip": [
+				0.758,
+				0.119,
+				-0.0
+			],
+			"long": 0.37
+		},
+		"dream_spindle": {
+			"triangles": 718,
+			"team": true,
+			"tip": [
+				-0.0,
+				1.117,
+				-0.0
+			],
+			"long": 1.12
+		},
+		"eagle_bow": {
+			"triangles": 896,
+			"team": true,
+			"long": 1.2
+		},
+		"ember_brand": {
+			"triangles": 786,
+			"team": true,
+			"long": 1.53
+		},
+		"ember_brand_laststand": {
+			"triangles": 786,
+			"team": true,
+			"long": 1.53
+		},
+		"ember_staff": {
+			"triangles": 758,
+			"team": true,
+			"tip": [
+				-0.002,
+				1.031,
+				-0.0
+			],
+			"long": 1.13
+		},
+		"fathom_hook": {
+			"triangles": 832,
+			"team": true,
+			"tip": [
+				0.201,
+				1.01,
+				-0.0
+			],
+			"long": 1.06
+		},
+		"fire_censer": {
+			"triangles": 734,
+			"team": true,
+			"tip": [
+				0.182,
+				0.963,
+				-0.0
+			],
+			"long": 1.01
+		},
+		"gale_fan": {
+			"triangles": 834,
+			"team": true,
+			"tip": [
+				0.0,
+				0.845,
+				-0.006
+			],
+			"long": 0.89
+		},
+		"gale_javelin": {
+			"triangles": 252,
+			"team": true,
+			"long": 1.14
+		},
+		"gale_ring": {
+			"triangles": 672,
+			"team": true,
+			"long": 0.44
+		},
+		"gale_shot": {
+			"triangles": 252,
+			"team": true,
+			"long": 0.03
+		},
+		"glaze_pestle": {
+			"triangles": 362,
+			"team": true,
+			"long": 1.06
+		},
+		"great_charger": {
+			"triangles": 860,
+			"team": true,
+			"long": 0.57
+		},
+		"harpoon_gun": {
+			"triangles": 778,
+			"team": false,
+			"tip": [
+				1.243,
+				0.071,
+				-0.0
+			],
+			"long": 0.18
+		},
+		"harpoon_shot": {
+			"triangles": 168,
+			"team": true,
+			"long": 0.03
+		},
+		"hawk_rifle": {
+			"triangles": 814,
+			"team": true,
+			"tip": [
+				1.208,
+				0.062,
+				-0.0
+			],
+			"long": 0.16
+		},
+		"hide_targe": {
+			"triangles": 1156,
+			"team": true,
+			"long": 0.39
+		},
+		"horn_cleaver": {
+			"triangles": 330,
+			"team": false,
+			"long": 0.91
+		},
+		"keg_shot": {
+			"triangles": 458,
+			"team": false,
+			"long": 0.28
+		},
+		"kiln_door": {
+			"triangles": 188,
+			"team": true,
+			"long": 0.64
+		},
+		"kiln_paddle": {
+			"triangles": 418,
+			"team": true,
+			"tip": [
+				0.0,
+				1.251,
+				-0.0
+			],
+			"long": 1.25
+		},
+		"kiln_tongs": {
+			"triangles": 556,
+			"team": false,
+			"long": 0.76
+		},
+		"kiln_wall": {
+			"triangles": 1656,
+			"team": false,
+			"long": 1.44
+		},
+		"kite_quiver": {
+			"triangles": 448,
+			"team": true,
+			"long": 0.4
+		},
+		"kite_shot": {
+			"triangles": 174,
+			"team": true,
+			"long": 0.04
+		},
+		"lamp_staff": {
+			"triangles": 844,
+			"team": true,
+			"tip": [
+				0.105,
+				0.981,
+				-0.0
+			],
+			"long": 1.03
+		},
+		"lance_flight": {
+			"triangles": 332,
+			"team": true,
+			"long": 0.06
+		},
+		"lance_shot": {
+			"triangles": 396,
+			"team": true,
+			"long": 0.02
+		},
+		"looking_sceptre": {
+			"triangles": 1324,
+			"team": true,
+			"tip": [
+				0.004,
+				1.597,
+				-0.004
+			],
+			"long": 1.64
+		},
+		"name_lance": {
+			"triangles": 360,
+			"team": true,
+			"long": 1.63
+		},
+		"needle_arrow": {
+			"triangles": 132,
+			"team": true,
+			"long": 0.9
+		},
+		"needle_quiver": {
+			"triangles": 690,
+			"team": true,
+			"long": 0.39
+		},
+		"needle_shot": {
+			"triangles": 132,
+			"team": true,
+			"long": 0.03
+		},
+		"pearl_shot": {
+			"triangles": 168,
+			"team": false,
+			"long": 0.34
+		},
+		"pearl_staff": {
+			"triangles": 1396,
+			"team": true,
+			"tip": [
+				-0.004,
+				0.945,
+				-0.035
+			],
+			"long": 0.99
+		},
+		"powder_keg": {
+			"triangles": 458,
+			"team": false,
+			"long": 1.08
+		},
+		"reef_pike": {
+			"triangles": 394,
+			"team": true,
+			"long": 1.73
+		},
+		"rider_axe": {
+			"triangles": 346,
+			"team": true,
+			"long": 0.74
+		},
+		"ring_shot": {
+			"triangles": 576,
+			"team": false,
+			"long": 0.06
+		},
+		"rocket_flight": {
+			"triangles": 208,
+			"team": false,
+			"long": 0.2
+		},
+		"rocket_shot": {
+			"triangles": 208,
+			"team": false,
+			"long": 0.14
+		},
+		"shell_shield": {
+			"triangles": 1264,
+			"team": true,
+			"long": 0.47
+		},
+		"shoal_blade": {
+			"triangles": 258,
+			"team": false,
+			"long": 1.12
+		},
+		"silk_cocoon": {
+			"triangles": 496,
+			"team": false,
+			"long": 1.96
+		},
+		"silk_shears": {
+			"triangles": 324,
+			"team": false,
+			"long": 0.79
+		},
+		"slag_maul": {
+			"triangles": 1004,
+			"team": false,
+			"long": 1.1
+		},
+		"slag_scatter": {
+			"triangles": 974,
+			"team": true,
+			"tip": [
+				0.647,
+				0.068,
+				-0.0
+			],
+			"long": 0.22
+		},
+		"slag_shot": {
+			"triangles": 640,
+			"team": false,
+			"long": 0.25
+		},
+		"spindle_hook": {
+			"triangles": 468,
+			"team": true,
+			"long": 0.95
+		},
+		"spore_shot": {
+			"triangles": 408,
+			"team": false,
+			"long": 0.38
+		},
+		"stitch_fang": {
+			"triangles": 330,
+			"team": true,
+			"long": 0.76
+		},
+		"stone_pick": {
+			"triangles": 380,
+			"team": false,
+			"long": 0.66
+		},
+		"storm_crook": {
+			"triangles": 1090,
+			"team": true,
+			"tip": [
+				0.091,
+				1.321,
+				0.0
+			],
+			"long": 1.37
+		},
+		"tally_post": {
+			"triangles": 886,
+			"team": true,
+			"long": 1.6
+		},
+		"tolling_bell": {
+			"triangles": 1192,
+			"team": true,
+			"tip": [
+				0.177,
+				1.169,
+				-0.0
+			],
+			"long": 1.22
+		},
+		"twin_crescent": {
+			"triangles": 524,
+			"team": true,
+			"long": 0.96
+		},
+		"vow_cleaver": {
+			"triangles": 3512,
+			"team": false,
+			"long": 1.92,
+			"tip": [
+				0,
+				1.8,
+				0
+			]
+		},
+		"wave_crest": {
+			"triangles": 1792,
+			"team": false,
+			"long": 1.98
+		},
+		"whale_lance": {
+			"triangles": 938,
+			"team": true,
+			"long": 1.39
+		},
+		"wind_staff": {
+			"triangles": 1016,
+			"team": true,
+			"tip": [
+				-0.0,
+				1.015,
+				-0.001
+			],
+			"long": 1.06
+		},
+		"wing_blade": {
+			"triangles": 548,
+			"team": true,
+			"long": 1.53
+		},
+		"malcor_mask": {
+			"triangles": 2464,
+			"team": false,
+			"long": 0.38
+		},
+		"broken_oath": {
+			"triangles": 262,
+			"team": false,
+			"long": 0.89
+		},
+		"drowned_crownblade": {
+			"triangles": 1002,
+			"team": false,
+			"long": 1.62
+		},
+		"grief_maul": {
+			"triangles": 4078,
+			"team": false,
+			"long": 2.17
+		},
+		"marrow_needle": {
+			"triangles": 2312,
+			"team": false,
+			"tip": [
+				0.004,
+				1.58,
+				0.001
+			],
+			"long": 1.62
+		}
+	},
+	"town": {
+		"kiln_child_1": {
+			"race": "coldforge",
+			"about": "A girl of the kilns, the eldest: hair hacked short so it would not catch, a chin that has decided not to shake; she carries the ember for the other two in a cracked cup",
+			"height": 1.15,
+			"triangles": 6858,
+			"hold": [],
+			"clips": {
+				"Idle_A": {
+					"seconds": 5.2
+				},
+				"Running_A": {
+					"seconds": 0.633,
+					"stride": 2.52
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 0.59
+				},
+				"Hit_A": {
+					"seconds": 0.433
+				},
+				"Death_A": {
+					"seconds": 1.5
+				},
+				"Cower": {
+					"seconds": 2.4
+				}
+			}
+		},
+		"kiln_child_2": {
+			"race": "coldforge",
+			"about": "A boy, thin and quick, soot to the eyes, one of them blacked; his hair stands up as he slept on it",
+			"height": 1.18,
+			"triangles": 7294,
+			"hold": [],
+			"clips": {
+				"Idle_A": {
+					"seconds": 5.2
+				},
+				"Running_A": {
+					"seconds": 0.633,
+					"stride": 2.52
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 0.59
+				},
+				"Hit_A": {
+					"seconds": 0.433
+				},
+				"Death_A": {
+					"seconds": 1.5
+				},
+				"Cower": {
+					"seconds": 2.4
+				}
+			}
+		},
+		"kiln_child_3": {
+			"race": "coldforge",
+			"about": "The smallest: a soldier's quilted cap with the flaps tied under the chin, the scarf twice about the neck, a doll of rags tied to the belt",
+			"height": 1.16,
+			"triangles": 6632,
+			"hold": [],
+			"clips": {
+				"Idle_A": {
+					"seconds": 5.2
+				},
+				"Running_A": {
+					"seconds": 0.633,
+					"stride": 2.52
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 0.59
+				},
+				"Hit_A": {
+					"seconds": 0.433
+				},
+				"Death_A": {
+					"seconds": 1.5
+				},
+				"Cower": {
+					"seconds": 2.4
+				}
+			}
+		},
+		"kiln_mother": {
+			"race": "coldforge",
+			"about": "She has not put the small one down since the ovens went cold: a plait coming undone, one blanket for both of them, her own coat round its feet",
+			"height": 1.74,
+			"triangles": 7218,
+			"hold": [],
+			"clips": {
+				"Idle_A": {
+					"seconds": 6.4
+				},
+				"Stand": {
+					"seconds": 5.2
+				},
+				"Running_A": {
+					"seconds": 0.633,
+					"stride": 4.6
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.07
+				},
+				"Hit_A": {
+					"seconds": 0.433
+				},
+				"Death_A": {
+					"seconds": 1.5
+				},
+				"Cower": {
+					"seconds": 2.4
+				}
+			}
+		},
+		"salt_villager_1": {
+			"race": "brinehold",
+			"about": "A fisher, forty years at it: a knitted cap, a short grey beard, a coil of rope that is never put down",
+			"height": 1.79,
+			"triangles": 5496,
+			"hold": [],
+			"states": [
+				"refugee"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 10.4
+				},
+				"Running_A": {
+					"seconds": 0.62,
+					"stride": 4.54
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.06
+				},
+				"Hit_A": {
+					"seconds": 0.42
+				},
+				"Death_A": {
+					"seconds": 1.5
+				},
+				"Cower": {
+					"seconds": 2.4
+				}
+			}
+		},
+		"salt_villager_2": {
+			"race": "brinehold",
+			"about": "An old woman of the quay, bent by nets: a kerchief, a shawl, and she has seen worse than you; not than this",
+			"height": 1.68,
+			"triangles": 5814,
+			"hold": [],
+			"states": [
+				"refugee"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 11.6
+				},
+				"Running_A": {
+					"seconds": 0.62,
+					"stride": 2.6
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 0.62
+				},
+				"Hit_A": {
+					"seconds": 0.42
+				},
+				"Death_A": {
+					"seconds": 1.5
+				},
+				"Cower": {
+					"seconds": 2.4
+				}
+			}
+		},
+		"salt_villager_3": {
+			"race": "brinehold",
+			"about": "A boy of the harbour, ten or so: barefoot, a man's striped shirt that nobody needs any more, his father's oilskin over it, a shell on a string",
+			"height": 1.24,
+			"triangles": 7018,
+			"hold": [],
+			"states": [
+				"refugee"
+			],
+			"clips": {
+				"Idle_A": {
+					"seconds": 8.8
+				},
+				"Running_A": {
+					"seconds": 0.62,
+					"stride": 2.74
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 0.64
+				},
+				"Hit_A": {
+					"seconds": 0.42
+				},
+				"Death_A": {
+					"seconds": 1.5
+				},
+				"Cower": {
+					"seconds": 2.4
+				}
+			}
+		},
+		"steppehorse": {
+			"race": "windhollow",
+			"about": "The horse of the steppe with nobody on it: no saddle, no paint",
+			"height": 1.84,
+			"triangles": 3698,
+			"hold": [],
+			"clips": {
+				"Idle_A": {
+					"seconds": 16.8
+				},
+				"Graze": {
+					"seconds": 12.0
+				},
+				"Walking_A": {
+					"seconds": 1.2,
+					"stride": 1.05
+				},
+				"Running_A": {
+					"seconds": 0.6,
+					"stride": 6.4
+				},
+				"Bolt": {
+					"seconds": 0.567,
+					"stride": 6.86
+				},
+				"Panic": {
+					"seconds": 2.8
+				},
+				"Cower": {
+					"seconds": 3.0
+				},
+				"Hit_A": {
+					"seconds": 0.533
+				},
+				"Death_A": {
+					"seconds": 2.3
+				},
+				"Rear": {
+					"seconds": 2.1
+				},
+				"Shy": {
+					"seconds": 1.7
+				},
+				"Swept": {
+					"seconds": 3.2
+				},
+				"Cheer": {
+					"seconds": 2.1
+				}
+			}
+		},
+		"wood_child_1": {
+			"race": "mothveil",
+			"about": "A girl, ten winters or sixty: with them one cannot tell. Hair cut round with bone shears, wings that have never been dry; she wants to stay and see",
+			"height": 1.2,
+			"triangles": 5570,
+			"hold": [],
+			"clips": {
+				"Idle_A": {
+					"seconds": 5.2
+				},
+				"Running_A": {
+					"seconds": 0.633,
+					"stride": 2.52
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 0.59
+				},
+				"Hit_A": {
+					"seconds": 0.433
+				},
+				"Death_A": {
+					"seconds": 1.5
+				},
+				"Cower": {
+					"seconds": 2.4
+				}
+			}
+		},
+		"wood_child_2": {
+			"race": "mothveil",
+			"about": "The smallest: still half in what it slept in, a cocoon cut open for the feet and the face. It has not made a sound since the smoke",
+			"height": 1.18,
+			"triangles": 5862,
+			"hold": [],
+			"clips": {
+				"Idle_A": {
+					"seconds": 5.2
+				},
+				"Running_A": {
+					"seconds": 0.633,
+					"stride": 2.52
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 0.59
+				},
+				"Hit_A": {
+					"seconds": 0.433
+				},
+				"Death_A": {
+					"seconds": 1.5
+				},
+				"Cower": {
+					"seconds": 2.4
+				}
+			}
+		},
+		"wood_mother": {
+			"race": "mothveil",
+			"about": "Who has the two of them by the hand, or had. A shawl of old wings she keeps shut at her throat, her hair come down on one side",
+			"height": 1.98,
+			"triangles": 7612,
+			"hold": [],
+			"clips": {
+				"Idle_A": {
+					"seconds": 10.4
+				},
+				"Running_A": {
+					"seconds": 0.633,
+					"stride": 5.27
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.23
+				},
+				"Hit_A": {
+					"seconds": 0.433
+				},
+				"Death_A": {
+					"seconds": 1.5
+				},
+				"Cower": {
+					"seconds": 2.4
+				}
+			}
+		},
+		"wood_elder": {
+			"race": "mothveil",
+			"about": "One who came through the door on foot and grown. So bent that the head hangs before the chest; feelers broken long ago, a coat of felt, thread wound round every joint",
+			"height": 1.93,
+			"triangles": 6876,
+			"hold": [],
+			"clips": {
+				"Idle_A": {
+					"seconds": 10.4
+				},
+				"Running_A": {
+					"seconds": 0.633,
+					"stride": 5.15
+				},
+				"Walking_A": {
+					"seconds": 1.0,
+					"stride": 1.2
+				},
+				"Hit_A": {
+					"seconds": 0.433
+				},
+				"Death_A": {
+					"seconds": 1.5
+				},
+				"Cower": {
+					"seconds": 2.4
+				}
+			}
+		}
+	}
+}

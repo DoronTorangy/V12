@@ -1,0 +1,173 @@
+"""
+Hair in locks. Under it lies a close cap (`roots`), its edge along the hairline that is painted on the skin; over that lie locks, each a soft
+flattened rope that starts at the parting or the hairline, follows the skull and falls. All of one head share one or two cards.
+
+A path is said in places on the skull, (turn, height, how far off it): turn 0 the front, 1 the back, less than nothing its right side; or in
+places about the head, `free(x, back, up)`. In heads.
+"""
+import math
+import numpy as np
+from brush import curve, mix, noise, rgb, span
+from form import tube
+from stuff import strands
+
+
+def undyed(k):
+	"""The card made last keeps its colours, whatever its wearer's clothes are dyed (`wear.DYES`)"""
+	if k.m.cards: k.m.cards[-1]['plain'] = True
+
+
+def free(x, back, up): return np.array((x, back, up), 'f8')
+
+
+def tress(base, light, many=5, glow=None):
+	"""One lock, painted: dark where it turns under, a band of light on its shoulder, single hairs along it"""
+	B, L = rgb(base), rgb(light)
+	def paint(c):
+		c.lay(B, 1)
+		u = c.u + .035 * np.sin(c.v * 4 + c.seed)
+		round_ = np.abs(u - .5) * 2
+		fine = noise(u * many * 5, c.v * 1.4, 1.0, c.seed + 5, 3)
+		broad = noise(u * many * 1.1, c.v * .9, 1.0, c.seed + 9, 2)
+		c.lay(mix(B, L, .55), span(1 - round_, .15, .85) * .75)
+		c.lay(L, span(broad, .40, .74) * (.30 + .65 * np.exp(-((c.v - .30) / .15) ** 2) + .40 * np.exp(-((c.v - .70) / .10) ** 2)) * span(round_, 1.0, .5))
+		c.lay(B * np.array((.40, .36, .46), 'f4'), span(fine, .52, .80) * .48)
+		c.lay(B * np.array((.34, .30, .40), 'f4'), span(round_, .62, 1.0) * .55)
+		c.lay(B * np.array((.45, .40, .50), 'f4'), span(c.v, .10, .0) * .30)
+		c.high = c.high - span(fine, .50, .72) * .0022
+		if glow: glow(c)
+	return paint
+
+
+# where the lines of the close hair lie, by the turn: more of them about the ear, where the hairline climbs over it
+ROOTS = (0, .08, .15, .21, .27, .33, .40, .50, .57, .65, .76, .88, 1)
+
+
+class Hair:
+	"""`look`: whose hairline and colours (`looks.Look.hair`). `bones`: what holds it where nothing else is said"""
+	def __init__(self, k, look, name='hair', glow=None, bones='head', seed=1):
+		self.k, self.line, self.base, self.light = k, look.hair[0], look.hair[1], look.hair[2]
+		self.name, self.bones, self.r = name, bones, np.random.RandomState(seed)
+		self.paint = tress(self.base, self.light, glow=glow)
+
+	def roots(self, by=.040, line=None, top=1.0, fine=1.0, paint=None, lift=0.0):
+		"""The close hair under the locks: no skull is seen between them"""
+		self.k.cap(paint or (lambda c: strands(c, mix(rgb(self.base), rgb(self.light), .22) * .92, self.light, 22, wave=.02)), line or self.line, by,
+			top=top, us=ROOTS, fine=fine, rim=.004, lift=lift, hug=.90)
+		undyed(self.k)
+
+	def place(self, spot):
+		"""A place of a path, in heads: to its left, to its back, up"""
+		if len(spot) == 3 and isinstance(spot, np.ndarray): return spot
+		a, y, by = spot
+		x, z, high = (float(q) for q in self.k.hd.shape(abs(a), y))
+		k = 1 + by / .36
+		return np.array((math.copysign(x * k, a) if a else 0.0, -z * k, high + by * max(0.0, (y - .60) / .40)))
+
+	def lock(self, path, wide, flat=.42, tip=.12, lines=6, sides=5, bones=None, curl=0.0, twist=0.0, root=.75, share=None, fine=1.3, paint=None):
+		"""One lock along `path`. `wide`: half its width at its widest, in heads; `curl`: how much it winds; `twist`: how far it turns over"""
+		k, h = self.k, self.k.hd.h
+		if k.m.dry: return
+		q = curve([self.place(p) for p in path], 6)
+		t = np.linspace(0, 1, len(q))
+		if curl: q = q + np.stack([np.sin(t * 9 + wide * 90), np.cos(t * 9 + wide * 90) * .5, 0 * t], -1) * (curl * t)[:, None]
+		# (it faces away from the middle of the head)
+		away = q - np.array((0, .05, .55))
+		away[:, 2] *= .55
+		way = np.gradient(q, axis=0)
+		away = away / np.maximum(np.linalg.norm(away, axis=1, keepdims=True), 1e-6)
+		if twist:
+			side = np.cross(way, away)
+			side = side / np.maximum(np.linalg.norm(side, axis=1, keepdims=True), 1e-6)
+			away = away * np.cos(twist * t)[:, None] + side * np.sin(twist * t)[:, None]
+		pts = [k.H(*p) for p in q]
+		w = wide * h
+		table = [(0, w * root, w * flat * root), (.12, w * .96, w * flat), (.40, w, w * flat), (.72, w * .70, w * flat * .85),
+			(.92, w * .32, w * flat * .5), (1, w * tip * .5, w * flat * tip)]
+		k.m.surf(tube(pts, table, front=[tuple(p) for p in away], square=2.0), sides, lines, paint or self.paint, bones or self.bones,
+			share=share or self.name, fine=fine, off=None)
+		undyed(self.k)
+
+	def fall(self, turns, start, ends, wide=.075, by=.055, jitter=1.0, out=.03, bones=None, **more):
+		"""A row of locks that start at height `start` and fall to `ends` (numbers, or by the turn), side by side"""
+		r = self.r
+		for i, a in enumerate(turns):
+			end = ends(abs(a)) if callable(ends) else ends
+			s = start(abs(a)) if callable(start) else start
+			sway = r.uniform(-1, 1) * .025 * jitter
+			end = end + r.uniform(-1, 1) * .05 * jitter
+			mid = (s + end) / 2
+			lift = by + (i % 2) * .018
+			path = [(a, s, .004), (a + sway * .5, s * .72 + end * .28, lift), (a + sway, mid * .9 + end * .1, lift)]
+			path += [(a + sway * 1.4, max(end, -.35), lift + out)]
+			if end < -.35: path[-1:] = [(a + sway, -.10, lift + out * .5), self.place((a + sway * 1.4, -.35, lift + out)) * (1, 1, 0) + (0, .02, end)]
+			self.lock(path, wide * r.uniform(.85, 1.15), bones=bones, **{'root': .30, **more})
+
+	def back(self, turns, wide=.080, by=.05, to=(.80, .45), high=1.0, long=None, bones=None, **more):
+		"""Combed back from the hairline: up over the brow, along the crown, down behind. `long`: how low it hangs from there"""
+		r = self.r
+		line = np.array(self.line, 'f8')
+		for i, a in enumerate(turns):
+			edge = float(np.interp(abs(a), line[:, 0], line[:, 1]))
+			q = 1 - min(abs(a) / .45, 1)
+			lift = by + (i % 2) * .016 + r.uniform(0, .010)
+			start = self.place((a, edge - .006, .0))
+			end = self.place((math.copysign(to[0] - .14 * q * (1 - abs(a)), a or r.uniform(-1, 1)) * (1 if abs(a) > .02 else 1), to[1] + .12 * q, lift))
+			first = self.place((a, min(edge + .10, .97), lift))
+			top = (first + end) / 2
+			# (the middle of the way: out on the skull, not through it)
+			middle = np.array((0, .06, .66))
+			d = top - middle
+			far = max(np.linalg.norm(d / np.array((.315, .40, .36)) / high), .05)
+			top = middle + d / far * (1 + lift / .36)
+			path = [start, first, top, end]
+			if long is not None:
+				low = long + r.uniform(-1, 1) * .07
+				path += [end * (1, 1, 0) + (0, .04, (end[2] + low) / 2), end * (1, 1, 0) + (r.uniform(-.03, .03), .07, low)]
+			self.lock(path, wide * r.uniform(.85, 1.12), bones=bones, **{'root': .30, **more})
+
+	# ------------------------------------------------------------ on the face
+	def beard(self, long, bones, wide=.30, rows=3, thick=.070, point=.30, jaw=.44, start=.235, low=0.0, fine=1.3, seed=3, curl=.012, split=0.0, lip=True,
+		out=0.0):
+		"""
+		Locks from the jaw and the chin, those under it the longest. `wide`: how far round it hangs, `point`: how narrow it ends, `split`: into two,
+		that far apart. `out`: how far before the chin it lies, over a collar
+		"""
+		r = np.random.RandomState(seed)
+		hd = self.k.hd
+		chin = np.array((0, -(.268 + hd.m['chin_out'] + .075), .03 - hd.m['chin_long']))
+		for row in range(rows):
+			back = 1 - row / max(rows - 1, 1)
+			n = 9 - row * 2
+			for i in range(n):
+				s = (i / (n - 1) * 2 - 1) * (.72 + .28 * back) + r.uniform(-.03, .03)
+				a = s * jaw * (.62 + .38 * back)
+				high = mix(low + .045 + .03 * (rows - 1 - row), start, abs(s) ** 1.5) - .02 * row
+				high = high if row < rows - 1 or not lip else min(high, .115)
+				root = self.place((a, high, .010))
+				reach = long * (1 - .62 * abs(s) ** 1.6) * (1 - .24 * (row == rows - 1)) * r.uniform(.90, 1.06)
+				x = s * wide * point + math.copysign(split, s) * (1 - abs(s) * .3)
+				end = np.array((x, chin[1] - out - .02 - .03 * row + .14 * abs(s) ** 2, chin[2] - reach))
+				mid = root * .35 + end * .65
+				mid[0] = root[0] * .70 + end[0] * .30
+				mid[1] = min(root[1], end[1]) - .035 - .012 * row
+				first = root * .8 + mid * .2 + np.array((root[0] * .10, -.035, -.01))
+				path = [root, first, mid, end]
+				if out: path[2:3] = [np.array((mid[0], chin[1] - out * .72, min(root[2] - .06, .02))),
+					np.array((mid[0], min(chin[1] - out, mid[1]) - .02, chin[2] - reach * .45))]
+				self.lock(path, thick * r.uniform(.85, 1.15) * (1 - .20 * abs(s)), flat=.60, bones=bones, curl=curl, share=self.name + ' beard', fine=fine,
+					lines=5, root=.45)
+
+	def tache(self, wide=.21, drop=.12, thick=.034, bones='head', curl=0.0, many=3, out=.0):
+		"""Over the lip, from under the nose out and down, `many` locks a side"""
+		hd, r = self.k.hd, self.r
+		foot = hd.nose_foot
+		z = .345 + hd.m['mouth_out'] + .030 + out
+		for side in (1, -1):
+			for i in range(many):
+				t = i / max(many - 1, 1)
+				y = foot - .012 - .012 * t
+				path = [free(side * (.004 + .022 * t), -z - .004, y), free(side * wide * (.36 + .05 * t), -z - .010, y - .004 - .010 * t),
+					free(side * wide * (.74 + .06 * t), -z + .040, y - drop * .42 - .012 * t),
+					free(side * wide * (1.0 - .10 * t), -z + .085 + curl * .1, y - drop * (1 - .15 * t) + curl)]
+				self.lock(path, thick * (1 - .12 * i) * r.uniform(.92, 1.08), flat=.62, bones=bones, share=self.name + ' beard', root=.5, lines=5, tip=.10)

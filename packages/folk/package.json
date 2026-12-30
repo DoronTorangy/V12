@@ -1,0 +1,30 @@
+{
+	"name": "folk",
+	"private": true,
+	"type": "module",
+	"description": "The five races of V12's own games: their units and heroes, what each does, how they look and sound, and the Blender scripts that make them",
+	"exports": {
+		".": "./src/index.ts",
+		"./view": "./src/view.ts",
+		"./package.json": "./package.json"
+	},
+	"scripts": {
+		"test": "vitest run",
+		"typecheck": "tsc --noEmit",
+		"battles": "tsx --conditions=@v12-engine/source scripts/battles.ts",
+		"games": "tsx --conditions=@v12-engine/source scripts/games.ts",
+		"alone": "tsx --conditions=@v12-engine/source scripts/alone.ts",
+		"filmed": "tsx --conditions=@v12-engine/source scripts/filmed.ts"
+	},
+	"dependencies": {
+		"@v12-engine/assets": "^0.5.0",
+		"@v12-engine/client": "^0.5.0",
+		"@v12-engine/engine": "^0.5.0"
+	},
+	"devDependencies": {
+		"@types/node": "^26.6.5",
+		"tsx": "^4.23.15",
+		"typescript": "^7.0.2",
+		"vitest": "^5.0.5"
+	}
+}
