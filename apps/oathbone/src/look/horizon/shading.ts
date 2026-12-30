@@ -76,6 +76,11 @@ fn airColour(way: vec3f) -> vec3f {
 /** How what is seen from afar melts into the air */
 export const AIR = /* wgsl */ `
 ${FAR}
+// Whether \`shaded\` leaves nothing of a colour at a place of the map, never seen
+fn unlit(place: vec2f) -> bool {
+	let aside = abs(place - far.map.xy) - (far.map.zw - vec2f(0.5));
+	return max(aside.x, aside.y) <= 0.0 && worldUnseen(place);
+}
 // In the shade of what is not seen, as the map's own edge is where it is nearest, and out of it further off
 fn shaded(colour: vec3f, at: vec3f) -> vec3f {
 	let aside = at.xz - far.map.xy;

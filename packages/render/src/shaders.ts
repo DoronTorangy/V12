@@ -401,7 +401,8 @@ fn mistAreaDepth(eye: vec3f, dir: vec3f, len: f32, area: vec4f, heights: vec4f, 
 		let edge = select(min(area.z - abs(p.x - area.x), area.w - abs(p.z - area.y)), area.z - length(p.xz - area.xy), drift.w > 0.5);
 		var w = clamp((edge + soft * 0.5) / soft, 0.0, 1.0) * clamp((heights.y - p.y) / soft, 0.0, 1.0);
 		w = w * w * (3.0 - 2.0 * w);
-		if (drift.z > 0.5) {
+		// (no wisps looked for where there is none of it)
+		if (drift.z > 0.5 && w > 0.0) {
 			w *= mistWisps((p.xz - drift.xy) / 6.0);
 		}
 		sum += w;

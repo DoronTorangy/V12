@@ -8,7 +8,7 @@
  * there is a way between two menus. The roll is written from the roster (`scripts/trophies.ts`), and a figure is fetched as it
  * is asked for
  */
-import type { CutProp, KitCopy, KitPicture, UnitLook } from '@v12-engine/client'
+import { type CutProp, type KitCopy, type KitPicture, loadTurn, type UnitLook } from '@v12-engine/client'
 import type { TrophyLand } from '../../../scripts/maps/menu-trophy'
 import type { Trophy } from '../../../scripts/trophies'
 import { blend, type Shot } from '../stage/camera'
@@ -824,6 +824,7 @@ export function trophyPlace(people: TrophyLand): TrophyPlace {
 
 			// ---- the stone it stands on
 			const made = standOf(people)
+			await loadTurn()
 			const rockPicture = await kit.draw.picture(made.canvas)
 			const rock = kit.draw.once(made.mesh.done(), { picture: rockPicture, bothSides: true })
 			const rockCopy = rock.add({ x: stand.x, y: ground - 0.02, z: stand.z, scale: now.stone })
@@ -868,6 +869,7 @@ export function trophyPlace(people: TrophyLand): TrophyPlace {
 			light()
 
 			// ---- the wall, behind it at the right: all of it sized and put by how tall the one before it is
+			await loadTurn()
 			const wallPicture = await kit.draw.picture(await paintWall(people))
 			// (its face looks down -z as it is made, and its own +x is at the right hand of who looks at it)
 			const wall = kit.draw.once(
@@ -884,6 +886,7 @@ export function trophyPlace(people: TrophyLand): TrophyPlace {
 			const wallCopy = wall.add({ x: stand.x, y: ground, z: stand.z })
 			const timber = sheet(128, 256)
 			wood(timber.g, 0, 0, 128, 256, { ...DARKWOOD, light: '#3c2e2a', dark: '#161010', planks: 1, seed: 8 })
+			await loadTurn()
 			const timberPicture = await kit.draw.picture(timber.canvas)
 			const whole = { u: 0.05, v: 0.02, w: 0.9, h: 0.96 }
 			const posts = new Mesh()
@@ -934,6 +937,7 @@ export function trophyPlace(people: TrophyLand): TrophyPlace {
 				// (its light taken down to the place's)
 				canvas.g.fillStyle = 'rgba(12,9,7,0.22)'
 				canvas.g.fillRect(0, 0, 600, 800)
+				await loadTurn()
 				const picture = await kit.draw.picture(canvas.canvas)
 				if (taken) return picture.dispose()
 				const set = kit.draw.once(
@@ -953,6 +957,7 @@ export function trophyPlace(people: TrophyLand): TrophyPlace {
 				kit.lamps.add({ x: 0, y: 0, z: 0, color: [1, 0.78, 0.5], intensity: 1.15, range: 6, when: 'always', flicker: { amount: 0.1, speed: 1.3 } })
 			)
 			const markOf = async (colour: string) => {
+				await loadTurn()
 				const picture = await kit.draw.picture(paintMark(colour))
 				const set = kit.draw.once(
 					new Mesh()
@@ -1069,6 +1074,7 @@ export function trophyPlace(people: TrophyLand): TrophyPlace {
 				const kept = written.get(trophy.id)
 				if (kept) return kept
 				const made = (async () => {
+					await loadTurn()
 					const picture = await kit.draw.picture(paintSheet(trophy))
 					const set = kit.draw.once(leaf, { picture })
 					return { picture, set, copy: set.add({ x: stand.x, y: ground - 60, z: stand.z }, { colour: [0.74, 0.72, 0.68] }) }

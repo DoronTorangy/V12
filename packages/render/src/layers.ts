@@ -55,6 +55,7 @@ import {
 	updateUniformBuffer
 } from '@babylonjs/lite'
 import { freeVertices } from './copies'
+import { type Beside, drawFrom, type Stretch } from './shelves'
 import type { Mat4 } from './math'
 import { EDGE_STYLES, GLOW_FORMAT, type LayerFrame, type LayerTargets, MASK_FORMAT, VELOCITY_FORMAT } from './post/layers'
 import type { BatchState, Material } from './renderer'
@@ -74,10 +75,18 @@ export const OUTLINE_STYLES = EDGE_STYLES
  * a pipeline, and a kind with many would pass that with the velocity's four more). `first`: the first location of
  * what the layer adds, where it is not the one after the copy's record
  */
-export const layerVertexBuffers = (layer: LayerName, kind: MaterialKind, flags: string, reads?: readonly number[], first?: number): GPUVertexBufferLayout[] => {
+export const layerVertexBuffers = (
+	layer: LayerName,
+	kind: MaterialKind,
+	flags: string,
+	reads?: readonly number[],
+	first?: number
+): GPUVertexBufferLayout[] => {
 	const copyFloats = kind.copyFloats(flags)
 	const buffers = vertexBuffers(kind.streams, copyFloats)
-	if (reads) for (let at = 0; at < buffers.length; at++) buffers[at] = { ...buffers[at], attributes: [...buffers[at].attributes].filter((each) => reads.includes(each.shaderLocation)) }
+	if (reads)
+		for (let at = 0; at < buffers.length; at++)
+			buffers[at] = { ...buffers[at], attributes: [...buffers[at].attributes].filter((each) => reads.includes(each.shaderLocation)) }
 	// (`first`: a kind whose record reaches past the 12th location puts the velocity's four where it reads nothing: a location is under 16)
 	const next = first ?? 1 + kind.streams.length + 4 + copyFloats / 4
 	if (layer === 'velocity')
@@ -183,9 +192,9 @@ export interface Moving {
 	previous: Float32Array
 	/** How many of them were ever written */
 	known: number
-	/** Those of the copies the view keeps, in its order, and their buffer */
-	data: Float32Array
-	buffer: StorageBuffer
+	/** Those of the copies the view keeps, in its order, beside the view's own (`shelves.ts`), and whose place that is */
+	beside?: Beside
+	place?: Stretch
 	/** Touched since the last frame */
 	moved: boolean
 	made?: Made
@@ -240,11 +249,12 @@ export interface Layers {
 /** The layers whose pipelines `prepare` makes ahead, and the formats of what each draws into (`post/layers.ts` makes the
  * targets so: the velocity's two halves alone, the outline's mask and the glow's map each with a depth of its own) */
 const PREPARED_LAYERS: readonly LayerName[] = ['velocity', 'outline', 'glow']
-const LAYER_TARGETS: Record<LayerName, { format: GPUTextureFormat; dFormat?: GPUTextureFormat; depthCompare?: GPUCompareFunction; samples: number }> = {
-	velocity: { format: VELOCITY_FORMAT, samples: 1 },
-	outline: { format: MASK_FORMAT, dFormat: 'depth32float', depthCompare: 'less-equal', samples: 1 },
-	glow: { format: GLOW_FORMAT, dFormat: 'depth32float', depthCompare: 'less-equal', samples: 1 }
-}
+const LAYER_TARGETS: Record<LayerName, { format: GPUTextureFormat; dFormat?: GPUTextureFormat; depthCompare?: GPUCompareFunction; samples: number }> =
+	{
+		velocity: { format: VELOCITY_FORMAT, samples: 1 },
+		outline: { format: MASK_FORMAT, dFormat: 'depth32float', depthCompare: 'less-equal', samples: 1 },
+		glow: { format: GLOW_FORMAT, dFormat: 'depth32float', depthCompare: 'less-equal', samples: 1 }
+	}
 
 /** @internal The layers of a renderer, made with it */
 export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
@@ -301,7 +311,13 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 						name: key,
 						renderSource: source,
 						bindings: [...group[layer], ...material.bindings],
-						vertexBuffers: layerVertexBuffers(layer, kind, flags, typeof given === 'object' ? given.reads : undefined, typeof given === 'object' ? given.at : undefined),
+						vertexBuffers: layerVertexBuffers(
+							layer,
+							kind,
+							flags,
+							typeof given === 'object' ? given.reads : undefined,
+							typeof given === 'object' ? given.at : undefined
+						),
 						// (the mask and the glow take both faces: a thing's whole shape, whichever way its faces are wound)
 						primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode: backFaceCulling && layer === 'velocity' ? 'back' : 'none' },
 						depth: { depthWriteEnabled: true, depthCompare: 'less-equal' }
@@ -315,6 +331,7 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 		state: BatchState,
 		resources: Record<string, unknown>,
 		copies: StorageBuffer,
+		first: number,
 		more?: StorageBuffer
 	): Made | undefined => {
 		const shader = shaderOf(layer, state.material)
@@ -329,6 +346,7 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 			indexFormat: 'uint32'
 		})
 		draw.enabled = false
+		drawFrom(draw, first)
 		addRenderDraw(passes[layer], draw)
 		return { draw, bindings }
 	}
@@ -418,17 +436,31 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 			}
 			let copies = 0
 			if (m.moved && velocityTarget && own?.count && !state.parts) {
-				m.made ??= make('velocity', state, { sceneDepth: depthResource }, own.buffer, m.buffer)
+				if (m.place !== own.place) {
+					m.place = own.place
+					m.beside = own.place.beside()
+				}
+				const beside = m.beside!
+				m.made ??= make('velocity', state, { sceneDepth: depthResource }, own.place.buffer, own.place.first, beside.buffer)
 				if (m.made) {
 					copies = own.count
-					const { previous, data: prev } = m
+					const { previous } = m
+					const { data: prev } = beside
 					const { source } = own
+					// (what stands and only plays its clip was where it was a frame ago as well: on the card already)
+					let low = 0
+					let high = 0
 					for (let slot = 0; slot < copies; slot++) {
 						const from = (state.box ? slot : source[slot]) * 16
 						const to = slot * 16
-						for (let k = 0; k < 16; k++) prev[to + k] = previous[from + k]
+						for (let k = 0; k < 16; k++) {
+							if (prev[to + k] === previous[from + k]) continue
+							prev[to + k] = previous[from + k]
+							if (!high) low = to
+							high = to + 16
+						}
 					}
-					updateStorageBuffer(engine, m.buffer, prev.subarray(0, copies * 16))
+					beside.touch(low, high)
 					count(state, m.made.draw, copies)
 					any = true
 				}
@@ -446,6 +478,8 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 		any = false
 		drawn = 0
 		const maskTarget = outlined.size ? chain.mask() : undefined
+		// (whether a style drawn reaches out of its things: a line, a glow. The shapes of what is hidden do not)
+		let reaches = false
 		for (const state of outlined) {
 			const o = state.outlined!
 			const own = state.kept[0]
@@ -460,7 +494,7 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 					o.data = new Float32Array(o.room * stride)
 					o.buffer = createStorageBuffer(engine, o.data, { vertex: true })
 				}
-				o.made ??= make('outline', state, {}, o.buffer)
+				o.made ??= make('outline', state, {}, o.buffer, 0)
 				if (o.made) {
 					const { matrices, extra } = state
 					const more = state.stride - 16
@@ -468,6 +502,7 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 						const i = o.copies[k]
 						const style = o.styles[k]
 						if (i >= state.count || style.at < 0) continue
+						if (!style.behind && style.width > 0) reaches = true
 						const to = copies * stride
 						for (let f = 0; f < 16; f++) o.data[to + f] = matrices[i * 16 + f]
 						if (extra) for (let f = 0; f < more; f++) o.data[to + 16 + f] = extra[i * more + f]
@@ -490,9 +525,13 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 				const style = styles[at]
 				if (!style) continue
 				most = at + 1
-				styleData.set([style.colour[0], style.colour[1], style.colour[2], style.width, style.through ? 1 : 0, style.glow ? 1 : 0, style.behind ? 1 : 0, 0], 4 + at * 8)
+				styleData.set(
+					[style.colour[0], style.colour[1], style.colour[2], style.width, style.through ? 1 : 0, style.glow ? 1 : 0, style.behind ? 1 : 0, 0],
+					4 + at * 8
+				)
 			}
 			styleData[0] = most
+			styleData[1] = reaches ? 1 : 0
 			frameOut.outlines = styleData
 		} else frameOut.outlines = undefined
 
@@ -507,7 +546,7 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 			const own = state.kept[0]
 			const copies = glowTarget && own ? own.count : 0
 			if (copies && own) {
-				g.made ??= make('glow', state, { glow: g.uniform, fogOfWar: layers.fogOfWar }, own.buffer)
+				g.made ??= make('glow', state, { glow: g.uniform, fogOfWar: layers.fogOfWar }, own.place.buffer, own.place.first)
 				if (g.made) {
 					if (own.runs) {
 						// (a batch in parts: the runs the view keeps, recorded as the view's draw records them)
@@ -549,8 +588,7 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 			const capacity = Math.floor(state.matrices.length / 16)
 			const previous = new Float32Array(capacity * 16)
 			previous.set(state.matrices.subarray(0, state.count * 16))
-			const kept = new Float32Array(capacity * 16)
-			state.velocity = { previous, known: state.count, data: kept, buffer: createStorageBuffer(engine, kept, { vertex: true }), moved: false }
+			state.velocity = { previous, known: state.count, moved: false }
 			moving.add(state)
 		},
 		outline(state, copy, style, thing) {
@@ -566,7 +604,11 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 				o.where.set(o.copies[at], at)
 				o.where.delete(copy)
 				o.copies.length = o.things.length = o.styles.length = end
-				if (!end) outlined.delete(state)
+				if (!end) {
+					// (its draw would go on as it last was: nothing goes over a batch with no copy marked)
+					if (o.made) o.made.draw.enabled = false
+					outlined.delete(state)
+				}
 				return
 			}
 			if (!o) o = state.outlined = { copies: [], things: [], styles: [], where: new Map(), data: new Float32Array(0), room: 0 }
@@ -589,8 +631,16 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 				const floats = new Float32Array(4)
 				g = state.glowing = { colour: floats, uniform: createUniformBuffer(engine, floats), strength: 0 }
 			}
-			if (g.colour[0] !== colour[0] || g.colour[1] !== colour[1] || g.colour[2] !== colour[2] || g.colour[3] !== (colour[3] ?? 1)) {
-				g.colour.set([colour[0], colour[1], colour[2], colour[3] ?? 1])
+			// (as the floats it is kept in: a colour of 0.1 is never the 0.1 it was given as, and would be sent every frame)
+			const { colour: kept } = g
+			const alpha = colour[3] ?? 1
+			if (
+				kept[0] !== Math.fround(colour[0]) ||
+				kept[1] !== Math.fround(colour[1]) ||
+				kept[2] !== Math.fround(colour[2]) ||
+				kept[3] !== Math.fround(alpha)
+			) {
+				kept.set([colour[0], colour[1], colour[2], alpha])
 				updateUniformBuffer(engine, g.uniform, g.colour)
 			}
 			g.strength = strength
@@ -605,7 +655,6 @@ export function createLayers(engine: EngineContext, depth: Texture2D): Layers {
 			moving.delete(state)
 			outlined.delete(state)
 			glowing.delete(state)
-			if (m) freeVertices(engine, m.buffer)
 			if (o?.buffer) freeVertices(engine, o.buffer)
 			if (g) disposeUniformBuffer(g.uniform)
 			state.velocity = state.outlined = state.glowing = undefined

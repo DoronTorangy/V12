@@ -3,7 +3,7 @@
  * as each place's environment says (`MapEnvironment.horizon`)
  */
 import type { CellRect, MapEnvironment, Terrain } from '@v12-engine/engine'
-import { type LiteSkyFactory, Swell, windDirection } from '@v12-engine/client'
+import { type LiteSkyFactory, loadTurn, Swell, windDirection } from '@v12-engine/client'
 import type { DataTexture, Renderer, Uniforms } from '@v12-engine/render'
 import { noise } from '../noise'
 import { Downpour } from './downpour'
@@ -98,6 +98,8 @@ class HorizonView {
 	private async start(): Promise<void> {
 		const texture = await this.renderer.texture({ width: NOISE, height: NOISE, format: 'rgba8unorm', mips: true, label: 'horizon noise' })
 		if (this.disposed) return texture.dispose()
+		await loadTurn()
+		if (this.disposed) return texture.dispose()
 		texture.write(noisePicture())
 		texture.mips()
 		this.noise = texture
@@ -152,6 +154,8 @@ class HorizonView {
 			const shape = await inSteps(farShape(this.terrain, land), current)
 			const trees = shape && (await inSteps(farTrees(this.terrain, land, sea), current))
 			if (!trees) return
+			await loadTurn()
+			if (!current()) return
 			// (the land there was stays until then)
 			this.land?.dispose()
 			this.land = drawLand(this.renderer, this.resources, [shape, trees])

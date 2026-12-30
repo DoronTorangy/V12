@@ -3028,6 +3028,7 @@ export interface DetailLevelInfo {
 // @beta
 export interface DetailLook {
     budgetMB?: number;
+    closer?: boolean;
     cull?: number;
     important?: (entity: EntityView) => boolean;
     levels?: DetailLevel[];
@@ -6925,6 +6926,9 @@ export interface LiteWeatherView {
 }
 
 // @beta
+export function loadBeside(): () => void;
+
+// @beta
 export function loadBrowserPrefabs(game: string, storage?: KeptStorage): Promise<Record<string, unknown>>;
 
 // @beta
@@ -6991,6 +6995,9 @@ export function loadSave<A extends object = Record<string, unknown>>(id: string,
     args: A;
     from: WorldSave;
 } | undefined>;
+
+// @beta
+export function loadTurn(): Promise<void>;
 
 // @beta
 export interface LobbyController {
@@ -12477,6 +12484,7 @@ export interface ViewHud<R extends string = string, M extends string = string> {
         to: ChatAudience;
     }) => string | null | undefined;
     console?: HudConsole;
+    covers?: readonly HudCover[];
     debug?: DebugPanelLook;
     describe?: HudDescribers;
     editCard?: (buttons: CommandButton[], context: CardContext) => CommandButton[];

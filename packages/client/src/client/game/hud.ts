@@ -177,6 +177,8 @@ export interface ClientHudParts {
 }
 
 const NO_LINES: ScreenLine[] = []
+/** Seconds past its time the HUD's model waits at most for a frame the rules do not go on in */
+const TICK_WAIT = 0.03
 const NO_PLATES = new FrameList<DrawOp>()
 
 /** What the clock at the top of the screen says at an hour */
@@ -230,6 +232,8 @@ export class ClientHud implements HudApi {
 	private hides = 0
 	/** Seconds since the HUD's model was last brought up to date */
 	private timer = 0
+	/** The tick the last frame stood at */
+	private tickSeen = -1
 
 	constructor(
 		private readonly client: ClientHudHost,
@@ -591,10 +595,14 @@ export class ClientHud implements HudApi {
 	/** The HUD's model brought up to date when its time comes (every `Limits.uiInterval`): the frame's `hud` phase, after the hands' cursor */
 	refresh(frame: FrameInfo): void {
 		this.timer += frame.dt
-		if (this.timer >= this.client.limits.uiInterval) {
-			this.timer = 0
-			this.sync()
-		}
+		const { limits, state } = this.client
+		const ticked = state.tick !== this.tickSeen
+		this.tickSeen = state.tick
+		if (this.timer < limits.uiInterval) return
+		// the next frame's where the rules went on in this one: the two together are what makes a frame late
+		if (ticked && this.timer < limits.uiInterval + TICK_WAIT && limits.uiInterval > 0) return
+		this.timer = 0
+		this.sync()
 	}
 
 	/** What the HUD shows besides the player's hands: the clock, the game's own lines and buttons, the stats */

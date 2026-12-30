@@ -89,6 +89,7 @@ import { LINES_WGSL } from './debugDraws'
 
 /** What a test of the client looks at by itself: a geometry let go of with no draw bound again */
 export { freeVertices } from './copies'
+export { type Beside, createShelves, joined, type Shelves, type Stretch } from './shelves'
 
 /**
  * How a renderer for tests is made: the real one's options, the canvas's size, and a stand-in for the card
@@ -1145,6 +1146,7 @@ export function createTestRenderer(options: TestRendererOptions = {}): TestRende
 				mapSize = side
 			}
 		},
+		covers: [],
 		get clearColour() {
 			return clearColour
 		},
@@ -1216,7 +1218,7 @@ export function createTestRenderer(options: TestRendererOptions = {}): TestRende
 			recorded.uniforms.push(made)
 			return made
 		},
-		async picture(source: ImageBitmap | ImageData, sampling?: PictureSampling): Promise<Picture> {
+		async picture(source: ImageBitmap | ImageData | HTMLCanvasElement | OffscreenCanvas, sampling?: PictureSampling): Promise<Picture> {
 			const made = { source, width: source.width, height: source.height, sampling: samplingKey(sampling), disposed: false }
 			recorded.pictures.push(made)
 			return {

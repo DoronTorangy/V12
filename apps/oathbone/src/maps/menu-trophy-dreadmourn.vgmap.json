@@ -953,7 +953,7 @@
 		{ "id": 934, "x": 54, "z": 59, "scale": [1.2,1.2,1.2], "blocks": "walk", "model": "harrowfell/bones_2.glb", "radius": 0.5, "yaw": 2.2 },
 		{ "id": 935, "x": 43, "z": 58, "scale": [1.1,1.1,1.1], "blocks": "walk", "model": "harrowfell/grave_open.glb", "radius": 0.5, "yaw": 0.5 },
 		{ "id": 936, "x": 57.4, "z": 58.6, "scale": [1.2,1.2,1.2], "blocks": "walk", "model": "harrowfell/standard_torn_1.glb", "radius": 0.5, "yaw": -0.4 },
-		{ "id": 937, "x": 40.5, "z": 60, "scale": [1.5,1.5,1.5], "blocks": "walk", "model": "harrowfell/tree_old_dead.glb", "radius": 0.5, "tint": [0.3,0.28,0.27], "yaw": 0.9 },
+		{ "id": 937, "x": 40.5, "z": 60, "scale": [1.5,1.5,1.5], "blocks": "walk", "model": "harrowfell/tree_old_dead_2.glb", "radius": 0.5, "tint": [0.3,0.28,0.27], "yaw": 0.9 },
 		{ "id": 938, "x": 60, "z": 61, "scale": [1.6,1.6,1.6], "blocks": "walk", "model": "harrowfell/tree_old_dead_1.glb", "radius": 0.5, "tint": [0.3,0.28,0.27], "yaw": 2.2 },
 		{ "id": 939, "x": 52.6, "z": 56.6, "scale": [1.1,1.1,1.1], "blocks": "walk", "model": "harrowfell/fallen_arms_2.glb", "radius": 0.5, "yaw": 0.7 },
 		{ "id": 940, "x": 41.5, "z": 56.6, "scale": [1.1,1.1,1.1], "blocks": "walk", "model": "harrowfell/burnt_cart.glb", "radius": 0.5, "tint": [0.5,0.5,0.52], "yaw": 1.6 }

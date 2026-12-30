@@ -153,6 +153,12 @@ export interface DetailLook {
 	/** Whether an entity is always at full, as what is selected and hovered are: heroes, a boss */
 	important?: (entity: EntityView) => boolean
 	/**
+	 * Whether what is selected, hovered, casting or just struck is at full (when left out, as pictures and crowds need it).
+	 * `false` keeps it at the level of its size on the screen, for levels nobody can tell apart there: a selected army, a
+	 * battle, costs what any crowd does. What is `important` is at full either way
+	 */
+	closer?: boolean
+	/**
 	 * How much the levels' files and the pictures of the distance may take on the graphics card, in megabytes, before what
 	 * nothing has wanted for a minute is let go, the farthest first: 256 when left out
 	 */
@@ -706,7 +712,8 @@ export class WorldDetail {
 			context.important = !!(target.entity && this.look.important?.(target.entity))
 			level = target.pinned ?? this.picked(levels, thing.level, context)
 			// what is looked at closely is at full, unless the game says otherwise
-			if (context.selected || context.hovered || context.important || held === 'full') level = 0
+			const closer = this.look.closer !== false && (context.selected || context.hovered || held === 'full')
+			if (closer || context.important) level = 0
 			if (this.look.pick) level = this.look.pick(context, level) ?? level
 			level = Math.max(0, Math.min(levels.length - 1, Math.floor(level)))
 			wanted = level

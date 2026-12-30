@@ -125,6 +125,8 @@ function Play(props: { client: HudClient }) {
 			class='pointer-events-none absolute inset-0 overflow-hidden'
 			data-hud
 			data-hud-console={props.client.ui.hudConsole()}
+			// (for a game's own stylesheet: asked of the page with `:has()`, all of it would be styled again with every line that comes)
+			data-hud-selection={['none', 'one'][props.client.ui.selection().length] ?? 'many'}
 			style={{ zoom: props.client.hud.scale(), ...hudVars(props.client, parts.shown('minimapButtons')) }}
 		>
 			<Key each={layers()} by={(layer) => layer.key}>

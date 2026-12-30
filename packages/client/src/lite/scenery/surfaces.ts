@@ -16,6 +16,7 @@
  * - One sample a pixel of one array of layers: a texel holds how light (r), how far the surface leans across and down
  *   (g, b) and how warm (a).
  */
+import { loadTurn } from '#client/client/turns'
 import { type Binding, type DataTexture, type Renderer, samplerBinding, textureBinding } from '@v12-engine/render'
 import { errorFields, type Logger } from '@v12-engine/engine'
 
@@ -69,29 +70,81 @@ export function surfacesOf(extras: unknown): FileSurfaces | undefined {
 
 const byte = (value: number): number => Math.max(0, Math.min(255, Math.round(value)))
 
+/** The rows of a layer made in one step, where its loading takes turns with the frames */
+const ROWS_AT_ONCE = 64
+
 /**
- * A layer's texels of a picture's: `pixels` its two squares side by side (RGBA, `size` high and twice as wide)
+ * A layer's texels of a picture's: `pixels` its two squares side by side (RGBA, `size` high and twice as wide). A step
+ * of it every some rows (`steps`): done at once by `surfaceTexels`
  */
-export function surfaceTexels(pixels: ArrayLike<number>, size: number, depth = 0.01, strength = 1): Uint8Array {
+function* surfaceSteps(pixels: ArrayLike<number>, size: number, depth = 0.01, strength = 1): Generator<void, Uint8Array> {
 	const out = new Uint8Array(size * size * 4)
-	const mean = [0, 0, 0]
-	for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) for (let c = 0; c < 3; c++) mean[c] += pixels[(y * size * 2 + x) * 4 + c]
-	for (let c = 0; c < 3; c++) mean[c] = Math.max(mean[c] / (size * size), 1)
-	const high = (x: number, y: number): number => pixels[(((y + size) % size) * size * 2 + size + ((x + size) % size)) * 4] / 255
-	// a step of one texel is 1 / size of its width
-	const steep = (depth * size) / 2
+	const wide = size * 8
+	let [red, green, blue] = [0, 0, 0]
 	for (let y = 0; y < size; y++)
+		for (let at = y * wide, end = at + size * 4; at < end; at += 4) {
+			red += pixels[at]
+			green += pixels[at + 1]
+			blue += pixels[at + 2]
+		}
+	const area = size * size
+	red = Math.max(red / area, 1)
+	green = Math.max(green / area, 1)
+	blue = Math.max(blue / area, 1)
+	yield
+	// a step of one texel is 1 / size of its width; the heights are bytes
+	const steep = (127 * depth * size) / 2 / 255
+	const last = size - 1
+	for (let y = 0; y < size; y++) {
+		if (y && y % ROWS_AT_ONCE === 0) yield
+		// (the second square's rows: this one, the one above and the one under, round its edges)
+		const row = y * wide + size * 4
+		const above = (y ? y - 1 : last) * wide + size * 4
+		const under = (y < last ? y + 1 : 0) * wide + size * 4
 		for (let x = 0; x < size; x++) {
-			const from = (y * size * 2 + x) * 4
-			const [r, g, b] = [pixels[from] / mean[0], pixels[from + 1] / mean[1], pixels[from + 2] / mean[2]]
-			const light = r * 0.3 + g * 0.59 + b * 0.11
+			const from = y * wide + x * 4
+			const r = pixels[from] / red
+			const b = pixels[from + 2] / blue
+			const light = r * 0.3 + (pixels[from + 1] / green) * 0.59 + b * 0.11
 			const to = (y * size + x) * 4
 			out[to] = byte(128 * (1 + (light - 1) * strength))
-			out[to + 1] = byte(128 + 127 * (high(x + 1, y) - high(x - 1, y)) * steep)
-			out[to + 2] = byte(128 + 127 * (high(x, y + 1) - high(x, y - 1)) * steep)
+			out[to + 1] = byte(128 + (pixels[row + (x < last ? x + 1 : 0) * 4] - pixels[row + (x ? x - 1 : last) * 4]) * steep)
+			out[to + 2] = byte(128 + (pixels[under + x * 4] - pixels[above + x * 4]) * steep)
 			out[to + 3] = byte(128 + (127 * strength * (r - b)) / Math.max(2 * light, 0.1))
 		}
+	}
 	return out
+}
+
+/** A layer's texels of a picture's, at once (`surfaceSteps`) */
+export function surfaceTexels(pixels: ArrayLike<number>, size: number, depth?: number, strength?: number): Uint8Array {
+	const steps = surfaceSteps(pixels, size, depth, strength)
+	for (;;) {
+		const step = steps.next()
+		if (step.done) return step.value
+	}
+}
+
+/** The layers made on this page, by what they are made of: another game's scenery (a menu's beside it) is laid over with the same */
+const texelsMade = new Map<string, Promise<Uint8Array>>()
+
+function texelsOf(url: string, depth?: number, strength?: number): Promise<Uint8Array> {
+	const key = `${url} ${depth} ${strength}`
+	let there = texelsMade.get(key)
+	if (!there) {
+		there = (async () => {
+			const pixels = await pixelsOf(url)
+			const steps = surfaceSteps(pixels, SURFACE_SIZE, depth, strength)
+			for (;;) {
+				await loadTurn()
+				const step = steps.next()
+				if (step.done) return step.value
+			}
+		})()
+		there.catch(() => texelsMade.delete(key))
+		texelsMade.set(key, there)
+	}
+	return there
 }
 
 /** The surfaces made on each renderer, by what they are made of (`Surfaces.shared`) */
@@ -154,12 +207,14 @@ export class Surfaces {
 			defs.map(async ({ name, picture, depth, strength }, layer) => {
 				let texels: Uint8Array
 				try {
-					texels = surfaceTexels(await pixelsOf(url(picture)), SURFACE_SIZE, depth, strength)
+					texels = await texelsOf(url(picture), depth, strength)
 				} catch (error) {
 					// (nothing is laid over with it: every texel its mean)
 					log?.warn('models', `the surface "${name}" (${picture}) could not be read: what is made of it is drawn without`, errorFields(error))
 					texels = new Uint8Array(SURFACE_SIZE * SURFACE_SIZE * 4).fill(128)
 				}
+				// (made for another game already, all of them come at once)
+				await loadTurn()
 				if (this.disposed) return
 				made.write(texels, { layer })
 				made.mips(layer)

@@ -3,6 +3,7 @@
  * cliffs and walls, its water, the sizes of its pictures (`groundLooks`). Pure data and sums: the renderer's ground
  * (`lite/ground`) draws it
  */
+import { loadTurn } from './turns'
 import { errorFields, type Logger } from '@v12-engine/engine'
 import { type MapEnvironment, type Registry, type Terrain } from '@v12-engine/engine'
 import { type Assets, isAddress } from './assets'
@@ -746,9 +747,12 @@ async function decodePixels(bytes: Uint8Array, size: number): Promise<Uint8Array
 		resizeHeight: size,
 		resizeQuality: 'high'
 	})
+	await loadTurn()
 	const canvas = new OffscreenCanvas(size, size)
-	const context = canvas.getContext('2d')!
+	// (read back at once: painted in the page's memory, not on the card)
+	const context = canvas.getContext('2d', { willReadFrequently: true })!
 	context.drawImage(image, 0, 0)
+	image.close?.()
 	return new Uint8Array(context.getImageData(0, 0, size, size).data.buffer)
 }
 

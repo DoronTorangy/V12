@@ -221,11 +221,24 @@ export async function createSideView(host: ViewHost, given: ViewOptions = {}, tw
 		// without: one target, colour and depth, the view's passes draw into as they are
 		const target = given.post
 			? createRenderTargetTexture(engine, { lbl: name, format, samples: 1, size: { ...size } })
-			: createRenderTargetTexture(engine, { lbl: name, format, dFormat: 'depth32float', depthClearValue: 1, depthCompare: 'less-equal', samples: 1, size: { ...size } })
+			: createRenderTargetTexture(engine, {
+					lbl: name,
+					format,
+					dFormat: 'depth32float',
+					depthClearValue: 1,
+					depthCompare: 'less-equal',
+					samples: 1,
+					size: { ...size }
+				})
 		// (cleared see-through, its alpha kept through the passes: what is drawn stands on nothing)
 		const chain = given.post ? await createPicture(engine, size, given.post, target.rt, 1, (given.clear ? (given.clear[3] ?? 1) : 0) < 1) : undefined
 		// (its target is the view's: freed with it, not by its picture)
-		const picture = { resource: await createComputeTextureResource(engine, target.texture), view: target.texture.view, sampler: host.pictureSampler, dispose() {} }
+		const picture = {
+			resource: await createComputeTextureResource(engine, target.texture),
+			view: target.texture.view,
+			sampler: host.pictureSampler,
+			dispose() {}
+		}
 		const staging: GPUBuffer[] = []
 		return {
 			target,
@@ -265,7 +278,7 @@ export async function createSideView(host: ViewHost, given: ViewOptions = {}, tw
 	await (core as { ready?: Promise<void> }).ready
 	const own: RenderDrawTask[] = []
 	for (let at = 0; at < core.cascadeTasks.length; at++) own.push(core.stillTasks[at], core.cascadeTasks[at])
-	own.push(core.viewTask, core.lastTask, core.blendTask)
+	own.push(core.viewTask, core.blendTask)
 
 	let disposed = false
 	let stopLive: (() => void) | undefined
@@ -283,7 +296,8 @@ export async function createSideView(host: ViewHost, given: ViewOptions = {}, tw
 		try {
 			run(own)
 			if (made.chain) run(made.chain.tasks)
-			if (context) encoder.copyTextureToTexture({ texture: made.target.texture.texture }, { texture: context.getCurrentTexture() }, [size.width, size.height])
+			if (context)
+				encoder.copyTextureToTexture({ texture: made.target.texture.texture }, { texture: context.getCurrentTexture() }, [size.width, size.height])
 		} finally {
 			if (!within) {
 				inner._currentEncoder = undefined
@@ -304,7 +318,14 @@ export async function createSideView(host: ViewHost, given: ViewOptions = {}, tw
 		if (within) await Promise.resolve()
 		else device.queue.submit([encoder.finish()])
 		await buffer.mapAsync(MAP_READ)
-		const pixels = unpackRows(new Uint8Array(buffer.getMappedRange()), width, height, row, format.startsWith('bgra'), into ?? new Uint8ClampedArray(width * height * 4))
+		const pixels = unpackRows(
+			new Uint8Array(buffer.getMappedRange()),
+			width,
+			height,
+			row,
+			format.startsWith('bgra'),
+			into ?? new Uint8ClampedArray(width * height * 4)
+		)
 		buffer.unmap()
 		if (from === made && !disposed) from.staging.push(buffer)
 		else buffer.destroy()
@@ -347,7 +368,7 @@ export async function createSideView(host: ViewHost, given: ViewOptions = {}, tw
 			if (disposed || size.width !== next.width || size.height !== next.height) return remade.dispose()
 			made = remade
 			fit()
-			for (const task of [core.viewTask, core.lastTask, core.blendTask]) setRenderDrawTaskTarget(task, made.chain?.target ?? made.target.rt)
+			for (const task of [core.viewTask, core.blendTask]) setRenderDrawTaskTarget(task, made.chain?.target ?? made.target.rt)
 			old.dispose()
 		},
 		get stats() {
@@ -382,7 +403,13 @@ export async function captureOf(host: ViewHost, settings: PictureSettings, given
 	const { r, g, b, a } = main.viewTask.clearColor
 	const view = await createSideView(
 		host,
-		{ name: 'capture', width, height, clear: [r, g, b, a], post: { ...settings, taa: false, bloomSpread: (settings.bloomSpread * width) / Math.max(canvas.width, 1) } },
+		{
+			name: 'capture',
+			width,
+			height,
+			clear: [r, g, b, a],
+			post: { ...settings, taa: false, bloomSpread: (settings.bloomSpread * width) / Math.max(canvas.width, 1) }
+		},
 		true
 	)
 	try {

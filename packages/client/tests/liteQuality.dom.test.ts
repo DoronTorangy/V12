@@ -233,7 +233,7 @@ describe('the frame budget on the lite client (quality.dom.test.ts)', () => {
 		renderer.timing.gpuMs = 15.1
 		renderer.timing.passes = [
 			{ name: 'view', ms: 3.5 },
-			{ name: 'view, last', ms: 1.5 },
+			{ name: 'view, blended', ms: 1.5 },
 			{ name: 'cascade 0', ms: 2.2 },
 			{ name: 'cascade 0, still', ms: 1 },
 			{ name: 'cascade 1', ms: 3 },

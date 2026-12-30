@@ -33,7 +33,19 @@ import { LampHalos } from '#client/lite/world/halos'
 import { WorldLamps } from '#client/lite/world/lamps'
 
 /** The kinds lit by the sun, the sky and the lamps: what Babylon's standard material drew */
-const LIT = { STANDARD, GROUND, SCENERY_TEXTURED, SCENERY_PLAIN, IMPOSTOR, UNIT_PARTS, UNIT_MODEL, KIT_SHAPES, FOLIAGE_GRASS, FOLIAGE_MODEL, FOLIAGE_MODEL_PLAIN }
+const LIT = {
+	STANDARD,
+	GROUND,
+	SCENERY_TEXTURED,
+	SCENERY_PLAIN,
+	IMPOSTOR,
+	UNIT_PARTS,
+	UNIT_MODEL,
+	KIT_SHAPES,
+	FOLIAGE_GRASS,
+	FOLIAGE_MODEL,
+	FOLIAGE_MODEL_PLAIN
+}
 
 /** A kind's own code: its source less the frame's terms every kind has */
 const own = (source: string) => source.split(FRAME).join('')
@@ -187,7 +199,18 @@ describe('sceneDetail.test.ts: WorldDetail on lite, by the renderer’s camera',
 	/** A thing at a distance along x, 1 tall, of a model */
 	function thing(x: number, more: Partial<DetailTarget> = {}): DetailTarget & { switches: number[] } {
 		const switches: number[] = []
-		return { kind: 'scenery', model: 'tree.glb', x, y: 0, z: 0, height: 1, can: () => true, switched: (level) => switches.push(level), switches, ...more }
+		return {
+			kind: 'scenery',
+			model: 'tree.glb',
+			x,
+			y: 0,
+			z: 0,
+			height: 1,
+			can: () => true,
+			switched: (level) => switches.push(level),
+			switches,
+			...more
+		}
 	}
 
 	it('spends at most its budget a frame on switches (its budget, a tenth a frame, the jumps)', () => {
@@ -334,7 +357,12 @@ async function unitsByDetail(look: Partial<UnitVisual> = {}) {
 	state.apply(session.snapshot())
 	const detail = new WorldDetail(liteDetailCamera(renderer))
 	detail.screen = () => 1000
-	const visual: UnitVisual = { height: 4, shapes: [{ shape: 'cylinder', size: [0.5, 3, 0.5], offset: [0, 1.5, 0], color: [0.3, 0.6, 0.2] }], model: { src: 'forest/common_tree_4.glb', scale: 1 }, ...look }
+	const visual: UnitVisual = {
+		height: 4,
+		shapes: [{ shape: 'cylinder', size: [0.5, 3, 0.5], offset: [0, 1.5, 0], color: [0.3, 0.6, 0.2] }],
+		model: { src: 'forest/common_tree_4.glb', scale: 1 },
+		...look
+	}
 	const units = new UnitsView(renderer, {
 		ground: session.terrain,
 		state,
@@ -395,6 +423,26 @@ describe('sceneDetail.test.ts: the units drawn at the level WorldDetail picks (U
 		tick()
 		expect(detail.levelOf({ entity: unit.id })).toBe(0)
 		expect(models()).toBeGreaterThan(0)
+	})
+
+	it('leaves a selected unit at its level where the look says so (`closer`), an important one at full', async () => {
+		const { world, units, detail, from, tick } = await unitsByDetail({ detail: [{}, { draw: 'none', from: 40 }] })
+		const unit = world.spawn('soldier', PLAYER, { x: 24, z: 24 })
+		from(10)
+		tick()
+		await units.prepare([{ src: 'forest/common_tree_4.glb', scale: 1 }])
+		detail.look = { closer: false }
+		detail.selected = (target) => target.entity?.id === unit.id
+		detail.relevel()
+		from(60)
+		tick()
+		tick()
+		expect(detail.levelOf({ entity: unit.id })).toBe(1)
+		detail.look = { closer: false, important: (entity) => entity.id === unit.id }
+		detail.relevel()
+		tick()
+		tick()
+		expect(detail.levelOf({ entity: unit.id })).toBe(0)
 	})
 
 	it('draws a unit on a skeleton of its own (a clip of the game’s) at its level, not held at full', async () => {

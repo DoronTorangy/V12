@@ -1,4 +1,3 @@
-import { Progress } from '#client/ui/kit/progress'
 import { For, type JSX, Show } from 'solid-js'
 import { cn } from '#client/ui/kit/cn'
 import { healthTone, type HudTone, toneColor } from './looks'
@@ -57,7 +56,7 @@ const TONES = new Set<string>([
 ])
 
 /**
- * A bar that fills, on Ark's Progress: health, mana, experience, how far along. Its colour is a tone of the theme (or
+ * A bar that fills (plain elements: a large group has a hundred of them, filled anew ten times a second): health, mana, experience, how far along. Its colour is a tone of the theme (or
  * health's own, by what is left), and it can carry its numbers, a shield after the value, and marks along it
  *
  * @beta
@@ -79,24 +78,22 @@ export function Bar(props: BarProps): JSX.Element {
 	// between the ends: none on the right edge
 	const marks = () => (props.ticks && props.ticks > 0 ? Math.min(Math.ceil(total() / props.ticks) - 1, 60) : 0)
 	return (
-		<Progress.Root
+		<div
 			class={cn('relative w-full', props.class)}
-			value={Math.max(0, Math.min(props.value, max()))}
-			min={0}
-			max={max()}
+			role='progressbar'
 			aria-label={props.name}
+			aria-valuemin={0}
+			aria-valuemax={max()}
+			aria-valuenow={Math.max(0, Math.min(props.value, max()))}
 			data-bar={size()}
 		>
-			<Progress.Track class={cn('vg-trough relative w-full overflow-hidden', HEIGHT[size()])}>
-				{/* Ark's range is as wide as the value of the max; with something after it, the parts are of the whole */}
-				<Show
-					when={props.extra?.value}
-					fallback={<Progress.Range class={cn('absolute inset-y-0 left-0 transition-[width] duration-150', fill)} style={{ '--vg-bar': color() }} />}
-				>
-					<span
-						class={cn('absolute inset-y-0 left-0 transition-[width] duration-150', fill)}
-						style={{ width: part(props.value), '--vg-bar': color() }}
-					/>
+			<div class={cn('vg-trough relative w-full overflow-hidden', HEIGHT[size()])} data-part='track'>
+				<span
+					data-part='range'
+					class={cn('absolute inset-y-0 left-0 transition-[width] duration-150', fill)}
+					style={{ width: part(props.value), '--vg-bar': color() }}
+				/>
+				<Show when={props.extra?.value}>
 					<span
 						class='absolute inset-y-0'
 						style={{ left: part(props.value), width: part(props.extra!.value), background: props.extra!.color ?? 'var(--vg-foreground)' }}
@@ -122,7 +119,7 @@ export function Bar(props: BarProps): JSX.Element {
 						{props.trailing}
 					</span>
 				</Show>
-			</Progress.Track>
-		</Progress.Root>
+			</div>
+		</div>
 	)
 }

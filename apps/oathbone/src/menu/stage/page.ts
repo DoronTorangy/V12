@@ -10,7 +10,7 @@
  *
  * The world takes the pointer: nothing of the page is in its way
  */
-import { applyTokens, type GameClient } from '@v12-engine/client'
+import { applyTokens, type GameClient, loadBeside } from '@v12-engine/client'
 import { type GameScene, playScene, type SceneOpenContext } from '@v12-engine/client/app'
 import { hudTheme } from '../../look/hud'
 import { curtain, runsEvenly } from './curtain'
@@ -53,6 +53,8 @@ interface Standing {
 	hear?: ((client: GameClient) => void) | undefined
 	/** It could not be put up, or stopped */
 	failed?: boolean
+	/** Put up ahead: it need not take turns with what is looked at any more (`loadBeside`) */
+	hurry?: () => void
 	/** Whoever waits for it, told that it failed */
 	fails?: (() => void) | undefined
 }
@@ -143,18 +145,25 @@ function prepareWorld({ stage, world, page, state = '' }: Ahead, context: SceneO
 	if (there && (there.live || there.state === state)) return Promise.resolve()
 	if (there) drop(there)
 	stage.expect(page)
+	// (in turns with the frames of the menu looked at, unless this one is gone to meanwhile: then as fast as it loads)
+	const hurry = loadBeside()
 	const made = putUp(stage, world, context, state, shelfOf())
+	made.hurry = hurry
 	return new Promise((done) => {
+		const settle = () => {
+			hurry()
+			done()
+		}
 		made.fails = () => {
 			heard()
-			done()
+			settle()
 		}
 		const heard = stage.onAlive(async () => {
 			// (its first frames drawn now, and not as it wakes)
 			await runsEvenly()
 			heard()
 			if (!made.live && standing.get(world.id) === made) sleep(made)
-			done()
+			settle()
 		})
 	})
 }
@@ -198,6 +207,7 @@ export function openPage(stage: Stage, world: GameScene, element: HTMLElement, c
 	const behind = mine.behind
 	behind.style.inset = '0'
 	mine.live = true
+	mine.hurry?.()
 	pages++
 	const list = document.createElement('nav')
 	list.setAttribute('aria-label', page.title)

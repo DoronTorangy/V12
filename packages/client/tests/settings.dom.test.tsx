@@ -28,14 +28,16 @@ afterEach(() => {
 function standIn(view: Partial<GameView> = {}, session: object = { can: {} }, runtime?: ClientRuntime) {
 	const levels: Record<string, number> = { master: 1, music: 0.6, effects: 1, voice: 0.8, ambience: 0.5, interface: 0.8 }
 	const camera = { edgePan: true, edgeSize: 12, panSpeed: 40, shakes: true }
+	const root = document.createElement('div')
 	// the pause menu's screen is handed it as the HUD's client, which reaches the minimap
-	const client = testClient<Pick<GameClient, 'attachMinimap'>>({
+	const client = testClient<Pick<GameClient, 'attachMinimap' | 'root'>>({
 		view,
+		root,
 		ui: createUi(),
 		session,
 		camera,
 		// the game's element, which the setting of motion sets its pace on
-		layers: { root: document.createElement('div') },
+		layers: { root },
 		showAllBars: false,
 		blood: true,
 		renderScale: 1,
@@ -332,7 +334,11 @@ describe('the pause menu', () => {
 		const page = document.createElement('div')
 		document.body.append(page)
 		undo.push(render(page, PauseMenuScreen, { client: full }))
+		const { root } = full
+		expect(root.hasAttribute('data-menu-open')).toBe(false)
 		full.menu.show()
+		// (what a game's stylesheet knows the menu by, behind it)
+		expect(root.hasAttribute('data-menu-open')).toBe(true)
 		const button = (label: string) => [...document.querySelectorAll('button')].find((each) => each.textContent?.trim() === label)!
 		await new Promise((resolve) => setTimeout(resolve, 20))
 		expect(document.querySelector('[data-pause-menu="main"]')).not.toBeNull()

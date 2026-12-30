@@ -90,7 +90,7 @@ struct Out {
 	out.depth = out.clip.w;
 	out.colour = in.colour;
 	out.glow = in.glow.rgb;
-	${pictured ? '// (a picture is kept on the card bottom row first, as Babylon kept one: a shape\'s places on it are from its top)\n\tout.uv = vec2f(in.uv.x, 1.0 - in.uv.y);' : ''}
+	${pictured ? "// (a picture is kept on the card bottom row first, as Babylon kept one: a shape's places on it are from its top)\n\tout.uv = vec2f(in.uv.x, 1.0 - in.uv.y);" : ''}
 	return out;
 }
 ${over ? 'struct Drawn { @location(0) colour: vec4f, @builtin(frag_depth) depth: f32 }' : ''}
@@ -461,7 +461,9 @@ export function createKitDraw(renderer: KitRenderer): KitDraw {
 	// one): the first ring or mark of a look a game lays mid-game does not wait for its pipeline, which a frame that
 	// draws it first has the GPU process make on its own thread, the frame waiting
 	for (let bits = 0; bits < 32; bits++)
-		void renderer.prepare?.(materialOf({ unlit: !!(bits & 1), seenThrough: !!(bits & 2), bothSides: !!(bits & 4), overAll: !!(bits & 8), casts: !!(bits & 16) }))
+		void renderer.prepare?.(
+			materialOf({ unlit: !!(bits & 1), seenThrough: !!(bits & 2), bothSides: !!(bits & 4), overAll: !!(bits & 8), casts: !!(bits & 16) })
+		)
 	const setOf = (
 		geometry: Geometry,
 		given: KitLook,
@@ -593,13 +595,17 @@ export function createKitDraw(renderer: KitRenderer): KitDraw {
 		},
 		async picture(source) {
 			if (!renderer.picture) throw new Error('kit.draw.picture: this renderer makes no pictures')
-			const bitmap =
-				source instanceof ImageData || (typeof ImageBitmap !== 'undefined' && source instanceof ImageBitmap)
-					? source
-					: await createImageBitmap(source, { premultiplyAlpha: 'none' })
-			const picture = await renderer.picture(bitmap as ImageBitmap | ImageData, { wrapU: 'clamp', wrapV: 'clamp' }).finally(() => {
-				if (bitmap !== source) (bitmap as ImageBitmap).close?.()
-			})
+			const whole = source instanceof ImageData || (typeof ImageBitmap !== 'undefined' && source instanceof ImageBitmap)
+			const canvas = [globalThis.HTMLCanvasElement, globalThis.OffscreenCanvas].some((kind) => kind && source instanceof kind)
+			const sampling = { wrapU: 'clamp', wrapV: 'clamp' } as const
+			const { picture: put } = renderer
+			const read = async () => {
+				const bitmap = await createImageBitmap(source, { premultiplyAlpha: 'none' })
+				return put(bitmap, sampling).finally(() => bitmap.close?.())
+			}
+			// (a canvas goes to the card as it is, so that one painted there is never read back to the page: but for one
+			// nothing was ever painted on, which the card does not take)
+			const picture = whole ? await put(source, sampling) : canvas ? await put(source as HTMLCanvasElement, sampling).catch(read) : await read()
 			if (disposed) {
 				picture.dispose()
 				throw new Error('kit.draw.picture: the kit was taken away while the picture was made')

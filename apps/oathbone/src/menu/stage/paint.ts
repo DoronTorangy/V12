@@ -24,7 +24,7 @@ export function sheet(width: number, height: number): { canvas: HTMLCanvasElemen
 	const canvas = document.createElement('canvas')
 	canvas.width = width
 	canvas.height = height
-	return { canvas, g: canvas.getContext('2d', { willReadFrequently: true })! }
+	return { canvas, g: canvas.getContext('2d')! }
 }
 
 /** The part of a sheet a rectangle of it is, a little inside its edge so that its neighbours do not show at a distance */

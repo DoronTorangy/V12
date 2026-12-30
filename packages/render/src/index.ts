@@ -26,7 +26,21 @@ export {
 export { type Binding, samplerBinding, textureBinding, type TextureBindingOptions, uniformBinding } from './bindings'
 export { type DataFormat, type DataRegion, type DataTexture, type DataTextureOptions } from './textures'
 export { type PictureSampling, samplingKey } from './sampling'
-export { boxOf, copySpheres, cross, dot, lookTo, type Mat4, multiply, normalized, orthographic, perspective, sidePlanes, sphereOf, type Vec3 } from './math'
+export {
+	boxOf,
+	copySpheres,
+	cross,
+	dot,
+	lookTo,
+	type Mat4,
+	multiply,
+	normalized,
+	orthographic,
+	perspective,
+	sidePlanes,
+	sphereOf,
+	type Vec3
+} from './math'
 export {
 	type Cull,
 	type GeometryParts,
@@ -53,10 +67,19 @@ export { CASCADES, FRAME, type MaterialKind, STANDARD, type VertexStream } from 
 export { type Lamp, type LampOptions, type Lamps } from './lamps'
 export { type GlowSettings, OUTLINE_STYLES, type Outline, type OutlineLook, type Outlines } from './layers'
 export { LAYER, LAYER_GLOW, LAYER_OUTLINE, LAYER_VELOCITY, type LayerName } from './layerShaders'
-export { type MistArea, type MistGround, type MistState } from './mist'
+export { type MistArea, type MistGround, mistInView, type MistState } from './mist'
 export { type WitherState } from './wither'
 export { POST_PASS_VALUES, POST_PASSES_AT, POST_PLACES, type PostPass, type PostPassOptions, type PostPlace } from './post/gamePasses'
-export { type PictureHas, type PictureLens, type PictureSettings, type PictureStage, type PictureStages, pictureStages, PLAIN_PICTURE, processesPicture } from './picture'
+export {
+	type PictureHas,
+	type PictureLens,
+	type PictureSettings,
+	type PictureStage,
+	type PictureStages,
+	pictureStages,
+	PLAIN_PICTURE,
+	processesPicture
+} from './picture'
 export {
 	createScreenStages,
 	SCREEN_VIDEOS,
@@ -69,6 +92,7 @@ export {
 	type ScreenVideoBox,
 	TRANSITION_KINDS
 } from './post/screen'
+export { type Cover, COVERS } from './covers'
 export { type BlendMode, blendState, type Stream, type StreamOptions } from './streams'
 export { createFrameTimes, FRAME_PARTS, type FrameTimes } from './frameTimes'
 export { type Capture, type CaptureOptions, captureSize, paddedRow, type SideView, unpackRows, type ViewOptions } from './views'

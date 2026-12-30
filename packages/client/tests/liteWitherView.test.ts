@@ -40,6 +40,21 @@ describe('land that dies', () => {
 		expect(wither.at(-1, 400)).toBe(0)
 	})
 
+	it('is nothing to draw while nothing is dead, and again once all of it lives', () => {
+		const { wither, layer, run } = view()
+		run(0.5)
+		expect(wither.shows).toBe(false)
+		layer[10 * SIDE + 10] = 255
+		run(0.3)
+		expect(wither.shows).toBe(true)
+		layer[10 * SIDE + 10] = 0
+		run(0.3)
+		// (still fading)
+		expect(wither.shows).toBe(true)
+		run(12)
+		expect(wither.shows).toBe(false)
+	})
+
 	it('writes only the squares that change, and none once all is still', () => {
 		const { wither, layer, written, run } = view()
 		run(1)

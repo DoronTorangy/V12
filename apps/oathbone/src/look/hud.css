@@ -152,7 +152,7 @@
 }
 
 /* nobody is chosen: the middle is let down, only its rail stands there */
-[data-hud]:not(:has([data-unit-sheet], [data-group-panel])) .oathbone-console-middle {
+[data-hud-selection='none'] .oathbone-console-middle {
 	translate: 0 152px;
 	transition-duration: 320ms;
 }
@@ -165,7 +165,7 @@
 	pointer-events: auto;
 }
 
-[data-hud]:not(:has([data-unit-sheet], [data-group-panel])) .oathbone-console::before {
+[data-hud-selection='none'] .oathbone-console::before {
 	clip-path: polygon(0 0, 295px 0, 295px 152px, 951px 152px, 951px 0, 100% 0, 100% 100%, 0 100%);
 }
 

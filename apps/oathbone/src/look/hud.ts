@@ -209,6 +209,12 @@ export const hud = {
 	places: { consoleWidth: 1200, minimapWidth: 206 },
 	minimap: { size: 200 },
 	widgets: [consolePart],
+	// (the boards of the console, solid wood and iron down to the screen's edge; the bars at the top but for their torn ends)
+	covers: [
+		{ part: '[data-minimap], [data-group-panel], [data-unit-sheet], [data-card-size]', inset: [4, -2, -16, -2] },
+		{ part: '[data-plaque=start]', inset: [0, 60, 22, 0] },
+		{ part: '[data-plaque=end]', inset: [0, 0, 22, 60] }
+	],
 	stats: (_entity, lines) => lines.filter(({ id }) => SHOWN.has(id)),
 	// (what players look for, a page at a time; what is rarely touched is on the last, "More")
 	settings: {

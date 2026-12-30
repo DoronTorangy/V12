@@ -17,7 +17,15 @@ export { runAsked, type RunAsked } from '#client/client/runAsked'
 export { RUN_CHANNEL, type RunMessage, watchRun } from '#client/client/runWatch'
 
 // the client on the renderer, and what a game's view and its own code draw with
-export { type ClientKit, type ClientPicture, createLiteClient, type LiteClientOptions, LiteGameClient, liteView, type LiteViewParts } from '#client/lite/client/LiteGameClient'
+export {
+	type ClientKit,
+	type ClientPicture,
+	createLiteClient,
+	type LiteClientOptions,
+	LiteGameClient,
+	liteView,
+	type LiteViewParts
+} from '#client/lite/client/LiteGameClient'
 export { LITE_PRESET_DECALS, LITE_SHARP_GROUND, LITE_TILE_LOOKS, litePresetView, litePresetView as presetView } from '#client/lite/client/presets'
 export { notYetSaid } from '#client/lite/client/notYet'
 export type { Placement, UnitVisual } from '#client/lite/units/looks'
@@ -79,3 +87,4 @@ export { heroesViewPack } from '#client/client/hands/heroesHud'
 // the layers of cells on this renderer (`GameView.lite.layers`), and the ready-made foliage looks, which are data
 export { foliage, groundPaint } from '#client/lite/layers/index'
 export { presetFoliage } from '#client/client/presetFoliage'
+export { loadBeside, loadTurn } from '#client/client/turns'

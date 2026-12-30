@@ -87,10 +87,10 @@ const DRESSING: Record<TrophyLand, readonly Dressing[]> = {
 		['harrowfell/hanging_silk', 5, 6, 1.2, -0.4],
 		['harrowfell/seat_moth', 6, 2.2, 1, -1.9],
 		['harrowfell/stone_moth', -6.2, 2.4, 1.1, 1.2],
-		['harrowfell/fern', -3.4, 4.2, 1.3, 0.3],
-		['harrowfell/fern', 3.8, 5.2, 1.1, 1.9],
+		['harrowfell/fern_1', -3.4, 4.2, 1.3, 0.3],
+		['harrowfell/fern_1', 3.8, 5.2, 1.1, 1.9],
 		['harrowfell/moth_sapling_1', -8.2, 6.4, 1.3, 0.7],
-		['harrowfell/fern', 2.4, 3, 1.2, 1.1]
+		['harrowfell/fern_1', 2.4, 3, 1.2, 1.1]
 	],
 	dreadmourn: [
 		['harrowfell/dead_giant', 1, 10.5, 1.2, 2.8, DARK],
@@ -100,7 +100,7 @@ const DRESSING: Record<TrophyLand, readonly Dressing[]> = {
 		['harrowfell/bones_2', 4, 2.6, 1.2, 2.2],
 		['harrowfell/grave_open', -7, 1.6, 1.1, 0.5],
 		['harrowfell/standard_torn_1', 7.4, 2.2, 1.2, -0.4],
-		['harrowfell/tree_old_dead', -9.5, 8, 1.5, 0.9, [0.3, 0.28, 0.27]],
+		['harrowfell/tree_old_dead_2', -9.5, 8, 1.5, 0.9, [0.3, 0.28, 0.27]],
 		['harrowfell/tree_old_dead_1', 10, 9, 1.6, 2.2, [0.3, 0.28, 0.27]],
 		['harrowfell/fallen_arms_2', 2.6, 4.6, 1.1, 0.7],
 		['harrowfell/burnt_cart', -8.5, 4.6, 1.1, 1.6, DARK]

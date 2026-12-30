@@ -166,6 +166,11 @@ export interface LiteWorldOptions {
 	renderer: Renderer
 	/** The canvas the renderer draws on: what a point of the screen is measured on */
 	canvas: HTMLCanvasElement
+	/**
+	 * The canvas's size on the page where the caller keeps it (0 until it knows): asked of the page in the middle of a
+	 * frame, everything that changed on it since would be styled and laid out for the answer
+	 */
+	size?: { readonly width: number; readonly height: number }
 	/** The ground the world stands on */
 	terrain: Terrain
 	registry: Registry
@@ -293,6 +298,7 @@ export class LiteWorldView {
 	times = new PhaseTimes()
 
 	private readonly canvas: HTMLCanvasElement
+	private readonly size: LiteWorldOptions['size']
 	private readonly groundOf: { environment?: MapEnvironment; tileset?: readonly string[] }
 	private readonly sounds?: () => { frame(): void } | undefined
 	private readonly life: Lifetime
@@ -311,6 +317,7 @@ export class LiteWorldView {
 		const log = options.log ?? clientLog
 		this.renderer = renderer
 		this.canvas = canvas
+		this.size = options.size
 		this.groundOf = { environment, tileset: options.tileset }
 		this.terrain = terrain
 		this.registry = registry
@@ -401,14 +408,13 @@ export class LiteWorldView {
 			terrainView.darkensBeyond = false
 			// (and the land that dies: every kind reads its field through the renderer's world)
 			if (view.world?.wither) {
-				const wither = (this.wither = new WitherView(
+				this.wither = new WitherView(
 					view.world.wither,
 					terrain,
 					renderer.witherField,
 					() => this.tileset,
 					() => this.doodads
-				))
-				renderer.world.wither = wither.state
+				)
 				this.own(() => (renderer.world.wither = undefined))
 			}
 
@@ -816,12 +822,17 @@ export class LiteWorldView {
 	 * places the camera by hand between two frames and asks the screen something after
 	 */
 	placed(): void {
-		const { canvas, camera, renderer } = this
+		const { canvas, camera, renderer, size } = this
 		const { view } = camera
 		renderer.camera.roll = view.roll
 		renderer.camera.ortho = view.ortho
 		// (points of the screen are CSS pixels; the picture's shape is its drawing pixels', as the renderer's)
-		this.maths.update(view, canvas.clientWidth || 1, canvas.clientHeight || 1, canvas.height ? canvas.width / canvas.height : 1)
+		this.maths.update(
+			view,
+			size?.width || canvas.clientWidth || 1,
+			size?.height || canvas.clientHeight || 1,
+			canvas.height ? canvas.width / canvas.height : 1
+		)
 	}
 
 	/**
@@ -871,7 +882,10 @@ export class LiteWorldView {
 		this.takeWhole(dt)
 		this.fog.update(dt)
 		if (this.renderer.world.fogMurk) this.renderer.world.fogMurk.time += dt
-		this.wither?.frame(dt, this.daylight.level, camera.focus)
+		if (this.wither) {
+			this.wither.frame(dt, this.daylight.level, camera.focus)
+			this.renderer.world.wither = this.wither.shows ? this.wither.state : undefined
+		}
 		t = times.lap('fog', t, 'world')
 		this.units?.frame(alpha, dt)
 		this.fx?.frame(dt, alpha)

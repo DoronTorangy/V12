@@ -3,7 +3,7 @@
  * the menus say that is not a signpost's board is on one. One with an id is a thing that can be pressed: it lifts and warms
  * as the pointer comes and sinks as it is pressed. One whose words change (`says`) is painted again as they do
  */
-import type { KitCopy } from '@v12-engine/client'
+import { type KitCopy, loadTurn } from '@v12-engine/client'
 import { Mesh } from './mesh'
 import { type Point, Spring } from './motion'
 import {
@@ -98,6 +98,7 @@ function chevron(g: CanvasRenderingContext2D, x: number, y: number, size: number
 /** A plate on the stage: see the file's head */
 export async function plate(stage: Stage, { kit }: Parts, def: PlateDef): Promise<Pressable | undefined> {
 	await fontsReady()
+	await loadTurn()
 	const stuff = def.stuff ?? 'wood'
 	const thick = def.thick ?? (stuff === 'parchment' ? 0.012 : 0.07)
 	const across = Math.min(2048, Math.max(384, Math.round(def.width * DENSITY)))

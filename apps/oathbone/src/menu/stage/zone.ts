@@ -26,8 +26,7 @@ export interface ZoneDef {
 /** A zone on the stage, and its touch for what shows the thing lit */
 export async function zone(stage: Stage, { kit }: Parts, def: ZoneDef): Promise<{ thing: Pressable; touch: Touch }> {
 	// a picture with nothing in it: every pixel of the box is cut away, its box is still met by the pointer
-	const canvas = Object.assign(document.createElement('canvas'), { width: 4, height: 4 })
-	const picture = await kit.draw.picture(canvas)
+	const picture = await kit.draw.picture(new ImageData(4, 4))
 	const mesh = new Mesh()
 	mesh.block([0, 0, 0], [def.width, def.height, def.deep ?? 0.3], WHOLE)
 	const set = kit.draw.once(mesh.done(), { picture })

@@ -103,6 +103,7 @@ struct Style {
 	// the thing's own shape where it is hidden, as strong as its width says
 	more: vec4f,
 }
+// count: how many styles there are; 1 where one of them reaches out of its things (a line, a glow), 0 where none does
 struct Edge { count: vec4f, styles: array<Style, ${EDGE_STYLES}> }
 @group(0) @binding(0) var<uniform> edge: Edge;
 @group(0) @binding(1) var mask: texture_2d<f32>;
@@ -170,12 +171,15 @@ fn behindAt(pixel: vec2i, top: vec2i, code: f32, own: f32) -> f32 {
 	let pixel = vec2i(in.clip.xy);
 	let top = vec2i(textureDimensions(mask)) - 1;
 	var out = vec4f(0.0);
+	let here = textureLoad(mask, pixel, 0).rg;
+	// (where there are only the shapes of what is hidden, nothing is on a pixel no thing is at: most of the screen)
+	if (here.r <= 0.0 && edge.count.y < 0.5) { return out; }
 	for (var s = 0; s < i32(edge.count.x); s++) {
 		let style = edge.styles[s];
 		let width = style.colour.a;
 		if (width <= 0.0) { continue; }
 		let code = f32(s + 1) / 255.0;
-		let own = thingAt(pixel, top, code);
+		let own = select(0.0, here.r, abs(here.g - code) < 0.002);
 		if (style.more.z > 0.5) {
 			if (own <= 0.0) { continue; }
 			let shown = behindAt(pixel, top, code, own) * min(width, 1.0);

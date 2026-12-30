@@ -33,6 +33,7 @@
  */
 import { errorFields } from '@v12-engine/engine'
 import type { DataTexture, Geometry, Material, Picture, PictureSampling, Renderer, Uniforms } from '@v12-engine/render'
+import { besideFrames, loadTurn } from '#client/client/turns'
 import type { MaskBone } from '#client/client/clipMask'
 import { clientLog } from '#client/client/log'
 import type { AnimationFileDef, MaterialDef, MaterialRim, ModelDef } from '#client/client/looks'
@@ -177,6 +178,7 @@ const POSED_REACH = 2.2
 
 /** Lets the page's thread go until its other tasks (a frame among them) have had their turn */
 const yieldTask = (): Promise<void> => {
+	if (besideFrames()) return loadTurn()
 	const scheduler = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler
 	return scheduler?.yield ? scheduler.yield() : new Promise((done) => setTimeout(done, 0))
 }
@@ -553,7 +555,9 @@ export class UnitModels {
 			return this.file(src)
 		}
 		// (with its parts by name where its look says not merged: `ModelDef.merge`)
-		const file = parseSkinnedGlb(await readFile(def.src), { rigid: poses.joints, hide: def.hide, merge: def.merge !== false })
+		const bytes = await readFile(def.src)
+		await loadTurn()
+		const file = parseSkinnedGlb(bytes, { rigid: poses.joints, hide: def.hide, merge: def.merge !== false })
 		// (the page's thread let go of between the long steps of a read: the file read, its clips laid, its clips baked,
 		// each a few milliseconds of a character's, a frame drawn between them rather than one frame held for them all)
 		await yieldTask()

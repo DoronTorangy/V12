@@ -91,6 +91,7 @@ import type { SpellStyleFactory } from './spells/types'
 import type { BuffMarkerLook, RallyFlagLook } from './render/unitAppearance'
 import type { SoundSet } from './sounds'
 import type { UiSounds } from './uiSounds'
+import type { HudCover } from './hudCovers'
 import type { IconSet } from './ui'
 import type { AbilityLook, AbilityLooks, Keyed, KeyedAll, UnitLook, UnitLooks } from './looks'
 import type { EngineMessages, MapDoodad, MapEnvironment, MapRule, RevealState } from '@v12-engine/engine'
@@ -1166,6 +1167,13 @@ export interface ViewHud<R extends string = string, M extends string = string> {
 	 * component or an element of its own (`OverlayLooks`). The kit's where one is left out
 	 */
 	overlays?: OverlayLooks
+	/**
+	 * The parts of the HUD nothing is seen through (`HudCover`): what the world would draw behind them is left out, which
+	 * makes every frame cheaper for the graphics card by as much of the screen as they take. None when left out
+	 *
+	 * @beta
+	 */
+	covers?: readonly HudCover[]
 	/**
 	 * The sounds of the HUD's menus as they move (UX1), by the names of the game's sounds (`sounds.json`, `client.sounds`),
 	 * heard on the `interface` bus: `open` and `close` as the pause menu does, `hover` as the pointer comes onto one of its

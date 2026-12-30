@@ -185,8 +185,11 @@ struct Out {
 	if (far.flood.x > 0.5) { flood = floodAt(in.still.xy, lieAt(in.still.xy)); }
 	let flooded = flood.there * smoothstep(-0.4, 0.4, flood.behind) * step(lie.ground, flood.level + 0.3);
 	let depth = in.at.y - lie.ground;
+	let facing = cross(dpdy(in.at), dpdx(in.at));
 	if (depth <= 0.0 || (lie.dry > 0.5 && flooded < 0.01)) { discard; }
 
+	// (under the fog of war as a whole nothing of it is seen: not lit there, and it is much of the sea as a mission begins)
+	if (unlit(in.at.xz)) { return vec4f(shaded(vec3f(0.0), in.at), 1.0); }
 	let ray = in.at - frame.eye.xyz;
 	let away = length(ray);
 	let way = ray / away;
@@ -235,7 +238,6 @@ struct Out {
 	// (and small rings that lap at its shores)
 	let lapping = calm * smoothstep(4.0, 0.4, lie.shore) * smoothstep(60.0, 20.0, away);
 	slope += normalize(small.xy + tiny.xy + vec2f(0.001)) * sin(lie.shore * 7.0 + time * 1.6 + broad.x * 5.0) * 0.12 * lapping;
-	let facing = cross(dpdy(in.at), dpdx(in.at));
 	let lying = normalize(select(-facing, facing, facing.y > 0.0));
 	let breaker = breakerAt(in.at.xz, lie.shore, lie.surf);
 	// (breakers and a flood are the surface's own shape)

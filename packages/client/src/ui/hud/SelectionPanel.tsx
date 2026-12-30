@@ -1,4 +1,4 @@
-import { Index, type JSX, Show } from 'solid-js'
+import { createMemo, Index, type JSX, Show } from 'solid-js'
 import type { HudClient } from '#client/client/hudClient'
 import type { HeroDetails, SelectionItem } from '#client/client/ui'
 import { cn } from '#client/ui/kit/cn'
@@ -36,6 +36,18 @@ export function SelectionPanel(props: { client: HudClient }): JSX.Element {
 		</Show>
 	)
 }
+
+/** Whether two of a unit's items are the same tile */
+const sameTile = (a: SelectionItem, b: SelectionItem): boolean =>
+	a.id === b.id &&
+	a.health === b.health &&
+	a.maxHealth === b.maxHealth &&
+	a.active === b.active &&
+	a.typeId === b.typeId &&
+	a.name === b.name &&
+	a.icon === b.icon &&
+	a.color === b.color &&
+	a.hero?.level === b.hero?.level
 
 /**
  * Several selected: "12 SELECTED", the subgroups as chips (a pick makes the card about that type; Tab goes to the next),
@@ -94,24 +106,28 @@ export function GroupPanel(props: { client: HudClient }): JSX.Element {
 				</header>
 				<div class='vg-well scroll-thin grid min-h-0 flex-1 auto-rows-[38px] grid-cols-7 content-start gap-1 overflow-y-auto p-[5px]' data-tiles>
 					<Key each={hud.selection()} by={(item) => item.id}>
-						{(item, index) => (
-							<UnitTile
-								name={item().name}
-								icon={item().icon}
-								glyph={item().typeId}
-								health={item().health}
-								maxHealth={item().maxHealth}
-								level={item().hero?.level}
-								active={item().active}
-								tint={`color-mix(in srgb, ${item().color} 40%, #1a1712)`}
-								class='animate-pop-in'
-								tip={words.text('ui.selection.tile', { name: item().name })}
-								onPress={(event) => press(item(), event)}
-								onAlt={() => controller.activateSubgroup(item().id)}
-								// one after the other as the selection comes in
-								style={{ 'animation-delay': `calc(${Math.min(index(), 24) * 18}ms * var(--vg-motion))` }}
-							/>
-						)}
+						{(item, index) => {
+							// (only what changed of what a tile shows is drawn: most of a large group is as it was)
+							const tile = createMemo(item, undefined, { equals: sameTile })
+							return (
+								<UnitTile
+									name={tile().name}
+									icon={tile().icon}
+									glyph={tile().typeId}
+									health={tile().health}
+									maxHealth={tile().maxHealth}
+									level={tile().hero?.level}
+									active={tile().active}
+									tint={`color-mix(in srgb, ${tile().color} 40%, #1a1712)`}
+									class='animate-pop-in'
+									tip={words.text('ui.selection.tile', { name: tile().name })}
+									onPress={(event) => press(tile(), event)}
+									onAlt={() => controller.activateSubgroup(tile().id)}
+									// one after the other as the selection comes in
+									style={{ 'animation-delay': `calc(${Math.min(index(), 24) * 18}ms * var(--vg-motion))` }}
+								/>
+							)
+						}}
 					</Key>
 				</div>
 			</div>

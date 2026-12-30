@@ -1,4 +1,4 @@
-import { createEffect, createMemo, For, Match, on, Show, Switch } from 'solid-js'
+import { createEffect, createMemo, For, Match, on, onCleanup, Show, Switch } from 'solid-js'
 import type { HudClient } from '#client/client/hudClient'
 import { SETTING_SECTIONS, type SettingDef, type SettingsLike } from '#client/client/settings'
 import { PRESET_LABELS, slownessWords } from '#client/client/quality'
@@ -37,6 +37,9 @@ export function PauseMenuScreen(props: { client: HudClient }) {
 	const menu = props.client.menu
 	const words = useWords()
 	const sound = useUiSound()
+	// (on the client's element, for what a game's stylesheet does to all behind the menu)
+	createEffect(() => props.client.root.toggleAttribute('data-menu-open', menu.open()))
+	onCleanup(() => props.client.root.removeAttribute('data-menu-open'))
 	createEffect(on(menu.open, (open) => sound(open ? 'open' : 'close'), { defer: true }))
 	// the keyboard stays in the menu as it goes from one screen to another: what had it went with the screen, and Esc
 	// would no longer reach the dialog. Its own box, not the first of the page's (another client's, an editor's own, RV29)

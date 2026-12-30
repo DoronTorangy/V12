@@ -10,6 +10,7 @@
  * `SceneMist.setDetail`), back above it.
  */
 import type { MapRegion } from '@v12-engine/engine'
+import { mistInView } from '@v12-engine/render'
 import { createTestRenderer } from '@v12-engine/render/testing'
 import { describe, expect, it } from 'vitest'
 import { skySource } from '#client/lite/sky/SkyView'
@@ -103,5 +104,19 @@ describe('mist with a place on the renderer (mist.test.ts)', () => {
 		environment.apply({ mist: { areas: [{ id: 1, shape: { region: 'swamp' }, density: 0.6 }] } })
 		environment.setDetail(0.35)
 		expect(renderer.world.mist).toBeUndefined()
+	})
+})
+
+describe('the areas of mist told to the card', () => {
+	// a view looking along x from the middle: 45 degrees to either side, and nothing over or under it left out
+	const side = Math.SQRT1_2
+	const planes = new Float32Array([side, 0, side, 0, side, 0, -side, 0, 0, 1, 0, 1000, 0, -1, 0, 1000])
+	const area = (x: number, z: number) => ({ x, z, radius: 5, density: 0.5, colour: grey, softness: 2 })
+
+	it('are those a view can see: before it or in part, not behind it or far to its side', () => {
+		expect(mistInView(area(40, 0), planes)).toBe(true)
+		expect(mistInView(area(40, 44), planes)).toBe(true)
+		expect(mistInView(area(-40, 0), planes)).toBe(false)
+		expect(mistInView(area(10, 60), planes)).toBe(false)
 	})
 })

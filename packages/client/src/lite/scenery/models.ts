@@ -16,6 +16,7 @@
  * Material. TODO with the units.
  */
 import { type Geometry, type Material, type Picture, type Renderer, samplingKey, type Uniforms } from '@v12-engine/render'
+import { loadTurn } from '#client/client/turns'
 import { clientLog } from '#client/client/log'
 import type { MaterialDef, ModelDef } from '#client/client/looks'
 import { materialDefOf, modelMaterialsKey } from '#client/client/materialDefs'
@@ -370,13 +371,16 @@ export class SceneryModels {
 		const whole = parted ? key.slice(0, -OPENED.length) : key
 		const def = this.said.get(whole)
 		const src = def?.src ?? whole
-		const opened = openGlb(await readModelFile(this.assets.modelUrl(src), src))
+		const bytes = await readModelFile(this.assets.modelUrl(src), src)
+		await loadTurn()
+		const opened = openGlb(bytes)
 		const swing = swingOf(opened)
 		const file = parseGlb(opened, parted ? swing?.partOf : undefined)
 		const pictures = await Promise.all(file.images.map((image) => this.pictureOf(image.bytes, image.mime)))
 		// which layer each of the file's surfaces is, once they are there
 		const layers = this.surfaces && file.surfaces ? file.surfaces.map((name) => this.surfaces!.layerOf(name)) : undefined
 		if (layers) await this.surfaces!.ready
+		await loadTurn()
 		const byName = new Map<string, Look>()
 		// the file's pieces by look: those of one look joined; the plain ones of one sidedness and glow, with a colour a vertex
 		const joined = new Map<

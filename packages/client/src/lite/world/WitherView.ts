@@ -83,6 +83,8 @@ export class WitherView {
 	private wait = 0
 	private toMood = 0
 	private laid = false
+	/** How many cells are dead, or are to be */
+	private deadCells = 0
 	/** How many squares the last frame wrote */
 	written = 0
 	/** For the minimap (`WitherDrawn`): nothing where the look leaves it as it was */
@@ -124,6 +126,11 @@ export class WitherView {
 		}
 		if (look.map !== false) this.drawn = { dead: this.dead, fed: this.fed, moved: 1, look: { ...WITHER.map, ...look.map } }
 		this.measure()
+	}
+
+	/** Whether there is anything of it to draw: every pixel of the world looks for it while there is, so what draws it is told of none while nothing is dead */
+	get shows(): boolean {
+		return this.deadCells > 0 || !!this.state.mood || this.moving.includes(1)
 	}
 
 	/** How dead a point is as it is shown now, 0 to 1 */
@@ -264,6 +271,7 @@ export class WitherView {
 			for (let i = 0; i < cells.length; i++) {
 				if (cells[i] === seen[i]) continue
 				const value = (seen[i] = cells[i])
+				this.deadCells += Number(this.deadOf[value] > 0) - Number(this.toDead[i] > 0)
 				this.toDead[i] = this.deadOf[value]
 				this.toFed[i] = this.fedOf[value]
 				const x = i % width

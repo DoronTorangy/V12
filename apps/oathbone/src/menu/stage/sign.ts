@@ -3,7 +3,7 @@
  * their words carved and once gilded. A board is a thing that can be pressed: it stirs in the wind on its pin; as the pointer
  * comes it swings up and creaks, and the lantern's light falls on it; pressed, it is knocked and swings hard
  */
-import type { KitCopy, LightHandle } from '@v12-engine/client'
+import { type KitCopy, type LightHandle, loadTurn } from '@v12-engine/client'
 import { Mesh, WHOLE } from './mesh'
 import { type Point, Spring, placed as at } from './motion'
 import { carve, fontsReady, gild, iron, nail, patchOf, sheet, wood, type WoodLook } from './paint'
@@ -37,6 +37,7 @@ const THICK = 0.075
 /** A fingerboard on the stage: see the file's head */
 export async function fingerBoard(stage: Stage, { kit }: Parts, board: FingerBoard): Promise<Pressable> {
 	await fontsReady()
+	await loadTurn()
 	const high = Math.round((FACE.width * board.height) / board.width)
 	const { canvas, g } = sheet(FACE.width, high * 2 + FACE.edge * 2)
 	// its point: a share of its width, cut to a tip at the end away from the pin
@@ -70,7 +71,6 @@ export async function fingerBoard(stage: Stage, { kit }: Parts, board: FingerBoa
 	const picture = await kit.draw.picture(canvas)
 	// the gold that is laid into the words as the board is lit: the same words on a sheet of their own, over the cut ones
 	const gilt = sheet(FACE.width, high)
-	gilt.g.clearRect(0, 0, FACE.width, high)
 	const across = FACE.width / 2 - (board.points * tipPixels) / 2
 	// (a name is no choice: nothing is laid into it)
 	if (!board.title)
@@ -79,7 +79,7 @@ export async function fingerBoard(stage: Stage, { kit }: Parts, board: FingerBoa
 			spacing: high * 0.04,
 			fit: FACE.width - tipPixels - high * 0.95
 		})
-	const gold = await kit.draw.picture(gilt.canvas)
+	const gold = await kit.draw.picture(board.title ? new ImageData(4, 4) : gilt.canvas)
 	const thick = board.title ? 0.2 : THICK
 
 	// the board hangs by its pin: its shape's own middle is the pin, the board out to one side of it

@@ -87,6 +87,7 @@ import { CameraOrders } from '#client/client/game/cameraOrders'
 import type { FloatsApi } from '#client/client/game/floatingText'
 import type { FxHandle } from '#client/client/fx/types'
 import { type ClientFrame, type FrameInfo, handleEvent, type SessionEventHandlers } from '#client/client/game/frame'
+import { HudCovers } from '#client/client/hudCovers'
 import { FrameBudget } from '#client/client/frameBudget'
 import { ClientHud, type HudApi, type UnitHudApi } from '#client/client/game/hud'
 import type { CameraFollow } from '#client/client/game/input'
@@ -660,6 +661,8 @@ export class LiteGameClient {
 	private readonly lookSet: UnitLooks
 	private readonly mapLook: MapLook
 	private readonly clientHud: ClientHud
+	/** What the HUD's opaque parts lie over: the world draws nothing there (`GameView.hud.covers`) */
+	private readonly hudCovers: HudCovers
 	private readonly input: LiteClientInput
 	private readonly talk: ClientTalk
 	/** The cinematics' side of the client (`LiteCinematicBridge`): the stage they are played on, what plays them */
@@ -878,7 +881,7 @@ export class LiteGameClient {
 				this.viewListeners.set(listener.id, [...list, listener])
 			}
 			this.lookSet = { ...this.view.units.looks }
-			this.detail = new WorldDetail(liteDetailCamera(renderer, canvas), this.frameBudget)
+			this.detail = new WorldDetail(liteDetailCamera(renderer, canvas, this.size), this.frameBudget)
 			const detailOf = () => this.detail
 			const bakedOf = () => (this.world?.units as Partial<UnitsView> | undefined)?.baked
 			this.assets = options.assets instanceof Assets ? options.assets : new Assets(this.view.files?.assets, options.assets?.base)
@@ -939,6 +942,7 @@ export class LiteGameClient {
 				createLiteWorldView({
 					renderer,
 					canvas,
+					size: this.size,
 					terrain,
 					registry: session.registry,
 					view: this.view,
@@ -1070,7 +1074,7 @@ export class LiteGameClient {
 					const focus = this.camera.focus
 					return {
 						regions: detail.regionsAt?.(focus.x, focus.z) ?? [],
-						screen: canvas?.clientHeight || canvas?.height || 720,
+						screen: this.size.height || canvas?.clientHeight || canvas?.height || 720,
 						hour: this.state.hour ?? 12
 					}
 				}
@@ -1525,6 +1529,7 @@ export class LiteGameClient {
 			this.cinematic = new LiteCinematicBridge(this.self, {
 				renderer,
 				canvas,
+				size: this.size,
 				camera: this.camera,
 				started: () => this.started,
 				look: this.mapLook,
@@ -1636,6 +1641,13 @@ export class LiteGameClient {
 					talk: this.talk
 				})
 			)
+			this.hudCovers = new HudCovers({
+				root: this.root,
+				canvas: () => this.canvas.getBoundingClientRect(),
+				covers: () => this.view.hud?.covers,
+				scale: () => this.clientHud.scale(),
+				shown: () => !this.ui.hudHidden() && this.state.outcome === 'playing'
+			})
 			// the portraits: the selection's face and a speaker's, live on the stage of `lite/previews` (`portraits` below)
 			this.resizeObserver = new ResizeObserver(() => this.resizeSoon())
 			this.life.onDispose(() => this.resizeObserver.disconnect())
@@ -1755,6 +1767,8 @@ export class LiteGameClient {
 						const { shaped, beside, settings } = seeThrough
 						this.unitOutlines?.shapes(shaped, settings.silhouettes, (id) => paler(this.state.player(this.state.get(id)?.owner ?? 0).color), beside)
 						this.unitOutlines?.frame(dt, this.controller.selected, this.view.units?.select, (id) => this.state.get(id))
+						// (the last before the picture: a part of the HUD taken away this frame is seen behind in it)
+						renderer.covers = this.hudCovers.frame(frame.dt)
 					},
 					overlay: (frame) => {
 						this.clientHud.drawOverlay(frame)
@@ -2701,7 +2715,10 @@ export class LiteGameClient {
 		for (let waited = 0; (this.state.tick < 1 || this.frames < PICTURE_FRAMES) && waited < 180 && !this.stop_ && !this.disposed; waited++)
 			await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 		if (this.stop_ || this.disposed || !this.lite.running) return undefined
+		// (a picture of the game without its HUD: whole, a few frames after it is drawn whole again)
+		const whole = this.hudCovers.hold()
 		try {
+			for (let frame = 0; frame < 4; frame++) await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 			const shot = await this.lite.screenshot()
 			const full = document.createElement('canvas')
 			full.width = shot.width
@@ -2715,6 +2732,8 @@ export class LiteGameClient {
 		} catch (error) {
 			this.log.warn('client', 'no picture of the game could be taken', { error: errorFields(error) })
 			return undefined
+		} finally {
+			whole()
 		}
 	}
 

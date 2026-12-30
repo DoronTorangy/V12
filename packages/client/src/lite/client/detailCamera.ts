@@ -6,7 +6,12 @@ import type { Renderer } from '@v12-engine/render'
 import type { DetailCamera } from '#client/client/WorldDetail'
 
 /** The renderer's camera, and the canvas's height in CSS pixels (its height in its own pixels where it is on no page) */
-export function liteDetailCamera(renderer: Pick<Renderer, 'camera'>, canvas?: { clientHeight: number; height: number }): DetailCamera {
+export function liteDetailCamera(
+	renderer: Pick<Renderer, 'camera'>,
+	canvas?: { clientHeight: number; height: number },
+	/** The canvas's size on the page, where it is kept (0 until it is known) */
+	size?: { readonly height: number }
+): DetailCamera {
 	const eye = { x: 0, y: 0, z: 0, fov: 0.8 }
 	return {
 		eye: () => {
@@ -17,6 +22,6 @@ export function liteDetailCamera(renderer: Pick<Renderer, 'camera'>, canvas?: { 
 			eye.fov = fov
 			return eye
 		},
-		height: () => canvas?.clientHeight || canvas?.height || 720
+		height: () => size?.height || canvas?.clientHeight || canvas?.height || 720
 	}
 }

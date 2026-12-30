@@ -118,7 +118,14 @@ ${ALPHA}
  * pixel something moving was drawn at takes that, every other pixel (the target's cleared number) its own sum.
  */
 export const blend = (moving: boolean) => ({
-	slots: [['post', 'u'], ['source', 't'], ['history', 't'], ['depth', 'd'], ['linear', 's'], ...(moving ? ([['velocity', 't']] as const) : [])] as readonly Slot[],
+	slots: [
+		['post', 'u'],
+		['source', 't'],
+		['history', 't'],
+		['depth', 'd'],
+		['linear', 's'],
+		...(moving ? ([['velocity', 't']] as const) : [])
+	] as readonly Slot[],
 	body: /* wgsl */ `
 fn toYCoCg(c: vec3f) -> vec3f { return vec3f(dot(c, vec3f(0.25, 0.5, 0.25)), dot(c, vec3f(0.5, 0.0, -0.5)), dot(c, vec3f(-0.25, 0.5, -0.25))); }
 fn fromYCoCg(c: vec3f) -> vec3f { return vec3f(c.x + c.y - c.z, c.x + c.z, c.x - c.y - c.z); }
@@ -149,18 +156,27 @@ fn historyAt(uv: vec2f) -> vec4f {
 	let pos = vec2i(in.clip.xy);
 	let top = vec2i(textureDimensions(source, 0)) - 1;
 	let c = textureLoad(source, pos, 0);
+	let stored = textureLoad(depth, pos, 0);
+	// (a panel of the page lies over it: covers.ts)
+	if (stored <= 0.0) { return c; }
 	// where this pixel's point was on the last frame's screen: the velocity is half the way from here to there in
 	// clip space, neither end jittered (this frame's pixels are drawn jittered: the jitter is taken off them)
 	let here = vec2f(in.uv.x * 2.0 - 1.0, 1.0 - in.uv.y * 2.0);
-	let was = post.reproject * vec4f(here, textureLoad(depth, pos, 0), 1.0);
+	let was = post.reproject * vec4f(here, stored, 1.0);
 	var v = 0.5 * (was.xy / was.w - (here - post.taa.xy)) * vec2f(1.0, -1.0);
 	var behind = was.w <= 0.0;
-	${moving ? `let own = textureLoad(velocity, pos, 0).xy;
-	if (own.x < ${NO_VELOCITY / 2}.0) { v = own; behind = false; }` : ''}
+	${
+		moving
+			? `let own = textureLoad(velocity, pos, 0).xy;
+	if (own.x < ${NO_VELOCITY / 2}.0) { v = own; behind = false; }`
+			: ''
+	}
 	let uv = in.uv + v;
 	let inside = !behind && uv.x >= 0.0 && uv.y >= 0.0 && uv.x <= 1.0 && uv.y <= 1.0;
 	var h = c;
 	if (inside) { h = historyAt(clamp(uv, vec2f(0.0), vec2f(1.0))); }
+	// (it was under a panel then: nothing was drawn there)
+	if (h.a < 0.5 && post.bloom.w < 0.5) { h = c; }
 	var s = neighbour(pos + vec2i(-1, -1), top); var m1 = s; var m2 = s * s;
 	s = neighbour(pos + vec2i(-1, 0), top); m1 += s; m2 += s * s;
 	s = neighbour(pos + vec2i(-1, 1), top); m1 += s; m2 += s * s;
@@ -183,7 +199,8 @@ fn historyAt(uv: vec2f) -> vec4f {
 })
 
 /** How far along its direction each of the occlusion's samples is (occlusion.ts, `SCALES`) */
-const SCALES = '0.1,0.11406250000000001,0.131640625,0.15625,0.187890625,0.2265625,0.272265625,0.325,0.384765625,0.4515625,0.525390625,0.60625,0.694140625,0.7890625,0.891015625,1.0'
+const SCALES =
+	'0.1,0.11406250000000001,0.131640625,0.15625,0.187890625,0.2265625,0.272265625,0.325,0.384765625,0.4515625,0.525390625,0.60625,0.694140625,0.7890625,0.891015625,1.0'
 
 /** How many of a cell the occlusion's depths are kept to (`OCCLUSION_DEPTHS`): 256ths, from the near plane, to 256 cells */
 const STEPS = '256.0'
@@ -259,6 +276,7 @@ fn placeAt(pixel: vec2i, full: vec2f) -> vec3f {
 	let block = i32(post.occlusion.z);
 	let samples = i32(post.occlusion.w);
 	let pixel = min(vec2i(in.clip.xy) * block, vec2i(full) - 1);
+	if (textureLoad(depth, pixel, 0) <= 0.0) { return vec4f(1.0); }
 	let uv = (vec2f(pixel) + 0.5) / full;
 	let random = textureSampleLevel(noise, repeating, uv * 32.0, 0.0).rgb;
 	let origin = placeAt(pixel, full);
@@ -315,6 +333,8 @@ ${BLOCK_DEPTH}
 	let reach = 16 / block;
 	let pos = vec2i(in.clip.xy);
 	let compareDepth = blockAt(pos);
+	// (under a panel: as near as can be)
+	if (compareDepth <= post.camera.x) { return vec4f(1.0); }
 	var result = 0.0;
 	var weightSum = 0.0;
 	for (var i = -reach; i < reach; i++) {
@@ -358,7 +378,18 @@ fn occlusionAt(uv: vec2f, own: f32) -> f32 {
  * came before its bloom), nothing of it under the threshold (Babylon's `highlights`: a hard step on the luminance)
  */
 export const bloomExtract = (occluded: boolean) => ({
-	slots: [['post', 'u'], ['source', 't'], ['linear', 's'], ...(occluded ? ([['mask', 't'], ['depth', 'd'], ['blockDepth', 'f']] as const) : [])] as readonly Slot[],
+	slots: [
+		['post', 'u'],
+		['source', 't'],
+		['linear', 's'],
+		...(occluded
+			? ([
+					['mask', 't'],
+					['depth', 'd'],
+					['blockDepth', 'f']
+				] as const)
+			: [])
+	] as readonly Slot[],
 	body: /* wgsl */ `
 ${occluded ? DEPTH + OCCLUSION_AT : ''}
 @fragment fn fragmentMain(in: Out) -> @location(0) vec4f {
@@ -434,9 +465,20 @@ export const finish = (occluded: boolean, bloomed: boolean, glowing = false) => 
 	slots: [
 		['post', 'u'],
 		['source', 't'],
-		...(occluded ? ([['mask', 't'], ['depth', 'd'], ['blockDepth', 'f']] as const) : []),
+		...(occluded
+			? ([
+					['mask', 't'],
+					['depth', 'd'],
+					['blockDepth', 'f']
+				] as const)
+			: []),
 		...(bloomed ? ([['bloom', 't']] as const) : []),
-		...(glowing ? ([['glow', 't'], ['glowSmall', 't']] as const) : []),
+		...(glowing
+			? ([
+					['glow', 't'],
+					['glowSmall', 't']
+				] as const)
+			: []),
 		...(bloomed || glowing ? ([['linear', 's']] as const) : [])
 	] as readonly Slot[],
 	body: /* wgsl */ `

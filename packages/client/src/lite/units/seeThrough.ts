@@ -194,6 +194,20 @@ const LOOKED_AT = 16
 /** How far on a unit's shape stays drawn where it is hidden once nothing is found before it, in seconds, and how near it another may stand before it, in cells: a taller one from farther */
 const SHAPED_ON = 0.35
 const BESIDE = 3
+
+/** Whether a unit may be drawn over another, from the eye: it is hardly farther than it, and no more to the side of it than the two are wide with what they hold */
+function standsBefore(eye: { x: number; z: number }, unit: SeeThroughTarget, other: SeeThroughTarget): boolean {
+	const ex = eye.x - other.x
+	const ez = eye.z - other.z
+	const flat = Math.hypot(ex, ez)
+	if (flat < 1) return true
+	const dx = unit.x - other.x
+	const dz = unit.z - other.z
+	// (what they hold reaches out of them, before them less than to their sides)
+	const both = unit.radius + other.radius
+	const tall = Math.max(unit.height, other.height)
+	return (dx * ex + dz * ez) / flat > -both - tall * 0.5 && Math.abs(dx * ez - dz * ex) / flat < both + tall
+}
 /** What hides a unit: so many times as tall and as wide as it at the least. A tuft of reeds, a fence or a low rock leaves it to be seen */
 const HIDES = { height: 1.25, width: 1.5 }
 /** What is not this high, in cells, may be as near the camera as it likes (`near`) */
@@ -561,6 +575,7 @@ export class SeeThrough {
 		if (!hidden.size) return
 		for (const unit of list) if (unit.id !== undefined && hidden.has(unit.id)) shaped.add(unit.id)
 		if (!shaped.size) return
+		const eye = this.host?.eye()
 		for (const unit of list) {
 			if (unit.id === undefined || unit.id === POINTER || hidden.has(unit.id)) continue
 			const reach = Math.max(BESIDE, unit.height * 1.5 + unit.radius)
@@ -569,6 +584,7 @@ export class SeeThrough {
 				const dx = other.x - unit.x
 				const dz = other.z - unit.z
 				if (dx * dx + dz * dz > reach * reach) continue
+				if (eye && !standsBefore(eye, unit, other)) continue
 				beside.add(unit.id)
 				break
 			}

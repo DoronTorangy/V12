@@ -58,6 +58,8 @@ import {
 	withSampledDepthTexture
 } from '@babylonjs/lite'
 import { freeVertices } from './copies'
+import { type Cover, createCovers } from './covers'
+import { createShelves, drawFrom, type Stretch } from './shelves'
 import {
 	boxOf,
 	copySpheres,
@@ -510,7 +512,7 @@ export interface FrameStats {
 	/** Of the main view: the screen's frames left out under `Renderer.maxFps`, since the renderer was made */
 	skipped?: number
 	/** The card's time of each pass of a frame, in milliseconds, by its name (the frame graph's tasks of one name
-	 * summed: `view`, `view, last`, `cascade 0`, `cascade 0, still`, the picture's passes), over the last second, the
+	 * summed: `view`, `view, blended`, `cascade 0`, `cascade 0, still`, the picture's passes), over the last second, the
 	 * heaviest first: while `Renderer.timePasses` is on and the card times them (WebGPU's `timestamp-query`), a frame
 	 * or two behind. Passes may overlap on the card: their sum is not the frame's (`gpuMs`) */
 	passTimes?: { name: string; ms: number }[]
@@ -550,6 +552,11 @@ export interface Renderer {
 	/** The sun's shadows' quality, set at any time: how many cascades (2 or 3: with 2 the same reach in two parts)
 	 * and a cascade's side in texels (its targets made again) */
 	readonly shadows: { cascades: number; size: number }
+	/**
+	 * The parts of the canvas something opaque of the page lies over, a game's panels, in shares of its width and height
+	 * from its top left, 8 at most: nothing is worked out there, and they are black. None (`[]`) at first
+	 */
+	covers: readonly Cover[]
 	/** What the view's target is cleared to: the colour behind everything */
 	clearColour: readonly [number, number, number]
 	/** The main view as its last frame had it: its view and projection without the jitter (the engine's layout, 16
@@ -603,7 +610,7 @@ export interface Renderer {
 	 * An image sent to the card as a picture with its mips, for a material, sampled as `sampling` says (the renderer's
 	 * own where it says nothing); `Picture.dispose` frees it
 	 */
-	picture(source: ImageBitmap | ImageData, sampling?: PictureSampling): Promise<Picture>
+	picture(source: ImageBitmap | ImageData | HTMLCanvasElement | OffscreenCanvas, sampling?: PictureSampling): Promise<Picture>
 	/** The sampler of a sampling (one for each alike): what a kind's binding of a picture's sampler takes */
 	sampler(sampling?: PictureSampling): unknown
 	/** A standard material: a colour, a picture, the sun and the sky. `tinted` where its batches' copies carry a tint */
@@ -696,7 +703,8 @@ export interface Kept {
 	count: number
 	/** How a draw in runs records itself (Lite's own hook of a draw, `_record`) */
 	record?: (encoder: GPURenderPassEncoder) => void
-	buffer: StorageBuffer
+	/** Where they are on the card, `data` its floats */
+	place: Stretch
 	draw: RenderDraw
 	task: RenderDrawTask
 	bindings: RenderBindingSet
@@ -786,11 +794,13 @@ export interface View {
 	readonly stillTasks: RenderDrawTask[]
 	readonly cascadeTasks: RenderDrawTask[]
 	readonly viewTask: RenderDrawTask
-	readonly lastTask: RenderDrawTask
 	readonly blendTask: RenderDrawTask
 	/** Its blended draws, and how many of them are in their task in their order */
 	readonly blended: { draw: RenderDraw; order: number }[]
 	laid: number
+	/** Its draws of what hides that go after all the others of it (`order: 'last'`), and whether they are there in their task */
+	readonly lasts: Set<RenderDraw>
+	lastsLaid: boolean
 	readonly lastView: Float32Array
 	readonly viewCull: Cull
 	readonly stats: FrameStats
@@ -877,6 +887,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 	const stills = Array.from({ length: CASCADES }, (_, at) => cascadeTarget(`cascade ${at}, still`))
 	const cascades = Array.from({ length: CASCADES }, (_, at) => cascadeTarget(`cascade ${at}`))
 	let picture = await createPicture(engine, canvas)
+	const shelves = createShelves(engine, deviceOf(engine).queue)
 	const layers = createLayers(engine, picture.layers.depth)
 
 	// ---- the shaders, made as a material first needs each
@@ -1059,15 +1070,17 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 		clear: true,
 		clearColor: { r: clear[0], g: clear[1], b: clear[2], a: 1 }
 	})
-	// (the same target three times over: what hides, then what hides and is drawn last, then what blends)
-	const lastTask = createRenderDrawTask(engine, { name: 'view, last', target: picture.target, clear: false })
+	/** What the page lies over, set for the frame */
+	const setCovers = createCovers(engine, viewTask)
+	let covers: readonly Cover[] = []
+	// (the same target again: what hides, then what blends)
 	const blendTask = createRenderDrawTask(engine, { name: 'view, blended', target: picture.target, clear: false })
 	const behind = createBehind(engine, () => picture)
 	for (let at = 0; at < CASCADES; at++) {
 		addTask(context.frameGraph, stillTasks[at])
 		addTask(context.frameGraph, cascadeTasks[at])
 	}
-	for (const task of [viewTask, lastTask, behind.task, blendTask, ...layers.tasks, ...picture.tasks]) addTask(context.frameGraph, task)
+	for (const task of [viewTask, behind.task, blendTask, ...layers.tasks, ...picture.tasks]) addTask(context.frameGraph, task)
 	// the still layer put back: the first draw of each cascade's own task
 	const restore = createRenderShader(engine, {
 		name: 'cascade restore',
@@ -1212,7 +1225,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 		const owner = given.view ? (given.view as unknown as { core: View }).core : main
 		if (owner !== main && owner.batches === batches) throw new Error('A side view of the world draws the main view’s batches: it has none of its own')
 		/** A pass's draw of the batch with a material, reading the pass's buffer of copies: in its task, drawing nothing yet */
-		const drawWith = (pass: number, shader: RenderShader, drawn: Material, buffer: StorageBuffer) => {
+		const drawWith = (pass: number, shader: RenderShader, drawn: Material, place: Stretch) => {
 			const { view: its, cascade } = passes[pass]
 			// (the wireframe's draws its geometry's sides: debugDraws.ts)
 			const lines = debugDrawIn(pass, drawn) === 'lines'
@@ -1223,22 +1236,21 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 			const draw = createRenderDraw(shader, bindings, {
 				vertexCount: lines ? of.indexCount * 2 : of.indexCount,
 				instanceCount: 0,
-				vertexBuffers: [of.positions, ...streams, buffer],
+				vertexBuffers: [of.positions, ...streams, place.buffer],
 				indexBuffer: lines ? sides.of(of) : of.indices,
 				indexFormat: 'uint32'
 			})
+			drawFrom(draw, place.first)
 			// (nothing is kept yet: the first frame's culling writes the copies and their count)
 			draw.enabled = false
-			const task =
-				cascade >= 0
-					? (given.moving ? its.cascadeTasks : its.stillTasks)[cascade]
-					: drawn.blend
-						? its.blendTask
-						: drawn.order === 'last'
-							? its.lastTask
-							: its.viewTask
+			const task = cascade >= 0 ? (given.moving ? its.cascadeTasks : its.stillTasks)[cascade] : drawn.blend ? its.blendTask : its.viewTask
 			if (cascade < 0 && drawn.blend) its.blended.push({ draw, order: typeof drawn.order === 'number' ? drawn.order : 0 })
 			else addRenderDraw(task, draw)
+			if (cascade < 0 && !drawn.blend) {
+				if (drawn.order === 'last') its.lasts.add(draw)
+				// (what was added after one that goes last is before it again by the next frame)
+				its.lastsLaid = !its.lasts.size
+			}
 			return { draw, task, bindings }
 		}
 		/** Its slot for a pass: the pass's own buffer of its copies and its draw with the material it has now; none
@@ -1258,9 +1270,9 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 				kept[pass] = undefined
 				return
 			}
-			const data = new Float32Array(capacity * stride)
-			const buffer = createStorageBuffer(engine, data, { vertex: true })
-			const { draw, task, bindings } = drawWith(pass, shader, drawn, buffer)
+			const place = shelves.take(capacity, stride, given.moving ? 'moving' : 'still')
+			const { data } = place
+			const { draw, task, bindings } = drawWith(pass, shader, drawn, place)
 			// (a batch kept whole by its box keeps its copies in their own order: none to say which is which)
 			const own: Kept = {
 				data,
@@ -1268,7 +1280,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 				runCount: 0,
 				triangles: 0,
 				count: 0,
-				buffer,
+				place,
 				draw,
 				task,
 				bindings,
@@ -1279,7 +1291,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 				const runs = (own.runs = new Uint32Array(given.parts.starts.length * 2))
 				own.record = (encoder) => {
 					const times = own.lines ? 2 : 1
-					for (let run = 0; run < own.runCount; run++) encoder.drawIndexed(runs[run * 2 + 1] * times, 1, runs[run * 2] * times, 0, 0)
+					for (let run = 0; run < own.runCount; run++) encoder.drawIndexed(runs[run * 2 + 1] * times, 1, runs[run * 2] * times, 0, place.first)
 				}
 			}
 			kept[pass] = own
@@ -1305,9 +1317,10 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 						its.laid--
 					}
 				} else removeRenderDraw(each.task, each.draw)
+				its.lasts.delete(each.draw)
 				disposeRenderBindingSet(each.bindings)
 			}
-			freeVertices(engine, own.buffer)
+			own.place.free()
 		}
 		const state: BatchState = {
 			geometry: of,
@@ -1403,7 +1416,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 						const debugDraw = debugDrawIn(pass, next)
 						const shader = debugDraw === 'none' ? undefined : shaderOf(passes[pass].cascade < 0 ? 'view' : 'cascade', next, debugDraw)
 						if (!shader) continue
-						own.made.set(next, (other = drawWith(pass, shader, next, own.buffer)))
+						own.made.set(next, (other = drawWith(pass, shader, next, own.place)))
 					}
 					own.draw.enabled = false
 					own.draw = other.draw
@@ -1477,6 +1490,8 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 	const posed: BatchState[] = []
 	/** The main view as its last frame had it (`Renderer.viewProjection`, `viewPlanes`, `aspect`) */
 	const seen = { viewProjection: new Float32Array(16), planes: new Float32Array(16), aspect: 1 }
+	/** How many side views draw the world beside the main one (`given.world`) */
+	let worldViews = 0
 	/** The main view's view and projection without the jitter, a frame ago: what the velocity's layer places the past with */
 	const lastPlain = new Float32Array(16)
 
@@ -1486,11 +1501,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 	/** Sends what a pass keeps of a batch (unless it is on the card as it is: `sent`), and has its draw draw that many */
 	const send = (state: BatchState, own: Kept, sent = false): void => {
 		const count = own.count
-		if (count && !sent) {
-			const t = clock.stamp()
-			updateStorageBuffer(engine, own.buffer, own.data.subarray(0, count * state.stride))
-			clock.sent(t)
-		}
+		if (!sent) own.place.touch(0, count * state.stride)
 		if (own.runs) {
 			setRenderDrawCount(own.draw, 0, 1)
 			// (after the count, which takes a draw's own way of recording away)
@@ -1538,11 +1549,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 					for (let k = 0; k < 16; k++) data[to + k] = matrices[from + k]
 					if (extra) for (let k = 0; k < more; k++) data[to + 16 + k] = extra[i * more + k]
 				}
-				if (state.count) {
-					const t = clock.stamp()
-					updateStorageBuffer(engine, own.buffer, data.subarray(0, state.count * stride))
-					clock.sent(t)
-				}
+				own.place.touch(0, state.count * stride)
 			}
 			let count = state.count && !(cull && boxOut(cull, state.box, 0)) ? Math.min(state.count, state.most) : 0
 			if (hook && state.count && !wholeCast(cascadeCulled, state.box, count > 0, hook, state, state.caster, cascade)) count = 0
@@ -1618,9 +1625,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 			high = slot
 		}
 		if (low < 0) return false
-		const t = clock.stamp()
-		updateStorageBuffer(engine, own.buffer, data.subarray(low * stride, (high + 1) * stride), low * stride * 4)
-		clock.sent(t)
+		own.place.touch(low * stride, (high + 1) * stride)
 		return true
 	}
 
@@ -1659,10 +1664,11 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 		stillTasks,
 		cascadeTasks,
 		viewTask,
-		lastTask,
 		blendTask,
 		blended,
 		laid: 0,
+		lasts: new Set(),
+		lastsLaid: true,
 		lastView,
 		viewCull,
 		stats,
@@ -1729,10 +1735,11 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 				stillTasks: still.map((each) => createRenderDrawTask(engine, { name: `${given.name}, shadows, still`, target: each.rt, clear: true })),
 				cascadeTasks: readTasks,
 				viewTask: createRenderDrawTask(engine, { name: given.name, target: given.target, clear: true, clearColor: colour }),
-				lastTask: createRenderDrawTask(engine, { name: `${given.name}, last`, target: given.target, clear: false }),
 				blendTask: createRenderDrawTask(engine, { name: `${given.name}, blended`, target: given.target, clear: false }),
 				blended: [],
 				laid: 0,
+				lasts: new Set(),
+				lastsLaid: true,
 				lastView: new Float32Array(16),
 				viewCull: createCull(),
 				stats: {
@@ -1758,10 +1765,16 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 						...(lampBin && { lampList: lampBin.list, lampTiles: lampBin.tiles })
 					})
 			}
+			if (given.world) {
+				// (from now on the mist it may see too)
+				worldViews++
+				writeWorld()
+			}
 			passes[first] = { view: made, cascade: -1 }
 			if (count) passes[first + 1] = { view: made, cascade: 0 }
 			views.set(made, () => {
-				for (const task of [...made.stillTasks, ...made.cascadeTasks, made.viewTask, made.lastTask, made.blendTask]) task.dispose()
+				if (given.world) worldViews--
+				for (const task of [...made.stillTasks, ...made.cascadeTasks, made.viewTask, made.blendTask]) task.dispose()
 				for (const each of [...still, ...read]) disposeRenderTargetTexture(each)
 				for (const each of [buffer, ...buffers]) disposeUniformBuffer(each)
 				lampBin?.dispose()
@@ -1878,7 +1891,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 			const old = picture
 			for (const task of old.tasks) removeTask(context.frameGraph, task)
 			for (const task of next.tasks) addTask(context.frameGraph, task)
-			for (const task of [viewTask, lastTask, blendTask]) setRenderDrawTaskTarget(task, next.target)
+			for (const task of [viewTask, blendTask]) setRenderDrawTaskTarget(task, next.target)
 			picture = next
 			layers.chain(next.layers)
 			behind.follow()
@@ -1994,6 +2007,12 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 			blended.sort((a, b) => a.order - b.order)
 			for (const each of blended) addRenderDraw(blendTask, each.draw)
 			v.laid = blended.length
+		}
+		if (!v.lastsLaid) {
+			// (taken out and put back behind the rest: one pass for all that hides, the picture not stored and read again between)
+			for (const draw of v.lasts) removeRenderDraw(v.viewTask, draw)
+			for (const draw of v.lasts) addRenderDraw(v.viewTask, draw)
+			v.lastsLaid = true
 		}
 		stats.frames++
 		// (the main view's parts of the frame lapped: `timePasses`)
@@ -2167,6 +2186,10 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 			}
 			from = to
 		}
+		// (every copy kept, for the view, its layers and its cascades: together)
+		const sending = timed ? clock.stamp() : 0
+		shelves.flush()
+		if (timed) clock.sent(sending)
 		if (timed) t = clock.lap(PART.cascades, t)
 		// (two cascades of three: the third the shaders read is the second, and ends where it does)
 		if (parts === 2 && cascadeData.length === 3) {
@@ -2247,7 +2270,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 		}
 	}
 
-	/** The world's terms, as the main view's frame has them */
+	/** The world's terms, as the main view's frame has them; the areas of mist it sees alone, unless another view of the world is drawn */
 	const writeWorld = (): void => {
 		const far = Math.min(sun.shadowDistance, camera.far)
 		const { beyond, haze, clouds } = world
@@ -2268,7 +2291,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 		} else worldData[26] = 0
 		worldData.set(clouds ? [clouds.drift[0], clouds.drift[1], clouds.repeat, clouds.strength] : [0, 0, 1, 0], 32)
 		worldData[36] = clouds?.masked ? 1 : 0
-		writeMist(world.mist, worldData, 40)
+		writeMist(world.mist, worldData, 40, worldViews ? undefined : seen.planes)
 		writeWither(world.wither, worldData, 40 + MIST_FLOATS)
 		updateUniformBuffer(engine, worldBuffer, worldData)
 	}
@@ -2283,6 +2306,13 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 		outlines: layers.outlines,
 		glow: layers.glow,
 		shadows,
+		get covers() {
+			return covers
+		},
+		set covers(next) {
+			covers = next
+			setCovers(next)
+		},
 		get clearColour() {
 			const { r, g, b } = clearKept
 			return [r, g, b] as const
@@ -2407,7 +2437,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 			const bitmap = source instanceof ImageData ? await createImageBitmap(source, { premultiplyAlpha: 'none' }) : source
 			const texture = await createTexture2DFromExternalImage(engine, bitmap, { mipMaps: true }).finally(() => {
 				// (one made here is copied by now: its decoded pixels let go of at once, not when it is collected)
-				if (bitmap !== source) bitmap.close?.()
+				if (bitmap !== source) (bitmap as ImageBitmap).close?.()
 			})
 			let gone = false
 			return {

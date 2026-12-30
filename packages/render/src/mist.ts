@@ -75,11 +75,37 @@ export interface MistState {
 /** How thick a mist of a density is, a cell of it */
 const perCell = (density: number): number => -Math.log(1 - Math.min(Math.max(density, 0), 0.99))
 
-/** Writes the mist into the world's floats from `at` on: the ground's layer and its colour (its alpha how many areas), then each area's four vectors */
-export function writeMist(mist: MistState | undefined, data: Float32Array, at: number): void {
+/** How far outside a view an area may be and still be told of, in cells: more than the picture's jitter moves a line of sight */
+const SLACK = 1
+
+/**
+ * Whether a line of sight of a view may pass through an area: its box is not wholly outside one of the view's four side planes
+ *
+ * @internal
+ */
+export function mistInView(area: MistArea, planes: Float32Array): boolean {
+	const soft = area.softness ?? 1
+	const halfX = (area.radius ?? area.halfWidth ?? 1) + soft + SLACK
+	const halfZ = (area.radius ?? area.halfDepth ?? 1) + soft + SLACK
+	const base = area.base ?? 0
+	const top = Math.max(area.top ?? base + 3, base + 0.01)
+	for (let p = 0; p < 16; p += 4) {
+		const [a, b, c, d] = [planes[p], planes[p + 1], planes[p + 2], planes[p + 3]]
+		// (the corner of the box farthest to the plane's inner side)
+		if (a * (area.x + Math.sign(a) * halfX) + b * (b > 0 ? top + SLACK : base - SLACK) + c * (area.z + Math.sign(c) * halfZ) + d < 0) return false
+	}
+	return true
+}
+
+/**
+ * Writes the mist into the world's floats from `at` on: the ground's layer and its colour (its alpha how many areas),
+ * then each area's four vectors. With a view's side `planes`, only the areas it can see: every pixel works out each
+ * one written, in the way of it or not
+ */
+export function writeMist(mist: MistState | undefined, data: Float32Array, at: number, planes?: Float32Array): void {
 	const ground = mist?.ground
-	const areas = mist?.areas ?? []
-	const count = Math.min(areas.length, MIST_AREAS)
+	const areas = (mist?.areas ?? []).slice(0, MIST_AREAS).filter((area) => !planes || mistInView(area, planes))
+	const count = areas.length
 	if (ground) {
 		data[at] = ground.base
 		data[at + 1] = Math.max(ground.top, ground.base + 0.01)

@@ -3,7 +3,7 @@
  * `settings.ts`). Three things: the sheet the water is drawn on (`seaSheet.ts`, `seaShader.ts`), the ground by it, dark and wet,
  * and what the shader reads of the map (`WaterSurface`), written again where a tide or a dug ditch changes it
  */
-import { RIPPLE_SIZE, ripplePicture } from '@v12-engine/client'
+import { loadTurn, RIPPLE_SIZE, ripplePicture } from '@v12-engine/client'
 import type { CellRect, Terrain } from '@v12-engine/engine'
 import type { Batch, DataTexture, Geometry, Material, MaterialKind, Renderer } from '@v12-engine/render'
 import { flood } from './flood'
@@ -123,6 +123,7 @@ export class MapWater {
 			renderer.texture({ width, height, format: 'rgba8unorm', label: 'how the water flows' }),
 			renderer.behind()
 		])
+		await loadTurn()
 		if (this.disposed) return [ripples, lies, flows].forEach((texture) => texture.dispose())
 		ripples.write(ripplePicture())
 		ripples.mips()

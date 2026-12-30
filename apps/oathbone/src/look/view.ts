@@ -57,7 +57,12 @@ const look: GameView = presetView({
 		// (a lit window does not shine through the roof before it)
 		glow: { hidden: true },
 		seeThrough: through,
-		detail: { levels: [{}, { ratio: 0.4, from: 60 }, { ratio: 0.15, from: 100 }], shadowBias: 1 },
+		// (by how tall a thing is on the screen: a soldier seen from where one plays is 70 pixels, and the same at any level)
+		detail: {
+			levels: [{}, { ratio: 0.4, under: 220, from: 60 }, { ratio: 0.15, under: 130, from: 100 }],
+			closer: false,
+			shadowBias: 1
+		},
 		wither: withering,
 		surfaces
 	},

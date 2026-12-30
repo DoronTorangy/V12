@@ -80,6 +80,8 @@ export interface LiteCinematicParts {
 	/** What draws: its stages take the screen's frame and the transitions, its side view a transition's live old shot */
 	renderer: Renderer
 	canvas: HTMLCanvasElement
+	/** The canvas's size on the page, as the client keeps it (0 until it knows) */
+	size?: { readonly width: number; readonly height: number }
 	camera: RtsCamera
 	/** Whether the game is on, and no longer drawn only to get ready (`GameClient.start`) */
 	started: () => boolean
@@ -187,7 +189,12 @@ export class LiteCinematicBridge {
 		// targets are made ahead where the game has cinematics: one that begins faded has its first frame faded
 		const stages = (this.stages = renderer.post.settings.screen ??= createScreenStages())
 		stages.prepare = !!view.cinematics?.defs && Object.keys(view.cinematics.defs).length > 0
-		const size = () => ({ width: canvas.width, height: canvas.height, clientWidth: canvas.clientWidth, clientHeight: canvas.clientHeight })
+		const size = () => ({
+			width: canvas.width,
+			height: canvas.height,
+			clientWidth: parts.size?.width || canvas.clientWidth,
+			clientHeight: parts.size?.height || canvas.clientHeight
+		})
 		// the screen's frame over the finished picture: the bars, a fade, what a cinematic dresses the frame with
 		const screenPass = (this.screenPass = new LiteScreenPass({ stages, size, picture: (source) => renderer.picture(source) }, parts.timers))
 		if ((view.cinematics?.screen as { process?: unknown } | undefined)?.process) client.log.error('cinematic', refusedScreenProcess())
@@ -208,8 +215,7 @@ export class LiteCinematicBridge {
 				planes: () => ({ near: camera.view.near, far: camera.view.far }),
 				size,
 				project: (x, y, z) => {
-					const width = canvas.clientWidth
-					const height = canvas.clientHeight
+					const { clientWidth: width, clientHeight: height } = size()
 					if (!width || !height || !parts.projectTo(x, y, z, this.projected)) return undefined
 					return { x: this.projected.x / width, y: this.projected.y / height }
 				}
@@ -418,7 +424,13 @@ export class LiteCinematicBridge {
 				ui.setCinematic(info)
 				screenPass.setFrame(info?.letterbox ?? false)
 			},
-			filmed: () => ({ canvas, root: client.root, beneath: [client.layers.scene, client.layers.bars], mixer: client.sounds.mixer, started: parts.started }),
+			filmed: () => ({
+				canvas,
+				root: client.root,
+				beneath: [client.layers.scene, client.layers.bars],
+				mixer: client.sounds.mixer,
+				started: parts.started
+			}),
 			camera: { pose: () => camera.pose(), setPose: (pose) => camera.setPose(pose), easeTo: (pose) => camera.easeTo(pose) },
 			// the pause menu holds every cinematic, as it holds the game
 			held: () => client.menu.open(),

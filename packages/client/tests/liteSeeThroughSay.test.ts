@@ -106,6 +106,16 @@ describe('seeing through trees and scenery on lite (seeThrough.test.ts)', () => 
 		expect(shown.get('tree:10')).toBe(1)
 	})
 
+	it('marks, of those by a hidden unit, only who may stand before it: they would be painted over with its shape', () => {
+		const hidden = entity(1, 'unit', 20, 20, true)
+		const tree = entity(10, 'resource', 19.2, 18)
+		const [before, after, aside] = [entity(2, 'unit', 20.3, 17.4, true), entity(3, 'unit', 22.2, 22, true), entity(4, 'unit', 22.9, 20, true)]
+		const { seeThrough } = world([hidden, before, after, aside, tree])
+		seeThrough.look = { silhouettes: 1 }
+		seeThrough.frame(0.1)
+		expect([[...seeThrough.shaped], [...seeThrough.beside]]).toEqual([[1], [2]])
+	})
+
 	it('is done for whom the game says: own, selected, allies, all, or code', () => {
 		const mine = entity(1, 'unit', 20, 20, true)
 		const theirs = entity(2, 'unit', 40, 20)
