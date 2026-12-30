@@ -35,7 +35,8 @@ export function Ring(props: RingProps): JSX.Element {
 	// as the design has it at 140: the arc 62 from the middle, 5 thick; the face 114 across
 	const arc = () => Math.round(size() * (124 / 140))
 	const thickness = () => props.thickness ?? Math.max(3, Math.round(size() * (5 / 140)))
-	const face = () => Math.round(size() * (114 / 140))
+	// (within the arc, however thick that is)
+	const face = () => Math.min(Math.round(size() * (114 / 140)), arc() - 2 * thickness())
 	return (
 		<Progress.Root
 			class={cn('relative', props.class)}

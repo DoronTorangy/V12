@@ -16,11 +16,13 @@ The giant's portrait is now closer, turned a little, roars when it talks and roa
 ### Use pictures instead of live faces
 
 ```ts no-check
-hud: { portraits: 'picture' } // 'live' when left out
+hud: {
+	portraits: 'picture'
+} // 'live' when left out
 client.hud.setPortraits('picture')
 ```
 
-A game of pictures never loads the portrait stage's code. The picture comes from `PortraitLook.picture`, `IconSet.portraits`, `IconSet.units`, or the type's glyph.
+A type with no picture is shown live all the same; a game with a picture for each never loads the portrait stage's code. The picture comes from `PortraitLook.picture`, `IconSet.portraits`, `IconSet.units`, or the type's glyph.
 
 ### Make a unit talk in the portrait box
 
@@ -36,7 +38,11 @@ world.dialog.say('everyone', { speaker: 'td.giant', text: 'line.bridge', unit: '
 ### Show the speaker in the dialog box instead
 
 ```ts no-check
-cinematics: { dialog: { portraitIn: 'box' } } // 'hud' where the HUD's faces are live
+cinematics: {
+	dialog: {
+		portraitIn: 'box'
+	}
+} // 'hud' where the HUD's faces are live
 client.setDialogLook({ portraitIn: 'box' })
 ```
 
@@ -65,31 +71,32 @@ box.stop()
 
 ### Who a portrait shows (`PortraitSpec`)
 
-| Spec                     | Shows                                                   |
-| ------------------------ | ------------------------------------------------------- |
-| `{ unit: 'hero' }`       | a unit on the map (a name, a ref, an id)                |
-| `{ type: 'giant' }`      | a unit type, for someone not on the map                 |
-| `{ model: 'herald.glb' }` | a model of its own                                     |
-| an image address         | a picture                                               |
-| `mode: 'still'`          | a picture of the type's model instead of a live face    |
-| `zoom`                   | closer                                                  |
+| Spec                      | Shows                                                       |
+| ------------------------- | ----------------------------------------------------------- |
+| `{ unit: 'hero' }`        | a unit on the map (a name, a ref, an id)                    |
+| `{ type: 'giant' }`       | a unit type, for someone not on the map                     |
+| `{ model: 'herald.glb' }` | a model of its own                                          |
+| an image address          | a picture                                                   |
+| `mode: 'still'`           | a picture of the type's model instead of a live face        |
+| `zoom`                    | closer                                                      |
+| `color`                   | the colour of its team parts, for who is no unit on the map |
 
 A line's portrait can also set any field of `PortraitLook` over the type's.
 
 ### A type's portrait (`PortraitLook`, `UnitLook.portrait`)
 
-| Field         | What                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------- |
-| `picture`     | the picture used for `'picture'` portraits and while the face loads                   |
-| `model`       | a portrait model of its own (the unit's when left out)                                |
-| `distance`, `height`, `angle`, `pitch`, `fov` | the camera                                            |
-| `frame`       | what the camera sees; left out, fitted to head and shoulders from the bounds and `head` bone |
-| `scale`       | the model's size                                                                      |
-| `light`       | `color`, `intensity`, `direction`, `ambient`                                          |
-| `background`  | CSS behind it                                                                         |
-| `idle`        | the clip it plays at rest                                                             |
-| `talk`        | the clip it talks in; `false` for no movement                                         |
-| `moods`       | a talk clip per emotion                                                               |
+| Field                                         | What                                                                                         |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `picture`                                     | the picture used for `'picture'` portraits and while the face loads                          |
+| `model`                                       | a portrait model of its own (the unit's when left out)                                       |
+| `distance`, `height`, `angle`, `pitch`, `fov` | the camera                                                                                   |
+| `frame`                                       | what the camera sees; left out, fitted to head and shoulders from the bounds and `head` bone |
+| `scale`                                       | the model's size                                                                             |
+| `light`                                       | `color`, `intensity`, `direction`, `ambient`                                                 |
+| `background`                                  | CSS behind it                                                                                |
+| `idle`                                        | the clip it plays at rest                                                                    |
+| `talk`                                        | the clip it talks in; `false` for no movement                                                |
+| `moods`                                       | a talk clip per emotion                                                                      |
 
 `looks.json`'s `portrait` is laid over the code's, field by field.
 
@@ -107,7 +114,7 @@ It plays, in order of what exists: the line's `talk`, the look's clip for the li
 
 A copy of the model stands on a stage of its own (a scene never drawn to the screen), drawn by a side view of the renderer straight onto the box's canvas, with nothing read back. The box follows the selection without making its target again, shows the picture until the face is drawn (`PortraitOptions.onDrawn`), and keeps the picture where it can't be live (no model, a model that failed). It draws nothing while out of sight. The HUD's box draws every other frame (`PortraitOptions.every: 2`).
 
-The box shows in the selection sheet (one unit), the group panel (the subgroup's first unit, Tab to the next) and the hero panel.
+The box shows in the selection sheet (one unit), the group panel (the subgroup's first unit, Tab to the next: live or its picture) and the hero panel.
 
 ### What it costs
 

@@ -164,3 +164,59 @@ def cooldown(c):
 def range_(c):
 	"""An arrow on its way"""
 	one(c, thing('arrow', turn=(0, 45, 0), size=(3.4, 3.4, 1), of='bone', head='steel'), (0, 0), .90)
+
+
+# ================================================================ what a unit is good at, beside its number (`stats/<the stat's id>`)
+@sign('stats', 'attackDamage')
+def attackDamage(c):
+	"""A broad sword, used"""
+	one(c, thing('sword', turn=(0, 45, 0), wide=.17), (0, 0), .96)
+
+
+@sign('stats', 'attackSpeed')
+def attackSpeed(c):
+	"""A blade on its way down, and where it was a moment ago"""
+	for i, seen in enumerate((.35, .65)): c.line([(.06 + i * .12, .52 + i * .06), (.20 + i * .10, .22 + i * .08), (.52 + i * .08, .08 + i * .08)], .030, '#ffd890', seen, 'lay')
+	one(c, thing('axe', turn=(0, 52, 0)), (0, 0), .84, (.55, .55))
+
+
+@sign('stats', 'attackRange')
+def attackRange(c):
+	"""An arrow on its way"""
+	one(c, thing('arrow', turn=(0, 45, 0), size=(3.4, 3.4, 1), of='bone', head='steel'), (0, 0), .94)
+
+
+@sign('stats', 'armor')
+def armor(c):
+	"""A shield, its boss to who strikes"""
+	one(c, thing('shield', turn=(0, 0, 14)), (-12, 4), .94)
+
+
+@sign('stats', 'magicResist')
+def magicResist(c):
+	"""A shield that something cold and bright breaks upon"""
+	one(c, thing('shield', turn=(0, 0, 14), tone=dict(base='#5a4aa8', other='#2e2470', edge='#c8b8ff')), (-12, 4), .94)
+	c.glow((.5, .5), .30, '#b8a0ff', .8, .08)
+
+
+@sign('stats', 'manaRegen')
+def manaRegen(c):
+	"""A flask that fills by itself"""
+	one(c, thing('vial', liquid='#4a9aff', strength=4.0), (-14, 8), .84, (.44, .54))
+	c.line([(.84, .44), (.84, .14)], .055, '#8cc4ff', 1.0, 'lay')
+	c.line([(.72, .27), (.84, .11), (.96, .27)], .055, '#8cc4ff', 1.0, 'lay')
+
+
+@sign('stats', 'moveSpeed')
+def moveSpeed(c):
+	"""A boot"""
+	one(c, thing('boot', mud=False), (-24, 9), .96)
+
+
+@sign('stats', 'sight')
+def sight(c):
+	"""An eye, wide open"""
+	one(c, thing('eye', lids=.62), (0, 0), 1.9)
+	# (as much of the lids as an eye is wide: two arcs that meet at its corners)
+	high = .30 * (1 - np.clip(np.abs(c.x - .5) / .48, 0, 1) ** 2)
+	c.covered *= np.clip((high - np.abs(c.y - .5)) * 40, 0, 1)

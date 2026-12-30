@@ -1,5 +1,5 @@
 /** How the game looks: the races as `packages/folk` has them, on the ground and under the skies of this game */
-import { questParts, questScroll } from './quests'
+import { questPhase, questParts, questScroll } from './quests'
 import { type BarColors, type GameView, hotView, liteView, presetView, type UnitVisual } from '@v12-engine/client'
 import { effects, hallLooks, input, looks, PICTURES, risen, setDownLooks, spells, wildsSpell } from 'folk/view'
 import { speakers } from '../cast'
@@ -92,9 +92,9 @@ const look: GameView = presetView({
 		deathFor: (_unit, death) => (death.reason === 'removed' ? 'none' : undefined),
 		looks: { ...looks, ...setDownLooks, ...hallLooks, ...missionLooks, tree }
 	},
-	cinematics: { defs: cinematics, speakers, voices, dialog: { subtitles: 'films' } },
+	cinematics: { defs: cinematics, speakers, voices, dialog: { subtitles: 'films', portraitIn: 'hud' } },
 	hud: { ...hud, icons, messages: en, widgets: [...hud.widgets, unseenSign, ...questParts] },
-	framePhases: [dressPhase, unseenPhase, seaPhase, fallenPhase(), witheringPhase(), afterFilmPhase]
+	framePhases: [dressPhase, questPhase, unseenPhase, seaPhase, fallenPhase(), witheringPhase(), afterFilmPhase]
 })
 const heard = withSounds(look)
 

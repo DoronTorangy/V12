@@ -179,7 +179,12 @@ export function unitFigures(renderer: Renderer, assets: UnitAssets): UnitFigures
 				material = renderer.kindMaterial(UNIT_MODEL, {
 					flags,
 					bindings: MODEL_BINDINGS,
-					resources: { look: piece.uniforms.resource, poses: texture.resource, picture: piece.picture.resource, pictureSampler: renderer.sampler(piece.sampling) },
+					resources: {
+						look: piece.uniforms.resource,
+						poses: texture.resource,
+						picture: piece.picture.resource,
+						pictureSampler: renderer.sampler(piece.sampling)
+					},
 					backFaceCulling: !piece.twoSided
 				})
 				materials.set(key, material)
@@ -198,6 +203,8 @@ export function unitFigures(renderer: Renderer, assets: UnitAssets): UnitFigures
 		let nodding = false
 		let time = 0
 		let wrote = -1
+		// (in its idle from the first frame, not blended in from its rest: the camera is placed at the head as it stands then, and who sits or stoops has it lower)
+		animator.stand('idle', clips.idle)
 		animator.keep('idle', 0, clips.idle)
 		const write = () => {
 			skeleton.palette(rows.data, rows.offsetOf(row))
@@ -302,7 +309,19 @@ export function unitFigures(renderer: Renderer, assets: UnitAssets): UnitFigures
 			underInto(turned, 0, root, 0, under, 0)
 			stood.forEach(({ part, matrix, batch }, index) => {
 				if (!found.on[index]) return
-				composeInto(local, 0, part.offset[0] - hx, part.offset[1] - hy, part.offset[2] - hz, part.turn ?? 0, part.tilt ?? 0, 0, part.size[0], part.size[1], part.size[2])
+				composeInto(
+					local,
+					0,
+					part.offset[0] - hx,
+					part.offset[1] - hy,
+					part.offset[2] - hz,
+					part.turn ?? 0,
+					part.tilt ?? 0,
+					0,
+					part.size[0],
+					part.size[1],
+					part.size[2]
+				)
 				underInto(local, 0, under, 0, matrix, 0)
 				batch.touch(1)
 			})
@@ -320,7 +339,8 @@ export function unitFigures(renderer: Renderer, assets: UnitAssets): UnitFigures
 				nodded = talking
 				nod(at.yaw, at.pitch)
 			},
-			reframe: (next) => !!next.shapes && next.shapes === subject.shapes && `${next.color}` === `${subject.color}` && (next.framing.scale ?? 1) === scale,
+			reframe: (next) =>
+				!!next.shapes && next.shapes === subject.shapes && `${next.color}` === `${subject.color}` && (next.framing.scale ?? 1) === scale,
 			dispose() {
 				for (const { batch } of stood) batch.dispose()
 			}

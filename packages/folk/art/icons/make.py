@@ -1,5 +1,5 @@
 """
-The icons: a painted picture, 256 dots a side, for everything the player can press, carry, suffer or build (`public/images/icons/<kind>/<id>.webp`), and the faces of the folk (`public/images/folk/<id>.webp`).
+The icons: a painted picture, 256 dots a side, for everything the player can press, carry, suffer or build (`public/images/icons/<kind>/<id>.webp`), and the faces of the folk, 512 a side (`public/images/folk/<id>.webp`).
 
   blender --background --factory-startup --python packages/folk/art/icons/make.py -- [breaker … | brinehold | abilities | buildings | all] [sheet=<file.png>] [draft]
 
@@ -42,6 +42,7 @@ def sheet(made, path):
 	rows = (len(made) + across - 1) // across
 	paper = np.full((rows * 324 + 6, across * 262 + 6, 3), .085, 'f4')
 	for i, picture in enumerate(made):
+		if picture.shape[0] == 512: picture = picture.reshape(256, 2, 256, 2, -1).mean((1, 3))
 		# (a sign without a ground: as it lies on the dark board of the HUD)
 		if picture.shape[-1] == 4: picture = picture[..., :3] * picture[..., 3:] + .13 * (1 - picture[..., 3:])
 		y, x = i // across * 324 + 6, i % across * 262 + 6

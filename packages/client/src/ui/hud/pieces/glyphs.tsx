@@ -51,6 +51,13 @@ import Volume2 from 'lucide-solid/icons/volume-2'
 import VolumeX from 'lucide-solid/icons/volume-x'
 import Wrench from 'lucide-solid/icons/wrench'
 import X from 'lucide-solid/icons/x'
+import Swords from 'lucide-solid/icons/swords'
+import Target from 'lucide-solid/icons/target'
+import ShieldOff from 'lucide-solid/icons/shield-off'
+import Skull from 'lucide-solid/icons/skull'
+import ShieldX from 'lucide-solid/icons/shield-x'
+import HeartPulse from 'lucide-solid/icons/heart-pulse'
+import ShieldPlus from 'lucide-solid/icons/shield-plus'
 import { cn } from '#client/ui/kit/cn'
 
 /**
@@ -94,6 +101,36 @@ const glyphs = new Map<string, GlyphComponent>([
 	['health', Heart],
 	['cooldown', Hourglass],
 	['range', MoveHorizontal],
+	// a unit's stats, by their keys (`StatGrid`'s icons)
+	['attackDamage', Sword],
+	['abilityPower', WandSparkles],
+	['attackSpeed', Swords],
+	['attackRange', BowArrow],
+	['critChance', Crosshair],
+	['critDamage', Target],
+	['armorPenetration', ShieldOff],
+	['lethality', Skull],
+	['magicPenetrationPercent', ShieldX],
+	['magicPenetration', ShieldX],
+	['lifeSteal', HeartPulse],
+	['omnivamp', HeartPulse],
+	['armor', Shield],
+	['magicResist', ShieldPlus],
+	['tenacity', Anchor],
+	['slowResist', Anchor],
+	['healthRegen', Heart],
+	['manaRegen', Droplet],
+	['healShieldPower', HeartHandshake],
+	['moveSpeed', Footprints],
+	['abilityHaste', Hourglass],
+	['sight', Eye],
+	['attackTiming', Hourglass],
+	['incomingDamage', ShieldOff],
+	['incomingPhysicalDamage', ShieldOff],
+	['incomingMagicDamage', ShieldX],
+	['incomingTrueDamage', Skull],
+	['outgoingDamage', Swords],
+	['incomingHealing', HeartHandshake],
 	// the buttons'
 	['allies', Users],
 	['chat', MessageSquare],

@@ -1,6 +1,6 @@
 import { Index, type JSX, Show } from 'solid-js'
 import type { HudClient } from '#client/client/hudClient'
-import type { SelectionItem } from '#client/client/ui'
+import type { HeroDetails, SelectionItem } from '#client/client/ui'
 import { cn } from '#client/ui/kit/cn'
 import { Key } from '@solid-primitives/keyed'
 import { Bar } from './pieces/Bar'
@@ -10,6 +10,7 @@ import { Chips } from './pieces/Chips'
 import { Face } from './Face'
 import { Picture } from './pieces/glyphs'
 import { frame } from './pieces/looks'
+import { Ring } from './pieces/Ring'
 import { Slot } from './pieces/Slot'
 import { StatGrid } from './pieces/StatGrid'
 import { TipCard } from './pieces/TipCard'
@@ -54,7 +55,6 @@ export function GroupPanel(props: { client: HudClient }): JSX.Element {
 	const tab = () => props.client.keys.key('selection.next') || 'Tab'
 	// the group's focus: the first of the subgroup the card is about (Tab), whose face the panel shows where faces are live
 	const focus = () => hud.selection().find((item) => item.active) ?? hud.selection()[0]
-	const live = () => props.client.ui.portraits() === 'live'
 	return (
 		<section
 			class={frame({ class: `${panel} flex h-[185px] items-stretch gap-3 px-3 py-2.5` })}
@@ -62,26 +62,11 @@ export function GroupPanel(props: { client: HudClient }): JSX.Element {
 			data-group-panel
 		>
 			<Corners />
-			{/* where faces are live: the face of the group's focus, in a square of the metal */}
-			<Show when={props.client.ui.portraits() === 'live' && focus()}>
+			{/* the face of the group's focus */}
+			<Show when={focus()}>
 				{(item) => (
 					<div class='flex flex-none items-center' data-group-face={item().id}>
-						<div class='vg-metal-fill p-[3px] shadow-[0_0_0_1px_#000,0_4px_9px_rgb(0_0_0/0.8)]'>
-							<span
-								class='grid size-[96px] place-content-center overflow-hidden border-2 border-black text-metal-light'
-								style={{ background: `radial-gradient(circle at 50% 40%, color-mix(in srgb, ${item().color} 30%, #06080b), #06080b 75%)` }}
-							>
-								<Face
-									client={props.client}
-									unit={item().id}
-									type={item().typeId}
-									size={92}
-									picture={() => (
-										<Picture src={item().icon} glyph={item().typeId} name={item().name} size={40} class={item().icon ? undefined : 'text-[34px]'} />
-									)}
-								/>
-							</span>
-						</div>
+						<Portrait client={props.client} item={item()} size={128} />
 					</div>
 				)}
 			</Show>
@@ -107,13 +92,7 @@ export function GroupPanel(props: { client: HudClient }): JSX.Element {
 						{words.text('ui.selection.help', { key: tab() })}
 					</span>
 				</header>
-				<div
-					class={cn(
-						'vg-well scroll-thin grid min-h-0 flex-1 auto-rows-[38px] content-start gap-1 overflow-y-auto p-[5px]',
-						live() ? 'grid-cols-7' : 'grid-cols-8'
-					)}
-					data-tiles
-				>
+				<div class='vg-well scroll-thin grid min-h-0 flex-1 auto-rows-[38px] grid-cols-7 content-start gap-1 overflow-y-auto p-[5px]' data-tiles>
 					<Key each={hud.selection()} by={(item) => item.id}>
 						{(item, index) => (
 							<UnitTile
@@ -140,15 +119,77 @@ export function GroupPanel(props: { client: HudClient }): JSX.Element {
 	)
 }
 
+/** The face of one that is selected (its picture, or itself live: `Face`), in a square of the metal; what is put in it lies over its corner */
+function Portrait(props: { client: HudClient; item: SelectionItem; size: number; children?: JSX.Element }): JSX.Element {
+	const item = () => props.item
+	return (
+		<div class='vg-metal-fill relative p-[3px] shadow-[0_0_0_1px_#000,0_4px_9px_rgb(0_0_0/0.8)]'>
+			<span
+				class='grid place-content-center overflow-hidden border-2 border-black text-metal-light'
+				style={{
+					width: `${props.size}px`,
+					height: `${props.size}px`,
+					background: `radial-gradient(circle at 50% 40%, color-mix(in srgb, ${item().color} 30%, #06080b), #06080b 75%)`
+				}}
+			>
+				<Face
+					client={props.client}
+					unit={item().id}
+					type={item().typeId}
+					size={props.size - 4}
+					pictured={!!item().icon}
+					picture={() => (
+						<Picture
+							src={item().icon}
+							glyph={item().typeId}
+							name={item().name}
+							size={Math.round(props.size * 0.44)}
+							class={item().icon ? undefined : 'text-[48px]'}
+						/>
+					)}
+				/>
+			</span>
+			{props.children}
+		</div>
+	)
+}
+
+/** A hero's level, large, in the ring of its experience where that is known (the player's own) */
+function Level(props: { hero: HeroDetails }): JSX.Element {
+	const words = useWords()
+	const level = () => words.text('ui.selection.level', { level: props.hero.level })
+	return (
+		<Show
+			when={props.hero.xp}
+			fallback={
+				<Badge size='lg' class='absolute -right-2.5 -bottom-2' tip={level()}>
+					{props.hero.level}
+				</Badge>
+			}
+		>
+			{(xp) => (
+				<span
+					class='pointer-events-auto absolute -right-3 -bottom-2'
+					data-level
+					data-tip={`${level()} · ${words.text('ui.bar.xp', { have: xp().have, need: xp().need })}`}
+				>
+					<Ring value={xp().progress} size={52} thickness={5} name={words.text('ui.bar.experience')}>
+						<b class='vg-engraved font-display text-[20px] leading-none font-black text-metal-light tabular-nums'>{props.hero.level}</b>
+					</Ring>
+				</span>
+			)}
+		</Show>
+	)
+}
+
 /**
- * One unit or building alone, not a hero of the player's: its face (its picture, or itself live: `Face`) and name with what it is doing, its health, mana,
- * experience and how far it is built, its stats, its buffs, what it carries or trains
+ * One unit or building alone, not a hero of the player's: its face, large, with a hero's level in the ring of its experience, its name with what it is
+ * doing, its health, mana and how far it is built, its stats by their icons, what it carries or trains; what is on it in a row over the frame
  */
 export function UnitSheet(props: { client: HudClient; item: SelectionItem }): JSX.Element {
 	const item = () => props.item
 	const { controller } = props.client
 	const words = useWords()
-	const part = () => item().health / Math.max(item().maxHealth, 1)
 	return (
 		<section
 			class={frame({ class: cn(panel, 'flex max-h-[226px] min-h-[172px] items-stretch gap-[15px] px-[13px] py-3') })}
@@ -156,39 +197,15 @@ export function UnitSheet(props: { client: HudClient; item: SelectionItem }): JS
 			data-unit-sheet
 		>
 			<Corners />
-			{/* its face in a square of the metal, its health under it */}
-			<div class='flex flex-none flex-col items-center gap-[3px]'>
-				<div class='vg-metal-fill relative p-[3px] shadow-[0_0_0_1px_#000,0_4px_9px_rgb(0_0_0/0.8)]'>
-					<span
-						class='grid size-[110px] place-content-center overflow-hidden border-2 border-black text-metal-light'
-						style={{ background: `radial-gradient(circle at 50% 40%, color-mix(in srgb, ${item().color} 30%, #06080b), #06080b 75%)` }}
-					>
-						<Face
-							client={props.client}
-							unit={item().id}
-							type={item().typeId}
-							size={106}
-							picture={() => (
-								<Picture src={item().icon} glyph={item().typeId} name={item().name} size={48} class={item().icon ? undefined : 'text-[40px]'} />
-							)}
-						/>
-					</span>
-					<Show when={item().hero}>
-						{(hero) => (
-							<Badge size='md' class='absolute -right-2 -bottom-2' tip={words.text('ui.selection.level', { level: hero().level })}>
-								{hero().level}
-							</Badge>
-						)}
-					</Show>
-				</div>
-				<Show when={!item().resource && item().maxHealth > 0}>
-					<span class='vg-engraved text-[14px] leading-none font-bold tabular-nums' data-health-words>
-						<span style={{ color: `var(--vg-${part() > 0.5 ? 'health-high' : part() > 0.25 ? 'warning' : 'danger'})` }}>
-							{formatNumber(item().health)}
-						</span>
-						<span class='font-medium text-muted-foreground'> / {formatNumber(item().maxHealth)}</span>
-					</span>
-				</Show>
+			{/* what is on it: over the frame, a word on each as it is pointed at */}
+			<Show when={item().buffs?.length}>
+				<BuffRow buffs={item().buffs!} class='absolute start-0 bottom-[calc(100%+10px)] max-w-full flex-nowrap' />
+			</Show>
+
+			<div class='flex flex-none items-center'>
+				<Portrait client={props.client} item={item()} size={142}>
+					<Show when={item().hero}>{(hero) => <Level hero={hero()} />}</Show>
+				</Portrait>
 			</div>
 
 			{/* its name and what it is doing, its bars, its stats */}
@@ -210,7 +227,7 @@ export function UnitSheet(props: { client: HudClient; item: SelectionItem }): JS
 					)}
 				</Show>
 				<Show when={item().stats.length || item().carrying || item().carries?.length}>
-					<div class='vg-well scroll-thin grid min-h-0 flex-1 gap-1.5 overflow-y-auto px-3 py-2 [align-content:safe_center]'>
+					<div class='vg-well scroll-thin grid min-h-0 flex-1 gap-1.5 overflow-x-hidden overflow-y-auto px-3 py-2 [align-content:safe_center]'>
 						<StatGrid
 							rows={[
 								...item().stats,
@@ -218,6 +235,7 @@ export function UnitSheet(props: { client: HudClient; item: SelectionItem }): JS
 									? [
 											{
 												id: 'carrying',
+												glyph: item().carryingKind,
 												label: words.text('ui.selection.carrying'),
 												value: `${item().carrying} ${item().carryingName ?? item().carryingKind ?? ''}`.trim()
 											}
@@ -225,7 +243,7 @@ export function UnitSheet(props: { client: HudClient; item: SelectionItem }): JS
 									: [])
 							]}
 							columns={item().stats.length > 6 ? 4 : 3}
-							stacked
+							icons
 						/>
 						<Show when={item().carries?.length}>
 							<p class='truncate text-[10px] text-muted-foreground'>{words.text('ui.selection.carries', { items: item().carries!.join(', ') })}</p>
@@ -234,72 +252,32 @@ export function UnitSheet(props: { client: HudClient; item: SelectionItem }): JS
 				</Show>
 			</div>
 
-			{/* what is on it, and what it carries or trains */}
-			<Show when={item().buffs?.length || item().inventory || item().queue?.length}>
-				<div class='vg-well flex w-[147px] flex-none flex-col gap-[5px] px-2 py-[7px]'>
-					<Show when={item().inventory || item().queue?.length}>
-						<span class={heading}>
-							{item().queue?.length ? (item().queueTitle ?? words.text('ui.selection.training')) : words.text('ui.selection.inventory')}
-						</span>
-						<Show
-							when={item().queue?.length}
-							fallback={
-								<div class='grid grid-cols-3 gap-1'>
-									<Index each={item().inventory}>
-										{(slot, index) => (
-											<Show when={slot()} fallback={<span class='vg-hollow block size-[38px]' />}>
-												{(carried) => (
-													<Slot
-														name={carried().name}
-														icon={carried().icon}
-														glyph={carried().item}
-														hotkey={String(index + 1)}
-														corner={carried().charges > 0 ? { value: carried().charges } : undefined}
-														cooldown={carried().cooldown}
-														size='sm'
-														tip={() => (
-															<TipCard
-																name={carried().name}
-																icon={carried().icon}
-																notes={[words.text(carried().usable ? 'ui.hero.item.use' : 'ui.hero.item.drop')]}
-															>
-																{carried().description}
-															</TipCard>
-														)}
-														onPress={(event) => controller.useItem(carried().id, event.shiftKey)}
-														onAlt={() => controller.startDrop(carried().id)}
-													/>
-												)}
-											</Show>
-										)}
-									</Index>
-								</div>
-							}
-						>
-							<ol class='grid grid-cols-3 gap-1'>
-								<Index each={item().queue}>
-									{(entry, index) => (
-										<li class='grid gap-[3px]'>
-											<Slot
-												name={entry().name}
-												glyph={entry().id}
-												size='sm'
-												tip={words.text('ui.selection.cancel', { name: entry().name })}
-												class={cn(index === 0 && '[&>button]:border-metal-light')}
-												onPress={() => controller.cancelTraining(item().id, index)}
-											/>
-											<Show when={index === 0}>
-												<Bar value={entry().progress} tone='progress' size='xs' name={words.text('ui.selection.trained')} />
-											</Show>
-										</li>
-									)}
-								</Index>
-							</ol>
-						</Show>
-					</Show>
-					<Show when={item().buffs?.length}>
-						<span class={heading}>{words.text('ui.selection.effects')}</span>
-						<BuffRow buffs={item().buffs!} />
+			{/* what it trains, else what it carries: a place for each thing it could */}
+			<Show when={item().queue?.length || item().inventory}>
+				<div class='vg-well flex w-[167px] flex-none flex-col justify-center gap-[5px] px-2 py-[7px]'>
+					<span class={heading}>
+						{item().queue?.length ? (item().queueTitle ?? words.text('ui.selection.training')) : words.text('ui.selection.inventory')}
+					</span>
+					<Show when={item().queue?.length} fallback={<Bag client={props.client} item={item()} />}>
+						<ol class='grid grid-cols-3 gap-1'>
+							<Index each={item().queue}>
+								{(entry, index) => (
+									<li class='grid gap-[3px]'>
+										<Slot
+											name={entry().name}
+											glyph={entry().id}
+											size={item().queue!.length > 6 ? 'sm' : 'lg'}
+											tip={words.text('ui.selection.cancel', { name: entry().name })}
+											class={cn(index === 0 && '[&>button]:border-metal-light')}
+											onPress={() => controller.cancelTraining(item().id, index)}
+										/>
+										<Show when={index === 0}>
+											<Bar value={entry().progress} tone='progress' size='xs' name={words.text('ui.selection.trained')} />
+										</Show>
+									</li>
+								)}
+							</Index>
+						</ol>
 					</Show>
 				</div>
 			</Show>
@@ -307,10 +285,55 @@ export function UnitSheet(props: { client: HudClient; item: SelectionItem }): JS
 	)
 }
 
-/** The heading of a well of the sheet: what it carries, what it trains, what is on it */
+/** What one carries: a slot for each place it has, the empty ones with the number of their key */
+function Bag(props: { client: HudClient; item: SelectionItem }): JSX.Element {
+	const { controller } = props.client
+	const words = useWords()
+	return (
+		<div class='grid grid-cols-3 gap-1' data-inventory>
+			<Index each={props.item.inventory}>
+				{(slot, index) => (
+					<Show
+						when={slot()}
+						fallback={
+							<span class='vg-hollow grid size-[47px] place-content-center text-[12px] text-faint-foreground tabular-nums' data-slot-empty>
+								{index + 1}
+							</span>
+						}
+					>
+						{(carried) => (
+							<Slot
+								name={carried().name}
+								icon={carried().icon}
+								glyph={carried().item}
+								hotkey={String(index + 1)}
+								corner={carried().charges > 0 ? { value: carried().charges } : undefined}
+								cooldown={carried().cooldown}
+								size='lg'
+								tip={() => (
+									<TipCard
+										name={carried().name}
+										icon={carried().icon}
+										notes={[words.text(carried().usable ? 'ui.hero.item.use' : 'ui.hero.item.drop')]}
+									>
+										{carried().description}
+									</TipCard>
+								)}
+								onPress={(event) => controller.useItem(carried().id, event.shiftKey)}
+								onAlt={() => controller.startDrop(carried().id)}
+							/>
+						)}
+					</Show>
+				)}
+			</Index>
+		</div>
+	)
+}
+
+/** The heading of a well of the sheet: what it carries, what it trains */
 const heading = 'vg-engraved font-display text-[9px] font-black tracking-[0.1em] text-metal-light uppercase'
 
-/** The bars of one unit: health with its shield, mana, experience, how far it is built, how long it lasts */
+/** The bars of one unit: health with its shield, the largest, mana, how far it is built, how long it lasts */
 function Bars(props: { item: SelectionItem }) {
 	const item = () => props.item
 	const words = useWords()
@@ -321,7 +344,7 @@ function Bars(props: { item: SelectionItem }) {
 				max={item().maxHealth}
 				extra={item().shield ? { value: item().shield! } : undefined}
 				tone='health-auto'
-				size='md'
+				size='xl'
 				name={words.text('ui.bar.health')}
 				label={`${formatNumber(item().health)} / ${formatNumber(item().maxHealth)}`}
 			/>
@@ -330,7 +353,7 @@ function Bars(props: { item: SelectionItem }) {
 					value={item().mana ?? 0}
 					max={item().maxMana!}
 					tone='mana'
-					size='md'
+					size='lg'
 					name={words.text('ui.bar.mana')}
 					label={`${item().mana} / ${item().maxMana}`}
 				/>
@@ -341,28 +364,17 @@ function Bars(props: { item: SelectionItem }) {
 						value={pool().value}
 						max={pool().max}
 						tone={pool().color ?? 'accent'}
-						size='md'
+						size='lg'
 						name={pool().name}
 						label={`${pool().name} ${pool().value} / ${pool().max}`}
 					/>
 				)}
 			</Index>
-			<Show when={item().hero?.xp}>
-				{(xp) => (
-					<Bar
-						value={xp().progress}
-						tone='xp'
-						size='md'
-						name={words.text('ui.bar.experience')}
-						label={words.text('ui.bar.xp', { have: xp().have, need: xp().need })}
-					/>
-				)}
-			</Show>
 			<Show when={item().construction !== undefined}>
 				<Bar
 					value={item().construction ?? 0}
 					tone='progress'
-					size='md'
+					size='lg'
 					name={words.text('ui.bar.built')}
 					label={`${Math.floor((item().construction ?? 0) * 100)}%`}
 				/>
@@ -373,7 +385,7 @@ function Bars(props: { item: SelectionItem }) {
 						value={lifetime().left}
 						max={lifetime().total || 1}
 						tone='progress'
-						size='md'
+						size='lg'
 						name={words.text('ui.bar.lasts')}
 						label={words.text('ui.bar.secondsLeft', { seconds: Math.ceil(lifetime().left) })}
 					/>

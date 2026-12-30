@@ -439,8 +439,8 @@ class Canvas:
 		return self.light(colour, shine * .22)
 
 	# ------------------------------------------------------------ the brush over all of it
-	def finished(self, contrast=1.0, colour=1.0, brush=1.0, tint=None, corners=.58, sharp=1.0):
-		"""The picture as it is kept: strokes, strong light and shade, a calm dark edge"""
+	def finished(self, contrast=1.0, colour=1.0, brush=1.0, tint=None, corners=.58, sharp=1.0, whole=False):
+		"""The picture as it is kept: strokes, strong light and shade, a calm dark edge. `whole`: as large as it was painted, not half that"""
 		picture = np.clip(self.picture, 0, 1)
 		if brush: picture = mix(picture, strokes(picture, 4.4), .74 * brush)
 		picture = picture + (picture - blur3(picture, 2.0)) * .60 * sharp + (picture - blur3(picture, 14)) * .22 * contrast
@@ -456,7 +456,7 @@ class Canvas:
 		picture = picture * (1 - corners * span(square, .74, 1.02) ** 1.3)[..., None]
 		grain = np.random.RandomState(self.seed).normal(0, .014, (FINE, FINE, 1)).astype('f4')
 		picture = np.clip(picture + grain * (.3 + grey), 0, 1)
-		return picture.reshape(FINE // 2, 2, FINE // 2, 2, 3).mean((1, 3))
+		return picture if whole else picture.reshape(FINE // 2, 2, FINE // 2, 2, 3).mean((1, 3))
 
 
 class Cut(Canvas):

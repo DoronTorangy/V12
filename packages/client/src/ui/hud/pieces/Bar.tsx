@@ -3,13 +3,13 @@ import { For, type JSX, Show } from 'solid-js'
 import { cn } from '#client/ui/kit/cn'
 import { healthTone, type HudTone, toneColor } from './looks'
 
-/** How tall a bar is: `xs` 4 px under a portrait, `sm` 6 px, `md` 12 px with its numbers on it, `lg` 17 px @beta */
-export type BarSize = 'xs' | 'sm' | 'md' | 'lg'
+/** How tall a bar is: `xs` 4 px under a portrait, `sm` 6 px, `md` 12 px with its numbers on it, `lg` 17 px, `xl` 25 px @beta */
+export type BarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 
-const HEIGHT: Record<BarSize, string> = { xs: 'h-1', sm: 'h-1.5', md: 'h-3', lg: 'h-[17px]' }
+const HEIGHT: Record<BarSize, string> = { xs: 'h-1', sm: 'h-1.5', md: 'h-3', lg: 'h-[17px]', xl: 'h-[25px]' }
 
 /** How big the words on a bar are, by its size */
-const WORDS: Record<BarSize, string> = { xs: 'text-[9px]', sm: 'text-[9px]', md: 'text-[9.5px]', lg: 'text-[12px]' }
+const WORDS: Record<BarSize, string> = { xs: 'text-[9px]', sm: 'text-[9px]', md: 'text-[9.5px]', lg: 'text-[13px]', xl: 'text-[16px]' }
 
 /** A bar's fill, lit along its top and dark along its foot, in its colour (`--vg-bar`, set where it is drawn) */
 const fill = 'bg-[linear-gradient(180deg,color-mix(in_srgb,var(--vg-bar)_62%,white),var(--vg-bar)_55%,color-mix(in_srgb,var(--vg-bar)_55%,black))]'

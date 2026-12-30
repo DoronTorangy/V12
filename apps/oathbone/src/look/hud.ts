@@ -204,6 +204,8 @@ export const hud = {
 	theme: 'oak',
 	scale,
 	// (the numbers `art/ui/frames.py` paints the console by)
+	// (the painted faces; who has none is shown live, and so is whoever speaks)
+	portraits: 'picture',
 	places: { consoleWidth: 1200, minimapWidth: 206 },
 	minimap: { size: 200 },
 	widgets: [consolePart],

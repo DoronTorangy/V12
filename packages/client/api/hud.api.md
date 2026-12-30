@@ -163,7 +163,7 @@ export interface BarProps {
 }
 
 // @beta
-export type BarSize = 'xs' | 'sm' | 'md' | 'lg';
+export type BarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 // @beta
 export interface BuffChip {
@@ -605,13 +605,14 @@ export function SquareButton(props: {
 export function StatGrid(props: {
     rows: readonly StatRow[];
     columns?: number;
-    stacked?: boolean;
+    icons?: boolean;
     class?: string;
 }): JSX.Element;
 
 // @beta
 export interface StatRow {
     change?: 'up' | 'down';
+    glyph?: string;
     hint?: string;
     id: string;
     label: string;

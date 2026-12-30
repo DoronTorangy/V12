@@ -49,7 +49,10 @@ export function withLevels(ability: AbilityDef): AbilityDef {
 	}
 }
 
-/** A hero of the roster as one who is called young and grows */
+/** How many things a hero can carry */
+const CARRIES = 6
+
+/** A hero of the roster as one who is called young and grows, and can carry things */
 export function growing(unit: UnitTypeDef): UnitTypeDef {
 	const { abilities = [], stats, ...rest } = unit
 	const young: UnitTypeDef['stats'] = { ...stats }
@@ -59,7 +62,7 @@ export function growing(unit: UnitTypeDef): UnitTypeDef {
 		young[stat] = Math.round(whole * part)
 		growth[stat] = (whole - young[stat]) / (WHOLE - 1)
 	}
-	return { ...rest, stats: young, hero: { growth: { stats: growth }, learns: abilities, maxLevel: LAST } }
+	return { ...rest, stats: young, inventory: CARRIES, hero: { growth: { stats: growth }, learns: abilities, maxLevel: LAST } }
 }
 
 /** Puts a hero at a level, and its points into what it can learn: what it is known by as soon as it may, else what it has least of */

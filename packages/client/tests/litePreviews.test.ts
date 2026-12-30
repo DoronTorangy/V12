@@ -58,11 +58,20 @@ describe('where a model’s picture is taken from', () => {
 })
 
 describe('a portrait on its stage', () => {
-	const subject = (over: Partial<PortraitSubject> = {}): PortraitSubject => ({ key: 'k', model: { src: 'm.glb', scale: 1 }, framing: {}, zoom: 1, ...over })
+	const subject = (over: Partial<PortraitSubject> = {}): PortraitSubject => ({
+		key: 'k',
+		model: { src: 'm.glb', scale: 1 },
+		framing: {},
+		zoom: 1,
+		...over
+	})
 	const bounds = { min: [-0.4, 0, -0.3] as [number, number, number], max: [0.4, 1.8, 0.3] as [number, number, number] }
 
 	it('lights a box as its look says, the usual key light turned with the camera', () => {
-		const view = { sun: { direction: [0, -1, 0], colour: [1, 1, 1], shadowDistance: 1, lambda: 0, shadows: true }, sky: { direction: [0, 1, 0], colour: [0, 0, 0], ground: [0, 0, 0] } }
+		const view = {
+			sun: { direction: [0, -1, 0], colour: [1, 1, 1], shadowDistance: 1, lambda: 0, shadows: true },
+			sky: { direction: [0, 1, 0], colour: [0, 0, 0], ground: [0, 0, 0] }
+		}
 		lightPortrait(view, {}, 0)
 		expect(view.sky.colour).toEqual([0.7, 0.7, 0.7])
 		expect(view.sun.colour[0]).toBeCloseTo(1.1, 6)
@@ -83,6 +92,12 @@ describe('a portrait on its stage', () => {
 		const head: [number, number, number] = [0, 1.6, 0]
 		expect(frameFigure(subject(), bounds, head)).toEqual(framePortrait(bounds, head, {}, 1, undefined))
 		expect(frameFigure(subject({ kind: 'building' }), bounds, head)).toEqual(framePortrait(bounds, undefined, {}, 1, 'building'))
+		// nearer, the head stays where it is in the box
+		const over = (zoom: number) => {
+			const { eye, target } = frameFigure(subject({ zoom }), bounds, head)
+			return (target[1] - head[1]) / Math.hypot(...eye.map((value, i) => value - target[i]!))
+		}
+		expect(over(2)).toBeCloseTo(over(1), 6)
 		const parts = subject({ model: undefined, shapes: [] })
 		expect(framingOf(parts).angle).toBe(0.45)
 		expect(frameFigure(parts, bounds, head)).toEqual(framePortrait(bounds, head, { angle: 0.45, frame: 0.95, height: 1.8 * 0.57 }, 1, undefined))

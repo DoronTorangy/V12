@@ -1,6 +1,6 @@
 """
 The faces of the folk, for the HUD, the talk of the films and the wall of the trophy room (`public/images/folk/<id>.webp`): each near, turned a little away, lit hard from one side, before the dark land
-of its people. Beasts and engines are the game's own models made rounder; who has a human face is drawn as the posters draw them, with every hair, and no two alike:
+of its people, 512 dots a side: whoever is chosen looks out of the largest place of the board. Beasts and engines are the game's own models made rounder; who has a human face is drawn as the posters draw them, with every hair, and no two alike:
 which way each looks, by what light, how old, how scarred is said here, by name
 """
 import json
@@ -163,7 +163,7 @@ def human(name, race):
 	lamps = dict(LAMPS, key_=150, fill_=20, low_=said.get('low', 14), turn=said['lamp'] - 30)
 	if 'low_colour' in said: lamps['low'] = said['low_colour']
 
-	@icon('faces', name, race, contrast=1.05)
+	@icon('faces', name, race, contrast=1.05, whole=True)
 	def paint(c):
 		LANDS[race](c, np.random.RandomState(zlib.crc32(name.encode()) % 97))
 		one = folk(name, holds=said.get('holds'), own=own, scar=said.get('scar', ()), pose=dict(hed=(nod, turn, lean), lids=(said.get('lids', 0), 0, 0)))
@@ -176,7 +176,7 @@ def beast(name, race):
 	plain = dict(side=r.choice((-1, 1), p=(.3, .7)) * r.uniform(16, 40), high=r.uniform(-6, 8), sees=old.get('size', 1.0) * r.uniform(.80, .95), off=(0, -old.get('up', 0)), roll=r.uniform(-6, 6))
 	said = {**plain, **SEEN.get(name, {})}
 
-	@icon('faces', name, race, contrast=1.05)
+	@icon('faces', name, race, contrast=1.05, whole=True)
 	def paint(c):
 		LANDS[race](c, np.random.RandomState(len(name) * 31 + int(said['side'] * 10) % 97))
 		one = file(name, people=race if name in KNOWN['folk'] else None, own=said.get('own'), round=race != 'dreadmourn')

@@ -108,6 +108,8 @@ export interface PortraitSpec extends PortraitFraming {
 	mode?: 'live' | 'still'
 	/** How close the camera is, over its framing; 1 when left out */
 	zoom?: number
+	/** The colour of its team parts, 0 to 1 a channel, for someone who is no unit on the map (a type, a model): a unit's is its owner's */
+	color?: Rgb
 }
 
 /**
@@ -323,7 +325,7 @@ export function framePortrait(
 	} else {
 		const shown = height * Math.min(Math.max(framing.frame ?? PORTRAIT_FRAME, 0.05), 1.5)
 		if (framing.height !== undefined) aim = [head?.[0] ?? middle[0], min[1] + framing.height, head?.[2] ?? middle[2]]
-		else if (head) aim = [head[0], head[1] + shown * 0.12, head[2]]
+		else if (head) aim = [head[0], head[1] + (shown / Math.max(zoom, 0.05)) * 0.12, head[2]]
 		else aim = [middle[0], max[1] - shown * 0.5, middle[2]]
 		fitted = shown / 2 / Math.tan(fov / 2)
 	}
@@ -414,7 +416,7 @@ export function subjectOf(
 	const framing: PortraitFraming = {}
 	for (const key of FRAMING_KEYS) if (look?.portrait?.[key] !== undefined) (framing as Record<string, unknown>)[key] = look.portrait[key]
 	for (const key of FRAMING_KEYS) if (spec[key] !== undefined) (framing as Record<string, unknown>)[key] = spec[key]
-	const color = id === undefined ? undefined : host.colorOf?.(id)
+	const color = (id === undefined ? undefined : host.colorOf?.(id)) ?? spec.color
 	const kind = type === undefined ? undefined : host.kindOf?.(type)
 	return {
 		type,
@@ -502,13 +504,11 @@ export class Portraits {
 		if (this.disposed) return undefined
 		const made = this.host.stage
 		if (!made) return undefined
-		this.stage ??= Promise.resolve(made()).then(
-			(stage) => {
-				if (this.disposed) stage.dispose()
-				else this.loaded = stage
-				return stage
-			}
-		)
+		this.stage ??= Promise.resolve(made()).then((stage) => {
+			if (this.disposed) stage.dispose()
+			else this.loaded = stage
+			return stage
+		})
 		return this.stage
 	}
 

@@ -357,8 +357,26 @@
 	pointer-events: none;
 }
 
-[data-group-face] .vg-metal-fill {
-	position: relative;
+/* a hero's level: a coin over the corner of the face, what they have learned running round it */
+[data-hud] [data-level] {
+	z-index: 1;
+}
+
+[data-hud] [data-ring] .vg-metal-fill {
+	background: var(--ui-coin) center / 100% 100%;
+}
+
+[data-hud] [data-ring] .vg-metal-fill::after {
+	display: none;
+}
+
+/* (what is still to be learned: seen as the empty rest of the ring) */
+[data-hud] [data-level] [data-part='circle-track'] {
+	stroke: #2f2733;
+}
+
+[data-hud] [data-level] [data-part='circle-range'] {
+	stroke: color-mix(in srgb, var(--vg-xp) 70%, #e6d2ff);
 }
 
 /* the middle of the board is as high as its rail */
@@ -370,34 +388,28 @@
 }
 
 [data-hud] [data-unit-sheet] .vg-well {
-	padding: 5px 11px;
+	padding: 4px 9px;
 }
 
 /* (its bars close under its name: two rows of what it can do are to fit under them) */
 [data-hud] [data-unit-sheet] > div:has(> div > h2) {
-	gap: 4px;
+	gap: 3px;
 }
 
 [data-hud] [data-unit-sheet] [data-stat-grid] {
-	row-gap: 5px;
+	row-gap: 3px;
 }
 
-[data-hud] [data-unit-sheet] [data-stat] {
-	gap: 1px;
+/* (a painted sign says it: the number stands beside it, as large) */
+[data-hud] [data-stat] {
+	gap: 5px;
 }
 
-[data-hud] [data-unit-sheet] > div:has(> [data-health-words]) {
-	justify-content: center;
-}
-
-[data-hud] [data-stat] dt {
-	font-size: 9.5px;
-	line-height: 1;
-	letter-spacing: 0.06em;
-}
-
-[data-hud] [data-stat] dd {
-	font-size: 14px;
+/* what is on it lies on the rail over the middle, no higher than the chart's frame */
+[data-hud] [data-unit-sheet] > [data-buffs] {
+	bottom: calc(100% + 26px);
+	left: 22px;
+	gap: 5px;
 }
 
 /* what a buff is of: a little key, what harms and what helps told by the ground of it */
@@ -537,13 +549,11 @@
 	box-shadow: inset 0 2px 4px #000;
 }
 
-[data-bar='md'] .vg-trough,
-[data-bar='lg'] .vg-trough {
+:is([data-bar='md'], [data-bar='lg'], [data-bar='xl']) .vg-trough {
 	border-image: var(--ui-trough) 22 / 8px / 4px stretch;
 }
 
-[data-hud] [data-bar='md'],
-[data-hud] [data-bar='lg'] {
+[data-hud] :is([data-bar='md'], [data-bar='lg'], [data-bar='xl']) {
 	padding: 2px 4px;
 }
 
@@ -556,8 +566,7 @@
 }
 
 /* (it ends in no line: a ragged edge, a few drops before it) */
-[data-bar='md'] .vg-trough > :first-child,
-[data-bar='lg'] .vg-trough > :first-child {
+:is([data-bar='md'], [data-bar='lg'], [data-bar='xl']) .vg-trough > :first-child {
 	mask:
 		url('/images/ui/fluid-end.webp') right / 10px 100% no-repeat,
 		linear-gradient(#000 0 0) left / calc(100% - 9.5px) 100% no-repeat;

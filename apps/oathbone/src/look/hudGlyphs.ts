@@ -1,6 +1,6 @@
 /**
  * The small signs of the interface as pictures, in the place of the client's line drawings: what lies in the purse, the plates at the top and beside
- * the chart, what a tooltip counts. They are painted beside the other icons (`packages/folk/public/images/icons`)
+ * the chart, what a tooltip counts, a unit's stats. They are painted beside the other icons (`packages/folk/public/images/icons`)
  */
 import { registerGlyph } from '@v12-engine/client/hud'
 
@@ -25,7 +25,9 @@ const SIGNS = {
 			'legend'
 		],
 		...['day', 'night', 'quickCast', 'objectives', 'mana', 'health', 'cooldown', 'range']
-	]
+	],
+	// what a unit is good at, beside its number
+	stats: ['attackDamage', 'attackSpeed', 'attackRange', 'armor', 'magicResist', 'manaRegen', 'moveSpeed', 'sight']
 }
 
 /** Every sign's picture, by the name the client asks for it by */

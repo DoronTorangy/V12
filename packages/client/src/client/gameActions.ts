@@ -196,7 +196,7 @@ export function clientActions(view: GameView): ActionDef<GameClientApi>[] {
 			default: [`Digit${slot}`],
 			shift: QUEUED,
 			when: 'hero',
-			run: (client, press) => hero(client) && (client.controller.useSlot(slot - 1, press.shift), true)
+			run: (client, press) => hero(client) && client.controller.useSlot(slot - 1, press.shift)
 		})
 	if (keys.shop)
 		defs.push({

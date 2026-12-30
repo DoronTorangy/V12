@@ -88,6 +88,7 @@ export function HeroPanel(props: { client: HudClient; hero: HeroPanelInfo }): JS
 							unit={hero().id}
 							type={hero().typeId}
 							size={91}
+							pictured={!!hero().portrait}
 							picture={() => (
 								<Picture
 									src={hero().portrait}

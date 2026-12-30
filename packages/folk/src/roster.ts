@@ -1229,6 +1229,9 @@ export const units: UnitTypeDef[] = FOLK.map((id) => {
 
 export type Townsfolk = keyof typeof art.town
 
+/** The people one belongs to, who fights or lives there */
+export const raceOf = (id: Folk | Townsfolk): Race => (id in art.town ? (art.town[id as Townsfolk].race as Race) : person(id as Folk).race)
+
 /** What they are called, and how much a blow takes to fell them */
 const TOWN: Record<Townsfolk, { name: string; description: string; child?: true; health?: number; move?: number; radius?: number }> = {
 	kiln_mother: { name: 'Mother of the kilns', description: 'Has not put the small one down since the ovens went cold' },

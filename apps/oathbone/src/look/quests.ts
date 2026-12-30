@@ -12,7 +12,7 @@
  * Two parts of the HUD go with it (`questParts`): the client's own list is left out (`objectives`, never shown), and one
  * that nobody sees says the same words to whoever reads the screen by ear.
  */
-import type { HudClient, HudWidgetDef, KitCopy, KitPicture, KitRgb, KitShapeSet, LiteRendererFactory } from '@v12-engine/client'
+import type { GameFramePhase, HudClient, HudWidgetDef, KitCopy, KitPicture, KitRgb, KitShapeSet, LiteRendererFactory } from '@v12-engine/client'
 import { Mesh, type Patch } from '../menu/stage/mesh'
 import { dice } from '../menu/stage/motion'
 import { DARKWOOD, fontsReady, sheet, wood } from '../menu/stage/paint'
@@ -22,7 +22,35 @@ type Triple = [number, number, number]
 type Paint = CanvasRenderingContext2D
 
 /** The game the scroll is read in: its HUD's client, there while a game is on (the part that nobody sees brings it) */
-const desk: { client?: HudClient } = {}
+const desk: { client?: HudClient; covers: Box[] } = { covers: [] }
+
+/** Left, top, right, bottom, in pixels of the view */
+type Box = [number, number, number, number]
+
+/** A layer over the view with holes in it, for its `clip-path`: nothing where there is nothing to leave free */
+const without = (holes: readonly Box[]) =>
+	holes.length
+		? `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${holes
+				.map((box) => box.map(Math.round))
+				.map(
+					([left, top, right, bottom]) =>
+						`${left}px ${top}px, ${left}px ${bottom}px, ${right}px ${bottom}px, ${right}px ${top}px, ${left}px ${top}px, 0 0`
+				)
+				.join(', ')})`
+		: ''
+
+/** The scroll is drawn in the picture, under what is laid over it: names, bars and floating words are left out where it hangs, else they would show through */
+export const questPhase: GameFramePhase = {
+	name: 'quests',
+	run(_, { layers }) {
+		const clip = without(desk.covers)
+		for (const layer of [layers.bars, layers.world]) {
+			if ((layer.dataset.cut ?? '') === clip) continue
+			layer.style.clipPath = clip
+			layer.dataset.cut = clip
+		}
+	}
+}
 
 /** The paper, in its picture's pixels: how wide, how much of it is seen between the rollers at most and at least, and what is left blank at both ends for the curls */
 const WIDE = 1024
@@ -669,8 +697,8 @@ export const questScroll: LiteRendererFactory = (kit) => {
 		if (client) client.hud.hide('objectives', !client.ui.hiddenParts().has('objectives'))
 	}
 	/** Where on the view the open scroll and the rolled one are, in CSS pixels: left, top, right, bottom (nothing while not there) */
-	let paperAt: [number, number, number, number] | undefined
-	let laidAt: [number, number, number, number] | undefined
+	let paperAt: Box | undefined
+	let laidAt: Box | undefined
 	const within = (event: MouseEvent, box: [number, number, number, number] | undefined) => {
 		if (!box) return false
 		const frame = kit.root.getBoundingClientRect()
@@ -749,6 +777,7 @@ export const questScroll: LiteRendererFactory = (kit) => {
 				open = 0
 				seenBefore = false
 				paperAt = laidAt = undefined
+				desk.covers = []
 				return
 			}
 			// rolled up until it is asked for: whoever begins a mission sees the land first, and the seal says there is something to read
@@ -773,6 +802,7 @@ export const questScroll: LiteRendererFactory = (kit) => {
 			open = still ? (asked ? 1 : 0) : Math.max(0, Math.min(1, open + ((asked ? 1 : -1) * dt) / OPENS))
 			runTo = Math.max(0, Math.min(Math.max(0, long - seenLong()), runTo))
 			run = still || held ? runTo : run + (runTo - run) * Math.min(1, dt * 14)
+			const covers: Box[] = []
 			if (!picture) return
 			const { view } = kit
 			const { forward } = view.axes()
@@ -810,6 +840,16 @@ export const questScroll: LiteRendererFactory = (kit) => {
 								middle.y + (high / 2) * scale * pixel
 							]
 						: undefined
+				// (its rollers stand out over the paper at the sides: a box for each, and one for the paper between them)
+				if (middle) {
+					const [half, wide, thick, end] = [0.5, 0.67, ROLL * 1.2, high / 2].map((part) => part * scale * pixel)
+					const inner = Math.max(0, end - thick)
+					covers.push([middle.x - half, middle.y - inner, middle.x + half, middle.y + inner])
+					for (const y of [middle.y - end, middle.y + end]) {
+						const far = Math.min(thick, end)
+						covers.push([middle.x - wide, y - (y < middle.y ? thick : far), middle.x + wide, y + (y < middle.y ? far : thick)])
+					}
+				}
 				const each = fixed.length / 2
 				place(fixed.slice(0, each), at, turned, scale, high / 2, ROLL)
 				place(fixed.slice(each), at, turned, scale, -high / 2, ROLL)
@@ -819,6 +859,7 @@ export const questScroll: LiteRendererFactory = (kit) => {
 				built = ''
 				paperAt = undefined
 			}
+			desk.covers = covers
 			// rolled up, small, at the side: there while the scroll is not open; it stirs and wears its seal while unread
 			if (open < 0.5 && !film) {
 				const scale = span(LAID.high, LAID.y, LAID.x) / 1.12
@@ -834,6 +875,7 @@ export const questScroll: LiteRendererFactory = (kit) => {
 				laidAt = middle
 					? [middle.x - 0.6 * scale * pixel, middle.y - 0.16 * scale * pixel, middle.x + 0.6 * scale * pixel, middle.y + 0.16 * scale * pixel]
 					: undefined
+				if (laidAt) covers.push(laidAt)
 			} else {
 				hide(laid)
 				if (seal) hide([seal])

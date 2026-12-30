@@ -426,12 +426,14 @@ export class CommandDispatcher {
 		else this.hands.modes.mode = { kind: 'ability', ability, item }
 	}
 
-	/** Uses what the hero has in a slot of its inventory, counted from 0 */
+	/** Uses what the hero has in a slot of its inventory, counted from 0; false where there is no such slot, or nothing to carry in the whole game: its key is another's then (a group's) */
 	useSlot(slot: number, queue = false): boolean {
 		const hero = this.hands.selector.hero()
 		if (!hero) return false
+		const { registry } = this.hands.session
+		if (slot >= (hero.inventory?.length ?? 0) || !registry.items.size) return false
 		const item = hero.inventory?.[slot]
-		const usable = item && this.hands.session.registry.item(item.item).ability
+		const usable = item && registry.item(item.item).ability
 		if (item && usable) {
 			this.useItem(item.id, queue)
 			this.hands.modes.quick(queue)

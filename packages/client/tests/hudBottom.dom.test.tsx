@@ -486,7 +486,7 @@ describe('HeroPanel', () => {
 })
 
 describe('the bars of the selection’s sheet (B54)', () => {
-	it('are each tall enough for their words: health, mana, a pool, experience and the time left alike', async () => {
+	it('are each tall enough for their words, health the tallest; the experience is a ring round the level', async () => {
 		const client = testHudClient()
 		const item = {
 			id: 5,
@@ -501,18 +501,78 @@ describe('the bars of the selection’s sheet (B54)', () => {
 			mana: 180,
 			maxMana: 180,
 			pools: [{ id: 'fury', name: 'Fury', value: 3, max: 10 }],
-			hero: { level: 1, xp: { have: 0, need: 200, progress: 0 } },
+			hero: { level: 1, xp: { have: 50, need: 200, progress: 0.25 } },
 			lifetime: { left: 12, total: 30 }
 		} as unknown as SelectionItem
 		client.ui.setSelection([item])
 		const page = show(() => <SelectionPanel client={client} />)
 		await wait()
 		const bars = [...page.querySelectorAll<HTMLElement>('[data-unit-sheet] [data-bar]')]
-		expect(bars.map((bar) => bar.getAttribute('aria-label'))).toEqual(['Health', 'Mana', 'Fury', 'Experience', 'Lasts'])
-		// one height for all, the one that holds its words (an `sm` bar cut the experience's to a line)
-		expect(bars.map((bar) => bar.dataset.bar)).toEqual(['md', 'md', 'md', 'md', 'md'])
-		for (const bar of bars) expect(bar.querySelector('.h-3')).not.toBeNull()
-		expect(bars[3]!.textContent).toBe('0 / 200 xp')
+		expect(bars.map((bar) => bar.getAttribute('aria-label'))).toEqual(['Health', 'Mana', 'Fury', 'Lasts'])
+		expect(bars.map((bar) => bar.dataset.bar)).toEqual(['xl', 'lg', 'lg', 'lg'])
+		const level = page.querySelector<HTMLElement>('[data-level]')!
+		expect(level.textContent).toBe('1')
+		expect(level.dataset.tip).toContain('50 / 200 xp')
+		expect(level.querySelector('[role="progressbar"]')!.getAttribute('aria-valuenow')).toBe('250')
+	})
+
+	it('its stats are icons with their number, its effects a row over the frame, its bag a place for each thing it can carry', async () => {
+		const client = testHudClient()
+		client.ui.setSelection([
+			{
+				id: 5,
+				typeId: 'warden',
+				name: 'Edrin Vale',
+				color: 'blue',
+				own: true,
+				active: true,
+				stats: [
+					{ id: 'attackDamage', label: 'Attack', short: 'AD', value: '56', hint: 'What a blow deals' },
+					{ id: 'zeal', label: 'Zeal', value: '3' }
+				],
+				health: 320,
+				maxHealth: 320,
+				buffs: [{ id: 'blessed', name: 'Blessed', harmful: false }],
+				inventory: [null, { id: 9, item: 'horn', name: 'Horn', charges: 0, usable: true }, null, null, null, null],
+				hero: { level: 1 }
+			} as unknown as SelectionItem
+		])
+		const page = show(() => <SelectionPanel client={client} />)
+		await wait()
+		const [attack, zeal] = [...page.querySelectorAll('[data-stat]')]
+		expect(attack!.querySelector('svg')).not.toBeNull()
+		expect(attack!.textContent).toBe('56')
+		expect(attack!.querySelector('dt')!.getAttribute('aria-label')).toBe('Attack')
+		// (one with no picture says its name)
+		expect(zeal!.textContent).toBe('Zeal3')
+		expect(page.querySelector('[data-unit-sheet] > [data-buffs] [data-buff="blessed"]')).not.toBeNull()
+		expect(page.querySelectorAll('[data-inventory] > *')).toHaveLength(6)
+		expect([...page.querySelectorAll('[data-slot-empty]')].map((slot) => slot.textContent)).toEqual(['1', '3', '4', '5', '6'])
+	})
+
+	it('a game of pictures shows a type’s picture, and one without a picture live', async () => {
+		const client = testHudClient()
+		client.ui.setPortraits('picture')
+		const unit = (icon?: string) =>
+			({
+				id: 5,
+				typeId: 'warden',
+				name: 'Edrin',
+				color: 'blue',
+				own: true,
+				active: true,
+				stats: [],
+				health: 1,
+				maxHealth: 1,
+				icon
+			}) as unknown as SelectionItem
+		client.ui.setSelection([unit('warden.webp')])
+		const page = show(() => <SelectionPanel client={client} />)
+		await wait()
+		expect(page.querySelector('[data-portrait-box] img')!.getAttribute('src')).toBe('warden.webp')
+		expect(page.querySelector('canvas')).toBeNull()
+		client.ui.setSelection([unit()])
+		await vi.waitFor(() => expect(page.querySelector('canvas')).not.toBeNull())
 	})
 
 	it('a bar given words is never too slim for them; a slim bar keeps its size without', async () => {

@@ -1,6 +1,7 @@
-/** Who speaks: a name, a colour and a portrait each, rendered from their model (`packages/folk/art/portraits.py`) */
+/** Who speaks: a name, a colour and a face each, their model's, that moves as they speak */
 import type { SpeakerLook } from '@v12-engine/client'
-import type { Folk, Townsfolk } from 'folk'
+import { type Folk, raceOf, type Townsfolk } from 'folk'
+import { PEOPLES } from './ids'
 
 /** The heroes, by the unit type they are: each is one person here, and is called by their name wherever a unit's is shown */
 export const HEROES = {
@@ -45,8 +46,16 @@ const NARRATOR = { name: 'The one who tells it', color: '#d9cfc0' }
 
 export type Speaker = keyof typeof HEROES | keyof typeof OTHERS | 'narrator'
 
-/** The picture of a unit type's face */
-export const portraitOf = (type: Folk | Townsfolk) => `images/folk/${type}.webp`
+/** Whose face is seen from a side, past what they hold before it, or from nearer: they are small under all they wear, or beside what they ride */
+const SEEN: Partial<Record<Folk | Townsfolk, { angle?: number; zoom?: number }>> = {
+	skyquiver: { angle: 0.7 },
+	shoalguard: { angle: 0.5 },
+	hornrider_hessa: { zoom: 2.3 },
+	skarneth: { zoom: 2.2 }
+}
+
+/** A unit type's face as it speaks: its model, live and near, in the colour of its people */
+const portraitOf = (type: Folk | Townsfolk) => ({ type, zoom: 1.5, color: PEOPLES[raceOf(type)].color, ...SEEN[type] })
 
 const heroes = Object.entries(HEROES).map(([type, look]) => [type, { ...look, portrait: portraitOf(type as Folk) }])
 const others = Object.entries(OTHERS).map(([id, { face, ...look }]) => [id, { ...look, portrait: portraitOf(face) }])

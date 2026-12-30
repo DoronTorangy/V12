@@ -208,6 +208,16 @@ describe('a key in a game', () => {
 		expect(controller.selection).toEqual([soldier.id])
 	})
 
+	it('leaves the numbers to the groups with a hero selected, in a game with nothing to carry', async () => {
+		const { client, controller, key, hero, soldier } = await setup()
+		Object.defineProperty(client.state.registry.items, 'size', { value: 0 })
+		controller.select([soldier.id])
+		controller.assignGroup(1)
+		controller.select([hero.id])
+		expect(key('Digit1')).toBe(true)
+		expect(controller.selection).toEqual([soldier.id])
+	})
+
 	it('holds what is held for as long as it is down, until the window loses the keyboard', async () => {
 		const { client, key } = await setup()
 		expect(key('Space')).toBe(true)

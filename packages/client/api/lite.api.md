@@ -8942,6 +8942,7 @@ export interface PortraitShown {
 
 // @public
 export interface PortraitSpec extends PortraitFraming {
+    color?: Rgb;
     mode?: 'live' | 'still';
     model?: ModelDef | string;
     type?: string;

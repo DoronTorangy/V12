@@ -39,3 +39,6 @@ Each can be changed. The newest are at the end.
 - **The menu one leaves for a mission or a film stays too**, so the way back is as quick. What a chapter won does to the land on the table is drawn into it in place.
 - **The opening film waits on the missions' map page**, not in the dark, and a film's scene loads its own people only: 30 MB instead of 234.
 - **What stood before the wall of the Muster is taken out**, trees and grass and all: nothing hides a face there now.
+- **The board under the land uses its room** (Doron, 30 December): the painted face large, the level in a ring of what was learned, two high bars, stats as painted signs with their number, effects as icons on the rail, six places for what a hero carries. The places are empty: the game has no items yet, so the number keys still call the groups.
+- **Who speaks is shown as the living model**, near, in the colour of their people, some from a side so that a bow or a shield is not before their face. Everybody else is their painted picture, now painted twice as fine.
+- **Names and bars are left out where the scroll of objectives hangs.** They are drawn over the picture, the scroll in it.
