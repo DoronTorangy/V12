@@ -1,0 +1,138 @@
+/*
+ * What is told of a thing as the pointer rests on it: written on the people's own stuff in their own edging, its picture large beside its name. The
+ * sizes follow the window (16 pixels for the words at 1080 high): a tooltip floats outside what the HUD scales
+ */
+[data-scope='tooltip'][data-part='content'] {
+	--tip: clamp(13.5px, min(1.48vh, 0.96vw), 34px);
+	max-width: none;
+	padding: 1.05em 1.25em 1.15em;
+	border: 0.72em solid transparent;
+	border-radius: 0;
+	color: var(--vg-foreground);
+	font-family: var(--vg-typeface-text);
+	font-size: var(--tip);
+	line-height: 1.36;
+	background: var(--ui-face) center / max(100%, 40em) auto;
+	background-clip: padding-box;
+	box-shadow: 0 1.1em 2.4em rgb(0 0 0 / 0.65);
+	border-image: var(--ui-panel) 96 / 3em / 0.12em stretch;
+}
+
+/* one or two words: less of an edging, none of its knots */
+[data-scope='tooltip'][data-part='content']:not(:has([data-tip-card])) {
+	max-width: 24em;
+	padding: 0.45em 0.95em 0.55em;
+	border-width: 0.4em;
+	font-size: calc(var(--tip) * 1.02);
+	border-image: var(--ui-well) 60 / 1.4em / 0.1em stretch;
+}
+
+[data-tip-card] {
+	max-width: none;
+	width: max-content;
+	min-width: 11em;
+	gap: 0.6em;
+}
+
+[data-tip-card]:has([data-tip-text], [data-tip-note]) {
+	width: 23.5em;
+}
+
+[data-tip-head] {
+	gap: 0.9em;
+}
+
+[data-tip-picture] {
+	position: relative;
+	width: 5.2em;
+	height: 5.2em;
+	border: 0;
+	background: var(--ui-face) 30% 30% / 30em auto;
+	color: var(--vg-metal-light);
+	box-shadow: 0 0.2em 0.5em rgb(0 0 0 / 0.8);
+}
+
+[data-tip-picture] svg {
+	width: 2.6em;
+	height: 2.6em;
+}
+
+[data-tip-picture]::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: var(--ui-key) center / 100% 100%;
+}
+
+[data-tip-name] {
+	font-size: 1.4em;
+	line-height: 1.12;
+	color: var(--vg-metal-light);
+	text-shadow: 0 1px 0 #000;
+}
+
+[data-tip-kind] {
+	margin-top: 0.15em;
+	font-size: 0.92em;
+	color: var(--vg-muted-foreground);
+}
+
+/* the key that does it: a small plate */
+[data-tip-head] > kbd,
+[data-scope='tooltip'] kbd {
+	align-self: flex-start;
+	min-width: 1.9em;
+	padding: 0.3em 0.55em;
+	border: 0;
+	background: none;
+	box-shadow: none;
+	border-radius: 0;
+	color: var(--vg-key-letter);
+	font-family: var(--vg-typeface-display);
+	font-size: 1em;
+	font-weight: 700;
+	line-height: 1;
+	text-align: center;
+	border-image: var(--ui-tag) 26 fill / 0.7em / 0.1em stretch;
+}
+
+/* what it costs and how long it takes: in a groove across the board */
+[data-tip-facts] {
+	gap: 0.3em 1.15em;
+	padding: 0.42em 0.8em 0.46em;
+	font-size: 1.1em;
+	border-image: var(--ui-well) 60 fill / 0.95em / 0 stretch;
+}
+
+[data-tip-fact] {
+	gap: 0.35em;
+}
+
+[data-tip-fact] > :is(svg, img, i) {
+	width: 1.35em;
+	height: 1.35em;
+}
+
+[data-tip-text] {
+	font-size: 1em;
+	line-height: 1.4;
+}
+
+[data-tip-note] {
+	font-size: 0.92em;
+	line-height: 1.3;
+	color: var(--vg-muted-foreground);
+}
+
+[data-tip-text] + [data-tip-note] {
+	padding-top: 0.5em;
+	border-top: 1px solid rgb(0 0 0 / 0.55);
+	box-shadow: 0 -1px 0 rgb(255 255 255 / 0.05) inset;
+}
+
+/* (a sign shown large, as a resource's) */
+[data-tip-picture='glyph'] .oathbone-sign {
+	width: 82% !important;
+	height: 82% !important;
+	margin: auto;
+}

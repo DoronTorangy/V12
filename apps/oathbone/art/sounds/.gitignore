@@ -1,0 +1,6 @@
+# the page to compare by (`listen.py`), and what may be used but not passed on as it is
+listen.html
+listen/
+pixabay/
+# the recordings: free to pass on (CC0), but 40 MB of other people's work that `raw.py` fetches again. What is known of each stays (`raw/*.json`)
+raw/*.mp3

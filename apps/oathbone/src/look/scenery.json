@@ -1,0 +1,268 @@
+{
+	"harrowfell/barn_1": { "wide": 12.16, "deep": 10.37, "high": 6.7, "blocks": [[0, 0, 12.16, 10.37]] },
+	"harrowfell/barn_1_burning": { "wide": 12.16, "deep": 10.37, "high": 6.59, "blocks": [[0, 0, 12.16, 10.37]] },
+	"harrowfell/cold_column": { "wide": 2.0, "deep": 2.0, "high": 8.15, "blocks": [[0, 0, 2.0, 2.0]] },
+	"harrowfell/cold_wall": {
+		"wide": 6.0,
+		"deep": 1.2,
+		"high": 7.25,
+		"steps": ["harrowfell/cold_wall", "harrowfell/cold_wall_broken", "harrowfell/cold_wall_ruin"],
+		"blocks": [[0, 0, 6.0, 1.2]]
+	},
+	"harrowfell/cold_wall_broken": {
+		"wide": 6.0,
+		"deep": 1.2,
+		"high": 6.59,
+		"blocks": [
+			[-2.0, 0, 2, 1.2],
+			[2.4, 0, 1.2, 1.2]
+		]
+	},
+	"harrowfell/cold_wall_ruin": { "wide": 6.0, "deep": 1.2, "high": 2.51, "blocks": [] },
+	"harrowfell/cold_window": { "wide": 6.0, "deep": 1.4, "high": 10.35, "blocks": [[0, 0, 6.0, 1.4]] },
+	"harrowfell/dead_hedge_1": { "wide": 3.87, "deep": 1.39, "high": 1.75, "blocks": [[0, 0, 3.87, 1.39]] },
+	"harrowfell/farmhouse_1": {
+		"wide": 7.0,
+		"deep": 4.6,
+		"high": 6.36,
+		"steps": ["harrowfell/farmhouse_1", "harrowfell/farmhouse_1_burning", "harrowfell/farmhouse_1_ruin"],
+		"fires": [
+			[-1.4, 4.58, 0.09, 1.0],
+			[1.54, 3.94, -0.55, 0.8],
+			[0.35, 1.91, 1.66, 0.55]
+		],
+		"blocks": [[0, 0, 7.0, 4.6]]
+	},
+	"harrowfell/farmhouse_1_burning": { "wide": 7.0, "deep": 4.6, "high": 6.36, "blocks": [[0, 0, 7.0, 4.6]] },
+	"harrowfell/farmhouse_1_ruin": { "wide": 7.0, "deep": 4.6, "high": 5.88, "blocks": [[0, 0, 5.04, 3.31]] },
+	"harrowfell/farmhouse_2": {
+		"wide": 6.6,
+		"deep": 5.2,
+		"high": 7.56,
+		"steps": ["harrowfell/farmhouse_2", "harrowfell/farmhouse_2_burning", "harrowfell/farmhouse_2_ruin"],
+		"fires": [
+			[-1.32, 5.44, 0.1, 1.0],
+			[1.45, 4.69, -0.62, 0.8],
+			[0.33, 2.27, 1.87, 0.55]
+		],
+		"blocks": [[0, 0, 6.6, 5.2]]
+	},
+	"harrowfell/farmhouse_2_burning": { "wide": 6.6, "deep": 5.2, "high": 7.56, "blocks": [[0, 0, 6.6, 5.2]] },
+	"harrowfell/farmhouse_2_ruin": { "wide": 6.6, "deep": 5.2, "high": 7.12, "blocks": [[0, 0, 4.75, 3.74]] },
+	"harrowfell/farmhouse_3": {
+		"wide": 6.99,
+		"deep": 5.86,
+		"high": 4.86,
+		"steps": ["harrowfell/farmhouse_3", "harrowfell/farmhouse_3_burning", "harrowfell/farmhouse_3_ruin"],
+		"fires": [
+			[-1.4, 3.5, 0.12, 1.0],
+			[1.54, 3.01, -0.7, 0.8],
+			[0.35, 1.46, 2.11, 0.55]
+		],
+		"blocks": [[0, 0, 6.99, 5.86]]
+	},
+	"harrowfell/farmhouse_3_burning": { "wide": 6.99, "deep": 5.86, "high": 4.86, "blocks": [[0, 0, 6.99, 5.86]] },
+	"harrowfell/farmhouse_3_ruin": { "wide": 6.99, "deep": 6.39, "high": 4.57, "blocks": [[0, 0, 5.03, 4.6]] },
+	"harrowfell/gallow_chapel": {
+		"wide": 6.4,
+		"deep": 9.4,
+		"high": 11.8,
+		"steps": ["harrowfell/gallow_chapel", "harrowfell/gallow_chapel_broken", "harrowfell/gallow_chapel_ruin"],
+		"fall": "cave",
+		"blocks": [[0, 0, 6.4, 9.4]]
+	},
+	"harrowfell/gallow_chapel_broken": { "wide": 6.4, "deep": 9.4, "high": 11.8, "blocks": [[0, 0, 6.4, 9.4]] },
+	"harrowfell/gallow_chapel_ruin": { "wide": 6.4, "deep": 9.4, "high": 8.6, "blocks": [[0, 0, 4.61, 6.77]] },
+	"harrowfell/gallow_gate": {
+		"wide": 9.6,
+		"deep": 4.0,
+		"high": 8.25,
+		"steps": ["harrowfell/gallow_gate", "harrowfell/gallow_gate_broken", "harrowfell/gallow_gate_ruin"],
+		"fall": "cave",
+		"blocks": [
+			[-3.3, 0, 3.4, 3.8],
+			[3.3, 0, 3.4, 3.8]
+		]
+	},
+	"harrowfell/gallow_gate_broken": {
+		"wide": 9.6,
+		"deep": 4.0,
+		"high": 7.2,
+		"blocks": [
+			[-3.3, 0, 3.4, 3.8],
+			[3.3, 0, 3.4, 3.8]
+		]
+	},
+	"harrowfell/gallow_gate_ruin": {
+		"wide": 9.6,
+		"deep": 4.0,
+		"high": 4.46,
+		"blocks": [
+			[-3.3, 0, 3.2, 3.4],
+			[3.3, 0, 3.2, 3.4]
+		]
+	},
+	"harrowfell/gallow_hall": {
+		"wide": 12.6,
+		"deep": 6.8,
+		"high": 9.46,
+		"steps": ["harrowfell/gallow_hall", "harrowfell/gallow_hall_broken", "harrowfell/gallow_hall_ruin"],
+		"fall": "cave",
+		"blocks": [[0, 0, 12.6, 6.8]]
+	},
+	"harrowfell/gallow_hall_broken": { "wide": 12.6, "deep": 6.8, "high": 9.46, "blocks": [[0, 0, 12.6, 6.8]] },
+	"harrowfell/gallow_hall_ruin": { "wide": 12.6, "deep": 6.8, "high": 9.06, "blocks": [[0, 0, 9.07, 4.9]] },
+	"harrowfell/gallow_house_1": {
+		"wide": 6.8,
+		"deep": 5.0,
+		"high": 9.06,
+		"steps": ["harrowfell/gallow_house_1", "harrowfell/gallow_house_1_burning", "harrowfell/gallow_house_1_ruin"],
+		"fires": [
+			[-1.36, 6.52, 0.1, 1.0],
+			[1.5, 5.62, -0.6, 0.8],
+			[0.34, 2.72, 1.8, 0.55]
+		],
+		"blocks": [[0, 0, 6.8, 5.0]]
+	},
+	"harrowfell/gallow_house_1_burning": { "wide": 6.8, "deep": 5.0, "high": 9.06, "blocks": [[0, 0, 6.8, 5.0]] },
+	"harrowfell/gallow_house_1_ruin": { "wide": 6.8, "deep": 5.0, "high": 8.64, "blocks": [[0, 0, 4.9, 3.6]] },
+	"harrowfell/gallow_house_2": {
+		"wide": 5.8,
+		"deep": 4.6,
+		"high": 10.56,
+		"steps": ["harrowfell/gallow_house_2", "harrowfell/gallow_house_2_burning", "harrowfell/gallow_house_2_ruin"],
+		"fires": [
+			[-1.16, 7.6, 0.09, 1.0],
+			[1.28, 6.55, -0.55, 0.8],
+			[0.29, 3.17, 1.66, 0.55]
+		],
+		"blocks": [[0, 0, 5.8, 4.6]]
+	},
+	"harrowfell/gallow_house_2_burning": { "wide": 5.8, "deep": 4.6, "high": 10.56, "blocks": [[0, 0, 5.8, 4.6]] },
+	"harrowfell/gallow_house_2_ruin": { "wide": 5.8, "deep": 4.6, "high": 10.12, "blocks": [[0, 0, 4.18, 3.31]] },
+	"harrowfell/gallow_tower_1": {
+		"wide": 6.2,
+		"deep": 6.2,
+		"high": 16.5,
+		"steps": ["harrowfell/gallow_tower_1", "harrowfell/gallow_tower_1_broken", "harrowfell/gallow_tower_1_ruin"],
+		"fall": "topple",
+		"blocks": [[0, 0, 6.2, 6.2]]
+	},
+	"harrowfell/gallow_tower_1_broken": { "wide": 6.2, "deep": 6.2, "high": 10.15, "blocks": [[0, 0, 6.2, 6.2]] },
+	"harrowfell/gallow_tower_1_ruin": { "wide": 6.2, "deep": 6.2, "high": 4.52, "blocks": [[0, 0, 4.46, 4.46]] },
+	"harrowfell/gallow_tower_2": {
+		"wide": 5.6,
+		"deep": 5.6,
+		"high": 12.22,
+		"steps": ["harrowfell/gallow_tower_2", "harrowfell/gallow_tower_2_broken", "harrowfell/gallow_tower_2_ruin"],
+		"fall": "topple",
+		"blocks": [[0, 0, 5.6, 5.6]]
+	},
+	"harrowfell/gallow_tower_2_broken": { "wide": 5.6, "deep": 5.6, "high": 8.95, "blocks": [[0, 0, 5.6, 5.6]] },
+	"harrowfell/gallow_tower_2_ruin": { "wide": 5.6, "deep": 5.6, "high": 5.25, "blocks": [[0, 0, 4.03, 4.03]] },
+	"harrowfell/gallow_wall": {
+		"wide": 6.0,
+		"deep": 2.2,
+		"high": 6.82,
+		"steps": ["harrowfell/gallow_wall", "harrowfell/gallow_wall_broken", "harrowfell/gallow_wall_ruin"],
+		"blocks": [[0, 0, 6, 2.2]]
+	},
+	"harrowfell/gallow_wall_broken": {
+		"wide": 6.0,
+		"deep": 2.2,
+		"high": 6.82,
+		"blocks": [
+			[2.2, 0, 1.7, 2.2],
+			[-2.3, 0, 1.4, 2.2]
+		]
+	},
+	"harrowfell/gallow_wall_ruin": { "wide": 6.0, "deep": 2.2, "high": 2.83, "blocks": [] },
+	"harrowfell/great_furnace": { "wide": 9.4, "deep": 9.4, "high": 9.81, "blocks": [[0, 0, 9.4, 9.4]] },
+	"harrowfell/silk_house_1": {
+		"wide": 6.63,
+		"deep": 6.92,
+		"high": 7.03,
+		"steps": ["harrowfell/silk_house_1", "harrowfell/silk_house_1_burning", "harrowfell/silk_house_1_ruin"],
+		"fires": [
+			[-1.33, 5.06, 0.14, 1.0],
+			[1.46, 4.36, -0.83, 0.8],
+			[0.33, 2.11, 2.49, 0.55]
+		],
+		"blocks": [[0, 0, 6.63, 6.92]]
+	},
+	"harrowfell/silk_house_1_burning": { "wide": 6.63, "deep": 6.92, "high": 6.05, "blocks": [[0, 0, 6.63, 6.92]] },
+	"harrowfell/silk_house_1_ruin": { "wide": 6.01, "deep": 4.85, "high": 4.32, "blocks": [[0, 0, 4.33, 3.49]] },
+	"harrowfell/silk_house_2": {
+		"wide": 8.5,
+		"deep": 6.86,
+		"high": 7.5,
+		"steps": ["harrowfell/silk_house_2", "harrowfell/silk_house_2_burning", "harrowfell/silk_house_2_ruin"],
+		"fires": [
+			[-1.7, 5.4, 0.14, 1.0],
+			[1.87, 4.65, -0.82, 0.8],
+			[0.43, 2.25, 2.47, 0.55]
+		],
+		"blocks": [[0, 0, 8.5, 6.86]]
+	},
+	"harrowfell/silk_house_2_burning": { "wide": 7.24, "deep": 6.69, "high": 6.55, "blocks": [[0, 0, 7.24, 6.69]] },
+	"harrowfell/silk_house_2_ruin": { "wide": 7.39, "deep": 5.01, "high": 4.33, "blocks": [[0, 0, 5.32, 3.6]] },
+	"harrowfell/silk_house_3": {
+		"wide": 7.86,
+		"deep": 8.07,
+		"high": 7.07,
+		"steps": ["harrowfell/silk_house_3", "harrowfell/silk_house_3_burning", "harrowfell/silk_house_3_ruin"],
+		"fires": [
+			[-1.57, 5.09, 0.16, 1.0],
+			[1.73, 4.38, -0.97, 0.8],
+			[0.39, 2.12, 2.9, 0.55]
+		],
+		"blocks": [[0, 0, 7.86, 8.07]]
+	},
+	"harrowfell/silk_house_3_burning": { "wide": 5.91, "deep": 8.07, "high": 6.05, "blocks": [[0, 0, 5.91, 8.07]] },
+	"harrowfell/silk_house_3_ruin": { "wide": 6.34, "deep": 4.86, "high": 4.24, "blocks": [[0, 0, 4.57, 3.5]] },
+	"harrowfell/silk_stairs": {
+		"wide": 5.16,
+		"deep": 2.63,
+		"high": 2.96,
+		"steps": ["harrowfell/silk_stairs", "harrowfell/silk_stairs_burning", "harrowfell/silk_stairs_ruin"],
+		"fires": [
+			[-1.03, 2.13, 0.05, 1.0],
+			[1.14, 1.84, -0.32, 0.8],
+			[0.26, 0.89, 0.95, 0.55]
+		],
+		"fall": "cave",
+		"blocks": []
+	},
+	"harrowfell/silk_stairs_burning": { "wide": 5.16, "deep": 2.63, "high": 2.96, "blocks": [] },
+	"harrowfell/silk_stairs_ruin": { "wide": 5.16, "deep": 1.86, "high": 1.03, "blocks": [[0, 0, 3.72, 1.34]] },
+	"harrowfell/silk_walk": {
+		"wide": 5.22,
+		"deep": 2.81,
+		"high": 5.08,
+		"steps": ["harrowfell/silk_walk", "harrowfell/silk_walk_burning", "harrowfell/silk_walk_ruin"],
+		"fires": [
+			[-1.04, 3.65, 0.06, 1.0],
+			[1.15, 3.15, -0.34, 0.8],
+			[0.26, 1.52, 1.01, 0.55]
+		],
+		"fall": "cave",
+		"blocks": []
+	},
+	"harrowfell/silk_walk_burning": { "wide": 5.22, "deep": 2.99, "high": 3.95, "blocks": [] },
+	"harrowfell/silk_walk_ruin": { "wide": 6.75, "deep": 2.81, "high": 2.07, "blocks": [[0, 0, 4.86, 2.02]] },
+	"harrowfell/white_hall": {
+		"wide": 14.48,
+		"deep": 11.38,
+		"high": 11.68,
+		"steps": ["harrowfell/white_hall", "harrowfell/white_hall_burning", "harrowfell/white_hall_ruin"],
+		"fires": [
+			[-2.9, 8.41, 0.23, 1.0],
+			[3.19, 7.24, -1.37, 0.8],
+			[0.72, 3.5, 4.1, 0.55]
+		],
+		"fall": "cave",
+		"blocks": [[0, 0, 14.48, 11.38]]
+	},
+	"harrowfell/white_hall_burning": { "wide": 14.48, "deep": 11.23, "high": 10.15, "blocks": [[0, 0, 14.48, 11.23]] },
+	"harrowfell/white_hall_ruin": { "wide": 14.48, "deep": 11.23, "high": 8.64, "blocks": [[0, 0, 10.43, 8.08]] }
+}

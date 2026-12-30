@@ -1,0 +1,58 @@
+/**
+ * Writes the game's maps to `src/maps` (`npm run maps -w oathbone -- [map…]`): each a script of this folder that gives a map, by its
+ * file's name. With `PICTURES=<folder>` in the environment, each map's picture from above too, for whoever makes it
+ */
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { deflateSync } from 'node:zlib'
+import { type GameMap, mapText } from '@v12-engine/engine'
+import { encodePng, mapPicture } from '@v12-engine/client'
+import { ground } from '../../src/look/ground'
+import { registry } from './lib/map'
+
+const SCRIPTS: Record<string, () => Promise<{ default: () => GameMap }>> = {
+	proving: () => import('./proving'),
+	workshop: () => import('./workshop'),
+	scenery: () => import('./scenery'),
+	meeting: () => import('./meeting'),
+	windsteads: () => import('./windsteads'),
+	causeway: () => import('./causeway'),
+	wood: () => import('./wood'),
+	stones: () => import('./stones'),
+	gallowmere: () => import('./gallowmere'),
+	drowned: () => import('./drowned'),
+	harbor: () => import('./harbor'),
+	mothwood: () => import('./mothwood'),
+	coldmountain: () => import('./coldmountain'),
+	blight: () => import('./blight'),
+	prologue: () => import('./prologue'),
+	duel: () => import('./duel'),
+	'menu-title': () => import('./menu-title'),
+	'menu-campaign': () => import('./menu-campaign'),
+	'menu-campaign-lost': () => import('./menu-campaign-lost'),
+	'menu-settings': () => import('./menu-settings'),
+	'menu-credits': () => import('./menu-credits'),
+	'menu-trophy-brinehold': () => import('./menu-trophy-brinehold'),
+	'menu-trophy-coldforge': () => import('./menu-trophy-coldforge'),
+	'menu-trophy-windhollow': () => import('./menu-trophy-windhollow'),
+	'menu-trophy-mothveil': () => import('./menu-trophy-mothveil'),
+	'menu-trophy-dreadmarrow': () => import('./menu-trophy-dreadmarrow')
+}
+
+const folder = join(import.meta.dirname, '../../src/maps')
+const pictures = process.env.PICTURES
+await mkdir(folder, { recursive: true })
+const asked = process.argv.slice(2)
+const names = asked.length ? asked : Object.keys(SCRIPTS)
+const unknown = names.find((name) => !SCRIPTS[name])
+if (unknown) throw new Error(`There is no map "${unknown}": ${Object.keys(SCRIPTS).join(', ')}`)
+// (every script before any map: a mission's script brings types of its own, and the rules are read once, at the first map)
+const scripts = await Promise.all(names.map(async (name) => ({ name, make: (await SCRIPTS[name]()).default })))
+for (const { name, make } of scripts) {
+	const map = make()
+	await writeFile(join(folder, `${name}.vgmap.json`), mapText(map))
+	console.log(`${name}: ${map.width} × ${map.depth}, ${map.doodads.length} doodads, ${map.objects.length} units and buildings`)
+	if (!pictures) continue
+	const picture = mapPicture(map, registry(), { scale: 6, tiles: ground.tiles, doodads: true })
+	await writeFile(join(pictures, `${name}.png`), encodePng(picture, deflateSync))
+}

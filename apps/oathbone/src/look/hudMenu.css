@@ -1,0 +1,935 @@
+/*
+ * The pause menu: the fight stands still behind it with its colour gone, and one strong thing of the people who are played stands before it
+ * (`art/ui/boards.py`): a ship's hatch, a clay tablet that is still hot, a hide in its frame, a moth-lamp's screen. Its lines are part of it. One slow
+ * thing lives on it: water drips, embers rise, the wind carries seed, a moth goes round the lamp.
+ *
+ * Sizes follow the window: the menu lies outside what the HUD scales
+ */
+
+/* ---- the fight behind it */
+
+[data-theme]:has([data-pause-menu]) canvas:not([data-hud] *) {
+	filter: grayscale(0.82) contrast(1.1) brightness(0.55);
+}
+
+[data-scope='dialog'][data-part='backdrop']:has(~ [data-scope='dialog'] [data-pause-menu]) {
+	background: radial-gradient(ellipse 62% 78% at 50% 46%, rgb(6 4 3 / 0.18), rgb(5 3 3 / 0.94));
+}
+
+/* (what the hand holds goes grey with it) */
+[data-theme]:has([data-pause-menu]) [data-hud] {
+	filter: grayscale(0.7) brightness(0.8);
+}
+
+/* ---- the thing itself */
+
+[data-scope='dialog'][data-part='content']:has([data-pause-menu]) {
+	--m: clamp(13px, min(1.48vh, 0.95vw), 34px);
+	position: relative;
+	gap: 0.6em;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--vg-foreground);
+	font-family: var(--vg-typeface-text);
+	font-size: var(--m);
+}
+
+[data-scope='dialog'][data-part='content']:has([data-pause-menu='main']) {
+	width: 29em;
+	max-width: none !important;
+	max-height: 96dvh;
+	padding: 10.6em 5.2em 7.4em;
+	border-image: var(--ui-board) 330 150 250 150 fill / 10.4em 4.73em 7.9em 4.73em / 0 stretch;
+}
+
+/* (it is known by what it is; its name is for who listens) */
+[data-scope='dialog'][data-part='content']:has([data-pause-menu='main']) > [data-part='title'] {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+[data-scope='dialog'][data-part='content']:has([data-pause-menu='main']) > [data-dialog-body],
+[data-pause-menu='main'] * {
+	margin: 0;
+	padding: 0;
+	overflow: visible;
+}
+
+[data-scope='dialog'][data-part='content'][data-state='open']:has([data-pause-menu]) {
+	animation: oathbone-board 300ms cubic-bezier(0.15, 0.85, 0.25, 1) both;
+}
+
+@keyframes oathbone-board {
+	from {
+		opacity: 0;
+		transform: translateY(-1.4em) scale(1.05);
+	}
+	60% {
+		opacity: 1;
+		transform: translateY(0.25em) scale(0.997);
+	}
+}
+
+/* ---- its lines: cut, burnt, sewn, inked into it */
+
+[data-pause-menu='main'] [data-entry] {
+	position: relative;
+	isolation: isolate;
+	height: auto;
+	min-height: 0;
+	padding: 0.3em 0.4em 0.38em;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--line, var(--vg-metal-light));
+	font-family: var(--vg-typeface-display);
+	font-size: 1.62em;
+	font-weight: 700;
+	line-height: 1.12;
+	letter-spacing: 0.01em;
+	white-space: normal;
+	text-shadow: var(--cut);
+	transition: color 140ms ease-out;
+}
+
+/* what the people paint with, drawn once behind the line that is meant */
+[data-pause-menu='main'] [data-entry]::before {
+	content: '';
+	position: absolute;
+	inset: -0.12em -0.7em -0.1em;
+	z-index: -1;
+	background: var(--paint);
+	mask: url('/images/ui/brush.webp') 0 50% / 100% 100% no-repeat;
+	opacity: 0;
+	clip-path: inset(0 100% 0 0);
+	transition:
+		clip-path 170ms cubic-bezier(0.2, 0.7, 0.3, 1),
+		opacity 90ms linear;
+}
+
+[data-pause-menu='main'] [data-entry]:is(:hover, :focus-visible) {
+	color: var(--line-on);
+	background: none;
+	filter: none;
+	outline: none;
+	box-shadow: none;
+}
+
+[data-pause-menu='main'] [data-entry]:is(:hover, :focus-visible)::before {
+	opacity: 1;
+	clip-path: inset(0);
+}
+
+/* (one line is meant at a time: the pointer's before the keyboard's) */
+[data-pause-menu='main']:has([data-entry]:hover) [data-entry]:not(:hover) {
+	color: var(--line);
+	text-shadow: var(--cut);
+}
+
+[data-pause-menu='main']:has([data-entry]:hover) [data-entry]:not(:hover)::before {
+	opacity: 0;
+}
+
+[data-pause-menu='main'] [data-entry]:active {
+	transform: translateY(0.05em);
+}
+
+[data-pause-menu='main'] [data-entry]:disabled {
+	opacity: 0.45;
+}
+
+/* salt rubbed into letters cut in tarred wood; blood in water */
+[data-theme='brinehold'],
+[data-theme='oak'] {
+	--line: #cfd0bd;
+	--line-on: #f3f1e2;
+	--paint: linear-gradient(90deg, #57130f, #3c0f0d);
+	--cut: 0 -0.05em 0 #000, 0 0.045em 0 rgb(255 240 210 / 0.2), 0 0 0.3em rgb(0 0 0 / 0.8);
+}
+
+/* pressed in the wet clay; the one that is meant is hot again */
+[data-theme='coldforge'] {
+	--line: #dcc0a4;
+	--line-on: #ffdca6;
+	--paint: linear-gradient(90deg, #8f2c08, #57160a);
+	--cut: 0 -0.055em 0 #0a0504, 0 0.05em 0 rgb(255 200 160 / 0.22), 0 0 0.3em rgb(0 0 0 / 0.75);
+}
+
+/* drawn on the hide with chalk; ochre and blood */
+[data-theme='windhollow'] {
+	--line: #f1e4c6;
+	--line-on: #fff4d8;
+	--paint: linear-gradient(90deg, #6e1a12, #4b130e);
+	--cut: 0 0.05em 0.02em #150c06, 0 0 0.3em rgb(20 10 5 / 0.9), 0 0 0.12em rgb(20 10 5 / 0.8);
+}
+
+/* painted on the silk in lamp gold */
+[data-theme='mothveil'] {
+	--line: #e2d3b4;
+	--line-on: #1c121f;
+	--paint: linear-gradient(90deg, #d9bf83, #a78a55);
+	--cut: 0 0 0.35em rgb(12 6 16 / 0.9);
+}
+
+[data-theme='mothveil'] [data-pause-menu='main'] [data-entry]:is(:hover, :focus-visible) {
+	text-shadow: none;
+}
+
+[data-theme='coldforge'] [data-pause-menu='main'],
+[data-theme='mothveil'] [data-pause-menu='main'] {
+	padding-top: 1.2em;
+}
+
+/* ---- what lives on it */
+
+[data-part='content']:has([data-pause-menu='main'])::before,
+[data-part='content']:has([data-pause-menu='main'])::after {
+	position: absolute;
+	pointer-events: none;
+}
+
+/* water gathers under the beam, and lets go */
+[data-theme='brinehold'] [data-part='content']:has([data-pause-menu='main'])::before,
+[data-theme='brinehold'] [data-part='content']:has([data-pause-menu='main'])::after {
+	content: '';
+	left: 27%;
+	bottom: 1.2em;
+	width: 0.42em;
+	height: 0.62em;
+	border-radius: 50% 50% 50% 50% / 68% 68% 32% 32%;
+	background: radial-gradient(circle at 35% 68%, rgb(226 240 234 / 0.9) 0 12%, rgb(120 150 142 / 0.75) 30%, rgb(24 38 36 / 0.85));
+	animation: oathbone-drip 5.3s cubic-bezier(0.6, 0, 0.9, 0.5) infinite;
+}
+
+[data-theme='brinehold'] [data-part='content']:has([data-pause-menu='main'])::after {
+	left: 71.5%;
+	animation-duration: 7.9s;
+	animation-delay: -3.1s;
+}
+
+@keyframes oathbone-drip {
+	0% {
+		opacity: 0;
+		transform: scale(0.2);
+	}
+	12% {
+		opacity: 1;
+	}
+	58% {
+		opacity: 1;
+		transform: scale(1, 1.1);
+	}
+	72% {
+		opacity: 0.9;
+		transform: translateY(16vh) scale(0.8, 1.5);
+	}
+	73%,
+	100% {
+		opacity: 0;
+		transform: translateY(17vh) scale(0.8, 1.5);
+	}
+}
+
+/* embers go up out of the breaks, a few, each on its own way */
+[data-theme='coldforge'] [data-part='content']:has([data-pause-menu='main'])::before,
+[data-theme='coldforge'] [data-part='content']:has([data-pause-menu='main'])::after {
+	content: '';
+	inset: -9em -3em 1em;
+	background-image:
+		radial-gradient(circle, #ffb45c 0 0.07em, #e2540f 0.1em 0.14em, transparent 0.24em),
+		radial-gradient(circle, #ff8f3a 0 0.05em, #b93a0a 0.08em 0.1em, transparent 0.2em),
+		radial-gradient(circle, #ffa04a 0 0.09em, #c4420c 0.12em 0.16em, transparent 0.28em);
+	background-size:
+		13em 21em,
+		9em 27em,
+		17em 33em;
+	background-position:
+		3em 0,
+		7em 9em,
+		11em 17em;
+	mask: linear-gradient(0deg, transparent, #000 12%, rgb(0 0 0 / 0.75) 45%, transparent 92%);
+	animation: oathbone-embers 11s linear infinite;
+}
+
+[data-theme='coldforge'] [data-part='content']:has([data-pause-menu='main'])::after {
+	scale: -0.8 1;
+	opacity: 0.6;
+	animation-duration: 17s;
+}
+
+@keyframes oathbone-embers {
+	50% {
+		translate: 0.7em 0;
+	}
+	to {
+		background-position:
+			3em -42em,
+			7em -45em,
+			11em -49em;
+	}
+}
+
+/* seed of the grass on the wind, across it */
+[data-theme='windhollow'] [data-part='content']:has([data-pause-menu='main'])::before {
+	content: '';
+	inset: -4em -22em;
+	background-image:
+		linear-gradient(100deg, transparent 47%, rgb(232 217 184 / 0.75) 49% 51%, transparent 53%),
+		linear-gradient(80deg, transparent 47%, rgb(200 178 136 / 0.7) 49% 51%, transparent 53%),
+		linear-gradient(95deg, transparent 46%, rgb(240 226 196 / 0.6) 49% 51%, transparent 54%);
+	background-size:
+		0.7em 0.16em,
+		0.5em 0.13em,
+		0.9em 0.18em;
+	background-repeat: no-repeat;
+	animation: oathbone-seed 9s linear infinite;
+}
+
+@keyframes oathbone-seed {
+	from {
+		background-position:
+			-4em 30%,
+			-22em 62%,
+			-40em 12%;
+	}
+	50% {
+		background-position:
+			42em 38%,
+			22em 55%,
+			6em 24%;
+	}
+	to {
+		background-position:
+			96em 27%,
+			78em 70%,
+			60em 15%;
+	}
+}
+
+/* the lamp breathes, and the one that is awake goes round it */
+[data-theme='mothveil'] [data-part='content']:has([data-pause-menu='main'])::before {
+	content: '';
+	left: 50%;
+	top: -0.6em;
+	width: 13em;
+	height: 13em;
+	margin-left: -6.5em;
+	background: radial-gradient(circle, rgb(240 196 104 / 0.34), rgb(220 170 90 / 0.1) 40%, transparent 68%);
+	animation: oathbone-lamp 4.7s ease-in-out infinite alternate;
+}
+
+[data-theme='mothveil'] [data-part='content']:has([data-pause-menu='main'])::after {
+	content: '';
+	left: 50%;
+	top: 4.4em;
+	width: 2.3em;
+	height: 2.3em;
+	margin: -1.15em;
+	background: url('/images/ui/mothveil/moth.webp') center / contain no-repeat;
+	filter: drop-shadow(0 0.5em 0.4em rgb(0 0 0 / 0.6));
+	offset-path: path('M0 0 C 90 -70 130 40 60 80 C -10 120 -120 60 -90 -10 C -70 -60 -30 -40 0 0');
+	offset-rotate: 0deg;
+	animation:
+		oathbone-moth 13s cubic-bezier(0.45, 0.1, 0.55, 0.9) infinite,
+		oathbone-wings 170ms ease-in-out infinite alternate;
+}
+
+@keyframes oathbone-lamp {
+	to {
+		opacity: 0.62;
+	}
+}
+
+@keyframes oathbone-moth {
+	to {
+		offset-distance: 100%;
+	}
+}
+
+@keyframes oathbone-wings {
+	to {
+		scale: 0.42 1;
+	}
+}
+
+/* ---- what opens from it (the settings, the keys, the saves, the score, giving up), and what else asks something: the same thing the menu is, wide */
+
+[data-scope='dialog'][data-part='content']:has([data-pause-menu]):not(:has([data-pause-menu='main'])),
+:is([data-theme='oak'], [data-theme='brinehold'], [data-theme='coldforge'], [data-theme='windhollow'], [data-theme='mothveil'])
+	[data-scope='dialog'][data-part='content']:not(:has([data-pause-menu])) {
+	--m: clamp(13px, min(1.48vh, 0.95vw), 34px);
+	position: relative;
+	gap: 1.1em;
+	width: min(96vw, 66em) !important;
+	max-width: none !important;
+	max-height: 96dvh;
+	padding: 9.2em 5.6em 6.6em;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	border-image: var(--ui-board) 330 150 250 150 fill / 9em 4.1em 6.9em 4.1em / 0 stretch;
+	box-shadow: none;
+	color: var(--vg-foreground);
+	font-family: var(--vg-typeface-text);
+	font-size: var(--m);
+}
+
+/* (the ring on the beam as it was painted, over the one that the board's width has drawn out) */
+[data-scope='dialog'][data-part='content']:not(:has([data-pause-menu='main']))::before {
+	content: '';
+	position: absolute;
+	z-index: 1;
+	top: 0;
+	left: 50%;
+	width: 17em;
+	height: 9em;
+	margin-left: -8.5em;
+	background: var(--ui-board) 50% 0 / 25.1em auto no-repeat;
+	mask: radial-gradient(ellipse 50% 100% at 50% 0, #000 72%, transparent);
+	pointer-events: none;
+}
+
+/* (as large on every page, so that nothing jumps from one to the next; what does not fit scrolls beside the names) */
+[data-scope='dialog'][data-part='content']:has([data-pause-menu] :is([data-pages], [data-keys])) {
+	--high: min(94dvh, 60em);
+	height: var(--high);
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	align-content: stretch;
+}
+
+:is([data-theme='oak'], [data-theme='brinehold'], [data-theme='coldforge'], [data-theme='windhollow'], [data-theme='mothveil'])
+	[data-scope='dialog'][data-part='content']:not(:has([data-pause-menu])),
+[data-scope='dialog'][data-part='content']:has([data-pause-menu='surrender']) {
+	width: min(94vw, 40em);
+}
+
+[data-scope='dialog'][data-part='content']:not(:has([data-pause-menu='main'])) > [data-part='title'] {
+	font-family: var(--vg-typeface-display);
+	font-size: 2.5em;
+	font-weight: 800;
+	line-height: 1;
+	width: 100%;
+	justify-self: center;
+	text-align: center;
+	color: var(--line, var(--vg-metal-light));
+	text-shadow: var(--cut);
+}
+
+[data-scope='dialog'][data-part='content']:not(:has([data-pause-menu='main'])) > [data-dialog-body] {
+	font-size: 1em;
+	overflow: visible;
+	min-height: 0;
+}
+
+[data-part='content']:not(:has([data-pause-menu='main'])) :is(p, span, label, li, td, th, input, select, output) {
+	font-size: inherit;
+}
+
+[data-part='content']:not(:has([data-pause-menu='main'])) :is(h2, h3, [data-kind='heading']) {
+	font-family: var(--vg-typeface-display);
+	font-size: 1.35em;
+	color: var(--vg-key-letter);
+}
+
+[data-scope='dialog'][data-part='content']:not(:has([data-pause-menu='main'])) > [data-part='title'] > span {
+	justify-content: center;
+}
+
+[data-part='content']:has([data-pause-menu] :is([data-pages], [data-keys])) > [data-dialog-body] {
+	flex: 1;
+	align-content: start;
+}
+
+/* ---- pages: their names down the side, as the menu's own lines */
+
+:is([data-pause-menu], [data-scene='settings']) [data-pages] {
+	grid-template-columns: 12.5em 1fr;
+	gap: 2.2em;
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-pages] > [role='tablist'] {
+	gap: 0.35em;
+	padding-right: 1.4em;
+	border-right: 0.12em solid rgb(0 0 0 / 0.55);
+	box-shadow: 0.09em 0 0 rgb(255 240 210 / 0.08);
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-pages] [data-page] {
+	position: relative;
+	isolation: isolate;
+	justify-content: flex-start;
+	height: auto;
+	padding: 0.28em 0.5em 0.36em;
+	border: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--line);
+	font-family: var(--vg-typeface-display);
+	font-size: 1.5em;
+	font-weight: 700;
+	text-shadow: var(--cut);
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-keys] [data-pages] [data-page] {
+	font-size: 1.25em;
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-pages] [data-page]::before {
+	content: '';
+	position: absolute;
+	inset: -0.05em -0.4em;
+	z-index: -1;
+	background: var(--paint);
+	mask: url('/images/ui/brush.webp') 0 50% / 100% 100% no-repeat;
+	clip-path: inset(0 100% 0 0);
+	transition: clip-path 170ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-pages] [data-page]:is(:hover, :focus-visible, [aria-selected='true']) {
+	color: var(--line-on);
+	outline: none;
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-pages] [data-page][aria-selected='true']::before {
+	clip-path: inset(0);
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-pages] [data-page]:is(:hover, :focus-visible):not([aria-selected='true'])::before {
+	clip-path: inset(0 0 0 0);
+	opacity: 0.45;
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-page-shown] {
+	gap: 0;
+	max-height: calc(var(--high) - 25.5em);
+	padding-right: 0.8em;
+	animation: oathbone-page 180ms ease-out both;
+}
+
+@keyframes oathbone-page {
+	from {
+		opacity: 0;
+		transform: translateX(0.6em);
+	}
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-keys] [data-page-shown] {
+	max-height: calc(var(--high) - 34em);
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-keys] > .scroll-thin {
+	max-height: calc(var(--high) - 34em);
+}
+
+/* ---- a setting: one large line, its name and what it is set to */
+
+:is([data-pause-menu], [data-scene='settings']) :is([data-setting], [data-action]) {
+	grid-template-columns: 1fr 19em;
+	min-height: 4.3em;
+	padding: 0.5em 0.3em;
+	border-bottom: 0.08em solid rgb(0 0 0 / 0.6);
+	box-shadow: 0 0.08em 0 rgb(255 240 210 / 0.06);
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-action] {
+	grid-template-columns: 1fr auto;
+	min-height: 3.5em;
+}
+
+:is([data-pause-menu], [data-scene='settings']) :is([data-setting], [data-action]) > span:first-child {
+	font-family: var(--vg-typeface-display);
+	font-size: 1.3em;
+	font-weight: 600;
+	color: var(--line);
+	text-shadow: var(--cut);
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-setting]:is(:hover, :focus-within) > span:first-child {
+	color: var(--line-on);
+}
+
+[data-theme='mothveil'] :is([data-pause-menu], [data-scene='settings']) [data-setting]:is(:hover, :focus-within) > span:first-child {
+	color: #fff2cf;
+}
+
+/* a slider: a groove cut in the board, filled with the people's paint, a coin to push along it */
+:is([data-pause-menu], [data-scene='settings']) [data-scope='slider'][data-part='track'] {
+	height: 0.95em;
+	border-radius: 0.2em;
+	background: linear-gradient(rgb(0 0 0 / 0.9), rgb(20 14 10 / 0.75));
+	box-shadow:
+		inset 0 0.16em 0.3em #000,
+		0 0.08em 0 rgb(255 240 210 / 0.16);
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-scope='slider'][data-part='range'] {
+	border-radius: 0.2em;
+	background: var(--fill);
+	box-shadow: inset 0 0.12em 0.12em rgb(255 220 180 / 0.25);
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-scope='slider'][data-part='control'] {
+	min-height: 2.5em;
+	display: flex;
+	align-items: center;
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-scope='slider'][data-part='thumb'] {
+	width: 2.35em;
+	height: 2.35em;
+	border: 0;
+	border-radius: 50%;
+	background: var(--ui-coin) center / contain no-repeat;
+	box-shadow: 0 0.25em 0.4em rgb(0 0 0 / 0.8);
+	outline: none;
+	transition: filter 120ms;
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-scope='slider'][data-part='thumb']:is(:hover, :focus-visible, [data-focus]) {
+	filter: brightness(1.35);
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-scope='slider'][data-part='root'] > span {
+	width: 3.1em;
+	font-family: var(--vg-typeface-display);
+	font-size: 1.15em;
+	color: var(--line);
+}
+
+/* on or off: the coin at one end of a short groove or the other */
+:is([data-pause-menu], [data-scene='settings']) [data-scope='switch'][data-part='control'] {
+	width: 5em;
+	height: 1.9em;
+	padding: 0;
+	border: 0;
+	border-radius: 0.95em;
+	background: linear-gradient(rgb(0 0 0 / 0.92), rgb(22 16 12 / 0.8));
+	box-shadow:
+		inset 0 0.18em 0.34em #000,
+		0 0.08em 0 rgb(255 240 210 / 0.16);
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-scope='switch'][data-part='control'][data-state='checked'] {
+	background: var(--fill);
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-scope='switch'][data-part='thumb'] {
+	width: 2.5em;
+	height: 2.5em;
+	margin: -0.3em 0 0 -0.1em;
+	background: var(--ui-coin) center / contain no-repeat;
+	box-shadow: 0 0.25em 0.4em rgb(0 0 0 / 0.8);
+	translate: 0 0;
+	transition: translate 160ms cubic-bezier(0.3, 0.8, 0.3, 1);
+	filter: grayscale(0.7) brightness(0.8);
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-scope='switch'][data-part='thumb'][data-state='checked'] {
+	translate: 2.7em 0;
+	filter: none;
+}
+
+/* a choice: an arrow on each side of what it is */
+:is([data-pause-menu], [data-scene='settings']) [data-stepper] output {
+	flex: 1;
+	text-align: center;
+	font-family: var(--vg-typeface-display);
+	font-size: 1.25em;
+	font-weight: 700;
+	color: var(--line);
+	text-shadow: var(--cut);
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-stepper] button {
+	width: 1em;
+	height: 1em;
+	padding: 0 0 0.16em;
+	border: 0;
+	background: none;
+	box-shadow: none;
+	font-size: 2.7em;
+	line-height: 0.5;
+	color: var(--line);
+	text-shadow: var(--cut);
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-stepper] button:is(:hover, :focus-visible) {
+	color: var(--vg-key-letter);
+	scale: 1.25;
+	outline: none;
+}
+
+/* what is typed or picked from a list: a groove */
+[data-part='content']:not(:has([data-pause-menu='main']))
+	:is(input:not([type='checkbox'], [type='range']), [data-scope='select'][data-part='trigger']) {
+	height: 2.6em;
+	padding: 0 0.8em;
+	border: 0;
+	border-radius: 0.2em;
+	background: linear-gradient(rgb(0 0 0 / 0.88), rgb(20 14 10 / 0.72));
+	box-shadow:
+		inset 0 0.16em 0.3em #000,
+		0 0.08em 0 rgb(255 240 210 / 0.16);
+	color: var(--line);
+	font-size: 1.08em;
+}
+
+:is([data-pause-menu], [data-scene='settings']) :is([data-slow], [data-graphics-test]) {
+	border: 0;
+	background: none;
+	padding: 1em 0.3em;
+	font-size: 1em;
+	color: var(--vg-muted-foreground);
+}
+
+/* a key: what it says on a cap that is pressed in the wood, one more to be added only where the hand is */
+:is([data-pause-menu], [data-scene='settings']) [data-action] kbd {
+	height: 2.1em;
+	min-width: 2.1em;
+	padding: 0 0.6em;
+	border-color: rgb(0 0 0 / 0.8);
+	background: linear-gradient(rgb(255 240 210 / 0.1), rgb(0 0 0 / 0.35));
+	color: var(--line);
+	font-family: var(--vg-typeface-display);
+	font-size: 1.08em;
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-action] :is([data-picking], button[aria-label]:not(:has(kbd))) {
+	opacity: 0.25;
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-action]:is(:hover, :focus-within) :is([data-picking], button[aria-label]:not(:has(kbd))),
+:is([data-pause-menu], [data-scene='settings']) [data-action] [data-picking] {
+	opacity: 1;
+}
+
+/* ---- the buttons: a tag nailed on */
+
+:is([data-part='content']:not(:has([data-pause-menu='main'])), [data-scene='settings'])
+	button:not([role='switch'], [role='tab'], [data-part], [data-stepper] button, [data-action] button, [data-scope='select'] *) {
+	height: auto;
+	padding: 0.5em 1.7em 0.6em;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--vg-metal-light);
+	font-family: var(--vg-typeface-display);
+	font-size: 1.2em;
+	font-weight: 700;
+	border-image: var(--ui-tag) 26 fill / 0.75em / 0 stretch;
+}
+
+:is([data-part='content']:not(:has([data-pause-menu='main'])), [data-scene='settings'])
+	button:not([role='switch'], [role='tab'], [data-part], [data-stepper] button, [data-action] button, [data-scope='select'] *):is(
+		:hover,
+		:focus-visible
+	) {
+	border-image-source: var(--ui-tag-on);
+	color: var(--vg-key-letter);
+	filter: none;
+	outline: none;
+}
+
+:is([data-pause-menu], [data-scene='settings']) [data-surrender] {
+	justify-items: center;
+	gap: 1.4em;
+	padding: 0.8em 0 1em;
+	font-size: 1.25em;
+	text-align: center;
+}
+
+/* what a groove is filled with */
+[data-theme='brinehold'],
+[data-theme='oak'] {
+	--fill: linear-gradient(90deg, #4a0f0c, #8d2318);
+}
+
+[data-theme='coldforge'] {
+	--fill: linear-gradient(90deg, #6b1c06, #e0641c);
+}
+
+[data-theme='windhollow'] {
+	--fill: linear-gradient(90deg, #5e1710, #a83a22);
+}
+
+[data-theme='mothveil'] {
+	--fill: linear-gradient(90deg, #7d6234, #dcc078);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	[data-scope='dialog'][data-part='content']:has([data-pause-menu]),
+	[data-part='content']:has([data-pause-menu='main'])::before,
+	[data-part='content']:has([data-pause-menu='main'])::after {
+		animation: none !important;
+	}
+
+	[data-theme='brinehold'] [data-part='content']:has([data-pause-menu='main'])::before,
+	[data-theme='windhollow'] [data-part='content']:has([data-pause-menu='main'])::before {
+		display: none;
+	}
+
+	[data-pause-menu='main'] [data-entry]::before {
+		transition: none;
+	}
+}
+
+/* ---- the same settings before a game runs: the board alone in the dark */
+
+body > [data-scope='dialog'] *,
+[data-scene='settings'],
+[data-scene='settings'] *,
+[data-menu-list],
+[data-menu-list] * {
+	box-sizing: border-box;
+}
+
+:has(> [data-scene='settings']) {
+	background: radial-gradient(ellipse 60% 70% at 50% 40%, #1d140e, #060405 75%);
+}
+
+[data-scene='settings'] {
+	--m: clamp(13px, min(1.48vh, 0.95vw), 34px);
+	--high: min(86dvh, 60em);
+	position: relative;
+	gap: 0;
+	padding-block: 1em;
+	color: #e9dfcb;
+	font-family: var(--vg-typeface-text);
+	font-size: var(--m);
+}
+
+[data-scene='settings'] > .panel {
+	position: relative;
+	font-size: inherit;
+	width: min(96vw, 66em);
+	height: var(--high);
+	padding: 13.5em 5.6em 6.6em;
+	border: 0;
+	background: none;
+	border-image: var(--ui-board) 330 150 250 150 fill / 9em 4.1em 6.9em 4.1em / 0 stretch;
+	box-shadow: none;
+}
+
+[data-scene='settings'] > .panel::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 50%;
+	width: 17em;
+	height: 9em;
+	margin-left: -8.5em;
+	background: var(--ui-board) 50% 0 / 25.1em auto no-repeat;
+	mask: radial-gradient(ellipse 50% 100% at 50% 0, #000 72%, transparent);
+}
+
+[data-scene='settings'] > h1 {
+	position: absolute;
+	z-index: 1;
+	top: calc(9.6em / 2.5 + 0.4em);
+	font-family: var(--vg-typeface-display);
+	font-size: 2.5em;
+	font-weight: 800;
+	line-height: 1;
+	color: var(--line);
+	text-shadow: var(--cut);
+}
+
+[data-scene='settings'] > button {
+	position: absolute;
+	right: calc(50% - 22.3em);
+	bottom: calc(50% - var(--high) / 2 + 5.4em);
+	width: auto;
+}
+
+/* ---- what was said so far (the log): a smaller board of the same kind, over whatever else is said now */
+
+[data-hud] [data-log] {
+	z-index: 30;
+	top: 60px;
+	width: min(760px, 80%);
+	max-height: min(640px, 78%);
+	padding: 112px 74px 84px;
+	background: none;
+	border: 0;
+	border-image: var(--ui-board) 330 150 250 150 fill / 118px 54px 90px 54px / 0 stretch;
+	box-shadow: none;
+	font-size: 17px;
+}
+
+[data-hud] section[data-log]::before {
+	content: '';
+	display: block;
+	position: absolute;
+	inset: 0 auto auto 50%;
+	width: 223px;
+	height: 118px;
+	margin-left: -111px;
+	background: var(--ui-board) 50% 0 / 329px auto no-repeat;
+	mask: radial-gradient(ellipse 50% 100% at 50% 0, #000 72%, transparent);
+	border: 0;
+}
+
+[data-hud] [data-log]::after,
+[data-hud] [data-log] .vg-corner {
+	display: none;
+}
+
+[data-hud] [data-log] > header {
+	padding: 0 0 10px;
+	border-bottom: 1px solid rgb(0 0 0 / 0.6);
+	box-shadow: 0 1px 0 rgb(255 240 210 / 0.08);
+}
+
+[data-hud] [data-log] h2 {
+	font-size: 30px;
+	color: var(--line);
+	text-shadow: var(--cut);
+}
+
+[data-hud] [data-log] header button {
+	height: auto;
+	padding: 5px 16px 7px;
+	border: 0;
+	background: none;
+	box-shadow: none;
+	font-family: var(--vg-typeface-display);
+	font-size: 16px;
+	border-image: var(--ui-tag) 26 fill / 10px / 0 stretch;
+}
+
+[data-hud] [data-log] ol {
+	gap: 8px;
+	padding: 14px 4px;
+	font-size: inherit;
+	text-shadow: 0 1px 3px #000;
+}
+
+[data-hud] [data-log] ol span:first-child {
+	width: 3.4em;
+	font-size: 0.86em;
+}
+
+/* (a question is read in the middle of its board, not at its edge) */
+[data-theme='oak'] [data-scope='dialog'][data-part='content']:not(:has([data-pause-menu])) > [data-dialog-body] {
+	box-sizing: border-box;
+	font-size: 1.25em;
+	text-align: center;
+}
+
+/* (on a low screen what puts the keys back stands left of the way back, not on it, and the lines are a size smaller) */
+@media (max-height: 700px) {
+	[data-part='content']:has([data-pause-menu] :is([data-pages], [data-keys])) > [data-dialog-body] {
+		font-size: 0.88em;
+	}
+
+	[data-pause-menu] [data-keys] > .justify-end:last-child {
+		justify-content: flex-start;
+	}
+}

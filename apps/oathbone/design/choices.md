@@ -1,0 +1,41 @@
+# Choices made while Doron was away
+
+Each can be changed. The newest are at the end.
+
+- **The new names are in the code too**, not only on the screen: races, buildings and their files. Unit names stayed.
+- **The old five missions stay playable** until the new chapters replace them. A copy of the whole game as it was on 2026-12-29 lies beside the project, in `v12-oathbone-2026-12-29`.
+- **Skarneth ruled one of the eaten worlds.** He opened its gate to save his family. He tells Ashka so in the last scene: she is where he once was, and does the opposite.
+- **Malcor's price.** Eleven thousand Mothveil are left, ten thousand walk. He asks for one thing: their children go through first.
+- **The Mothveil could have ended the war with a letter**, and never wrote it. Skarneth tells the others in chapter 10.
+- **Chapter 12 cannot be lost, only ended.** The number of people saved decides how full the new world looks.
+- **No child is ever shown being hurt.** We see an empty bed and a blanket pulled up, never more.
+- **Windhollow get a mounted unit, the Hornrider.** The story is full of their riders, and there was none. It is an extra unit for the campaign beside their ten, so the races stay even in normal games.
+- **Title screen:** the field of the prologue, with Ashka at her mother's grave. The campaign menu is a war table on which the land turns black, chapter by chapter.
+- **The old five missions** are behind a plate, "Earlier missions", on that table until the new chapters are done.
+- **Names (asked on 29 December, no answer yet):** Oathbone is another browser RTS, Dreadmarrow and Gravemaw are games on Steam, "Harrowfall" is an RTS in the making. Proposed: the game Gravetithe (second choice The Red Centuries), the demons Skarnmaw; Harrowfell stays the world's name, not the title. Not renamed before the person says so.
+- **Torrun without his ring of thunderclouds:** it hid his face and looked like balloons. The storm gathers over him only when he casts; his horns and feathers mark him from above instead.
+- **Orsen and Harrow in their people's sea green and brass,** no longer dyed yellow: heroes are told from soldiers by outline, size and one mark of their own.
+- **Malcor's mask sits pushed up on his brow, his face is always seen.** He carries the heaviest scenes, and a mask cannot act them. At the walk he takes it off and gives it to Sylie.
+- **The fight sounds are cut from real recordings** (Freesound, CC0, listed in `public/CREDITS.md`). The person heard the first 56 on 29 December and keeps them all; the rest follows the same way.
+- **Many sounds at once** never crackle: V12 holds the whole mix under what a speaker takes (a limiter, 29 December).
+- **Chapter 4: the wall of Gallowmere breaks at its gate and at two patched places only.** The rest can be clicked and says that nothing gets through it. So the siege has places, and is not a hole anywhere one likes.
+- **Chapter 4: the town goes about its day until the wall falls,** then all of it runs for the south door. Nobody can hurt these people before that. Each one the player sees counts as two of the 120.
+- **Chapter 4: towers and the two halls of the ward keep sending soldiers** as long as they stand and somebody is near. Waiting beside them costs more than breaking them.
+- **Chapter 4, hard: about a quarter more enemies than on normal, not two fifths,** and they come sooner.
+- **29 December, evening: the person set the end of this round.** The interface made anew (thirteen points), then chapters 1 to 3 finished; chapters 4 to 12 are not continued for now. What is built of chapter 4 stays as it is.
+- **Units stand out from the ground.** They get the same light on every map, whatever the hour, and a thin cold edge of light (not in films). An enemy's health bar is red throughout, one's own goes from moss to rust. The thawing snow of chapter 2 has half its contrast, for it drew the eye more than who stood on it.
+- **After a film the view goes to the player's people**, if nobody of theirs is near where the film left it (`src/look/afterFilms.ts`).
+- **The Muster's wall shows one people at a time** (30 December: the person found its pictures too small). The five names are over it, the three heroes large, the ten others under them, each with its name. Every figure's feet are put on its stone by measure, and its camera is kept out of it (`scripts/trophyShape.ts` measures all 65; run `npm run trophies -w oathbone` after a model has changed).
+- (Doron, 30 Dec, 01:40) V12 renders cinematics to video files (mp4), and a duel film for the game: one hero against a Dreadmarrow hero on a hill of bodies, two more heroes, two armies, the three staggered faces, the title in chains (`design/duel.md`).
+- **The film on the hill: Ashka against Skarneth, then Orsen and Sylie.** One of each people that is not Windhollow fights; Torrun of the Windhollow leads the army in, so all four are there. It lasts 152 seconds: the fight alone is 53, the three against him 46, the armies and faces 33, the name 10.
+- **Its light is a set's, not a night's.** Every shot has two lights of its own, one beside the camera and a stronger one behind who it is of. By the storm alone nobody could be read between two strokes of lightning.
+- **What of the dead lies before the lens is out of a near shot** (`ShotLook.open`), as it would be cleared on a set. Wide shots keep nearly all of them.
+- **Bows turned round** (30 December: the person saw that Skyquiver held his the wrong way). All of them, for all peoples.
+- **The game is Oathbone** (Doron, 30 December). Folder, package, ids, storage and films say so; the land is still Harrowfell. Saves and settings kept under the old name are not read over: nobody but us has any.
+- **The three stand further from Skarneth in the face-off, and nothing follows it but the dark and the name.** The charge that was cut off after half a second is gone.
+- **The first load puts two places up at once** (title and campaign table) behind the dark. It takes about two seconds longer, once, and in return nothing stutters while a menu is looked at and Campaign opens at once. Other places are put up behind the same dark when they are chosen.
+- **What the pause menu opens is the menu's own board, wide.** Settings are on four short pages and "More"; a rare setting is one page further away, on purpose.
+- **No dark and no loading screen between menus** (Doron, 30 December: "why does it take us a few seconds to load a screen"). The title comes first; while it is looked at the other menus are put up out of sight, one after another, and every one then stays, asleep. Going from one to another only wakes it. A computer with less than 8 GB of memory makes each as it is gone to. The plain list of buttons is shown only where a place could not be put up at all.
+- **The menu one leaves for a mission or a film stays too**, so the way back is as quick. What a chapter won does to the land on the table is drawn into it in place.
+- **The opening film waits on the missions' map page**, not in the dark, and a film's scene loads its own people only: 30 MB instead of 234.
+- **What stood before the wall of the Muster is taken out**, trees and grass and all: nothing hides a face there now.

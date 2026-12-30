@@ -1,0 +1,81 @@
+{
+	"seconds": 213,
+	"parts": {
+		"dawn": {
+			"music": "breaking-dawn",
+			"at": 0,
+			"lasts": 33
+		},
+		"courts": {
+			"music": "breaking-courts",
+			"at": 33,
+			"lasts": 30
+		},
+		"asking": {
+			"music": "breaking-asking",
+			"at": 63,
+			"lasts": 30
+		},
+		"fight": {
+			"music": "breaking-fight",
+			"at": 93,
+			"lasts": 38
+		},
+		"slow": {
+			"music": "breaking-slow",
+			"at": 131,
+			"lasts": 16
+		},
+		"break": {
+			"music": "breaking-break",
+			"at": 147,
+			"lasts": 14
+		},
+		"borders": {
+			"music": "breaking-borders",
+			"at": 161,
+			"lasts": 29
+		},
+		"dark": {
+			"music": "breaking-dark",
+			"at": 190,
+			"lasts": 23
+		}
+	},
+	"beats": {
+		"dawn.coast": 3,
+		"dawn.kiln": 9,
+		"dawn.grass": 15,
+		"dawn.wood": 21,
+		"dawn.stone": 27,
+		"courts.brinehold": 33,
+		"courts.coldforge": 40,
+		"courts.windhollow": 47,
+		"courts.mothveil": 54,
+		"courts.stand": 61,
+		"asking.asks": 65,
+		"asking.nextYear": 74,
+		"asking.silence": 77,
+		"asking.snowflake": 85,
+		"asking.hammerRises": 89,
+		"fight.firstBlow": 93,
+		"fight.armies": 101,
+		"fight.lightning": 111,
+		"fight.knife": 119,
+		"fight.lance": 125,
+		"slow.begins": 131,
+		"slow.anchorFails": 139,
+		"slow.lastBlow": 146,
+		"break.stone": 147,
+		"break.nothing": 151,
+		"break.heart": 154,
+		"borders.sea": 161,
+		"borders.grass": 168,
+		"borders.snow": 175,
+		"borders.sun": 182,
+		"dark.nothing": 190,
+		"dark.applause": 193,
+		"dark.malcor": 197,
+		"dark.title": 205
+	}
+}

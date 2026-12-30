@@ -1,0 +1,719 @@
+/*
+ * The interface in play, of the stuff of the people who are played. `hud.ts` says who that is and the colours of what is written; the pictures are
+ * painted by `art/ui/frames.py`, twice as large as the HUD's pixels. What lies at one size is one picture; what stretches is cut in nine, its corners
+ * and its edging at their own size
+ */
+@import './hudTips.css';
+@import './hudMenu.css';
+@import './hudEnds.css';
+@import './menuLists.css';
+
+:root {
+	--ground-brinehold: url('/images/ui/brinehold/ground.webp') center / cover;
+	--ground-coldforge: url('/images/ui/coldforge/ground.webp') center / cover;
+	--ground-windhollow: url('/images/ui/windhollow/ground.webp') center / cover;
+	--ground-mothveil: url('/images/ui/mothveil/ground.webp') center / cover;
+	--ground-dreadmarrow: url('/images/ui/dreadmarrow/ground.webp') center / cover;
+}
+
+[data-theme='oak'] {
+	--ui-key: url('/images/ui/oak/key.webp');
+	--ui-key-on: url('/images/ui/oak/key-on.webp');
+	--ui-hollow-1: url('/images/ui/oak/hollow-1.webp');
+	--ui-hollow-2: url('/images/ui/oak/hollow-2.webp');
+	--ui-hollow-3: url('/images/ui/oak/hollow-3.webp');
+	--ui-face: url('/images/ui/oak/face.webp');
+	--ui-panel: url('/images/ui/oak/panel.webp');
+	--ui-tag: url('/images/ui/oak/tag.webp');
+	--ui-tag-on: url('/images/ui/oak/tag-on.webp');
+	--ui-well: url('/images/ui/oak/well.webp');
+	--ui-coin: url('/images/ui/oak/coin.webp');
+	--ui-ring: url('/images/ui/oak/ring.webp');
+	--ui-plaque: url('/images/ui/oak/plaque.webp');
+	--ui-trough: url('/images/ui/oak/trough.webp');
+	--ui-strip: url('/images/ui/oak/strip.webp');
+	--ui-board: url('/images/ui/oak/board.webp');
+}
+
+[data-theme='brinehold'] {
+	--ui-console: url('/images/ui/brinehold/console.webp');
+	--ui-key: url('/images/ui/brinehold/key.webp');
+	--ui-key-on: url('/images/ui/brinehold/key-on.webp');
+	--ui-hollow-1: url('/images/ui/brinehold/hollow-1.webp');
+	--ui-hollow-2: url('/images/ui/brinehold/hollow-2.webp');
+	--ui-hollow-3: url('/images/ui/brinehold/hollow-3.webp');
+	--ui-face: url('/images/ui/brinehold/face.webp');
+	--ui-panel: url('/images/ui/brinehold/panel.webp');
+	--ui-tag: url('/images/ui/brinehold/tag.webp');
+	--ui-tag-on: url('/images/ui/brinehold/tag-on.webp');
+	--ui-well: url('/images/ui/brinehold/well.webp');
+	--ui-coin: url('/images/ui/brinehold/coin.webp');
+	--ui-ring: url('/images/ui/brinehold/ring.webp');
+	--ui-plaque: url('/images/ui/brinehold/plaque.webp');
+	--ui-trough: url('/images/ui/brinehold/trough.webp');
+	--ui-strip: url('/images/ui/brinehold/strip.webp');
+	--ui-board: url('/images/ui/brinehold/board.webp');
+}
+
+[data-theme='coldforge'] {
+	--ui-console: url('/images/ui/coldforge/console.webp');
+	--ui-key: url('/images/ui/coldforge/key.webp');
+	--ui-key-on: url('/images/ui/coldforge/key-on.webp');
+	--ui-hollow-1: url('/images/ui/coldforge/hollow-1.webp');
+	--ui-hollow-2: url('/images/ui/coldforge/hollow-2.webp');
+	--ui-hollow-3: url('/images/ui/coldforge/hollow-3.webp');
+	--ui-face: url('/images/ui/coldforge/face.webp');
+	--ui-panel: url('/images/ui/coldforge/panel.webp');
+	--ui-tag: url('/images/ui/coldforge/tag.webp');
+	--ui-tag-on: url('/images/ui/coldforge/tag-on.webp');
+	--ui-well: url('/images/ui/coldforge/well.webp');
+	--ui-coin: url('/images/ui/coldforge/coin.webp');
+	--ui-ring: url('/images/ui/coldforge/ring.webp');
+	--ui-plaque: url('/images/ui/coldforge/plaque.webp');
+	--ui-trough: url('/images/ui/coldforge/trough.webp');
+	--ui-strip: url('/images/ui/coldforge/strip.webp');
+	--ui-board: url('/images/ui/coldforge/board.webp');
+}
+
+[data-theme='windhollow'] {
+	--ui-console: url('/images/ui/windhollow/console.webp');
+	--ui-key: url('/images/ui/windhollow/key.webp');
+	--ui-key-on: url('/images/ui/windhollow/key-on.webp');
+	--ui-hollow-1: url('/images/ui/windhollow/hollow-1.webp');
+	--ui-hollow-2: url('/images/ui/windhollow/hollow-2.webp');
+	--ui-hollow-3: url('/images/ui/windhollow/hollow-3.webp');
+	--ui-face: url('/images/ui/windhollow/face.webp');
+	--ui-panel: url('/images/ui/windhollow/panel.webp');
+	--ui-tag: url('/images/ui/windhollow/tag.webp');
+	--ui-tag-on: url('/images/ui/windhollow/tag-on.webp');
+	--ui-well: url('/images/ui/windhollow/well.webp');
+	--ui-coin: url('/images/ui/windhollow/coin.webp');
+	--ui-ring: url('/images/ui/windhollow/ring.webp');
+	--ui-plaque: url('/images/ui/windhollow/plaque.webp');
+	--ui-trough: url('/images/ui/windhollow/trough.webp');
+	--ui-strip: url('/images/ui/windhollow/strip.webp');
+	--ui-board: url('/images/ui/windhollow/board.webp');
+}
+
+[data-theme='mothveil'] {
+	--ui-console: url('/images/ui/mothveil/console.webp');
+	--ui-key: url('/images/ui/mothveil/key.webp');
+	--ui-key-on: url('/images/ui/mothveil/key-on.webp');
+	--ui-hollow-1: url('/images/ui/mothveil/hollow-1.webp');
+	--ui-hollow-2: url('/images/ui/mothveil/hollow-2.webp');
+	--ui-hollow-3: url('/images/ui/mothveil/hollow-3.webp');
+	--ui-face: url('/images/ui/mothveil/face.webp');
+	--ui-panel: url('/images/ui/mothveil/panel.webp');
+	--ui-tag: url('/images/ui/mothveil/tag.webp');
+	--ui-tag-on: url('/images/ui/mothveil/tag-on.webp');
+	--ui-well: url('/images/ui/mothveil/well.webp');
+	--ui-coin: url('/images/ui/mothveil/coin.webp');
+	--ui-ring: url('/images/ui/mothveil/ring.webp');
+	--ui-plaque: url('/images/ui/mothveil/plaque.webp');
+	--ui-trough: url('/images/ui/mothveil/trough.webp');
+	--ui-strip: url('/images/ui/mothveil/strip.webp');
+	--ui-board: url('/images/ui/mothveil/board.webp');
+}
+
+/* ---- the console: one board under the map, what is selected and the card, whose own frames are taken away */
+
+.oathbone-console {
+	position: absolute;
+	bottom: 0;
+	left: calc(var(--vg-hud-console-start) - 20px);
+	width: 1240px;
+	height: 290px;
+	translate: 0 var(--sunk);
+	pointer-events: none;
+}
+
+/* (all of it stands a little lower than its foot: of the board below the screen's edge nothing is missed) */
+[data-hud] {
+	--sunk: 9px;
+}
+
+[data-hud] :is([data-minimap], [data-minimap-buttons], [data-unit-sheet], [data-group-panel], [data-card-size]) {
+	translate: 0 var(--sunk);
+}
+
+.oathbone-console > i {
+	position: absolute;
+	inset: 0;
+	background: var(--ui-console) center / 100% 100% no-repeat;
+}
+
+.oathbone-console-ends {
+	clip-path: polygon(0 0, 305px 0, 305px 100%, 961px 100%, 961px 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.oathbone-console-middle {
+	clip-path: inset(0 279px 0 305px);
+	transition: translate 190ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* nobody is chosen: the middle is let down, only its rail stands there */
+[data-hud]:not(:has([data-unit-sheet], [data-group-panel])) .oathbone-console-middle {
+	translate: 0 152px;
+	transition-duration: 320ms;
+}
+
+/* (a click on the board between two of its parts is not a click on the land behind it) */
+.oathbone-console::before {
+	content: '';
+	position: absolute;
+	inset: 88px 10px 0;
+	pointer-events: auto;
+}
+
+[data-hud]:not(:has([data-unit-sheet], [data-group-panel])) .oathbone-console::before {
+	clip-path: polygon(0 0, 295px 0, 295px 152px, 951px 152px, 951px 0, 100% 0, 100% 100%, 0 100%);
+}
+
+[data-hud] .vg-frame {
+	background: none;
+	border-color: transparent;
+	box-shadow: none;
+}
+
+[data-hud] .vg-frame::before,
+[data-hud] .vg-corner {
+	display: none;
+}
+
+/* the chart lies deeper than its frame: the frame's shadow falls on it from the top left */
+[data-minimap] > div {
+	position: relative;
+	border-color: #000;
+	box-shadow: none;
+}
+
+[data-minimap] > div::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	box-shadow:
+		inset 7px 8px 12px rgb(0 0 0 / 0.85),
+		inset -2px -2px 5px rgb(0 0 0 / 0.6);
+	pointer-events: none;
+}
+
+/* ---- the keys: a picture under an edging of the people's own; an empty place is a hole in the board */
+
+[data-hud] .vg-hollow {
+	border: 0;
+	box-shadow: none;
+	background: var(--ui-hollow-1) center / 100% 100%;
+}
+
+[data-hud] .vg-hollow:nth-child(3n + 1) {
+	background-image: var(--ui-hollow-2);
+}
+
+[data-hud] .vg-hollow:nth-child(4n) {
+	background-image: var(--ui-hollow-3);
+}
+
+[data-hud] .vg-tile {
+	border: 0;
+	background:
+		radial-gradient(circle at 42% 36%, color-mix(in srgb, var(--vg-tint, #3a3326) 62%, transparent), rgb(0 0 0 / 0.5) 82%),
+		var(--ui-face) center / 500px auto;
+	box-shadow: 0 2px 4px rgb(0 0 0 / 0.8);
+	transition: filter 110ms ease-out;
+}
+
+[data-hud] .vg-tile::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: var(--ui-key) center / 100% 100%;
+	pointer-events: none;
+}
+
+/* what is written on a key stands over its edging */
+[data-key-letter],
+[data-key] [data-corner],
+[data-key-seconds] {
+	z-index: 1;
+}
+
+[data-hud] [data-key] [data-key-letter] {
+	top: 5px;
+	left: 6px;
+	font-size: 11px;
+	text-shadow:
+		0 1px 0 #000,
+		0 0 3px #000,
+		0 0 5px #000,
+		0 0 7px #000;
+}
+
+[data-hud] [data-key] [data-corner] {
+	right: 6px;
+	bottom: 5px;
+	font-size: 11px;
+}
+
+[data-hud] .vg-tile[data-key]:hover {
+	filter: brightness(1.28);
+}
+
+/* pressed: it goes into the board, and the light goes off it */
+[data-hud] .vg-tile[data-key]:active {
+	filter: brightness(0.72);
+	box-shadow: none;
+}
+
+[data-hud] .vg-tile[data-key]:active > span:first-child {
+	transform: scale(0.95);
+}
+
+/* chosen, waiting for its place on the map: what holds it is lit from inside */
+[data-hud] .vg-tile[aria-pressed='true'] {
+	box-shadow: 0 0 12px color-mix(in srgb, var(--vg-ring) 50%, transparent);
+}
+
+[data-hud] .vg-tile[aria-pressed='true']::after,
+[data-hud] .vg-tile[data-key~='charged']::after {
+	background-image: var(--ui-key-on);
+}
+
+/* cast by itself: the same light, breathing */
+[data-hud] .vg-tile[data-key~='autocast']::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	background: var(--ui-key-on) center / 100% 100%;
+	pointer-events: none;
+	animation: oathbone-breathes 2.6s ease-in-out infinite;
+}
+
+@keyframes oathbone-breathes {
+	50% {
+		opacity: 0.25;
+	}
+}
+
+/* always on: round, no key to press */
+[data-hud] .vg-tile[data-key~='passive'] {
+	border-radius: 50%;
+}
+
+[data-hud] .vg-tile[data-key~='passive']::after {
+	background-image: var(--ui-ring);
+}
+
+/* it cannot be: the colour gone out of it. Not learned yet: only its shape in the dark */
+[data-hud] .vg-tile[data-key~='disabled'] > span:first-child {
+	opacity: 1;
+	filter: grayscale(0.92) brightness(0.5);
+}
+
+[data-hud] .vg-tile[data-key~='unlearned'] > span:first-child {
+	opacity: 1;
+	filter: grayscale(1) brightness(0.28);
+}
+
+[data-hud] .vg-tile[data-key~='disabled']::after,
+[data-hud] .vg-tile[data-key~='unlearned']::after {
+	filter: brightness(0.6);
+}
+
+/* cooling: it stands in the dark, which goes down it */
+[data-hud] .vg-tile[data-key~='cooling'] > span:first-child {
+	filter: grayscale(0.45) brightness(0.8);
+}
+
+[data-key-sweep] {
+	background: linear-gradient(180deg, rgb(8 5 4 / 0) 0, rgb(8 5 4 / 0.82) 5px);
+}
+
+[data-key-seconds] {
+	font-family: 'Alegreya', Georgia, serif;
+	font-size: 23px;
+	color: #f3e6cb;
+}
+
+/* ---- what is selected: places cut into the board, the face in its own edging, the bars in their grooves */
+
+[data-hud] .vg-well {
+	border: 0;
+	background: none;
+	box-shadow: none;
+	border-image: var(--ui-well) 60 fill / 30px / 0 stretch;
+}
+
+[data-hud] .vg-metal-fill {
+	background: none;
+	box-shadow: 0 3px 8px rgb(0 0 0 / 0.8);
+}
+
+[data-hud] .vg-metal-fill::after {
+	content: '';
+	position: absolute;
+	inset: -2px;
+	background: var(--ui-key) center / 100% 100%;
+	pointer-events: none;
+}
+
+[data-group-face] .vg-metal-fill {
+	position: relative;
+}
+
+/* the middle of the board is as high as its rail */
+[data-hud] [data-unit-sheet],
+[data-hud] [data-group-panel] {
+	height: 172px;
+	min-height: 0;
+	padding: 9px 10px 7px;
+}
+
+[data-hud] [data-unit-sheet] .vg-well {
+	padding: 5px 11px;
+}
+
+/* (its bars close under its name: two rows of what it can do are to fit under them) */
+[data-hud] [data-unit-sheet] > div:has(> div > h2) {
+	gap: 4px;
+}
+
+[data-hud] [data-unit-sheet] [data-stat-grid] {
+	row-gap: 5px;
+}
+
+[data-hud] [data-unit-sheet] [data-stat] {
+	gap: 1px;
+}
+
+[data-hud] [data-unit-sheet] > div:has(> [data-health-words]) {
+	justify-content: center;
+}
+
+[data-hud] [data-stat] dt {
+	font-size: 9.5px;
+	line-height: 1;
+	letter-spacing: 0.06em;
+}
+
+[data-hud] [data-stat] dd {
+	font-size: 14px;
+}
+
+/* what a buff is of: a little key, what harms and what helps told by the ground of it */
+[data-hud] [data-buff] {
+	border: 0;
+	width: 32px;
+	height: 32px;
+	box-shadow: 0 2px 4px rgb(0 0 0 / 0.8);
+}
+
+[data-hud] [data-buff] > span:first-child {
+	width: 28px;
+	height: 28px;
+}
+
+[data-hud] [data-buff]::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	background: var(--ui-key) center / 100% 100%;
+	pointer-events: none;
+}
+
+[data-hud] [data-buff-kind='harmful']::before {
+	box-shadow: inset 0 0 9px 2px rgb(168 28 20 / 0.85);
+}
+
+[data-hud] [data-buff] > span:not(:first-child) {
+	z-index: 2;
+}
+
+[data-hud] .vg-level {
+	z-index: 1;
+	border: 0;
+	background: var(--ui-coin) center / 100% 100%;
+	box-shadow: 0 2px 4px rgb(0 0 0 / 0.7);
+	color: var(--vg-key-letter);
+}
+
+/* a group: faces with their health under them, as many as there is room for; the name is for the tooltip, and for who listens */
+[data-hud] [data-tiles] {
+	grid-template-columns: repeat(auto-fill, 43px);
+	grid-auto-rows: 49px;
+	gap: 5px 6px;
+	padding: 8px 9px;
+}
+
+[data-hud] [data-unit-tile] {
+	display: block;
+	position: relative;
+	height: 49px;
+	padding: 0;
+	border: 0;
+	background: none;
+	box-shadow: none;
+}
+
+[data-hud] [data-unit-tile] > .vg-tile {
+	width: 43px;
+	height: 41px;
+}
+
+[data-hud] [data-unit-tile] > span:last-child {
+	position: absolute;
+	inset: 43px 1px auto;
+	display: block;
+}
+
+[data-hud] [data-unit-tile] > span:last-child > span {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+[data-hud] [data-unit-tile] [data-bar] .vg-trough {
+	height: 5px;
+	border: 1px solid #000;
+}
+
+/* more than two rows of them: smaller, for three rows; past some forty they are scrolled */
+[data-hud] [data-tiles]:has(> :nth-child(21)) {
+	grid-template-columns: repeat(auto-fill, 31px);
+	grid-auto-rows: 33px;
+	gap: 3px 5px;
+	padding: 6px 9px 0;
+
+	[data-unit-tile] {
+		height: 33px;
+	}
+
+	[data-unit-tile] > .vg-tile {
+		width: 31px;
+		height: 28px;
+	}
+
+	[data-unit-tile] > span:last-child {
+		inset: 29px 1px auto;
+	}
+
+	[data-unit-tile] [data-bar] .vg-trough {
+		height: 4px;
+	}
+}
+
+[data-hud] [data-unit-tile]:hover {
+	filter: brightness(1.25);
+}
+
+[data-hud] [data-unit-tile][data-active] .vg-tile::after {
+	background-image: var(--ui-key-on);
+}
+
+/* (what the clicks do is in the legend) */
+[data-group-panel] header > span:last-child {
+	display: none;
+}
+
+/* the types of a group: small tags, the one the card is about lit */
+[data-hud] [data-part='item']:is([data-state='on'], [data-state='off']) {
+	border: 0;
+	background: none;
+	box-shadow: none;
+	border-image: var(--ui-tag) 26 fill / 11px / 0 stretch;
+}
+
+[data-hud] [data-part='item'][data-state='on'] {
+	border-image-source: var(--ui-tag-on);
+	color: var(--vg-key-letter);
+}
+
+.vg-trough {
+	border: 0;
+	background: #080605;
+	box-shadow: inset 0 2px 4px #000;
+}
+
+[data-bar='md'] .vg-trough,
+[data-bar='lg'] .vg-trough {
+	border-image: var(--ui-trough) 22 / 8px / 4px stretch;
+}
+
+[data-hud] [data-bar='md'],
+[data-hud] [data-bar='lg'] {
+	padding: 2px 4px;
+}
+
+/* what stands in the groove: a skin on it, threads, bubbles (`fluid.webp`, grey, laid over the bar's own colour) */
+.vg-trough > :first-child {
+	background:
+		url('/images/ui/fluid.webp') 0 50% / 384px 100% repeat-x,
+		color-mix(in srgb, var(--vg-bar) 74%, #0b0706);
+	background-blend-mode: hard-light;
+}
+
+/* (it ends in no line: a ragged edge, a few drops before it) */
+[data-bar='md'] .vg-trough > :first-child,
+[data-bar='lg'] .vg-trough > :first-child {
+	mask:
+		url('/images/ui/fluid-end.webp') right / 10px 100% no-repeat,
+		linear-gradient(#000 0 0) left / calc(100% - 9.5px) 100% no-repeat;
+}
+
+/* a shield after the health: another fluid, in the light of the people. What is left of the groove is empty and dark */
+.vg-trough > span:nth-child(2):not([class*='grid']) {
+	background:
+		url('/images/ui/fluid.webp') 0 50% / 384px 100% repeat-x,
+		color-mix(in srgb, var(--vg-ring) 42%, #0c0a09) !important;
+	background-blend-mode: hard-light !important;
+	mask:
+		url('/images/ui/fluid-end.webp') right / 10px 100% no-repeat,
+		linear-gradient(#000 0 0) left / calc(100% - 9.5px) 100% no-repeat;
+}
+
+/* the face stands in its whole frame, before the smoke over its land, not in a disc */
+[data-hud] canvas[data-portrait] {
+	border-radius: 0;
+}
+
+/* ---- the plates to press, and the boards at the top */
+
+[data-hud] .vg-plate {
+	border: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--vg-metal-light);
+	border-image: var(--ui-tag) 26 fill / 12px / 0 stretch;
+	transition: filter 110ms ease-out;
+}
+
+[data-hud] .vg-plate:hover {
+	filter: brightness(1.35);
+}
+
+[data-hud] .vg-plate:active {
+	filter: brightness(0.8);
+}
+
+[data-hud] .vg-plate[aria-pressed='true'],
+[data-hud] .vg-plate[data-pressed] {
+	color: var(--vg-key-letter);
+	border-image-source: var(--ui-tag-on);
+}
+
+[data-hud] .vg-plaque {
+	filter: none;
+	height: 49px;
+}
+
+[data-hud] .vg-plaque::before {
+	inset: 0;
+	height: 60px;
+	clip-path: none !important;
+	background: var(--ui-plaque) right top / auto 60px no-repeat;
+}
+
+[data-hud] .vg-plaque[data-plaque='end']::before {
+	transform: scaleX(-1);
+}
+
+[data-hud] .vg-plaque::after {
+	display: none;
+}
+
+/* the groups the player has made; the empty ones are only a number to press with Ctrl */
+[data-hud] [data-groups] > .vg-hollow,
+[data-hud] [data-groups] > :not(.vg-plate) {
+	display: none;
+}
+
+/* ---- what else lies on the land: the quests, the clock of a mission, the lists */
+
+[data-hud] .panel,
+[data-hud] ~ * .panel {
+	border-color: transparent;
+	border-radius: 0;
+	background: var(--ui-face) center / 500px auto;
+	background-clip: padding-box;
+	box-shadow: 0 6px 16px rgb(0 0 0 / 0.6);
+	border-image: var(--ui-panel) 96 / 48px / 13px stretch;
+}
+
+/*
+ * What is said to the player over the land is written on a torn strip of the people's own cloth, one at a time: the last that was said, and the
+ * hint for what is being done (a place to be chosen for a spell) when nothing else is
+ */
+[data-hud-messages] {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	/* (under the top bar: over the console it would lie on whoever fights there) */
+	top: 54px;
+	bottom: auto;
+	/* (as wide as leaves the rolled scroll clear, at the right: `quests.ts`) */
+	width: 680px;
+}
+
+[data-hud-messages] > p {
+	position: static;
+	max-width: 100%;
+	padding: 9px 52px 13px;
+	color: var(--vg-foreground);
+	font-size: 17px;
+	line-height: 1.2;
+	text-wrap: balance;
+	text-shadow:
+		0 1px 0 #000,
+		0 0 5px rgb(0 0 0 / 0.9);
+	border-image: var(--ui-strip) 40 150 fill / 20px 75px / 4px 0 stretch;
+}
+
+[data-hud-messages]:has(> .animate-message) > p:not(.animate-message),
+[data-hud-messages] > .animate-message:has(~ .animate-message) {
+	display: none;
+}
+
+[data-hud-messages] > p.text-accent {
+	color: color-mix(in srgb, var(--vg-key-letter) 82%, white);
+}
+
+[data-hud-messages] > p.text-danger {
+	color: #f0a08c;
+}
+
+/* (its knots reach over its edge: clear of the window's, and its words clear of them) */
+[data-hud] [data-objectives] {
+	margin-inline-end: 12px;
+	padding: 20px 20px 18px;
+}
+
+/* the hours that are left hang on such a strip too */
+[data-hud] [data-timers] {
+	padding: 9px 46px 13px;
+	width: 290px;
+	font-size: 15px;
+	background: none;
+	box-shadow: none;
+	border-image: var(--ui-strip) 40 150 fill / 20px 75px / 4px 0 stretch;
+}
+
+[data-hud] [data-timers] .text-accent {
+	font-size: 19px;
+	color: var(--vg-key-letter);
+}
+
+/* between two menus the one before stays on the screen, its camera on its way: no dark and no spinner over it until it has been a good while */
+[data-scene-waiting] {
+	animation-delay: 4s;
+	background: none;
+}
+
+/* The small signs, painted (`hudGlyphs.ts`): a little duller than the icons on the keys, they lie on the worn stuff and call nobody */
+.oathbone-sign {
+	flex: none;
+	object-fit: contain;
+	filter: saturate(0.72) brightness(0.92) drop-shadow(0 1px 1px rgb(0 0 0 / 70%));
+}
