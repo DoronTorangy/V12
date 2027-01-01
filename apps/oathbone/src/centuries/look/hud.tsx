@@ -3,6 +3,7 @@
  * comes next, one's own side's faces. All of it says what the hero is; nothing of the campaign's console is here
  */
 import type { AbilitySlot, HudClient, HudWidgetDef } from '@v12-engine/client'
+import { abilityText } from '@v12-engine/engine'
 import { Bar, BuffRow, Slot, TipCard } from '@v12-engine/client/hud'
 import { createSignal, For, type JSX, onCleanup, Show } from 'solid-js'
 import { HEROES } from '../heroes/index'
@@ -32,6 +33,12 @@ function held(client: HudClient, action: string): () => boolean {
 
 function Ability(props: Part & { slot: AbilitySlot; size: 'lg' | 'sm'; hotkey?: string }) {
 	const slot = () => props.slot
+	/** What it does, its numbers as they are for this hero now */
+	const says = () => {
+		const hero = props.client.ui.slot('hero')
+		const tip = hero && props.client.abilityTip(hero.id, slot().id, slot().level)
+		return tip && 'text' in tip ? abilityText(tip.text) : slot().description
+	}
 	return (
 		<Slot
 			name={slot().name}
@@ -51,7 +58,7 @@ function Ability(props: Part & { slot: AbilitySlot; size: 'lg' | 'sm'; hotkey?: 
 			size={props.size}
 			tip={() => (
 				<TipCard name={slot().name} icon={slot().icon}>
-					{slot().description}
+					{says()}
 				</TipCard>
 			)}
 			onPress={() => props.client.controller.press(`ability:${slot().id}`)}
