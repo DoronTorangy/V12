@@ -1,0 +1,279 @@
+/** Cobb, the Slagbarrel: two barrels from up close. Two shots and he has to load, and everything he can do is about when */
+import {
+	applyBuff,
+	type BuffDef,
+	dashing,
+	defineComponent,
+	defineHook,
+	type EffectOf,
+	type Entity,
+	exactMath,
+	fighting,
+	hasBuff,
+	isGrounded,
+	launchMissile,
+	removeBuff,
+	startDash,
+	statsOf,
+	type UnitTypeDef,
+	type World
+} from '@v12-engine/engine'
+import { along, great, innate, pile, self, spot } from '../kit'
+import type { HeroPart } from './part'
+
+/** When he last shot: with one barrel full and nobody to shoot at he loads the other */
+const shot = defineComponent<{ at: number }>({ id: 'rc.cobb.shot' })
+const BARRELS = 2
+/** Seconds to load both with an attack a second: who attacks faster loads faster */
+const LOAD = 1.5
+const IDLE = 3
+/** The part of a shot that goes straight, that of each of the rest, and how far off the middle those fly, in radians */
+const STRAIGHT = 0.5
+const PIECE = 0.2
+const SPRAY = [-0.38, -0.16, 0.16, 0.38]
+const FLIES = 6.4
+const RECOIL = 2
+
+const unit: UnitTypeDef = {
+	id: 'slagbarrel',
+	name: 'Cobb',
+	description: 'Two barrels of fired clay, and not much left to put in them.',
+	kind: 'unit',
+	radius: 0.5,
+	tags: ['hero', 'marksman'],
+	stats: {
+		health: 630,
+		healthRegen: 1.2,
+		mana: 290,
+		manaRegen: 1.5,
+		attackDamage: 64,
+		attackSpeed: 0.95,
+		attackRange: 4.6,
+		armor: 32,
+		magicResist: 32,
+		moveSpeed: 4.35
+	},
+	sight: 13,
+	attacks: [{ damagePoint: 0.22, acquisitionRange: 7, projectileSpeed: 26 }],
+	hero: {
+		growth: {
+			stats: { health: 100, mana: 36, attackDamage: 3.6, armor: 4.3, magicResist: 1.4, healthRegen: 0.12, manaRegen: 0.08 },
+			percent: { attackSpeed: 0.02 }
+		},
+		learns: ['bothatonce', 'slagladle', 'loadontherun', 'wholekeg'],
+		innate: 'twobarrels',
+		meter: 'rc.barrels'
+	}
+}
+
+const loads = [
+	{ type: 'removeBuff', buff: 'rc.loading', on: 'caster' },
+	{ type: 'buff', buff: 'rc.barrels', on: 'caster', stack: true },
+	{ type: 'resetAttack' }
+] as const
+
+const abilities = [
+	innate({
+		id: 'twobarrels',
+		name: 'Two Barrels',
+		description:
+			'Two shots, then he has to load. Every shot is a spray of five: half of his attack goes straight and a fifth flies with each of the others, to whoever they meet. The closer, the more of it hits',
+		effects: []
+	}),
+	along({
+		id: 'bothatonce',
+		name: 'Both At Once',
+		description:
+			'Fires both ahead: {damage} physical damage, half as much again up close. Enemies are pushed back, and so is he. He has to load after it',
+		hotkey: 'Q',
+		range: 4.5,
+		manaCost: [55, 60, 65, 70],
+		cooldown: [11, 10, 9, 8],
+		castTime: 0.2,
+		aim: { shape: 'cone', length: 4.5, angle: 1 },
+		ai: ({ enemies }, caster) => {
+			const near = enemies.find((one) => (one.x - caster.x) ** 2 + (one.z - caster.z) ** 2 < 4 ** 2)
+			return near ? { point: { x: near.x, z: near.z } } : null
+		},
+		effects: [
+			{
+				type: 'damage',
+				shape: 'cone',
+				length: 4.5,
+				angle: 1,
+				affects: 'enemies',
+				amount: [70, 110, 150, 190],
+				scaling: { attackDamage: 0.7 },
+				damageType: 'physical'
+			},
+			{
+				type: 'damage',
+				shape: 'cone',
+				length: 2.2,
+				angle: 1,
+				affects: 'enemies',
+				amount: [35, 55, 75, 95],
+				scaling: { attackDamage: 0.35 },
+				damageType: 'physical'
+			},
+			{ type: 'knockback', shape: 'cone', length: 4.5, angle: 1, affects: 'enemies', distance: 2, speed: 14 }
+		]
+	}),
+	spot({
+		id: 'slagladle',
+		name: 'Slag Ladle',
+		description: 'Pours burning slag on the ground for 4 seconds: {damage} every quarter of a second to who stands in it, and it slows',
+		hotkey: 'W',
+		range: 6,
+		manaCost: [60, 65, 70, 75],
+		cooldown: [15, 14, 13, 12],
+		effects: [
+			{
+				type: 'zone',
+				radius: 2.1,
+				duration: 4,
+				affects: 'enemies',
+				effects: [
+					{ type: 'damage', amount: [7, 11, 15, 19], scaling: { attackDamage: 0.04, abilityPower: 0.05 }, radius: 2.1, affects: 'enemies' },
+					{ type: 'buff', buff: 'rc.slowed', duration: 0.5, radius: 2.1, affects: 'enemies' }
+				]
+			}
+		]
+	}),
+	along({
+		id: 'loadontherun',
+		name: 'Load on the Run',
+		description: 'A dash of {distance} cells, and both barrels are full',
+		hotkey: 'E',
+		range: 3,
+		manaCost: 40,
+		cooldown: [14, 12, 10, 8],
+		castTime: 0,
+		// when there is something to load
+		ai: ({ enemies }, caster) => {
+			const [near] = enemies
+			return near && caster.buffs?.includes('rc.loading') ? { point: { x: near.x, z: near.z } } : null
+		},
+		effects: [{ type: 'dash', distance: 3, speed: 15 }, ...loads]
+	}),
+	great(
+		self({
+			id: 'wholekeg',
+			name: 'The Whole Keg',
+			description:
+				'Ties the keg to his barrels. For 7 seconds he never loads, every shot goes through everybody, and he has 15, 30 or 45 attack more',
+			hotkey: 'R',
+			castTime: 0.3,
+			effects: [{ type: 'buff', buff: 'rc.keg', on: 'caster' }, ...loads]
+		})
+	)
+]
+
+const buffs: BuffDef[] = [
+	{ id: 'rc.barrels', name: 'Two Barrels', description: 'Shots before he has to load', maxStacks: BARRELS, dispellable: false },
+	{
+		id: 'rc.loading',
+		name: 'Loading',
+		description: 'Does not shoot until both barrels are full',
+		dispellable: false,
+		// at the end of its time, or sooner when something loads for him
+		onRemove: (world, carrier) => carrier.alive && pile(world, carrier, 'rc.barrels', BARRELS)
+	},
+	{
+		id: 'rc.keg',
+		name: 'The Whole Keg',
+		description: 'Never loads, and shoots through everybody',
+		duration: 7,
+		stats: { attackDamage: [15, 30, 45] }
+	}
+]
+
+export const barrelsOf = (cobb: Entity): number => cobb.buffs.find(({ id }) => id === 'rc.barrels')?.stacks ?? 0
+
+/** So many shots gone. After the last he loads, and does not attack until he has */
+function spend(world: World, cobb: Entity, count: number): void {
+	cobb.set(shot, { at: world.time })
+	if (hasBuff(cobb, 'rc.keg') || hasBuff(cobb, 'rc.loading')) return
+	// (who has just come into the world has both, and the system has yet to say so)
+	const left = (hasBuff(cobb, 'rc.barrels') ? barrelsOf(cobb) : BARRELS) - count
+	if (left > 0) pile(world, cobb, 'rc.barrels', left)
+	else {
+		removeBuff(world, cobb, 'rc.barrels')
+		const seconds = LOAD / Math.max(statsOf(world, cobb).attackSpeed, 0.2)
+		applyBuff(world, cobb, 'rc.loading', seconds, cobb)
+		const combat = cobb.get(fighting)
+		if (combat) combat.cooldown = Math.max(combat.cooldown, seconds)
+	}
+}
+
+export const cobb: HeroPart = {
+	unit,
+	build: 'attack',
+	abilities,
+	buffs,
+	components: [shot],
+	hooks: [
+		defineHook({
+			hook: 'beforeAttack',
+			id: 'rc.cobb.spray',
+			run(world, event) {
+				const { attacker, target } = event
+				if (attacker.def.id !== unit.id || event.cancelled) return
+				const at = target?.pos ?? event.point
+				const pierce = hasBuff(attacker, 'rc.keg')
+				const heading = exactMath.atan2(at.x - attacker.pos.x, at.z - attacker.pos.z)
+				const piece = (part: number): EffectOf<'missile'> => ({
+					type: 'missile',
+					speed: 26,
+					distance: FLIES,
+					radius: 0.2,
+					pierce,
+					effects: [{ type: 'damage', amount: event.damage * part, damageType: 'physical' }]
+				})
+				const send = (off: number, part: number) =>
+					// each by itself: pieces sent together would not hit the same one twice
+					launchMissile(
+						{
+							world,
+							caster: attacker,
+							ability: world.registry.ability('twobarrels'),
+							level: 1,
+							point: { x: attacker.pos.x + exactMath.sin(heading + off), z: attacker.pos.z + exactMath.cos(heading + off) }
+						},
+						piece(part)
+					)
+				for (const off of SPRAY) send(off, PIECE)
+				// the straight one is the attack itself, which stops in its target: with the keg the same flies on behind them
+				if (pierce && target) for (const missile of send(0, STRAIGHT)) missile.hit.add(target.id)
+				event.damage *= STRAIGHT
+				spend(world, attacker, 1)
+			}
+		}),
+		defineHook({
+			hook: 'afterCast',
+			id: 'rc.cobb.recoil',
+			run(world, { caster, ability, level, point }) {
+				if (ability.id !== 'bothatonce') return
+				spend(world, caster, BARRELS)
+				if (!caster.alive || caster.get(dashing) || isGrounded(world, caster)) return
+				const [dx, dz] = [caster.pos.x - point.x, caster.pos.z - point.z]
+				const far = exactMath.hypot(dx, dz)
+				const way = far > 0.01 ? { x: dx / far, z: dz / far } : { x: -exactMath.sin(caster.facing), z: -exactMath.cos(caster.facing) }
+				const to = world.nav.closestPoint({ x: caster.pos.x + way.x * RECOIL, z: caster.pos.z + way.z * RECOIL }, 2)
+				if (to) startDash(world, caster, { x: to.x, z: to.z, speed: 14, ability: ability.id, level, effects: [] })
+			}
+		})
+	],
+	systems: [
+		{
+			name: 'rc.cobb.loads',
+			every: 5,
+			update(world) {
+				for (const one of world.units.values()) {
+					if (one.def.id !== unit.id || !one.alive || hasBuff(one, 'rc.loading') || barrelsOf(one) === BARRELS) continue
+					if (!hasBuff(one, 'rc.barrels') || world.time - (one.get(shot)?.at ?? -IDLE) >= IDLE) pile(world, one, 'rc.barrels', BARRELS)
+				}
+			}
+		}
+	]
+}
