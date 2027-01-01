@@ -32,7 +32,7 @@ async function walking(spread: boolean) {
 }
 
 describe('a tick’s work over two frames', () => {
-	for (const rate of [60, 90, 120, 144])
+	for (const rate of [120, 144, 240])
 		it(`tells of each tick in the frame after it, at ${rate} frames a second`, async () => {
 			const { world, frame } = await walking(true)
 			for (let i = 0; i < rate; i++) frame(1 / rate)
@@ -48,6 +48,32 @@ describe('a tick’s work over two frames', () => {
 			expect(ticks.length).toBeGreaterThanOrEqual(Math.floor(2 / world.dt) - 1)
 			for (let i = 1; i < ticks.length; i++) expect(ticks[i]).toBe(ticks[i - 1] + 1)
 		})
+
+	it('tells of a tick in the frame it ran in at 90 frames a second and fewer, no frame behind', async () => {
+		for (const rate of [30, 60, 75, 90]) {
+			const plain = await walking(false)
+			const spread = await walking(true)
+			for (let i = 0; i < rate * 2; i++) {
+				expect(spread.frame(1 / rate).x).toBe(plain.frame(1 / rate).x)
+				expect(spread.session.owing).toBe(false)
+			}
+		}
+	})
+
+	it('goes over from the one to the other as the frames do, nothing drawn back', async () => {
+		const { session, frame } = await walking(true)
+		let last = 0
+		let owed = 0
+		for (const rate of [60, 120, 60])
+			for (let i = 0; i < rate; i++) {
+				const { x } = frame(1 / rate)
+				expect(x).toBeGreaterThanOrEqual(last)
+				last = x
+				if (session.owing) owed++
+				if (i > rate / 2 && rate === 60) expect(session.owing).toBe(false)
+			}
+		expect(owed).toBeGreaterThan(15)
+	})
 
 	it('runs the same game, tick for tick', async () => {
 		const plain = await walking(false)
@@ -83,10 +109,10 @@ describe('a tick’s work over two frames', () => {
 
 	it('keeps nothing back where the game is paused, or its frames are as long as a tick', async () => {
 		const { world, session, frame } = await walking(true)
-		for (let i = 0; i < 60; i++) frame(1 / 60)
-		while (!session.owing) frame(1 / 60)
+		for (let i = 0; i < 120; i++) frame(1 / 120)
+		while (!session.owing) frame(1 / 120)
 		session.speed = 0
-		const { told } = frame(1 / 60)
+		const { told } = frame(1 / 120)
 		expect(told.map(({ tick }) => tick)).toEqual([world.tick])
 		expect(session.owing).toBe(false)
 		expect(session.alpha).toBe(1)

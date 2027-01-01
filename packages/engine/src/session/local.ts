@@ -713,8 +713,9 @@ export class LocalSession implements GameSession {
 	 * Spreads a tick's work over two frames, for a session stepped by the frames that draw it: the tick is run in one, and
 	 * described (its snapshot, and all a client does with it) in the next. So that what moves goes on evenly, `alpha` is
 	 * then about a frame behind: a tick is told of as the time shown comes to it. The ticks are the same, at the same
-	 * times; only when they are told of is not. Where frames are few (most of a tick long, or longer), and while the game
-	 * is paused, a tick is told of in the frame it ran in, as without this
+	 * times; only when they are told of is not. Only above 90 frames a second: with fewer there is time for a tick in one
+	 * frame, and a frame behind is longer. There, and while the game is paused, a tick is told of in the frame it ran in, as
+	 * without this
 	 *
 	 * @beta
 	 */
@@ -722,6 +723,9 @@ export class LocalSession implements GameSession {
 	/** How far the time shown is behind the world's, in the world's seconds: what the frames last take, come to slowly */
 	private behind = 0
 	private pace = 0
+	/** What a frame last took on the screen's clock, smoothed, and whether that is few enough seconds to spread ticks */
+	private frameTook = 0
+	private quick = false
 	/** Whether a tick was run that no snapshot told of yet (`spreadTicks`) */
 	private untold = false
 
@@ -730,13 +734,16 @@ export class LocalSession implements GameSession {
 		return this.untold
 	}
 
-	/** How far behind the time shown is to be from this frame on, a frame of `step` seconds of the world */
-	private fallBehind(step: number): number {
-		if (!this.spreadTicks) return (this.behind = this.pace = 0)
+	/** How far behind the time shown is to be from this frame on, a frame of `dt` seconds, `step` of the world's */
+	private fallBehind(dt: number, step: number): number {
+		if (!this.spreadTicks) return (this.behind = this.pace = this.frameTook = 0)
 		if (step <= 0) return this.behind
+		this.frameTook = this.frameTook ? this.frameTook + (dt - this.frameTook) * 0.1 : dt
+		// (on and off a little apart: a screen of 90 a second is not now the one, now the other)
+		this.quick = this.frameTook < 1 / (this.quick ? 88 : 92)
 		this.pace = this.pace ? this.pace + (step - this.pace) * 0.1 : step
-		// (frames of most of a tick have a tick each: nothing to spread)
-		const wanted = this.pace <= this.world.dt * 0.6 ? this.pace * 1.02 : 0
+		// (a game sped up until its frames are most of a tick has a tick in each: nothing to spread)
+		const wanted = this.quick && this.pace <= this.world.dt * 0.6 ? this.pace * 1.02 : 0
 		// a twentieth slower or faster than the time goes until it is there: too little to see
 		const most = step * 0.05
 		return (this.behind += Math.min(Math.max(wanted - this.behind, -most), most))
@@ -769,7 +776,7 @@ export class LocalSession implements GameSession {
 			stepped = ran = true
 		}
 		const pace = this.speed * world.cheats.speed
-		const shown = this.accumulator - this.fallBehind(dt * pace)
+		const shown = this.accumulator - this.fallBehind(dt, dt * pace)
 		// the time shown is not at the last tick yet: told of in the frame it is. One that waited a frame is not kept
 		// waiting for a hair, which is the clock's: the next tick may be due by then
 		if (stepped && !ranOn && pace > 0 && shown < (ran ? 0 : -this.pace * 0.05) && !world.failure) {
