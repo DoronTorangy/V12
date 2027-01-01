@@ -21,6 +21,7 @@ import { OwnEntityState } from '@v12-engine/engine';
 import { Placed } from '@v12-engine/engine';
 import { PlayerId } from '@v12-engine/engine';
 import { PlayerState } from '@v12-engine/engine';
+import { PredictedPlace } from '@v12-engine/engine';
 import { QueueItemState } from '@v12-engine/engine';
 import { Rect } from '@v12-engine/engine';
 import { Registry } from '@v12-engine/engine';

@@ -17,7 +17,7 @@ const MIN_TURN = 0.6
 
 /** What the pointer and the keys use of the client: what the game's `onKey` and `clickEmpty` take, and where the pointer is and what is under it */
 export type InputHost = GameClientApi &
-	Pick<GameClient, 'pointer' | 'inputLocked' | 'cutInput' | 'groundAt' | 'entityAt' | 'itemAt' | 'selectionBox' | 'boxCandidates'>
+	Pick<GameClient, 'pointer' | 'inputLocked' | 'cutInput' | 'groundAt' | 'entityAt' | 'itemAt' | 'selectionBox' | 'boxCandidates'> & { readonly asleep?: boolean }
 
 /**
  * The pointer and the keyboard for the game view. Which key or button does what is not said here: every one is an
@@ -428,6 +428,8 @@ export class InputController {
 	private onKeyDown(e: KeyboardEvent): void {
 		// a key pressed with the focus on something else of the page is that one's
 		if (!keyIsFor(e, this.root)) return
+		// (nor is one pressed while this game sleeps behind another of the page: `GameClient.rest`)
+		if (this.client.asleep) return
 		const typing = isTyping(e.target)
 		const { client } = this
 		const { keys } = client

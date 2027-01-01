@@ -180,7 +180,11 @@ describe('the view and the lens', () => {
 				// the point is on the ray back from where it is on the screen
 				maths.rayTo(ours.x, ours.y, ray)
 				const along = (x - ray.origin.x) * ray.direction.x + (y - ray.origin.y) * ray.direction.y + (z - ray.origin.z) * ray.direction.z
-				const off = Math.hypot(ray.origin.x + ray.direction.x * along - x, ray.origin.y + ray.direction.y * along - y, ray.origin.z + ray.direction.z * along - z)
+				const off = Math.hypot(
+					ray.origin.x + ray.direction.x * along - x,
+					ray.origin.y + ray.direction.y * along - y,
+					ray.origin.z + ray.direction.z * along - z
+				)
 				expect(off).toBeLessThan(0.01 + along * 1e-3)
 			}
 			if (pose.x > 0) expect(seen).toBeGreaterThan(0)
@@ -208,7 +212,12 @@ describe('the view and the lens', () => {
 				expect(ground === null).toBe(hit === null)
 				if (hit && ground) expect(Math.hypot(ground.x - hit.x, ground.z - hit.z)).toBeLessThan(0.02)
 				expect(rayToTerrain(ours, terrain)).toEqual(hit)
-				cast.push([...[ours.origin.x, ours.origin.y, ours.origin.z, ours.direction.x, ours.direction.y, ours.direction.z].map((value) => Math.round(value * 1e3) / 1e3), ground && Math.round(ground.x * 100) / 100])
+				cast.push([
+					...[ours.origin.x, ours.origin.y, ours.origin.z, ours.direction.x, ours.direction.y, ours.direction.z].map(
+						(value) => Math.round(value * 1e3) / 1e3
+					),
+					ground && Math.round(ground.x * 100) / 100
+				])
 			}
 			expect(cast).toMatchSnapshot()
 		}
@@ -227,7 +236,10 @@ describe('the view and the lens', () => {
 			const reach = Math.hypot(SIZE, SIZE)
 			for (const corner of ours) expect(Math.hypot(corner.x - lite.focus.x, corner.z - lite.focus.z)).toBeLessThanOrEqual(reach + 1e-6)
 			const eye = maths.eye
-			expect(farthestGround(ours, eye, terrain)).toBeCloseTo(Math.max(...ours.map((corner) => Math.hypot(corner.x - eye.x, terrain.heightAt(corner.x, corner.z) - eye.y, corner.z - eye.z))), 0)
+			expect(farthestGround(ours, eye, terrain)).toBeCloseTo(
+				Math.max(...ours.map((corner) => Math.hypot(corner.x - eye.x, terrain.heightAt(corner.x, corner.z) - eye.y, corner.z - eye.z))),
+				0
+			)
 			expect(ours.map((corner) => [Math.round(corner.x * 100) / 100, Math.round(corner.z * 100) / 100])).toMatchSnapshot()
 		}
 	})
@@ -703,5 +715,23 @@ describe('how far the shadows are drawn', () => {
 		expect([ours.distance, ours.far, ours.fadeWidth]).toEqual([140, 100, 50])
 		ours.reset()
 		expect(ours.fit(46, 1 / 60)).toBe(56)
+	})
+})
+
+describe('a level view', () => {
+	it('goes over hills at the height it is given, and with the ground where none is', () => {
+		const heights = (level?: number) => {
+			const camera = new RtsCamera(canvasOf(), hills(), { ...(level !== undefined && { level }) })
+			made.push(() => camera.dispose())
+			return [10, 25, 40].map((x) => {
+				camera.lookAt({ x, z: 20 })
+				camera.update(1)
+				return camera.view.position[1]
+			})
+		}
+		const [first, ...others] = heights(1)
+		for (const other of others) expect(other).toBeCloseTo(first, 6)
+		const [low, ...rest] = heights()
+		expect(rest.some((height) => Math.abs(height - low) > 0.5)).toBe(true)
 	})
 })

@@ -1,5 +1,6 @@
 import type { CameraOrder, SeatCamera } from '#engine/cameraOrders'
 import type { SystemTiming } from '#engine/scheduler'
+import type { PredictedPlace } from './predict'
 import type { DataKind, DataValues } from '#engine/gameData'
 import type { Logger } from '#engine/log'
 import type { Command, ModCommand } from '#engine/commands'
@@ -1156,6 +1157,13 @@ export interface GameSession {
 
 	/** Whether the player only watches, and sees everything (every player's resources among it): see `LocalSession.observer` */
 	readonly observer?: boolean
+	/**
+	 * Where the units are to be drawn that the session predicts (`ConnectOptions.predict`), as of the last `update`: in
+	 * place of where the snapshots have them. Written over each frame. Nothing where a session predicts none
+	 *
+	 * @beta
+	 */
+	readonly predicted?: readonly PredictedPlace[]
 	/** Milliseconds a message takes to the simulation and back, where it runs elsewhere. Nothing in the page */
 	readonly ping?: number
 

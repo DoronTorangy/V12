@@ -33,6 +33,11 @@ export interface RtsCameraOptions {
 	 * than this, so they look from up there as they do from here. A game's camera stays in its look when left out
 	 */
 	overviewFrom?: number
+	/**
+	 * The height the view goes over, in world units, whatever the ground under it does: it slides level past banks, rivers and steps, as in a MOBA.
+	 * Left out, it rises and falls with the ground it looks at. A cinematic's shots stand on the ground all the same
+	 */
+	level?: number
 	/** Pixels from the screen edge where the view starts to scroll */
 	edgeSize?: number
 	/** Where the player may look, in world units: a part of the map. The whole map when left out */

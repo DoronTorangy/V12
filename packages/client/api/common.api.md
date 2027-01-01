@@ -79,6 +79,7 @@ import { PlayerId } from '@v12-engine/engine';
 import type { PlayerPingKind } from '@v12-engine/engine';
 import { PlayerState } from '@v12-engine/engine';
 import type { PostPass } from '@v12-engine/render';
+import { PredictedPlace } from '@v12-engine/engine';
 import { QueueItemState } from '@v12-engine/engine';
 import { Rect } from '@v12-engine/engine';
 import { Registry } from '@v12-engine/engine';
@@ -585,6 +586,7 @@ export class GameState {
     player(id: PlayerId): PlayerState;
     readonly playerId: PlayerId;
     readonly players: Map<number, PlayerState>;
+    predict(places: readonly PredictedPlace[], tickRate: number): void;
     readonly projectiles: Map<number, ProjectileView>;
     recolor?: (player: PlayerState, index: number) => Rgb | undefined;
     readonly registry: Registry;

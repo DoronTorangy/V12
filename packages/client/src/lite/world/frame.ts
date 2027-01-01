@@ -21,8 +21,8 @@ import type { PhaseTimes } from '#client/client/debug/PhaseTimes'
 
 /** The parts the phases run: each named for what is asked of it, so that a test runs them over parts of its own */
 export interface LiteFrameHost {
-	readonly session: Pick<GameSession, 'update' | 'alpha' | 'tickRate'> & { readonly failure?: { message: string } | null }
-	readonly state: Pick<GameState, 'apply' | 'hour' | 'report'>
+	readonly session: Pick<GameSession, 'update' | 'alpha' | 'tickRate' | 'predicted'> & { readonly failure?: { message: string } | null }
+	readonly state: Pick<GameState, 'apply' | 'hour' | 'report'> & Partial<Pick<GameState, 'predict'>>
 	readonly world: {
 		readonly daylight: { update(hour: number | undefined, report?: Record<string, unknown>): void }
 		/** What a snapshot changed: the units' view, the buildings picked, the grass under what stands */
@@ -98,6 +98,8 @@ export function litePhases(host: LiteFrameHost, deltaMs: () => number): FramePha
 				world.sync(changes)
 				host.applied?.(changes, snapshot)
 			}
+			// the player's own units that answer at once, where they will be: for all that is drawn, and all that asks where they are
+			if (session.predicted) state.predict?.(session.predicted, session.tickRate)
 			// a game that ended on an error in its rules does not go on: the player is told, and the frame stops there
 			const failed = session.failure
 			if (failed) {

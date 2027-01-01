@@ -7,7 +7,7 @@
  */
 import type { GameData } from '#engine/gameData'
 import type { Inspection, InspectTarget, LoggedEvent, WorldListing } from '#engine/inspect'
-import type { PlayerId } from '#engine/entity'
+import type { EntityId, PlayerId } from '#engine/entity'
 import type { GameResult, ServerHooks, ServerSeat } from '#engine/game'
 import type { SavedGround } from '#engine/ground'
 import type { MapCamera, MapDoodad, MapEnvironment, MapPath, MapRegion } from '#engine/map'
@@ -75,6 +75,8 @@ export type GameCommandMessage =
 	| { type: 'ping'; at: number }
 	/** A part of the ground the world started as, for a player who does not have its map (`ground` answers it) */
 	| { type: 'ground'; part: number }
+	/** The player's units whose movement it predicts: each delta says how they move from now on (`Delta.motion`). A host that does not know it lets it be */
+	| { type: 'predict'; units: EntityId[] }
 	/** What the debug tools follow, change and list (`SessionDebug`), from a player who may use them: `debug` answers it */
 	| ({ type: 'debug' } & DebugAsk)
 
@@ -221,6 +223,7 @@ const PLAYER_TYPES: Record<PlayerToHost['type'], true> = {
 	ack: true,
 	ping: true,
 	ground: true,
+	predict: true,
 	debug: true,
 	join: true,
 	start: true,

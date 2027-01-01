@@ -468,7 +468,7 @@ export const patrolOrder: OrderBehavior<PatrolState, OrderInits['patrol']> = {
 }
 
 /** How far behind a unit stays that follows another */
-const FOLLOW_DISTANCE = 1.2
+export const FOLLOW_DISTANCE = 1.2
 /** And how far the other one has to get away before it starts walking again */
 const FOLLOW_SLACK = 1.5
 

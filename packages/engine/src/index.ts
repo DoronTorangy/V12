@@ -953,6 +953,8 @@ export type {
 export { isCommand, isFiniteNumber, PROTOCOL_VERSION, protocolMismatch, readMessage } from './session/protocol'
 export { LocalSession } from './session/local'
 export { CellMemory, type TeamMemory, teamMemory } from './session/memory'
+export type { MotionReport, UnitMotion } from './session/motion'
+export type { PredictedPlace, PredictUnits } from './session/predict'
 export type { ConnectOptions, HostTiming, LoopbackEnd, LoopbackOptions, SessionHostOptions, Transport } from './session/remote'
 export { connect, fromRuns, loopback, RemoteSession, SessionHost, SessionRefused, toRuns } from './session/remote'
 export { delayed } from './session/delay'

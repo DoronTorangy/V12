@@ -172,6 +172,8 @@ export class RtsCamera {
 	/** The point on the ground that stays under the pointer while the wheel's zoom eases (`zoomToPointer`) */
 	private anchor: Vec2 | null = null
 	private focusHeight = 0
+	/** The height it goes over instead of the ground's (`RtsCameraOptions.level`) */
+	private readonly level: number | undefined
 	/** The keys of flying that are down */
 	private readonly keys = new Set<string>()
 	/**
@@ -273,6 +275,7 @@ export class RtsCamera {
 		this.zoomToPointer = options.zoomToPointer ?? false
 		this.pitchCurve = options.pitchCurve
 		this.overviewFrom = options.overviewFrom
+		this.level = options.level
 		this.pitch = this.targetPitch = this.restPitch = this.pitchCurve ? this.curvedPitch(this.pitchCurve) : ((options.pitch ?? 56) * Math.PI) / 180
 		this.edgeSize = options.edgeSize ?? 12
 		this.ownBounds = options.bounds
@@ -473,7 +476,7 @@ export class RtsCamera {
 		const bounds = this.holdsIn
 		this.focus.x = clamp(point.x, bounds?.minX ?? 0, bounds?.maxX ?? this.terrain.width)
 		this.focus.z = clamp(point.z, bounds?.minZ ?? 0, bounds?.maxZ ?? this.terrain.depth)
-		if (snap) this.focusHeight = this.terrain.heightAt(this.focus.x, this.focus.z)
+		if (snap) this.focusHeight = this.restHeight()
 	}
 
 	/**
@@ -783,10 +786,15 @@ export class RtsCamera {
 		}
 	}
 
+	/** The height the view rests at: the ground's it looks at, or the one it was given, which a cinematic has no use for */
+	private restHeight(): number {
+		return this.level === undefined || this.held ? this.terrain.heightAt(this.focus.x, this.focus.z) : this.level
+	}
+
 	/** The height of the ground it looks at caught up with, the shaking calmed, and the camera put where it goes */
 	private settle(dt: number): void {
 		const ease = 1 - Math.exp(-dt * 10)
-		this.focusHeight += (this.terrain.heightAt(this.focus.x, this.focus.z) - this.focusHeight) * ease
+		this.focusHeight += (this.restHeight() - this.focusHeight) * ease
 		this.trembling = Math.max(this.trembling - dt * SETTLE, 0)
 		this.apply()
 	}

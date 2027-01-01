@@ -93,6 +93,7 @@ import { PlayerId } from '@v12-engine/engine';
 import type { PlayerPingKind } from '@v12-engine/engine';
 import { PlayerState } from '@v12-engine/engine';
 import type { PostPass } from '@v12-engine/render';
+import { PredictedPlace } from '@v12-engine/engine';
 import { QueueItemState } from '@v12-engine/engine';
 import { Rect } from '@v12-engine/engine';
 import { Registry } from '@v12-engine/engine';
@@ -3511,6 +3512,8 @@ export class EntityView implements Placed {
     get own(): OwnEntityState | undefined;
     get owner(): number;
     readonly pos: Vec2;
+    predict(place: PredictedPlace, tick: number): void;
+    predicted: boolean;
     prevFacing: number;
     readonly prevPos: Vec2;
     // @beta
@@ -4928,7 +4931,7 @@ export function gameById(id: string): LoadedGame | undefined;
 export type GameClient = LiteGameClient;
 
 // @beta
-export interface GameClientApi extends Pick<GameClient, 'abilityTip' | 'applyAnimation' | 'ghost' | 'addLayer' | 'alert' | 'attach' | 'blood' | 'camera' | 'cardSize' | 'cellLayers' | 'cinematics' | 'connection' | 'controller' | 'debrisMost' | 'debug' | 'debugTools' | 'decalsAmount' | 'detail' | 'dialog' | 'doodads' | 'fxAmount' | 'endings' | 'fade' | 'floats' | 'follow' | 'followedId' | 'following' | 'frameCounter' | 'frozen' | 'forHud' | 'frame' | 'freeze' | 'fx' | 'glow' | 'guard' | 'hidden' | 'hitStop' | 'capture' | 'hideHud' | 'hoverOutline' | 'hud' | 'inking' | 'keyboardLock' | 'keys' | 'layers' | 'layout' | 'lights' | 'limits' | 'loadUnits' | 'lockInput' | 'log' | 'logs' | 'lookFrom' | 'on' | 'looks' | 'mapDecals' | 'mapFx' | 'waterfalls' | 'maxFps' | 'menu' | 'minimapPing' | 'onHidden' | 'onStop' | 'outline' | 'pace' | 'peekBars' | 'picture' | 'ping' | 'pings' | 'pingWheel' | 'pins' | 'play' | 'playClip' | 'pointerLock' | 'portraits' | 'preload' | 'quality' | 'recallView' | 'releaseClip' | 'renderer' | 'renderScale' | 'root' | 'runAction' | 'runtime' | 'saves' | 'saveView' | 'sceneShadows' | 'score' | 'screenPass' | 'seeThrough' | 'session' | 'setDialogLook' | 'setEnvironment' | 'setFog' | 'setLighting' | 'settings' | 'showAllBars' | 'sideMarks' | 'skipCinematic' | 'skipLine' | 'stopClip' | 'sounds' | 'speed' | 'state' | 'takeFile' | 'takeHud' | 'team' | 'teamColors' | 'theme' | 'timers' | 'toLastAlert' | 'transitions' | 'ui' | 'unitHud' | 'view' | 'wind' | 'words'> {
+export interface GameClientApi extends Pick<GameClient, 'abilityTip' | 'applyAnimation' | 'ghost' | 'addLayer' | 'alert' | 'attach' | 'blood' | 'camera' | 'cardSize' | 'cellLayers' | 'cinematics' | 'connection' | 'controller' | 'debrisMost' | 'debug' | 'debugTools' | 'decalsAmount' | 'detail' | 'dialog' | 'doodads' | 'fxAmount' | 'endings' | 'fade' | 'floats' | 'follow' | 'followedId' | 'following' | 'frameCounter' | 'frozen' | 'forHud' | 'frame' | 'freeze' | 'fx' | 'glow' | 'guard' | 'hidden' | 'hitStop' | 'capture' | 'hideHud' | 'hoverOutline' | 'hud' | 'inking' | 'keyboardLock' | 'keys' | 'layers' | 'layout' | 'lights' | 'limits' | 'loadUnits' | 'lockInput' | 'log' | 'logs' | 'lookFrom' | 'on' | 'looks' | 'mapDecals' | 'mapFx' | 'waterfalls' | 'maxFps' | 'menu' | 'minimapPing' | 'onHidden' | 'onStop' | 'outline' | 'pace' | 'peekBars' | 'picture' | 'ping' | 'pings' | 'pingWheel' | 'pins' | 'play' | 'playClip' | 'pointerLock' | 'portraits' | 'preload' | 'project' | 'quality' | 'recallView' | 'releaseClip' | 'renderer' | 'renderScale' | 'root' | 'runAction' | 'runtime' | 'saves' | 'saveView' | 'sceneShadows' | 'score' | 'screenPass' | 'seeThrough' | 'session' | 'setDialogLook' | 'setEnvironment' | 'setFog' | 'setLighting' | 'settings' | 'showAllBars' | 'sideMarks' | 'skipCinematic' | 'skipLine' | 'stopClip' | 'sounds' | 'speed' | 'state' | 'takeFile' | 'takeHud' | 'team' | 'teamColors' | 'theme' | 'timers' | 'toLastAlert' | 'transitions' | 'ui' | 'unitHud' | 'view' | 'wind' | 'words'> {
 }
 
 // @beta
@@ -9980,6 +9983,7 @@ export interface RtsCameraOptions {
     bounds?: CameraBounds;
     distance?: number;
     edgeSize?: number;
+    level?: number;
     maxDistance?: number;
     minDistance?: number;
     overviewFrom?: number;

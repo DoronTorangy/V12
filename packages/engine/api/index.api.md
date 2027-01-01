@@ -2177,6 +2177,7 @@ export interface ConnectOptions {
     maps?: readonly GameMap[];
     navigation?: RecastNavigationOptions;
     onServer?: (message: ServerToPlayer) => void;
+    predict?: PredictUnits;
     rules: Rules | Record<string, Rules>;
 }
 
@@ -2916,6 +2917,7 @@ export interface Delta {
         n: number;
         events: SessionEvent[];
     }[];
+    motion?: MotionReport;
     removed: number[];
     rest: Partial<Rest>;
     restPatch?: Partial<Record<keyof Rest, WirePatch>>;
@@ -3019,6 +3021,15 @@ export interface DirectorOptions {
 
 // @beta
 export function directorPack(options?: DirectorOptions): GamePack;
+
+// @beta
+export const disguise: Component<    {
+type: string;
+owner: PlayerId;
+}, {
+type: string;
+owner: PlayerId;
+}>;
 
 // @beta
 export function dispelBuffs(world: World, entity: Entity, by: Entity): number;
@@ -4597,6 +4608,11 @@ export type GameCommandMessage = {
     type: 'ground';
     part: number;
 }
+/** The player's units whose movement it predicts: each delta says how they move from now on (`Delta.motion`). A host that does not know it lets it be */
+| {
+    type: 'predict';
+    units: EntityId[];
+}
 /** What the debug tools follow, change and list (`SessionDebug`), from a player who may use them: `debug` answers it */
 | ({
     type: 'debug';
@@ -4854,6 +4870,7 @@ export interface GameSession {
     readonly ping?: number;
     placeCells?(unitType: string, point: Vec2): readonly boolean[] | undefined;
     readonly playerId: PlayerId;
+    readonly predicted?: readonly PredictedPlace[];
     readonly regions: readonly MapRegion[];
     readonly registry: Registry;
     send(command: PlayerCommand): number;
@@ -7610,6 +7627,12 @@ time: number;
 }>;
 
 // @beta
+export interface MotionReport {
+    done?: [seq: number, tick: number];
+    units: UnitMotion[];
+}
+
+// @beta
 export interface Moved {
     ability: string;
     by: EntityId;
@@ -8511,6 +8534,19 @@ gate?: number;
 }>;
 
 // @beta
+export interface PredictedPlace {
+    facing: number;
+    readonly id: EntityId;
+    vx: number;
+    vz: number;
+    x: number;
+    z: number;
+}
+
+// @beta
+export type PredictUnits = (unit: EntityState, def: UnitTypeDef) => boolean;
+
+// @beta
 export interface PrefabArea {
     id: string;
     shape: AreaShape;
@@ -9178,7 +9214,8 @@ export class RemoteSession implements GameSession {
     constructor(transport: Transport, welcome: Extract<GameHostMessage, {
         type: 'welcome';
     }>, registry: Registry, map: ClientWorld,
-    limits?: PlayerLimits);
+    limits?: PlayerLimits,
+    predict?: PredictUnits);
     alpha: number;
     readonly cameras: readonly MapCamera[];
     camps(): readonly CampInfo[];
@@ -9224,6 +9261,9 @@ export class RemoteSession implements GameSession {
     ping?: number;
     placeCells(unitType: string, point: Vec2): readonly boolean[] | undefined;
     readonly playerId: PlayerId;
+    get predicted(): readonly PredictedPlace[] | undefined;
+    // @internal
+    get predictedAt(): number | undefined;
     receive(message: HostToPlayer): void;
     readonly regions: readonly MapRegion[];
     readonly registry: Registry;
@@ -11788,6 +11828,23 @@ player: PlayerId;
 
 // @beta
 export function unitMatches(world: World, condition: UnitCondition, unit: Entity, of?: PlayerId): boolean;
+
+// @beta
+export interface UnitMotion {
+    at: [x: number, z: number];
+    carried?: 1;
+    deaf?: 1;
+    facing: number;
+    goal?: [x: number, z: number];
+    going?: [x: number, z: number];
+    id: number;
+    range?: number;
+    round?: 1;
+    speed: number;
+    target?: number;
+    then?: [x: number, z: number];
+    way?: [x: number, z: number, nextX?: number, nextZ?: number];
+}
 
 // @beta
 export interface UnitPools {

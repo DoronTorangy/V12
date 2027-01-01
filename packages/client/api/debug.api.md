@@ -74,6 +74,7 @@ import { PlayerId } from '@v12-engine/engine';
 import type { PlayerPingKind } from '@v12-engine/engine';
 import { PlayerState } from '@v12-engine/engine';
 import type { PostPass } from '@v12-engine/render';
+import { PredictedPlace } from '@v12-engine/engine';
 import { QueueItemState } from '@v12-engine/engine';
 import { Rect } from '@v12-engine/engine';
 import { Registry } from '@v12-engine/engine';

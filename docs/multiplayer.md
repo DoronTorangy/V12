@@ -138,6 +138,25 @@ location /game/ {
 
 Caddy: `reverse_proxy 127.0.0.1:8787`. The page joins `wss://example.com/game/arena`. Image: `docker build -f apps/example/Dockerfile -t vg-server .`, then `docker run -p 8787:8787 vg-server --mode arena --ai 2`; give the orchestrator longer than the drain (`docker stop -t 40`, `terminationGracePeriodSeconds`).
 
+### Show a player's own hero without the wait
+
+Over a line, a click is seen once the order has reached the server and its answer has come back: about 115 to 140 ms at a ping of 80. `predict` names the units that are shown where they **will** be instead, so they turn and set out in the next frame or two:
+
+```ts
+const session = await connect(transport, {
+	rules,
+	predict: (unit, def) => !!def.hero
+})
+```
+
+It is asked of each unit the player may command, and is meant for a hero or a few units (16 at most), not an army. Without it nothing changes, on the line or on the screen.
+
+- **The server still decides everything.** The client works out only how these units walk: from what the server last said of them (place, way, speed), on through the orders it has not answered yet. Move, attack-move, a right click on a unit, stop, hold and queued orders are known. Abilities, damage and everyone else are shown as the server tells them.
+- **Where the server says otherwise** (a stun, a slow, a unit in the way) the unit is brought back over a few frames. A real jump (a blink, a recall, a hero back from the dead) is shown at once. What is thrown, pulled or dashing is shown as the server has it, as any other unit.
+- **The client's `EntityView.pos` is the place shown**, so the camera, rings, plates, aim previews and the minimap agree. `session.predicted` has the places for a renderer of your own.
+- **Abilities are cast from where the server has the unit.** In The Red Centuries at a ping of 80, clicking at random among minions, the place shown was off by 0.13 cells on average and under 0.5 for 95 of 100 frames; at 160 with jitter and loss, 0.24 and 0.9. The most is after a change of direction beside other units.
+- An older server or client that does not know of it plays on without it.
+
 ## Reference
 
 ### How the pieces fit

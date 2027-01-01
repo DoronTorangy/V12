@@ -27,6 +27,7 @@ import {
 	type Placed,
 	type PlayerId,
 	type PlayerState,
+	type PredictedPlace,
 	type QueueItemState,
 	type Rect,
 	type Registry,
@@ -65,6 +66,11 @@ export class EntityView implements Placed {
 	 * shows its health (trees, mines, what cannot be hurt) is never hurt
 	 */
 	hurt = false
+	/**
+	 * Shown where the session predicts it (`GameSession.predicted`), not between the last two snapshots: `pos` is where it
+	 * is drawn, `prevPos` where it was a tick before
+	 */
+	predicted = false
 
 	constructor(
 		/** The latest snapshot's state of the entity; `apply` replaces it */
@@ -86,6 +92,7 @@ export class EntityView implements Placed {
 
 	/** Takes a new snapshot's state in: moves the previous position and facing back, and drops them to the new where it jumped or appeared */
 	apply(state: EntityState): void {
+		this.predicted = false
 		this.prevPos.x = this.pos.x
 		this.prevPos.z = this.pos.z
 		this.prevFacing = this.facing
@@ -109,9 +116,26 @@ export class EntityView implements Placed {
 	 * stood before (which would start over with every snapshot that left it as it was, a shake)
 	 */
 	settle(): void {
+		if (this.predicted) {
+			// (where it was shown is not where the snapshot has it)
+			this.predicted = false
+			this.pos.x = this.state.x
+			this.pos.z = this.state.z
+			this.facing = this.state.facing
+		}
 		this.prevPos.x = this.pos.x
 		this.prevPos.z = this.pos.z
 		this.prevFacing = this.facing
+	}
+
+	/** Put where the session predicts it, `tick` seconds of its going behind it: everything that asks where it is sees it there */
+	predict(place: PredictedPlace, tick: number): void {
+		this.predicted = true
+		this.pos.x = place.x
+		this.pos.z = place.z
+		this.prevPos.x = place.x - place.vx * tick
+		this.prevPos.z = place.z - place.vz * tick
+		this.facing = this.prevFacing = place.facing
 	}
 
 	/** The entity's id in the game, as `world.spawn` gave it */
@@ -337,6 +361,7 @@ export class EntityView implements Placed {
 	 * does: a new object for every entity every frame would be a lot of garbage
 	 */
 	at(alpha: number, out: Vec2 = { x: 0, z: 0 }): Vec2 {
+		if (this.predicted) alpha = 1
 		out.x = this.prevPos.x + (this.pos.x - this.prevPos.x) * alpha
 		out.z = this.prevPos.z + (this.pos.z - this.prevPos.z) * alpha
 		return out
@@ -560,6 +585,11 @@ export class GameState {
 		this.reveals = snapshot.reveals
 		this.areas = snapshot.areas ?? []
 		return changes
+	}
+
+	/** Puts the units the session predicts where it has them (`GameSession.predicted`): every frame, after the snapshots are taken in */
+	predict(places: readonly PredictedPlace[], tickRate: number): void {
+		for (let i = 0; i < places.length; i++) this.entities.get(places[i].id)?.predict(places[i], 1 / tickRate)
 	}
 
 	/** Gives the entity with this id, or `undefined` for an unknown id or none */

@@ -1,4 +1,4 @@
-import { worldFailed } from '#engine/engineEvents'
+import { commandHandled, worldFailed } from '#engine/engineEvents'
 import { hasGroundSpeeds, navigationSpeedOn } from '#engine/groundSpeed'
 import { type DataKind, type DataValues, type GameData, mergeValues, redefineIn, redefinitions, restoreRedefinitions } from '#engine/gameData'
 import { type GameCommandMessage, type GameHostMessage, type HostToPlayer, isServerMessage, readHostMessage, type ServerToPlayer } from './wire'
@@ -33,6 +33,8 @@ import type { World } from '#engine/world'
 import { type MessageRef, toMessage } from '#engine/messages'
 import { LocalSession, endSharedCaptures, shareCaptures } from './local'
 import { askDebug, DEBUG_EVERY, LocalDebug, RemoteDebug } from './debug'
+import { type MotionReport, motionOf, type UnitMotion } from './motion'
+import { type PredictedPlace, type PredictUnits, Predictor } from './predict'
 import { apply, bytesByKey, type Delta, diff, type FogMessage, type Frame, quantize } from './delta'
 import {
 	type CampInfo,
@@ -268,6 +270,9 @@ function quantizedList(entities: readonly EntityState[], made: { told: readonly 
 	return sent
 }
 
+/** How many units a player may predict, at most (`ConnectOptions.predict`) */
+const MOST_PREDICTED = 16
+
 /** Milliseconds between two pings, to measure the time to the host and back */
 const PING_EVERY = 2000
 
@@ -446,6 +451,12 @@ interface Seat {
 	answers: SessionEvent[]
 	/** The parts of the ground sent: each goes once */
 	groundSent: Set<number>
+	/** The units whose movement the player predicts: how they move goes with each delta (`Delta.motion`). None before it asks */
+	predicts?: EntityId[]
+	/** The last of its commands that was carried out in a tick, and the tick: told with the movement */
+	done?: [seq: number, tick: number]
+	/** The number of the last command carried out between ticks (talk), which says nothing of those waiting for one */
+	aside?: number
 	/** The transport loses nothing and keeps the order (`connect`'s `inOrder`): what went is had, with no answer waited for */
 	inOrder: boolean
 }
@@ -562,10 +573,15 @@ export class SessionHost {
 		this.stopFailed = world.events.on(worldFailed, (failure) => {
 			for (const seat of this.seats) this.post(seat, { type: 'failed', message: failure.message })
 		})
+		// (told once the tick is over: the world's tick is the one it was done in)
+		this.stopHandled = world.events.on(commandHandled, ({ player, seq }) => {
+			for (const seat of this.seats) if (seat.predicts && seat.session.playerId === player && seat.aside !== seq) seat.done = [seq, world.tick]
+		})
 	}
 
 	private readonly onError?: (error: unknown) => void
 	private readonly stopFailed: () => void
+	private readonly stopHandled: () => void
 
 	private readonly dropSilentAfter: number
 	private readonly keptFrames: number
@@ -632,6 +648,10 @@ export class SessionHost {
 					seat.groundSent.add(part as number)
 					this.post(seat, { type: 'ground', part: part as number, parts: parts.length, text: parts[part as number] })
 				}
+			} else if (message.type === 'predict') {
+				// how units move goes to who may command them, and a few at the most: an army is not predicted
+				const { units } = message
+				if (!options.readOnly && Array.isArray(units)) seat.predicts = units.filter(isFiniteNumber).slice(0, MOST_PREDICTED)
 			} else if (message.type === 'debug') {
 				// only a player the world lets use the debug tools (`world.debugPlayers`): anyone can send anything
 				if (!this.world.debugPlayers.has(player)) return
@@ -652,9 +672,11 @@ export class SessionHost {
 				// what who watches says is theirs: a player's line to them would tell them what the side knows
 				if ((message.command.type === 'chat' || message.command.type === 'ping') && (message.command as { to?: unknown }).to === 'observers') return
 				if (allowed === true) {
+					const aside = !!this.world.registry.command(message.command.type)?.outsideTick
+					if (aside) seat.aside = seq
 					session.send(message.command, seq)
 					// talk, carried out at once: told now, a paused game's too (RV14)
-					if (this.world.registry.command(message.command.type)?.outsideTick) this.heardOutside = true
+					if (aside) this.heardOutside = true
 				}
 				// one let go is answered, refused: a screen waits on its number otherwise (RV14)
 				else if (seq !== undefined) seat.answers.push({ type: 'command', seq, refusal: allowed ? toMessage(allowed) : { key: 'cannotDoThat' } })
@@ -917,7 +939,8 @@ export class SessionHost {
 		const base = seat.frames.get(seat.acked)
 		const delta: Delta = {
 			...diff(base, frame, this.world.registry),
-			events: events.map(({ tick, n, events }) => ({ tick, n, events }))
+			events: events.map(({ tick, n, events }) => ({ tick, n, events })),
+			...(seat.predicts && { motion: this.motionFor(seat, seat.predicts) })
 		}
 		if (!base) seat.whole = { tick: frame.snapshot.tick, at: now }
 		parts.capture += captured - began
@@ -934,6 +957,17 @@ export class SessionHost {
 		seat.sentAt.set(frame.snapshot.tick, now)
 		if (seat.sentAt.size > this.keptFrames) seat.sentAt.delete(seat.sentAt.keys().next().value!)
 		return delta
+	}
+
+	/** How the units move that a player predicts: its own, or those it may command, alive and on the map */
+	private motionFor(seat: Seat, ids: readonly EntityId[]): MotionReport {
+		const units: UnitMotion[] = []
+		for (const id of ids) {
+			const entity = this.world.get(id)
+			const motion = entity && this.world.mayCommand(seat.session.playerId, entity) ? motionOf(this.world, entity) : undefined
+			if (motion) units.push(motion)
+		}
+		return { ...(seat.done && { done: seat.done }), units }
 	}
 
 	/**
@@ -997,6 +1031,7 @@ export class SessionHost {
 	dispose(options: { closeTransports?: boolean } = {}): void {
 		this.stop()
 		this.stopFailed()
+		this.stopHandled()
 		for (const seat of [...this.seats]) {
 			if (options.closeTransports !== false) seat.transport.close()
 			this.leave(seat)
@@ -1211,7 +1246,9 @@ export class RemoteSession implements GameSession {
 		registry: Registry,
 		private readonly map: ClientWorld,
 		/** How much it keeps and how often it asks (`ConnectOptions`) */
-		protected readonly limits: PlayerLimits = {}
+		protected readonly limits: PlayerLimits = {},
+		/** Which of the player's units are shown where they will be (`ConnectOptions.predict`) */
+		predict?: PredictUnits
 	) {
 		this.playerId = welcome.player
 		this.tickRate = welcome.tickRate
@@ -1237,6 +1274,17 @@ export class RemoteSession implements GameSession {
 			visible: new Uint8Array(cells),
 			explored: new Uint8Array(cells)
 		}
+		if (predict && !this.observer)
+			this.predictor = new Predictor(
+				{
+					playerId: this.playerId,
+					registry,
+					tickRate: this.tickRate,
+					findPath: (from, to) => map.nav.findPath(from, to)
+				},
+				predict,
+				(units) => this.closed || this.transport.send(JSON.stringify({ type: 'predict', units } satisfies GameCommandMessage))
+			)
 		const first = this.take(welcome.first)!
 		this.latest = first
 		this.team = first.team
@@ -1244,6 +1292,28 @@ export class RemoteSession implements GameSession {
 		this.incoming.length = 0
 		this.shownTick = this.shownBefore = first.snapshot.tick
 		this.attach(transport)
+	}
+
+	/** The player's own units that are shown where they will be, where the page asked for it */
+	private readonly predictor?: Predictor
+
+	/**
+	 * Where the units are to be drawn that the page predicts (`ConnectOptions.predict`), as of the last `update`. Nothing
+	 * where it predicts none
+	 *
+	 * @beta
+	 */
+	get predicted(): readonly PredictedPlace[] | undefined {
+		return this.predictor?.places
+	}
+
+	/**
+	 * The tick the predicted units are shown at, for a test that holds them against the host's
+	 *
+	 * @internal
+	 */
+	get predictedAt(): number | undefined {
+		return this.predictor?.at
 	}
 
 	/** Talks through a transport from now on: what comes in is taken, and its closing is a drop */
@@ -1329,6 +1399,7 @@ export class RemoteSession implements GameSession {
 			this.eventsUpTo = welcome.first.tick - 1
 		}
 		this.take(welcome.first)
+		this.predictor?.again()
 		// the debug tools follow on the host it is served from now
 		this.remoteDebug?.askAgain()
 	}
@@ -1446,6 +1517,10 @@ export class RemoteSession implements GameSession {
 		if (base && base === this.latest) this.map.change(snapshot, delta.added.length, delta.removed)
 		else this.map.sync(snapshot)
 		this.latest = frame
+		if (this.predictor) {
+			for (const event of events) if (event.type === 'command' && event.refusal) this.predictor.refused(event.seq)
+			this.predictor.take(snapshot, delta.motion, this.hostTick, ((this.ping ?? 0) / 1000) * this.tickRate)
+		}
 		if (!this.closed) this.transport.send(JSON.stringify({ type: 'ack', tick: snapshot.tick, events: this.eventsUpTo } satisfies GameCommandMessage))
 		return frame
 	}
@@ -1512,6 +1587,11 @@ export class RemoteSession implements GameSession {
 		return this.interval * Math.max(this.limits.buffer ?? 2, 1) + Math.min(this.jitter, this.limits.maxJitter ?? MAX_JITTER) * this.tickRate * 2
 	}
 
+	/** The newest tick the host is taken to have sent, its lateness evened out: the screen's clock, and what it is kept behind */
+	private get hostTick(): number {
+		return this.renderTick === undefined ? this.latest.snapshot.tick : this.renderTick + this.delay
+	}
+
 	/** Takes note of when a snapshot arrived, for how far apart they come and how unevenly */
 	private arrived(tick: number): void {
 		const now = performance.now()
@@ -1556,13 +1636,19 @@ export class RemoteSession implements GameSession {
 		}
 		const span = this.shownTick - this.shownBefore
 		this.alpha = span > 0 ? Math.max(0, Math.min((this.renderTick - this.shownBefore) / span, 1)) : 1
+		if (this.predictor) {
+			for (const snapshot of out) this.predictor.shows(snapshot)
+			this.predictor.frame(dt, this.hostTick, this.alpha)
+		}
 		return out
 	}
 
 	/** Sends a command to the host and returns the number it was given, which the host's answer names; does nothing once closed */
 	send(command: PlayerCommand): number {
 		const seq = ++this.lastSeq
-		if (!this.closed) this.transport.send(JSON.stringify({ type: 'command', seq, command } satisfies GameCommandMessage))
+		if (this.closed) return seq
+		this.transport.send(JSON.stringify({ type: 'command', seq, command } satisfies GameCommandMessage))
+		this.predictor?.gave(seq, command)
 		return seq
 	}
 
@@ -1667,6 +1753,16 @@ export interface ConnectOptions {
 	 * @beta
 	 */
 	limits?: PlayerLimits
+	/**
+	 * Which of the player's own units answer an order at once, rather than once the host has carried it out and said so:
+	 * each is shown where it will be when an order given now gets there, walked on along the way the host will take it.
+	 * For the one or few units a player drives by hand (`(unit, def) => !!def.hero`), 16 at the most, not for an army. The
+	 * host stays the only authority: where it disagrees, the unit shown goes back to the truth over a moment. Nothing is
+	 * predicted when left out. A host that does not know it predicts nothing, and all is as without it
+	 *
+	 * @beta
+	 */
+	predict?: PredictUnits
 	/** What else the host says, before the game and during it: a server's lobby, a pause, the result */
 	onServer?: (message: ServerToPlayer) => void
 }
@@ -1806,7 +1902,7 @@ export async function connectAs<S extends RemoteSession>(
 		throw new Error(lost)
 	}
 	const map = new ClientWorld(terrain, registry, nav, new AirNavigation(terrain.width, terrain.depth))
-	const session = make(transport, welcome, registry, map, options.limits)
+	const session = make(transport, welcome, registry, map, options.limits, options.predict)
 	session.onServer = options.onServer
 	for (const text of early) {
 		const message = readHostMessage(text)

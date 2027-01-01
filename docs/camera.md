@@ -18,6 +18,7 @@ const camera: NonNullable<GameView['world']>['camera'] = {
 	bounds: { minX: 20, minZ: 20, maxX: 200, maxZ: 200 }, // the whole map when left out
 	yaw: 0,
 	turn: true
+	// level: 0, // glides at one height over banks and hills; rises and falls with the ground when left out
 }
 ```
 

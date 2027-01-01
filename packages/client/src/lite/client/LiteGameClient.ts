@@ -1725,6 +1725,9 @@ export class LiteGameClient {
 						get alpha() {
 							return session.alpha
 						},
+						get predicted() {
+							return session.predicted
+						},
 						tickRate: session.tickRate,
 						get failure() {
 							return session.failure
@@ -2704,6 +2707,11 @@ export class LiteGameClient {
 		this.resting = true
 		this.lite.stop()
 		this.audio?.sounds.quiet(true)
+	}
+
+	/** Whether it is put to sleep (`rest`): it hears no keys then, which are another game's of the page */
+	get asleep(): boolean {
+		return this.resting
 	}
 
 	/**

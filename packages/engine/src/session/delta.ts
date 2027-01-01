@@ -1,4 +1,5 @@
 import type { Registry } from '#engine/registry'
+import type { MotionReport } from './motion'
 import type { CampInfo, EntityState, OwnEntityState, SessionEvent, Snapshot } from './protocol'
 
 /*
@@ -98,6 +99,11 @@ export interface Delta {
 	 * sent again until it does, applied once. Talk between two ticks is a batch of its own (RV14)
 	 */
 	events: { tick: number; n: number; events: SessionEvent[] }[]
+	/**
+	 * How the units move that the player predicts (`ConnectOptions.predict`), as of this tick: only for a player who
+	 * asked for it (`predict`). Not a part of the frame: whole each time
+	 */
+	motion?: MotionReport
 }
 
 /** Rounded to `step` */
