@@ -11,7 +11,7 @@ import {
 	type UnitLook,
 	type UnitVisual
 } from '@v12-engine/client'
-import { effects, icons, input, looks, PICTURES, spells } from 'folk/view'
+import { effects, icons, input, looks, PICTURES, setDownLooks, spells } from 'folk/view'
 import { ground } from '../../look/ground'
 import { hudTheme } from '../../look/hud'
 import { HERO_IDS, HEROES } from '../heroes/index'
@@ -32,6 +32,7 @@ const structures: Record<string, UnitLook> = {
 	[GATEHOUSE]: blocks(3.4, [block([2.8, 1.8, 2.8]), block([2, 0.9, 2], 'team', 1.8)]),
 	[CORE]: blocks(5.4, [block([3.8, 1.2, 3.8]), block([2.6, 2, 2.6], STONE, 1.2), block([1.6, 1.8, 1.6], 'team', 3.2)]),
 	[SHOP]: blocks(2.4, [block([1.8, 1.3, 1.8], [0.42, 0.3, 0.2]), block([2.2, 0.3, 2.2], 'team', 1.3)]),
+	'rc.shard': blocks(0.5, [block([0.5, 0.5, 0.16], [0.86, 0.5, 0.3]), block([0.24, 0.8, 0.14], [0.95, 0.75, 0.5], 0.05)]),
 	'rc.burrtrap': blocks(0.5, [block([0.9, 0.12, 0.9], [0.24, 0.22, 0.2]), block([0.5, 0.3, 0.5], [0.5, 0.44, 0.36], 0.1)]),
 	'rc.candle': blocks(0.9, [block([0.16, 0.6, 0.16], [0.85, 0.8, 0.68]), block([0.1, 0.2, 0.1], [1, 0.8, 0.35], 0.6)]),
 	'rc.candle.far': blocks(1.1, [block([0.24, 0.8, 0.24], [0.6, 0.8, 0.78]), block([0.14, 0.24, 0.14], [0.7, 1, 0.95], 0.8)]),
@@ -53,15 +54,28 @@ const there = new Set([...abilities, ...buffs].map(({ id }) => id))
 const own: Record<string, AbilityLook> = {
 	...Object.fromEntries(Object.entries(spells).filter(([id]) => there.has(id))),
 	...Object.fromEntries(
-		Object.entries({ 'rc.steadfast': 'steadfast', 'rc.dared': 'dared', 'rc.thrown': 'updrawn', 'rc.moonlit': 'moonlit' }).flatMap(([id, as]) =>
-			spells[as] ? [[id, spells[as]]] : []
-		)
+		Object.entries({
+			'rc.steadfast': 'steadfast',
+			'rc.dared': 'dared',
+			'rc.thrown': 'updrawn',
+			'rc.moonlit': 'moonlit',
+			'rc.reskinned': 'reskinned',
+			'rc.refired': 'refired',
+			'rc.quickened': 'quickened',
+			'rc.beckoned': 'beckoned',
+			'rc.inked': 'inked',
+			'rc.enthralled': 'enthralled',
+			'rc.terrified': 'terrified',
+			'rc.benighted': 'benighted',
+			'rc.bargained': 'bargained',
+			'rc.chilled': 'chilled'
+		}).flatMap(([id, as]) => (spells[as] ? [[id, spells[as]]] : []))
 	)
 }
 
 /** What heroes call that is drawn as one of the folk */
 const called = Object.fromEntries(
-	HEROES.flatMap(({ looksAs = {} }) => Object.entries(looksAs).map(([id, as]) => [id, looks[as as keyof typeof looks]]))
+	HEROES.flatMap(({ looksAs = {} }) => Object.entries(looksAs).map(([id, as]) => [id, looks[as as keyof typeof looks] ?? setDownLooks[as]]))
 )
 
 const ofMine = (pictures: Record<string, string>) => Object.fromEntries(Object.entries(pictures).filter(([id]) => there.has(id)))

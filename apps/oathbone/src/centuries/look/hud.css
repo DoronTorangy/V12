@@ -40,6 +40,20 @@
 	gap: 7px;
 	margin-block-end: 4px;
 }
+.rc-meter {
+	display: flex;
+	flex-direction: column-reverse;
+	gap: 3px;
+}
+.rc-meter i {
+	width: 9px;
+	height: 14px;
+	border-radius: 2px;
+	background: rgb(234 223 200 / 0.18);
+}
+.rc-meter i.rc-full {
+	background: #ecd08a;
+}
 .rc-items {
 	display: grid;
 	grid-template-columns: repeat(3, 38px);

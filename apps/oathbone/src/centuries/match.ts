@@ -55,6 +55,7 @@ const AGAIN = 4
 const byMinute = (part: number): number[] => Array.from({ length: 60 }, (_, minute) => part * (minute + 1))
 export const matchBuffs: BuffDef[] = [
 	{ id: 'rc.grown', name: 'Grown', percent: { health: byMinute(MINION_GROWTH.health), attackDamage: byMinute(MINION_GROWTH.damage) } },
+	{ id: 'rc.unmoved', name: 'Unmoved', description: 'Nothing holds, drags or throws it', unstoppable: true, dispellable: false },
 	{ id: 'rc.outward', name: 'Setting out', duration: 7, stacking: 'refresh', percent: { moveSpeed: 0.45 } }
 ]
 
@@ -79,6 +80,14 @@ export const hooks = [
 			if (!event.source?.def.tags?.includes('minion')) return
 			if (event.target.isStructure) event.amount *= MINION_BLOWS.structure
 			else if (event.target.has(heroState)) event.amount *= MINION_BLOWS.hero
+		}
+	}),
+	// what a whole side comes for is not dragged off by one hero
+	defineHook({
+		hook: 'spawn',
+		id: 'rc.unmoved',
+		run(world, one) {
+			if (one.def.tags?.some((tag) => tag === 'guardian' || tag === 'gaol' || tag === 'host')) applyBuff(world, one, 'rc.unmoved', Infinity, one)
 		}
 	}),
 	// a minion comes out as strong as the hour it comes at

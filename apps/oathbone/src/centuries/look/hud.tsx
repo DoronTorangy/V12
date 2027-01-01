@@ -94,6 +94,13 @@ function HeroBar({ client }: Part): JSX.Element {
 						/>
 						<Bar value={now().mana} max={now().maxMana} tone='mana' size='md' name='Mana' label={`${now().mana} / ${now().maxMana}`} />
 					</div>
+					<Show when={now().meter}>
+						{(meter) => (
+							<div class='rc-meter' title={meter().name} data-rc-meter>
+								<For each={Array.from({ length: meter().max })}>{(_, i) => <i classList={{ 'rc-full': i() < meter().value }} />}</For>
+							</div>
+						)}
+					</Show>
 					<div class='rc-items'>
 						<For each={now().items}>
 							{(item, i) => (

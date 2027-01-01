@@ -46,6 +46,18 @@ describe('The Red Centuries', () => {
 		world.dispose()
 	})
 
+	it('has the rope pass a minion for the hero behind it', async () => {
+		const { world, us, them } = await match()
+		meet(world, us, them, 6)
+		order(world, [them], { type: 'hold' })
+		const minion = world.spawn('kitelancer', SIDES.forsworn.keeper, { x: 55, z: 22 })
+		cast(world, us, 'hawser', them)
+		run(world, 1, () => hasBuff(them, 'rc.roped'))
+		expect(hasBuff(them, 'rc.roped')).toBe(true)
+		expect(hasBuff(minion, 'rc.roped')).toBe(false)
+		world.dispose()
+	})
+
 	it('has Headwind stop arrows and throw back who walks into it', async () => {
 		const { world, us, them } = await match('stormshepherd', 'skyquiver')
 		meet(world, us, them, 7.5)

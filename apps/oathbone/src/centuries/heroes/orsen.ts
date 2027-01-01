@@ -72,7 +72,8 @@ const abilities = [
 				distance: 8.5,
 				radius: 0.6,
 				pierce: false,
-				only: 'heroes',
+				// (by tag: a missile is stopped by whatever it may hit, and `only` does not say what that is)
+				tags: ['hero'],
 				effects: [
 					{ type: 'damage', amount: [60, 95, 130, 165], scaling: { abilityPower: 0.5 } },
 					{ type: 'buff', buff: 'rc.roped' }
