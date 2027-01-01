@@ -16,6 +16,7 @@ import {
 	recallAbility,
 	respawnPack,
 	type UnitTypeDef,
+	visionPack,
 	type World
 } from '@v12-engine/engine'
 import { boneBuffs, boneComponents, boneHooks, boneSystems, boneUnits } from './bones'
@@ -24,7 +25,7 @@ import { doorBuffs, doorComponents, doorHooks, doorSystems, doorUnits } from './
 import { gaolBuffs, gaolComponents, gaolHooks, gaolSystems, gaolUnits } from './gaol'
 import { HEROES } from './heroes/index'
 import type { HeroPart } from './heroes/part'
-import { itemAbilities, itemBuffs, items } from './items'
+import { itemAbilities, itemBuffs, itemComponents, itemHooks, itemListeners, items, itemSystems, itemUnits } from './items'
 import { beasts, jungleBuffs, jungleHooks, jungleListeners } from './jungle'
 import { begin, components, hooks, matchBuffs, systems } from './match'
 import { marchComponents, marchHooks, marchListeners, marchSystems, marchUnits } from './march'
@@ -82,7 +83,17 @@ export const rules = createGame({
 	day: { ...DAY },
 	tiles,
 	cellLayers: [{ id: GRASS, name: 'Tall grass', color: [0.4, 0.6, 0.25] }],
-	units: [...HEROES.map(hero), ...units, ...marchUnits, ...boneUnits, ...gaolUnits, ...doorUnits, ...beasts, ...all(({ units }) => units)],
+	units: [
+		...HEROES.map(hero),
+		...units,
+		...itemUnits,
+		...marchUnits,
+		...boneUnits,
+		...gaolUnits,
+		...doorUnits,
+		...beasts,
+		...all(({ units }) => units)
+	],
 	abilities: [
 		...all(({ abilities }) => abilities),
 		...vows,
@@ -103,10 +114,28 @@ export const rules = createGame({
 	items,
 	report,
 	brains: [brain],
-	components: [...components, ...marchComponents, ...boneComponents, ...gaolComponents, ...doorComponents, ...all(({ components }) => components)],
-	systems: [...systems, ...marchSystems, ...boneSystems, ...gaolSystems, ...doorSystems, ...all(({ systems }) => systems)],
-	listeners: [...jungleListeners, ...marchListeners, ...all(({ listeners }) => listeners)],
-	hooks: [...hooks, ...standingHooks, ...marchHooks, ...boneHooks, ...gaolHooks, ...doorHooks, ...jungleHooks, ...all(({ hooks }) => hooks)],
+	components: [
+		...components,
+		...itemComponents,
+		...marchComponents,
+		...boneComponents,
+		...gaolComponents,
+		...doorComponents,
+		...all(({ components }) => components)
+	],
+	systems: [...systems, ...itemSystems, ...marchSystems, ...boneSystems, ...gaolSystems, ...doorSystems, ...all(({ systems }) => systems)],
+	listeners: [...jungleListeners, ...itemListeners, ...marchListeners, ...all(({ listeners }) => listeners)],
+	hooks: [
+		...hooks,
+		...itemHooks,
+		...standingHooks,
+		...marchHooks,
+		...boneHooks,
+		...gaolHooks,
+		...doorHooks,
+		...jungleHooks,
+		...all(({ hooks }) => hooks)
+	],
 	packs: [
 		heroesPack({
 			maxHeroes: 1,
@@ -131,6 +160,8 @@ export const rules = createGame({
 			cores: CORE,
 			towers: (_world, { def }) => !!def.tags?.includes('tower')
 		}),
+		// what is revealed, camouflaged, or found by who sees through both
+		visionPack(),
 		concealmentPack({ layer: GRASS, rustle: true }),
 		lastHitsPack({ deny: false }),
 		respawnPack({ time: (_world, fallen) => fallenFor(heroOf(fallen)?.level ?? 1) })

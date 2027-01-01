@@ -5,20 +5,39 @@
 import { type EntityState, inventorySlots, priceOf, snapshotOf, type Vec2 } from '@v12-engine/engine'
 import { type Brain, consider, curve, defineGoal, defineModule, LANES, lanesBrainOf } from '@v12-engine/engine/ai'
 import { GAOL_TYPE } from './gaol'
-import { HEROES } from './heroes/index'
+import { HEROES, PLACES } from './heroes/index'
 import type { HeroPart } from './heroes/part'
 import { altarAt } from './maps/tithefield'
 import { BONES, SIDE_IDS, SIDES } from './numbers'
 import type { MatchTold } from './report'
 import { SHOP } from './units'
 
-/** What each kind of hero buys, in order */
-const BUILDS: Record<HeroPart['build'], readonly string[]> = {
-	attack: ['rc.wornboots', 'rc.ninefoldstring', 'rc.skipstone', 'rc.echoskull'],
-	magic: ['rc.wornboots', 'rc.echoskull', 'rc.skipstone', 'rc.ninefoldstring'],
-	sturdy: ['rc.wornboots', 'rc.skipstone', 'rc.echoskull', 'rc.ninefoldstring']
+/** What each kind of hero buys, in order, and two ways about it: by the hero's place among its kind */
+const BUILDS: Record<HeroPart['build'] | 'team', readonly (readonly string[])[]> = {
+	attack: [
+		['rc.hangmanstring', 'rc.ninefoldstring', 'rc.kingsplitter', 'rc.marrowsaw', 'rc.gallowsrope', 'rc.siegenail'],
+		['rc.hangmansand', 'rc.throatcutter', 'rc.kingsplitter', 'rc.nightglass', 'rc.gallowsrope', 'rc.marrowsaw']
+	],
+	magic: [
+		['rc.hangmansand', 'rc.echoskull', 'rc.pyrelens', 'rc.drownedcrown', 'rc.blackwaterphial', 'rc.stoppedhourglass'],
+		['rc.hangmansand', 'rc.blackwaterphial', 'rc.echoskull', 'rc.drownedcrown', 'rc.stoppedhourglass', 'rc.pyrelens']
+	],
+	sturdy: [
+		['rc.shodboots', 'rc.gravebell', 'rc.mothshroud', 'rc.thornhide', 'rc.chainwinder', 'rc.skipstone'],
+		['rc.herderboots', 'rc.skipstone', 'rc.thornhide', 'rc.mothshroud', 'rc.gravebell', 'rc.siegenail']
+	],
+	team: [
+		['rc.herderboots', 'rc.mercyneedle', 'rc.drownedlantern', 'rc.stitchedshroud', 'rc.oathlink', 'rc.herdhorn'],
+		['rc.shodboots', 'rc.oathlink', 'rc.herdhorn', 'rc.stitchedshroud', 'rc.drownedlantern', 'rc.mercyneedle']
+	]
 }
-const buildOf = new Map(HEROES.map(({ unit, build }) => [unit.id, BUILDS[build]]))
+const helpers = new Set(PLACES.support)
+const buildOf = new Map(
+	HEROES.map((part, i) => {
+		const ways = BUILDS[helpers.has(part) ? 'team' : part.build]
+		return [part.unit.id, ways[i % ways.length]]
+	})
+)
 
 /** A walk home for less than this is a walk for nothing */
 const WORTH_IT = 1000
@@ -33,7 +52,7 @@ const carriedBy = (hero: EntityState) => (snapshotOf(hero, inventorySlots)?.slot
 export function nextBuy(ai: Brain, hero: EntityState, gold: number): { item: string; price: number } | undefined {
 	const { registry } = ai.view
 	const carried = carriedBy(hero)
-	const want = (buildOf.get(hero.type) ?? BUILDS.attack).find((item) => !carried.includes(item))
+	const want = (buildOf.get(hero.type) ?? BUILDS.attack[0]).find((item) => !carried.includes(item))
 	if (!want) return undefined
 	const whole = priceOf(registry, want, carried).price
 	if (whole <= gold) return { item: want, price: whole }
