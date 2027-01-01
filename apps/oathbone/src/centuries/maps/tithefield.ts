@@ -57,6 +57,9 @@ export const PITS: Vec2[] = [
 	{ x: 87, z: 87 }
 ]
 
+/** How far apart the arches of the Last Door stand, each way */
+const ARCHES = 2.8
+
 /** The sworn's half of the jungle */
 const JUNGLE: { kind: CampKind; at: Vec2 }[] = [
 	{ kind: 'gateEater', at: { x: 28, z: 52 } },
@@ -245,6 +248,13 @@ export function tithefield(): GameMap {
 		map.points.push({ id: 300 + team, name: `home.${team}`, ...of(side, HOME), facing: 0 })
 	}
 	for (const [i, pit] of PITS.entries()) map.points.push({ id: 320 + i, name: `pit.${i}`, ...pit, facing: 0 })
+	for (const [i, end] of RIVER.entries()) map.points.push({ id: 330 + i, name: `river.${i}`, ...end, facing: 0 })
+	// the Last Door: an arch for each lane, across the river from the one's side to the other's
+	for (const [i, name] of LANE_NAMES.entries()) {
+		const at = { x: SIZE / 2 + (i - 1) * ARCHES, z: SIZE / 2 + (i - 1) * ARCHES }
+		map.points.push({ id: 340 + i, name: `door.${name}`, ...at, facing: 0 })
+		put('rc.arch', MAP_NEUTRAL, at)
+	}
 	for (const [i, name] of LANE_NAMES.entries()) map.paths.push({ id: 100 + i, name, points: LANES[name], width: 5 })
 	map.data[LANE_SPAWNERS] = LANE_NAMES.flatMap((name, i) => [
 		{ id: 200 + i * 2, ...LANES[name][0], data: { player: SIDES.sworn.keeper, lane: 100 + i } },

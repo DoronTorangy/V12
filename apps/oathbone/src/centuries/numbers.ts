@@ -60,6 +60,43 @@ export const BONES = {
 	crumbles: 60
 } as const
 
+/** The Gaol: when it walks, and what being inside it is like */
+export const GAOL = {
+	/** From the night of minute 10 on, so long after nightfall */
+	from: 10 * 60,
+	after: 20,
+	health: 2600,
+	swallows: 15,
+	reach: 4.5,
+	holds: 6,
+	/** The part of its health each second its fire takes of who is inside */
+	burns: 0.07,
+	/** The part of its own health a side has to take from outside to break somebody out */
+	ribs: 0.08,
+	/** The Keys: so many giants on each lane, one every so often, and the part of their health its heroes are mended to */
+	giants: 3,
+	giantsEvery: 50,
+	mends: 0.75
+} as const
+
+/** The Last Door: when it lights up, and what it asks and gives */
+export const DOOR = {
+	at: [26 * 60, 30 * 60],
+	told: 30,
+	burns: 90,
+	circle: 6,
+	/** Seconds to stand there unopposed, and what each bone at home takes off */
+	stand: 12,
+	boneTakes: 2,
+	/** Seconds somebody has to walk in, and how near an arch is in it */
+	offered: 8,
+	step: 1.2,
+	/** Seconds they are gone, and the part of a blow those who are left are spared */
+	gone: 60,
+	spares: 0.2,
+	host: 5200
+} as const
+
 /** Minions grow so much stronger by the minute, both sides' alike */
 export const MINION_GROWTH = { health: 0.03, damage: 0.03 } as const
 

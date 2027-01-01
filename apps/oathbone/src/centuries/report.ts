@@ -1,6 +1,8 @@
 /** What each player's screen is told of the match, beside what it sees: who is who, the score, who is down and for how long */
 import { type Entity, heroOf, heroState, heroTally, lastHitsOf, respawnIn, type World } from '@v12-engine/engine'
 import { type BoneKind, bonesOf, boneTold } from './bones'
+import { doorTold, goneFor } from './door'
+import { gaolTold } from './gaol'
 import { gathering } from './march'
 import { CLOCK, DAY, LONG_NIGHT, MARCH, SIDE_IDS, SIDES } from './numbers'
 
@@ -36,6 +38,9 @@ export interface MatchTold {
 	dead?: { lane: string; against: 'sworn' | 'forsworn'; size: number }
 	/** The Oathbone that is awake, or will be within the minute, and where */
 	bone?: ReturnType<typeof boneTold>
+	/** The Gaol, while it walks, and the Last Door from shortly before it lights up */
+	gaol?: ReturnType<typeof gaolTold>
+	door?: ReturnType<typeof doorTold>
 	/** What each side brought home */
 	bones: Record<'sworn' | 'forsworn', readonly BoneKind[]>
 	/** What coming back at once costs, once it can be bought */
@@ -57,7 +62,7 @@ function told(world: World, hero: Entity, ours: boolean): HeroTold {
 		deaths: tally?.deaths ?? 0,
 		assists: tally?.assists ?? 0,
 		minions: lastHitsOf(world, hero.owner).lastHits,
-		back: hero.alive ? 0 : Math.ceil(respawnIn(world, hero) ?? 0),
+		back: hero.alive ? Math.ceil(goneFor(world, hero)) : Math.ceil(respawnIn(world, hero) ?? 0),
 		...(ours && { id: hero.id, health: hero.alive ? share(hero.health, hero.maxHealth) : 0, mana: hero.alive ? share(hero.mana, hero.maxMana) : 0 })
 	}
 }
@@ -85,6 +90,8 @@ export function report(world: World, player: number): { match: MatchTold } {
 	const buyback = own && !own.alive ? world.settings.heroes.buybackCost(world, own)?.gold : undefined
 	const dead = world.time >= MARCH.told && !world.clock.night ? gathering(world) : undefined
 	const bone = boneTold(world)
+	const gaol = gaolTold(world)
+	const door = doorTold(world)
 	return {
 		match: {
 			time: Math.floor(world.time),
@@ -93,6 +100,8 @@ export function report(world: World, player: number): { match: MatchTold } {
 			next,
 			bones: { sworn: bonesOf(world, 'sworn'), forsworn: bonesOf(world, 'forsworn') },
 			...(bone && { bone }),
+			...(gaol && { gaol }),
+			...(door && { door }),
 			...(dead && { dead }),
 			...(buyback !== undefined && { buyback })
 		}

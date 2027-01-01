@@ -36,6 +36,8 @@ const structures: Record<string, UnitLook> = {
 	'rc.mast': blocks(4, [block([0.25, 4, 0.25], [0.3, 0.32, 0.36])]),
 	'rc.wreck': blocks(0.7, [block([2.6, 0.5, 1.6], [0.36, 0.26, 0.18])]),
 	'rc.bone': blocks(1, [block([1.3, 0.35, 0.35], [0.95, 0.9, 0.75], 0.2)]),
+	'rc.arch': blocks(3, [block([0.4, 2.2, 0.4]), block([0.9, 0.3, 0.5], STONE, 2.2)]),
+	'rc.arch.lit': blocks(3.6, [block([0.5, 3, 0.5], [0.95, 0.25, 0.2]), block([1.5, 0.4, 0.5], [1, 0.45, 0.3], 3)]),
 	'rc.altar': blocks(1.3, [block([2, 0.7, 2]), block([1.4, 0.3, 1.4], [0.9, 0.85, 0.7], 0.7)]),
 	'rc.windwall': blocks(2, [{ shape: 'box', size: [0.2, 1.7, 1], offset: [0, 0.85, 0], color: [0.75, 0.9, 0.95] }])
 }

@@ -292,11 +292,16 @@
 [data-minimap] {
 	inset-inline: auto 12px !important;
 }
-.rc-clock p {
+.rc-clock .rc-news {
 	position: absolute;
 	inset-block-start: calc(100% + 6px);
-	inset-inline-start: 50%;
-	translate: -50%;
+	inset-inline: -200px;
+	display: grid;
+	justify-items: center;
+	gap: 4px;
+}
+.rc-news p {
+	margin: 0;
 	width: max-content;
 	padding: 3px 12px;
 	border-radius: 6px;

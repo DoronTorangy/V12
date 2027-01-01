@@ -4,6 +4,7 @@
  */
 import { type EntityState, inventorySlots, priceOf, snapshotOf, type Vec2 } from '@v12-engine/engine'
 import { type Brain, consider, curve, defineGoal, defineModule, LANES, lanesBrainOf } from '@v12-engine/engine/ai'
+import { GAOL_TYPE } from './gaol'
 import { altarAt } from './maps/tithefield'
 import { BONES, SIDE_IDS, SIDES } from './numbers'
 import type { MatchTold } from './report'
@@ -104,6 +105,9 @@ const buying = defineModule({
 const GOES = new Set([3, 4, 5, 8, 9, 10])
 /** Who of each side takes up the lamp */
 const LIGHTS = new Set([4, 9])
+/** Who of each side walks into the Last Door, and its middle arch */
+const PAYS = new Set([5, 10])
+const MIDDLE: Vec2 = { x: 64, z: 64 }
 /** So many seconds after its dawn they let a guardian be: there are lanes to hold */
 const PATIENCE = 110
 const bones = defineModule({
@@ -159,13 +163,34 @@ const bones = defineModule({
 				to = undefined
 				hit = undefined
 				walks = false
-				const bone = (ai.view.report as { match?: MatchTold } | undefined)?.match?.bone
+				const match = (ai.view.report as { match?: MatchTold } | undefined)?.match
+				const bone = match?.bone
 				const hero = ai.view.mine.heroes().alive().first()
-				if (!bone || !hero) return
+				if (!match || !hero) return
 				const since = Math.min(...BONES.dawns.map((dawn) => ai.tick / ai.session.tickRate - dawn).filter((past) => past >= 0), Infinity)
 				const fit = hero.health > ai.view.strength.statsOf(hero).health * 0.5
 				const side = SIDE_IDS.find((id) => (SIDES[id].seats as readonly number[]).includes(ai.playerId))
 				if (!side) return
+				// the Last Door comes before all else, and the Gaol when it walks by
+				const { door } = match
+				if (door && (was || fit) && GOES.has(ai.playerId)) {
+					if (door.phase !== 'open') to = { x: MIDDLE.x + 2, z: MIDDLE.z + 3 }
+					else if (door.side === side && PAYS.has(ai.playerId)) [to, walks] = [MIDDLE, true]
+					if (to) return
+				}
+				const gaol =
+					match.gaol &&
+					ai.view.all
+						.known()
+						.ofType(GAOL_TYPE)
+						.near(hero, hero.buffs?.includes('rc.inside') ? 99 : 14)
+						.first()
+				if (gaol && (was || fit)) {
+					to = { x: gaol.x, z: gaol.z }
+					hit = gaol.id
+					return
+				}
+				if (!bone) return
 				const carries = bone.phase === 'carried' && bone.side === side && near(hero, bone, 1.5)
 				if (carries) [to, walks] = [altarAt(side), true]
 				else if (bone.phase === 'loose') [to, walks] = [near(hero, bone, 22) ? { x: bone.x, z: bone.z } : undefined, near(hero, bone, 7)]

@@ -114,26 +114,39 @@ export function gathering(world: World): { lane: string; against: Side; size: nu
 	return best && best.size > 0 ? { lane: best.lane, against: best.against, size: best.size } : undefined
 }
 
-/** Sends the dead down a lane from its middle, against a side */
-export function march(world: World, path: string, against: Side, size: number): Entity[] {
+/** Sends units down a lane as one of its waves goes, from the middle of it or from their own end */
+export function down(world: World, path: string, owner: number, types: readonly string[], start: 'middle' | 'home'): Entity[] {
 	const lane = lanesOf(world).find((lane) => lane.path === path)
 	if (!lane) return []
-	const owner = SIDES[against === 'sworn' ? 'forsworn' : 'sworn'].keeper
 	const from = lane.ends[0]?.player === owner ? 0 : 1
-	const { at, way } = middleOf(lane)
-	const ahead = from === 0 ? way : { x: -way.x, z: -way.z }
-	const dead = Array.from({ length: size }, (_, i) => {
-		const [row, side] = [Math.floor(i / 4), (i % 4) - 1.5]
-		const unit = world.spawn(row % 2 ? SPITTER : WALKER, owner, {
+	const middle = middleOf(lane)
+	const points = from === 0 ? lane.points : [...lane.points].reverse()
+	const length = Math.sqrt((points[1].x - points[0].x) ** 2 + (points[1].z - points[0].z) ** 2)
+	const at = start === 'middle' ? middle.at : points[0]
+	const ahead =
+		start === 'home'
+			? { x: (points[1].x - points[0].x) / length, z: (points[1].z - points[0].z) / length }
+			: from === 0
+				? middle.way
+				: { x: -middle.way.x, z: -middle.way.z }
+	const sent = types.map((type, i) => {
+		const [row, side] = [Math.floor(i / 4), types.length === 1 ? 0 : (i % 4) - 1.5]
+		const unit = world.spawn(type, owner, {
 			x: at.x - ahead.x * row * 1.2 - ahead.z * side * 1.1,
 			z: at.z - ahead.z * row * 1.2 + ahead.x * side * 1.1
 		})
 		unit.set(laneMinion, { lane: path, from })
 		return unit
 	})
-	const entities = dead.map(({ id }) => id)
+	const entities = sent.map(({ id }) => id)
 	world.issue({ type: 'order', player: owner, entities, order: { type: 'attackPath', path, towards: from === 0 ? 'last' : 'first' } })
-	return dead
+	return sent
+}
+
+/** Sends the dead down a lane from its middle, against a side */
+export function march(world: World, path: string, against: Side, size: number): Entity[] {
+	const types = Array.from({ length: size }, (_, i) => (Math.floor(i / 4) % 2 ? SPITTER : WALKER))
+	return down(world, path, SIDES[against === 'sworn' ? 'forsworn' : 'sworn'].keeper, types, 'middle')
 }
 
 export const marchSystems: SystemDef[] = [

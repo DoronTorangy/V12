@@ -143,6 +143,13 @@ function Fallen({ client }: Part): JSX.Element {
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
 
 const ROADS: Record<string, string> = { salt: 'Salt Road', gallows: 'Gallows Road', ash: 'Ash Road' }
+function doorSaid(door: NonNullable<MatchTold['door']>, side?: string): string {
+	if (door.phase === 'soon') return `The Last Door opens in ${door.in}`
+	const ours = door.side === side
+	if (door.phase === 'open') return ours ? `Walk into an arch, and the Host takes that lane: ${door.in}` : `The Last Door is open to them: ${door.in}`
+	if (!door.side) return `The Last Door burns: stand by it. ${door.in}`
+	return `${ours ? 'Your side opens' : 'They open'} the Last Door: ${Math.round((door.part ?? 0) * 100)}%`
+}
 const BONE_NAMES = { salt: 'Salt Bone', ember: 'Ember Bone', storm: 'Storm Bone', dusk: 'Dusk Bone' }
 /** What to do about each guardian, in a few words */
 const TRICKS = {
@@ -173,20 +180,36 @@ function Clock({ client }: Part): JSX.Element {
 						<small>{match().next.in ? `${NEXT[match().next.what]} in ${clock(match().next.in)}` : 'the Long Night'}</small>
 					</div>
 					<b class='rc-forsworn'>{match().kills.forsworn}</b>
-					<Show when={match().bone}>
-						{(bone) => (
-							<p class='rc-bone' data-rc-bone>
-								{boneSaid(bone(), mine(client)?.side)}
-							</p>
-						)}
-					</Show>
-					<Show when={!match().bone && match().dead}>
-						{(dead) => (
-							<p classList={{ 'rc-against': dead().against === mine(client)?.side }} data-rc-dead>
-								{dead().size} dead gather on the {ROADS[dead().lane] ?? 'lane'}, against {dead().against === mine(client)?.side ? 'you' : 'them'}
-							</p>
-						)}
-					</Show>
+					<div class='rc-news'>
+						<Show when={match().door}>
+							{(door) => (
+								<p class='rc-bone' data-rc-door>
+									{doorSaid(door(), mine(client)?.side)}
+								</p>
+							)}
+						</Show>
+						<Show when={match().gaol}>
+							{(gaol) => (
+								<p class='rc-bone' data-rc-gaol>
+									The Gaol walks the river: {Math.round(gaol().health * 100)}%
+								</p>
+							)}
+						</Show>
+						<Show when={match().bone}>
+							{(bone) => (
+								<p class='rc-bone' data-rc-bone>
+									{boneSaid(bone(), mine(client)?.side)}
+								</p>
+							)}
+						</Show>
+						<Show when={!match().bone && match().dead}>
+							{(dead) => (
+								<p classList={{ 'rc-against': dead().against === mine(client)?.side }} data-rc-dead>
+									{dead().size} dead gather on the {ROADS[dead().lane] ?? 'lane'}, against {dead().against === mine(client)?.side ? 'you' : 'them'}
+								</p>
+							)}
+						</Show>
+					</div>
 				</div>
 			)}
 		</Show>
