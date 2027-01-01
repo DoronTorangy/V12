@@ -6608,6 +6608,7 @@ export class LiteGameClient {
     alert(id: number): void;
     get alerts(): ClientTalk['alerts'];
     applyAnimation(src: string, file: string, how?: AnimationFileDef | null): Promise<void>;
+    get asleep(): boolean;
     readonly assets: Assets;
     attach(element: HTMLElement, at: PinAt, options?: PinOptions): Pin;
     attachMinimap(canvas: HTMLCanvasElement): () => void;

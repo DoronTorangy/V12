@@ -28,7 +28,7 @@
 		"install-test": "node scripts/install-test/run.mjs",
 		"changeset": "changeset",
 		"version": "changeset version",
-		"docs:api": "npm run build && npm run api -- --reference",
+		"docs:api": "turbo run build --filter='./packages/*' && npm run api -- --reference",
 		"docs:dev": "vitepress dev docs",
 		"docs:build": "npm run docs:api && vitepress build docs && npm run docs:examples",
 		"docs:examples": "npm run build -w examples -- --base /examples/ --outDir ../../docs/.vitepress/dist/examples --emptyOutDir",
