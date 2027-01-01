@@ -134,6 +134,19 @@ function Fallen({ client }: Part): JSX.Element {
 			{(back) => (
 				<section class='rc-bar rc-fallen' data-rc-fallen>
 					<span>Back in</span> <b>{back()}</b>
+					<Show when={told(client)?.buyback}>
+						{(price) => (
+							<button
+								type='button'
+								class='rc-buyback'
+								data-rc-buyback
+								disabled={(client.ui.resources().amounts.find(({ id }) => id === 'gold')?.amount ?? 0) < price()}
+								onClick={() => client.keys.press('rc.buyback')}
+							>
+								Come back now ({client.keys.key('rc.buyback')}): {price()} gold
+							</button>
+						)}
+					</Show>
 				</section>
 			)}
 		</Show>
@@ -301,11 +314,20 @@ function Numbers({ client }: Part): JSX.Element {
 }
 
 /** The shop: every item on one page, the great ones with what they are made of */
+/** The shelves of the shop, by the word its items carry: what somebody wants is on one of them, whole */
+const SHELVES = { attack: 'Attack', magic: 'Magic', defence: 'In front', team: 'For the team', boots: 'Boots', used: 'Used up' } as const
+type Shelf = keyof typeof SHELVES
+const SHELF_OF = { attack: 'attack', magic: 'magic', sturdy: 'defence' } as const
+
 function Shop({ client }: Part): JSX.Element {
+	const own = (): Shelf => SHELF_OF[HEROES.find(({ unit }) => unit.id === mine(client)?.hero)?.build ?? 'attack']
+	const [picked, pick] = createSignal<Shelf>()
+	const shelf = () => picked() ?? own()
 	return (
 		<Show when={client.ui.slot('shop')}>
 			{(shop) => {
-				const of = (great: boolean) => shop().items.filter((item) => (item.tier === 'legendary') === great)
+				const on = (great: boolean) =>
+					shop().items.filter((item) => item.tags.some(({ id }) => id === shelf()) && (item.tier === 'legendary') === great)
 				const named = (id: string) => shop().items.find((item) => item.id === id)?.name ?? id
 				return (
 					<section class='rc-shop' data-rc-shop aria-label='Shop'>
@@ -316,12 +338,23 @@ function Shop({ client }: Part): JSX.Element {
 								Close
 							</button>
 						</header>
-						<For each={[false, true]}>
+						<nav>
+							<For each={Object.keys(SHELVES) as Shelf[]}>
+								{(each) => (
+									<button type='button' aria-pressed={each === shelf()} onClick={() => pick(each)}>
+										{SHELVES[each]}
+									</button>
+								)}
+							</For>
+						</nav>
+						<For each={[true, false]}>
 							{(great) => (
-								<>
-									<h3>{great ? 'Great items' : 'Parts'}</h3>
+								<Show when={on(great).length}>
+									<Show when={shelf() !== 'used'}>
+										<h3>{great ? 'Great items' : shelf() === 'boots' ? 'To begin with' : 'Parts'}</h3>
+									</Show>
 									<div>
-										<For each={of(great)}>
+										<For each={on(great)}>
 											{(item) => (
 												<button
 													type='button'
@@ -339,7 +372,7 @@ function Shop({ client }: Part): JSX.Element {
 											)}
 										</For>
 									</div>
-								</>
+								</Show>
 							)}
 						</For>
 						<Show when={shop().undo}>

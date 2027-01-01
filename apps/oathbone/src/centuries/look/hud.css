@@ -84,6 +84,18 @@
 	color: #e8705c;
 	line-height: 1;
 }
+.rc-buyback {
+	padding: 6px 14px;
+	border-radius: 6px;
+	font-size: 15px;
+	color: #ecd08a;
+	background: #3b2d21;
+	cursor: pointer;
+}
+.rc-buyback:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
 .rc-clock {
 	position: absolute;
 	inset-block-start: 8px;
@@ -224,7 +236,8 @@
 }
 .rc-shop {
 	position: absolute;
-	inset: 60px auto 130px 12px;
+	inset: 60px auto auto 12px;
+	max-height: calc(100% - 190px);
 	width: 700px;
 	overflow: auto;
 	padding: 14px 18px;
@@ -243,6 +256,21 @@
 .rc-shop header b {
 	color: #dcb45a;
 	flex: 1;
+}
+.rc-shop nav {
+	display: flex;
+	gap: 6px;
+	margin-block-start: 10px;
+}
+.rc-shop nav button {
+	padding: 5px 12px;
+	border-radius: 6px;
+	color: #bcae92;
+	cursor: pointer;
+}
+.rc-shop nav button[aria-pressed='true'] {
+	background: #3b2d21;
+	color: #f2e8d2;
 }
 .rc-shop h3 {
 	margin-block: 12px 6px;

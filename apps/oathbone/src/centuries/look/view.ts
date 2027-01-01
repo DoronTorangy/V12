@@ -15,6 +15,7 @@ import { effects, icons, input, looks, PICTURES, spells } from 'folk/view'
 import { ground } from '../../look/ground'
 import { hudTheme } from '../../look/hud'
 import { HERO_IDS, HEROES } from '../heroes/index'
+import type { MatchTold } from '../report'
 import { rules } from '../rules'
 import { CORE, CORE_TOWER, GATEHOUSE, SHOP, TOWER } from '../units'
 import { widgets } from './hud'
@@ -96,7 +97,20 @@ const look: GameView = presetView({
 			actions: {
 				add: [
 					{ id: 'rc.scores', label: 'Scores', group: 'Match', default: ['Tab'], held: true, run: () => true },
-					{ id: 'rc.numbers', label: 'Your numbers', group: 'Match', default: ['KeyC'], held: true, run: () => true }
+					{ id: 'rc.numbers', label: 'Your numbers', group: 'Match', default: ['KeyC'], held: true, run: () => true },
+					{
+						id: 'rc.buyback',
+						label: 'Come back now, for gold',
+						group: 'Match',
+						default: ['KeyY'],
+						run: ({ session, state }) => {
+							const match = (state.report as { match?: MatchTold }).match
+							const own = match?.heroes.find(({ player }) => player === state.playerId)
+							if (match?.buyback === undefined || own?.id === undefined) return false
+							session.send({ type: 'buyback', hero: own.id })
+							return true
+						}
+					}
 				],
 				change: input?.keys?.actions?.change,
 				hide: ['selection.*', 'group.*', 'hero.select.*', 'worker.*', 'select.army', 'order.circle', 'card.patrol', 'card.follow', 'card.hold']
