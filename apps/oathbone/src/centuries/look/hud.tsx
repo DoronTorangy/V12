@@ -142,6 +142,8 @@ function Fallen({ client }: Part): JSX.Element {
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
 
+const NEXT: Record<MatchTold['next']['what'], string> = { wave: 'first wave', night: 'night', dawn: 'dawn' }
+
 function Clock({ client }: Part): JSX.Element {
 	return (
 		<Show when={told(client)}>
@@ -150,7 +152,7 @@ function Clock({ client }: Part): JSX.Element {
 					<b class='rc-sworn'>{match().kills.sworn}</b>
 					<div>
 						<strong>{clock(match().time)}</strong>
-						<small>wave in {match().next.in}</small>
+						<small>{match().next.in ? `${NEXT[match().next.what]} in ${clock(match().next.in)}` : 'the Long Night'}</small>
 					</div>
 					<b class='rc-forsworn'>{match().kills.forsworn}</b>
 				</div>

@@ -1,20 +1,28 @@
 /**
  * The server of the mode: matches on one port, a player a seat.
  *
- *     npm run centuries            (one lane, one against one, on 8787)
- *     npm run centuries -- --ai 6  (the computer sits there)
+ *     npm run centuries                          (the whole map, on 8787)
+ *     npm run centuries -- --ai 2,3,4,5,7,8,9,10  (the computer sits there: one against one, with four each beside them)
+ *     npm run centuries -- --map lane            (one lane, one against one)
  *
  * Told thirty times a second, not the engine's twenty: a third of what a click waits for is the time between two tellings
  */
 import { parseArgs } from 'node:util'
 import { GameServer } from '@v12-engine/engine/server'
 import { laneMap } from '../maps/lane'
+import { tithefield } from '../maps/tithefield'
 import { LINE } from '../numbers'
 import { matchOn } from '../picks'
 
-const { values } = parseArgs({ options: { port: { type: 'string', default: process.env.PORT ?? '8787' }, ai: { type: 'string', default: '' } } })
+const { values } = parseArgs({
+	options: {
+		port: { type: 'string', default: process.env.PORT ?? '8787' },
+		ai: { type: 'string', default: '' },
+		map: { type: 'string', default: 'tithefield' }
+	}
+})
 const server = await GameServer.start({
-	mode: matchOn(laneMap()),
+	mode: matchOn(values.map === 'lane' ? laneMap() : tithefield()),
 	port: Number(values.port),
 	sendRate: LINE.sendRate,
 	ai: values.ai.split(',').filter(Boolean).map(Number)

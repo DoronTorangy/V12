@@ -1,5 +1,17 @@
 /** Torrun, the Stormshepherd: magic for large fights. He grows with every hero he helps to bring down */
-import { type BuffDef, defineComponent, defineListener, type Entity, entityDied, hasBuff, heroAssisted, heroBehind, heroState, type UnitTypeDef, type World } from '@v12-engine/engine'
+import {
+	type BuffDef,
+	defineComponent,
+	defineListener,
+	type Entity,
+	entityDied,
+	hasBuff,
+	heroAssisted,
+	heroBehind,
+	heroState,
+	type UnitTypeDef,
+	type World
+} from '@v12-engine/engine'
 import { foe, great, innate, pile, self, spot } from '../kit'
 import type { HeroPart } from './part'
 
@@ -203,7 +215,10 @@ export const torrun: HeroPart = {
 					const shot = world.projectiles[i]
 					// as near as its next step comes: an arrow is over a cell farther on each tick
 					const reach = 0.5 + shot.speed * dt * 0.5
-					if (walls.some((wall) => world.areEnemies(wall.owner, shot.owner) && (wall.pos.x - shot.x) ** 2 + (wall.pos.z - shot.z) ** 2 <= reach * reach)) world.projectiles.splice(i, 1)
+					if (
+						walls.some((wall) => world.areEnemies(wall.owner, shot.owner) && (wall.pos.x - shot.x) ** 2 + (wall.pos.z - shot.z) ** 2 <= reach * reach)
+					)
+						world.projectiles.splice(i, 1)
 				}
 			}
 		},
@@ -211,7 +226,8 @@ export const torrun: HeroPart = {
 			name: 'rc.torrun.wears',
 			every: 15,
 			update(world) {
-				for (const one of world.units.values()) if (one.alive && one.def.id === unit.id && one.get(names)?.count && !hasBuff(one, 'rc.name')) wear(world, one)
+				for (const one of world.units.values())
+					if (one.alive && one.def.id === unit.id && one.get(names)?.count && !hasBuff(one, 'rc.name')) wear(world, one)
 			}
 		}
 	]

@@ -111,7 +111,8 @@ const abilities = [
 		spot({
 			id: 'arrowfall',
 			name: 'Arrowfall',
-			description: 'She shoots at the sun, and it answers: arrows all over a field for 5 seconds, {damage} physical damage every quarter of a second, and it slows',
+			description:
+				'She shoots at the sun, and it answers: arrows all over a field for 5 seconds, {damage} physical damage every quarter of a second, and it slows',
 			hotkey: 'R',
 			range: 12,
 			castTime: 0.5,

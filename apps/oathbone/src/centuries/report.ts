@@ -1,6 +1,6 @@
 /** What each player's screen is told of the match, beside what it sees: who is who, the score, who is down and for how long */
 import { type Entity, heroOf, heroState, heroTally, lastHitsOf, respawnIn, type World } from '@v12-engine/engine'
-import { CLOCK, SIDE_IDS, SIDES } from './numbers'
+import { CLOCK, DAY, LONG_NIGHT, SIDE_IDS, SIDES } from './numbers'
 
 export interface HeroTold {
 	player: number
@@ -29,7 +29,7 @@ export interface MatchTold {
 	kills: { sworn: number; forsworn: number }
 	heroes: HeroTold[]
 	/** What comes next, and in how many seconds */
-	next: { what: 'wave'; in: number }
+	next: { what: 'night' | 'dawn' | 'wave'; in: number }
 	/** What coming back at once costs, once it can be bought */
 	buyback?: number
 }
@@ -54,6 +54,16 @@ function told(world: World, hero: Entity, ours: boolean): HeroTold {
 	}
 }
 
+/** The next thing of the clock: the first wave, then nightfall and dawn by turns, until the night that stays */
+function comes(world: World): MatchTold['next'] {
+	const { time } = world
+	if (time < CLOCK.firstWave) return { what: 'wave', in: Math.ceil(CLOCK.firstWave - time) }
+	const day = DAY.length * ((DAY.dusk - DAY.dawn) / 24)
+	const into = time % DAY.length
+	if (time >= LONG_NIGHT.from) return { what: 'dawn', in: 0 }
+	return into < day ? { what: 'night', in: Math.ceil(day - into) } : { what: 'dawn', in: Math.ceil(DAY.length - into) }
+}
+
 export function report(world: World, player: number): { match: MatchTold } {
 	const { team } = world.player(player)
 	const heroes = [...world.index.with(heroState)]
@@ -62,11 +72,10 @@ export function report(world: World, player: number): { match: MatchTold } {
 		.map((hero) => told(world, hero, world.player(hero.owner).team === team))
 	const kills = { sworn: 0, forsworn: 0 }
 	for (const side of SIDE_IDS) kills[side] = heroes.filter((hero) => hero.side === side).reduce((sum, hero) => sum + hero.kills, 0)
-	const since = world.time - CLOCK.firstWave
-	const wait = since < 0 ? -since : CLOCK.everyWave - (since % CLOCK.everyWave)
+	const next = comes(world)
 	const own = [...world.index.with(heroState, player)][0]
 	const buyback = own && !own.alive ? world.settings.heroes.buybackCost(world, own)?.gold : undefined
 	return {
-		match: { time: Math.floor(world.time), kills, heroes, next: { what: 'wave', in: Math.ceil(wait) }, ...(buyback !== undefined && { buyback }) }
+		match: { time: Math.floor(world.time), kills, heroes, next, ...(buyback !== undefined && { buyback }) }
 	}
 }

@@ -7,11 +7,26 @@
 export const CLOCK = {
 	firstWave: 30,
 	everyWave: 25,
+	/** The jungle wakes, and how long a camp takes to be back */
+	camps: 75,
+	campsBack: 100,
 	/** The outer towers are hard to hurt until then */
 	outerTowers: 12 * 60,
 	/** A fallen hero may be bought back from then on, once a match */
 	buyback: 20 * 60
 } as const
+
+/** Four minutes of day and two of night, from the first light: night falls at 4:00, 10:00, 16:00 and so on */
+export const DAY = { length: 360, start: 4, dawn: 4, dusk: 20 } as const
+
+/** From then on it stays night, and what stands weakens: by such a part of its armour each minute */
+export const LONG_NIGHT = { from: 28 * 60, weaker: 0.1 } as const
+
+/** Minions grow so much stronger by the minute, both sides' alike */
+export const MINION_GROWTH = { health: 0.03, damage: 0.03 } as const
+
+/** What a minion's blow is worth against who is not one: heroes outlive a wave, and a wave alone is slow to take a tower */
+export const MINION_BLOWS = { hero: 0.4, structure: 0.3 } as const
 
 export const GOLD = {
 	start: 500,

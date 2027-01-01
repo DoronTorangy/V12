@@ -1,6 +1,7 @@
 # The Red Centuries: a 5v5 lane game in the world of Oathbone
 
-The plan of the game itself. Nothing in it is built. The heroes are in [heroes.md](heroes.md), the items in [items.md](items.md).
+The plan of the game itself. Built so far, in plain blocks (`src/centuries`): steps 1 and 2 of section 10, with four heroes and ten items. Play it at
+`/centuries.html` (`npm run dev -w oathbone`), online with `npm run centuries -w oathbone`. The heroes are in [heroes.md](heroes.md), the items in [items.md](items.md).
 "The Red Centuries" is what the long war is called in the story; it is a working name for the mode.
 
 The game is **Oathbone** and its demons are the **Dreadmourn** (both chosen 30 December). In this mode the four bones that are carried home are the

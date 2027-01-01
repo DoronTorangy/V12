@@ -39,7 +39,8 @@ const abilities = [
 	innate({
 		id: 'countedhouses',
 		name: 'Counted Houses',
-		description: 'Each time an allied hero or a tower of his side falls near him, he gains 12 armor and 12 magic resist until he dies, up to five times',
+		description:
+			'Each time an allied hero or a tower of his side falls near him, he gains 12 armor and 12 magic resist until he dies, up to five times',
 		effects: []
 	}),
 	self({
@@ -58,7 +59,8 @@ const abilities = [
 	along({
 		id: 'hawser',
 		name: 'Hawser',
-		description: 'Throws the rope of his anchor. The first enemy hero it meets takes {damage} and is tied to him for 3 seconds: neither can get farther from the other than the rope',
+		description:
+			'Throws the rope of his anchor. The first enemy hero it meets takes {damage} and is tied to him for 3 seconds: neither can get farther from the other than the rope',
 		hotkey: 'W',
 		range: 8.5,
 		manaCost: 60,

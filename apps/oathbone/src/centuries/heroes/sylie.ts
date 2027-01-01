@@ -40,7 +40,8 @@ const abilities = [
 	innate({
 		id: 'totheflame',
 		name: 'To the Flame',
-		description: 'Whenever she heals a hero, a moth leaves them for the nearest enemy hero: 15 damage and 5 for each of her levels, and a fifth of her magic power',
+		description:
+			'Whenever she heals a hero, a moth leaves them for the nearest enemy hero: 15 damage and 5 for each of her levels, and a fifth of her magic power',
 		effects: []
 	}),
 	along({
@@ -117,7 +118,15 @@ const abilities = [
 ]
 
 const buffs: BuffDef[] = [
-	{ id: 'rc.needled', name: 'Bone Needle', description: 'The next needle holds', harmful: true, duration: 4, stacking: 'refresh', percent: { moveSpeed: -0.25 } },
+	{
+		id: 'rc.needled',
+		name: 'Bone Needle',
+		description: 'The next needle holds',
+		harmful: true,
+		duration: 4,
+		stacking: 'refresh',
+		percent: { moveSpeed: -0.25 }
+	},
 	{
 		id: 'rc.moonlit',
 		name: 'Moonrise',
@@ -143,7 +152,9 @@ export const sylie: HeroPart = {
 				if (world.time - (entity.get(moth)?.at ?? -REST) < REST) return
 				const [enemy] = heroesNear(world, entity, FLIES, 'enemies')
 					.filter((one) => world.isVisibleTo(one, world.player(source.owner).team))
-					.sort((a, b) => (a.pos.x - entity.pos.x) ** 2 + (a.pos.z - entity.pos.z) ** 2 - (b.pos.x - entity.pos.x) ** 2 - (b.pos.z - entity.pos.z) ** 2)
+					.sort(
+						(a, b) => (a.pos.x - entity.pos.x) ** 2 + (a.pos.z - entity.pos.z) ** 2 - (b.pos.x - entity.pos.x) ** 2 - (b.pos.z - entity.pos.z) ** 2
+					)
 				if (!enemy) return
 				entity.set(moth, { at: world.time })
 				launchMissile(

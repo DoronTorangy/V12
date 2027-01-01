@@ -1,7 +1,8 @@
 /**
  * The mode's page until its own screens are there. By the address:
  *
- * - `/centuries.html`: against the computer, in the page
+ * - `/centuries.html`: the whole map with nine computers, in the page
+ * - `?map=lane`: the one lane, one against one
  * - `?hero=skyquiver&vow=rc.mend`: as whom
  * - `?delay=80`: the same through a connection that takes so many milliseconds there and back, to feel what online is like
  * - `?server=ws://localhost:8787`: online (`npm run centuries`)
@@ -11,7 +12,8 @@ import '@v12-engine/client/styles.css'
 import '@v12-engine/client/fonts.css'
 import { connect, createWorldFromMap, type GameSession, loopback, openSocket, SessionHost, type World } from '@v12-engine/engine'
 import { laneMap } from './maps/lane'
-import { begin } from './match'
+import { tithefield } from './maps/tithefield'
+import { begin, SEATS } from './match'
 import { LINE, SIDES } from './numbers'
 import { rules } from './rules'
 
@@ -21,9 +23,13 @@ const [me] = SIDES.sworn.seats
 const game = rules.view(() => import('./look/view').then((module) => module.view))
 
 async function against(): Promise<World> {
-	const world = await createWorldFromMap({ map: laneMap(), rules: game.toRules(), seed: 1 + Math.floor(Math.random() * 1e6) })
+	const world = await createWorldFromMap({
+		map: asked.get('map') === 'lane' ? laneMap() : tithefield(),
+		rules: game.toRules(),
+		seed: 1 + Math.floor(Math.random() * 1e6)
+	})
 	begin(world, { [me]: pick, [SIDES.forsworn.seats[0]]: { hero: asked.get('against') ?? undefined } })
-	if (!asked.has('alone')) world.computers.seat(SIDES.forsworn.seats[0])
+	if (!asked.has('alone')) for (const seat of SEATS) if (seat !== me && world.players.has(seat)) world.computers.seat(seat)
 	return world
 }
 

@@ -4,12 +4,12 @@ import { items } from './items'
 import type { Side } from './numbers'
 
 /** Who walks in a wave of each side: the folk's own units, by role */
-export const WAVES: Record<Side, { front: string; shooter: string; siege: string }> = {
-	sworn: { front: 'shoalguard', shooter: 'barbcaster', siege: 'conchbreaker' },
-	forsworn: { front: 'gustcleaver', shooter: 'kitelancer', siege: 'boltwain' }
+export const WAVES: Record<Side, { front: string; shooter: string; siege: string; giant: string }> = {
+	sworn: { front: 'shoalguard', shooter: 'barbcaster', siege: 'conchbreaker', giant: 'clawtide' },
+	forsworn: { front: 'gustcleaver', shooter: 'kitelancer', siege: 'boltwain', giant: 'thunderram' }
 }
 
-const minion = (id: string, name: string, role: 'front' | 'shooter' | 'siege'): UnitTypeDef => ({
+const minion = (id: string, name: string, role: 'front' | 'shooter' | 'siege' | 'giant'): UnitTypeDef => ({
 	id,
 	name,
 	kind: 'unit',
@@ -23,21 +23,29 @@ const minion = (id: string, name: string, role: 'front' | 'shooter' | 'siege'): 
 			stats: { health: 480, attackDamage: 12, attackSpeed: 0.8, attackRange: 0.6, moveSpeed: 3.5 },
 			attacks: [{ damagePoint: 0.4, acquisitionRange: 6 }],
 			bounty: [21, 21] as [number, number],
-			xp: 60
+			xp: 105
 		},
 		shooter: {
 			radius: 0.38,
 			stats: { health: 300, attackDamage: 23, attackSpeed: 0.67, attackRange: 5.5, moveSpeed: 3.5 },
 			attacks: [{ damagePoint: 0.5, acquisitionRange: 7, projectileSpeed: 15 }],
 			bounty: [15, 15] as [number, number],
-			xp: 30
+			xp: 55
 		},
 		siege: {
 			radius: 0.7,
 			stats: { health: 900, attackDamage: 40, attackSpeed: 0.5, attackRange: 7, armor: 20, moveSpeed: 3.5 },
 			attacks: [{ damagePoint: 0.6, acquisitionRange: 8, projectileSpeed: 13 }],
 			bounty: [60, 60] as [number, number],
-			xp: 90
+			xp: 150
+		},
+		// walks with a lane's waves once their gatehouse there is broken
+		giant: {
+			radius: 1,
+			stats: { health: 2200, attackDamage: 110, attackSpeed: 0.6, attackRange: 1.4, armor: 35, magicResist: 25, moveSpeed: 3.5 },
+			attacks: [{ damagePoint: 0.45, acquisitionRange: 7 }],
+			bounty: [90, 90] as [number, number],
+			xp: 200
 		}
 	}[role]
 })
@@ -61,6 +69,8 @@ export const units: UnitTypeDef[] = [
 	minion('gustcleaver', 'Gustcleaver', 'front'),
 	minion('kitelancer', 'Kitelancer', 'shooter'),
 	minion('boltwain', 'Boltwain', 'siege'),
+	minion('clawtide', 'Clawtide', 'giant'),
+	minion('thunderram', 'Thunderram', 'giant'),
 	{
 		...structure,
 		id: TOWER,

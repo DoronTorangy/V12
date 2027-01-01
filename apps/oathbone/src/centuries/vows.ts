@@ -4,7 +4,14 @@ import type { AbilityDef, BuffDef } from '@v12-engine/engine'
 const vow = (def: AbilityDef): AbilityDef => ({ hotkey: 'D', maxLevel: 1, tags: ['heroSpell'], ...def })
 
 export const vows: AbilityDef[] = [
-	vow({ id: 'rc.slip', name: 'Slip', description: 'A short jump the way you point, over thin walls', target: 'direction', cooldown: 240, effects: [{ type: 'blink', distance: 4.5 }] }),
+	vow({
+		id: 'rc.slip',
+		name: 'Slip',
+		description: 'A short jump the way you point, over thin walls',
+		target: 'direction',
+		cooldown: 240,
+		effects: [{ type: 'blink', distance: 4.5 }]
+	}),
 	vow({
 		id: 'rc.mend',
 		name: 'Mend',
@@ -13,7 +20,17 @@ export const vows: AbilityDef[] = [
 		cooldown: 200,
 		effects: [
 			{ type: 'heal', amount: 90, scaling: { level: 16 }, on: 'caster' },
-			{ type: 'heal', amount: 90, scaling: { level: 16 }, radius: 8, affects: 'allies', only: 'heroes', where: { hero: true }, sort: 'lowestHealthShare', limit: 2 }
+			{
+				type: 'heal',
+				amount: 90,
+				scaling: { level: 16 },
+				radius: 8,
+				affects: 'allies',
+				only: 'heroes',
+				where: { hero: true },
+				sort: 'lowestHealthShare',
+				limit: 2
+			}
 		]
 	}),
 	vow({
@@ -59,5 +76,13 @@ export const vows: AbilityDef[] = [
 export const VOW_IDS = vows.map(({ id }) => id)
 
 export const vowBuffs: BuffDef[] = [
-	{ id: 'rc.hobbled', name: 'Hobbled', harmful: true, duration: 3, stacking: 'refresh', percent: { moveSpeed: -0.33 }, stats: { outgoingDamage: -0.35 } }
+	{
+		id: 'rc.hobbled',
+		name: 'Hobbled',
+		harmful: true,
+		duration: 3,
+		stacking: 'refresh',
+		percent: { moveSpeed: -0.33 },
+		stats: { outgoingDamage: -0.35 }
+	}
 ]

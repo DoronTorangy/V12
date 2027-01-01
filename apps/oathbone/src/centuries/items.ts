@@ -3,14 +3,71 @@ import type { AbilityDef, BuffDef, ItemDef } from '@v12-engine/engine'
 
 export const items: ItemDef[] = [
 	// ---- parts
-	{ id: 'rc.rustblade', name: 'Rust Blade', description: '12 attack', tier: 'basic', cost: { gold: 400 }, bonus: { stats: { attackDamage: 12 } }, tags: ['attack'] },
-	{ id: 'rc.quickstring', name: 'Quickstring', description: '15% attack speed', tier: 'basic', cost: { gold: 400 }, bonus: { percent: { attackSpeed: 0.15 } }, tags: ['attack'] },
-	{ id: 'rc.barbedpoint', name: 'Barbed Point', description: '12% chance to hit twice as hard', tier: 'basic', cost: { gold: 600 }, bonus: { stats: { critChance: 0.12 } }, tags: ['attack'] },
-	{ id: 'rc.cinderrod', name: 'Cinder Rod', description: '25 magic power', tier: 'basic', cost: { gold: 500 }, bonus: { stats: { abilityPower: 25 } }, tags: ['magic'] },
-	{ id: 'rc.blacksand', name: 'Black Sand', description: 'Abilities ready 8% sooner', tier: 'basic', cost: { gold: 500 }, bonus: { stats: { abilityHaste: 8.7 } }, tags: ['magic'] },
-	{ id: 'rc.oxheart', name: 'Ox Heart', description: '200 health', tier: 'basic', cost: { gold: 500 }, bonus: { stats: { health: 200 } }, tags: ['defence'] },
+	{
+		id: 'rc.rustblade',
+		name: 'Rust Blade',
+		description: '12 attack',
+		tier: 'basic',
+		cost: { gold: 400 },
+		bonus: { stats: { attackDamage: 12 } },
+		tags: ['attack']
+	},
+	{
+		id: 'rc.quickstring',
+		name: 'Quickstring',
+		description: '15% attack speed',
+		tier: 'basic',
+		cost: { gold: 400 },
+		bonus: { percent: { attackSpeed: 0.15 } },
+		tags: ['attack']
+	},
+	{
+		id: 'rc.barbedpoint',
+		name: 'Barbed Point',
+		description: '12% chance to hit twice as hard',
+		tier: 'basic',
+		cost: { gold: 600 },
+		bonus: { stats: { critChance: 0.12 } },
+		tags: ['attack']
+	},
+	{
+		id: 'rc.cinderrod',
+		name: 'Cinder Rod',
+		description: '25 magic power',
+		tier: 'basic',
+		cost: { gold: 500 },
+		bonus: { stats: { abilityPower: 25 } },
+		tags: ['magic']
+	},
+	{
+		id: 'rc.blacksand',
+		name: 'Black Sand',
+		description: 'Abilities ready 8% sooner',
+		tier: 'basic',
+		cost: { gold: 500 },
+		bonus: { stats: { abilityHaste: 8.7 } },
+		tags: ['magic']
+	},
+	{
+		id: 'rc.oxheart',
+		name: 'Ox Heart',
+		description: '200 health',
+		tier: 'basic',
+		cost: { gold: 500 },
+		bonus: { stats: { health: 200 } },
+		tags: ['defence']
+	},
 	// ---- boots
-	{ id: 'rc.wornboots', name: 'Worn Boots', description: 'A little faster', tier: 'basic', group: 'boots', cost: { gold: 300 }, bonus: { stats: { moveSpeed: 0.35 } }, tags: ['boots'] },
+	{
+		id: 'rc.wornboots',
+		name: 'Worn Boots',
+		description: 'A little faster',
+		tier: 'basic',
+		group: 'boots',
+		cost: { gold: 300 },
+		bonus: { stats: { moveSpeed: 0.35 } },
+		tags: ['boots']
+	},
 	// ---- great ones
 	{
 		id: 'rc.ninefoldstring',

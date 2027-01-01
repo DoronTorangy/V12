@@ -58,17 +58,17 @@ export function laneMap(): GameMap {
 	const at = (side: Side, along: number, across = 0): Vec2 => ({ x: side === 'sworn' ? along : WIDTH - along, z: MIDDLE + across })
 	seated(map, 1, (side) => at(side, 8))
 	let id = 1
-	const put = (type: string, owner: number, where: Vec2) => {
-		const object: MapObject = { id: id++, type, owner, x: where.x, z: where.z, facing: 0, scale: 1 }
+	const put = (type: string, owner: number, where: Vec2, name?: string) => {
+		const object: MapObject = { id: id++, type, owner, x: where.x, z: where.z, facing: 0, scale: 1, ...(name && { name }) }
 		map.objects.push(object)
 	}
 	for (const side of SIDE_IDS) {
 		const { keeper, team } = SIDES[side]
 		put(CORE, keeper, at(side, 15))
 		for (const across of [-4, 4]) put(CORE_TOWER, keeper, at(side, 20, across))
-		put(GATEHOUSE, keeper, at(side, 27.5, 3.5))
-		put(TOWER, keeper, at(side, 34, 4))
-		put(TOWER, keeper, at(side, 46, 4))
+		put(GATEHOUSE, keeper, at(side, 27.5, 3.5), `${side}.middle.gate`)
+		put(TOWER, keeper, at(side, 34, 4), `${side}.middle.inner`)
+		put(TOWER, keeper, at(side, 46, 4), `${side}.middle.outer`)
 		put(SHOP, keeper, at(side, 6, -4))
 		map.points.push({ id: 300 + team, name: `home.${team}`, ...at(side, 8), facing: 0 })
 	}

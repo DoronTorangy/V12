@@ -2,6 +2,7 @@
 import {
 	abilityChangesPack,
 	type BuffDef,
+	concealmentPack,
 	createGame,
 	defaultItemsPack,
 	groundObjectsPack,
@@ -21,19 +22,29 @@ import { brain } from './brain'
 import { HEROES } from './heroes/index'
 import type { HeroPart } from './heroes/part'
 import { itemAbilities, itemBuffs, items } from './items'
-import { begin, components, hooks, systems } from './match'
+import { beasts, jungleBuffs, jungleHooks, jungleListeners } from './jungle'
+import { begin, components, hooks, matchBuffs, systems } from './match'
 import { laneMap } from './maps/lane'
-import { CLOCK, fallenFor, GOLD, LAST_LEVEL, sideOf, xpForLevel } from './numbers'
+import { tithefield } from './maps/tithefield'
+import { CLOCK, DAY, fallenFor, GOLD, LAST_LEVEL, sideOf, SIDES, xpForLevel } from './numbers'
 import { report } from './report'
-import { tiles } from './tiles'
+import { broken, standingHooks } from './standing'
+import { GRASS, tiles } from './tiles'
 import { CORE, units, WAVES } from './units'
 import { vowBuffs, vows } from './vows'
 
 /** Who walks out, by the wave's number: three in front, three who shoot, and a siege engine every third time; one more in front late */
 export function waveOf(world: World, wave: LaneWave): string[] {
-	const { front, shooter, siege } = WAVES[sideOf(world.player(wave.player).team)]
+	const side = sideOf(world.player(wave.player).team)
+	const { front, shooter, siege, giant } = WAVES[side]
+	const theirs = SIDES[side === 'sworn' ? 'forsworn' : 'sworn'].keeper
 	const more = wave.number >= 36 ? 1 : 0
-	return [...Array<string>(3 + more).fill(front), ...(wave.number % 3 === 0 ? [siege] : []), ...Array<string>(3).fill(shooter)]
+	return [
+		...(broken(world, theirs, wave.lane.path) ? [giant] : []),
+		...Array<string>(3 + more).fill(front),
+		...(wave.number % 3 === 0 ? [siege] : []),
+		...Array<string>(3).fill(shooter)
+	]
 }
 
 /** What more than one hero does to others */
@@ -60,25 +71,28 @@ export const rules = createGame({
 	id: 'red-centuries',
 	name: 'The Red Centuries',
 	version: '0.1.0',
-	maxPlayers: 10,
+	// ten who play, and the two sides' keepers
+	maxPlayers: 12,
 	currency: 'gold',
 	resources: [{ id: 'gold', name: 'Gold' }],
+	day: { ...DAY },
 	tiles,
-	units: [...HEROES.map(hero), ...units, ...all(({ units }) => units)],
+	cellLayers: [{ id: GRASS, name: 'Tall grass', color: [0.4, 0.6, 0.25] }],
+	units: [...HEROES.map(hero), ...units, ...beasts, ...all(({ units }) => units)],
 	abilities: [
 		...all(({ abilities }) => abilities),
 		...vows,
 		...itemAbilities,
 		recallAbility({ name: 'Home', hotkey: 'B', duration: 6, cooldown: 1 })
 	],
-	buffs: [...common, ...all(({ buffs }) => buffs), ...vowBuffs, ...itemBuffs],
+	buffs: [...common, ...matchBuffs, ...jungleBuffs, ...all(({ buffs }) => buffs), ...vowBuffs, ...itemBuffs],
 	items,
 	report,
 	brains: [brain],
 	components: [...components, ...all(({ components }) => components)],
 	systems: [...systems, ...all(({ systems }) => systems)],
-	listeners: all(({ listeners }) => listeners),
-	hooks: [...hooks, ...all(({ hooks }) => hooks)],
+	listeners: [...jungleListeners, ...all(({ listeners }) => listeners)],
+	hooks: [...hooks, ...standingHooks, ...jungleHooks, ...all(({ hooks }) => hooks)],
 	packs: [
 		heroesPack({
 			maxHeroes: 1,
@@ -103,10 +117,11 @@ export const rules = createGame({
 			cores: CORE,
 			towers: (_world, { def }) => !!def.tags?.includes('tower')
 		}),
+		concealmentPack({ layer: GRASS, rustle: true }),
 		lastHitsPack({ deny: false }),
 		respawnPack({ time: (_world, fallen) => fallenFor(heroOf(fallen)?.level ?? 1) })
 	]
 })
 
-rules.maps({ lane: laneMap() })
+rules.maps({ tithefield: tithefield(), lane: laneMap() })
 rules.onStart((world) => begin(world))

@@ -1,7 +1,18 @@
 /** A match as it goes: who plays which hero, what is paid by itself, home, and holds that do not add up to forever */
-import { defineComponent, defineHook, type Entity, grantAbility, heroState, homeOf, type SystemDef, type World } from '@v12-engine/engine'
+import {
+	applyBuff,
+	type BuffDef,
+	defineComponent,
+	defineHook,
+	type Entity,
+	grantAbility,
+	heroState,
+	homeOf,
+	type SystemDef,
+	type World
+} from '@v12-engine/engine'
 import { HERO_IDS, isHeroId } from './heroes/index'
-import { CLOCK, GOLD, HOME, SIDE_IDS, SIDES } from './numbers'
+import { CLOCK, GOLD, HOME, LONG_NIGHT, MINION_BLOWS, MINION_GROWTH, SIDE_IDS, SIDES } from './numbers'
 import { VOW_IDS } from './vows'
 
 /** What a player picked before the match */
@@ -40,6 +51,13 @@ export function begin(world: World, picks: Partial<Record<number, Partial<Pick>>
 const held = defineComponent<{ until: number }>({ id: 'rc.held' })
 const AGAIN = 4
 
+/** A minute's growth of a minion, by its level: the minutes played as it came out */
+const byMinute = (part: number): number[] => Array.from({ length: 60 }, (_, minute) => part * (minute + 1))
+export const matchBuffs: BuffDef[] = [
+	{ id: 'rc.grown', name: 'Grown', percent: { health: byMinute(MINION_GROWTH.health), attackDamage: byMinute(MINION_GROWTH.damage) } },
+	{ id: 'rc.outward', name: 'Setting out', duration: 7, stacking: 'refresh', percent: { moveSpeed: 0.45 } }
+]
+
 export const components = [held]
 
 export const hooks = [
@@ -52,6 +70,25 @@ export const hooks = [
 			if (!buff.stun && !buff.root && !buff.control && !buff.suppress) return
 			if (world.time < (target.get(held)?.until ?? 0)) event.duration /= 2
 			target.set(held, { until: world.time + event.duration + AGAIN })
+		}
+	}),
+	defineHook({
+		hook: 'beforeDamage',
+		id: 'rc.blows',
+		run(_world, event) {
+			if (!event.source?.def.tags?.includes('minion')) return
+			if (event.target.isStructure) event.amount *= MINION_BLOWS.structure
+			else if (event.target.has(heroState)) event.amount *= MINION_BLOWS.hero
+		}
+	}),
+	// a minion comes out as strong as the hour it comes at
+	defineHook({
+		hook: 'spawn',
+		id: 'rc.grown',
+		run(world, one) {
+			if (!one.def.tags?.includes('minion')) return
+			const level = Math.floor(world.time / 60)
+			if (level > 0) applyBuff(world, one, 'rc.grown', Infinity, one, level)
 		}
 	})
 ]
@@ -74,9 +111,17 @@ export const systems: SystemDef[] = [
 				if (!hero.alive || hero.hidden) continue
 				const home = homeOf(world, hero.owner)
 				if (!home || (hero.pos.x - home.x) ** 2 + (hero.pos.z - home.z) ** 2 > HOME.reach ** 2) continue
+				applyBuff(world, hero, 'rc.outward', 7, hero)
 				if (hero.health < hero.maxHealth) world.heal(hero, hero.maxHealth * HOME.part * dt)
 				if (hero.mana < hero.maxMana) hero.mana = Math.min(hero.maxMana, hero.mana + hero.maxMana * HOME.part * dt)
 			}
+		}
+	},
+	{
+		name: 'rc.longNight',
+		every: 30,
+		update(world) {
+			if (world.time >= LONG_NIGHT.from && !world.clock.stopped) world.clock.stop()
 		}
 	}
 ]
