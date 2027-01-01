@@ -12,7 +12,7 @@ import {
 	type World
 } from '@v12-engine/engine'
 import { isHeroId, PLACES } from './heroes/index'
-import { CLOCK, GOLD, HOME, LONG_NIGHT, MINION_BLOWS, MINION_GROWTH, SIDE_IDS, SIDES } from './numbers'
+import { CLOCK, GOLD, HOME, LAST_HIT, LONG_NIGHT, MINION_BLOWS, MINION_GROWTH, SIDE_IDS, SIDES } from './numbers'
 import { VOW_IDS } from './vows'
 
 /** What a player picked before the match */
@@ -22,6 +22,9 @@ export interface Pick {
 }
 
 export const SEATS: readonly number[] = SIDE_IDS.flatMap((side) => [...SIDES[side].seats])
+
+/** In a room, what stands for no hero in particular: one is drawn as the match begins */
+export const DRAWN = 'drawn'
 
 /** The hero a player plays, fallen or not */
 export function heroOfPlayer(world: World, player: number): Entity | undefined {
@@ -39,7 +42,9 @@ export function begin(world: World, picks: Partial<Record<number, Partial<Pick>>
 		const team = SIDE_IDS.map((side) => SIDES[side]).find(({ team }) => team === player.team)!
 		const place = (team.seats as readonly number[]).indexOf(player.id)
 		// (who picked nobody gets one of those made for their place: drawn, so that no two matches are between the same ten)
-		const made = Object.values(PLACES)[place]
+		// (nor one whom somebody of their side has picked, from whatever place)
+		const taken = team.seats.map((seat) => seat !== player.id && picks[seat]?.hero)
+		const made = Object.values(PLACES)[place].filter(({ unit }) => !taken.includes(unit.id))
 		const drawn = made[world.rng.int(0, made.length - 1)].unit.id
 		const hero = world.spawn(isHeroId(pick?.hero) ? pick.hero : drawn, player.id, {
 			x: home.x,
@@ -64,6 +69,15 @@ export const matchBuffs: BuffDef[] = [
 
 export const components = [held]
 
+/** Whether a hero stands near enough to a minion to have its last hit */
+function heroAgainst(world: World, { owner, pos }: Entity): boolean {
+	const { team } = world.player(owner)
+	for (const hero of world.index.with(heroState))
+		if (hero.alive && world.player(hero.owner).team !== team && (hero.pos.x - pos.x) ** 2 + (hero.pos.z - pos.z) ** 2 < MINION_BLOWS.reach ** 2)
+			return true
+	return false
+}
+
 export const hooks = [
 	defineHook({
 		hook: 'beforeBuff',
@@ -79,9 +93,15 @@ export const hooks = [
 	defineHook({
 		hook: 'beforeDamage',
 		id: 'rc.blows',
-		run(_world, event) {
+		run(world, event) {
+			const ofMinions = !!event.target.def.tags?.includes('minion')
+			if (ofMinions && event.attack && event.source?.has(heroState)) event.amount += LAST_HIT.more
 			if (!event.source?.def.tags?.includes('minion')) return
-			if (event.target.isStructure) event.amount *= MINION_BLOWS.structure
+			if (ofMinions) {
+				if (!heroAgainst(world, event.target)) return
+				const nearly = event.target.health < event.target.maxHealth * MINION_BLOWS.nearly
+				event.amount *= nearly ? MINION_BLOWS.nearlyDown : MINION_BLOWS.minion
+			} else if (event.target.isStructure) event.amount *= MINION_BLOWS.structure
 			else if (event.target.has(heroState)) event.amount *= MINION_BLOWS.hero
 		}
 	}),

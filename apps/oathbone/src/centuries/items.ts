@@ -469,7 +469,7 @@ export const items: ItemDef[] = [
 		cost: { gold: 2200 },
 		from: ['rc.mothcloak', 'rc.gravecandle'],
 		bonus: { stats: { magicResist: 40, health: 200 } },
-		ability: 'rc.mend',
+		ability: 'rc.stitch',
 		tags: ['team']
 	}
 ]
@@ -584,7 +584,7 @@ const written: AbilityDef[] = [
 	),
 	used('horn', 'Horn of the Herd', 60, [{ type: 'buff', buff: 'rc.herded', radius: 8, affects: 'allies' }]),
 	used('tie', 'Oathlink', 40, [{ type: 'buff', buff: 'rc.linked' }], ally),
-	used('mend', 'Stitched Shroud', 90, [{ type: 'cleanse' }, { type: 'dispel', affects: 'allies' }, { type: 'buff', buff: 'rc.stitched' }], ally),
+	used('stitch', 'Stitched Shroud', 90, [{ type: 'cleanse' }, { type: 'dispel', affects: 'allies' }, { type: 'buff', buff: 'rc.stitched' }], ally),
 	// ---- used up
 	used('eat', 'Blood Bread', 1, [{ type: 'buff', buff: 'rc.fed', on: 'caster' }]),
 	used(

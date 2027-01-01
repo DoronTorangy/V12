@@ -7,10 +7,11 @@
  *
  * Told thirty times a second, not the engine's twenty: a third of what a click waits for is the time between two tellings
  */
+import { readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
+import { parseMap } from '@v12-engine/engine'
 import { GameServer } from '@v12-engine/engine/server'
 import { laneMap } from '../maps/lane'
-import { tithefield } from '../maps/tithefield'
 import { LINE } from '../numbers'
 import { matchOn } from '../picks'
 
@@ -21,8 +22,10 @@ const { values } = parseArgs({
 		map: { type: 'string', default: 'tithefield' }
 	}
 })
+/** As the page fetches it (`maps/dressed.ts`): whoever joins is told the land by this server, its look with it */
+const dressed = () => parseMap(JSON.parse(readFileSync(new URL('../maps/tithefield.vgmap.json', import.meta.url), 'utf8')))
 const server = await GameServer.start({
-	mode: matchOn(values.map === 'lane' ? laneMap() : tithefield()),
+	mode: matchOn(values.map === 'lane' ? laneMap() : dressed()),
 	port: Number(values.port),
 	sendRate: LINE.sendRate,
 	ai: values.ai.split(',').filter(Boolean).map(Number)

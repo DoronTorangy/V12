@@ -6,23 +6,16 @@ import type { AbilitySlot, HudClient, HudWidgetDef } from '@v12-engine/client'
 import { abilityText } from '@v12-engine/engine'
 import { Bar, BuffRow, Slot, TipCard } from '@v12-engine/client/hud'
 import { createSignal, For, type JSX, onCleanup, Show } from 'solid-js'
-import { HEROES } from '../heroes/index'
 import { SIDE_IDS } from '../numbers'
 import type { HeroTold, MatchTold } from '../report'
 import { VOW_IDS } from '../vows'
+import { Fallen, News } from './fallen'
+import { goTo } from './hand'
+import { MIDDLE } from '../maps/tithefield'
 import './hud.css'
-
-declare module '@v12-engine/client' {
-	interface HudModelSlots {
-		match: MatchTold | undefined
-	}
-}
-
-type Part = { client: HudClient }
-const face = (hero: string) => `/images/folk/${hero}.webp`
-const nameOf = (hero: string) => HEROES.find(({ unit }) => unit.id === hero)?.unit.name ?? hero
-const told = (client: HudClient) => client.ui.slot('match')
-const mine = (client: HudClient) => told(client)?.heroes.find(({ player }) => player === client.session.playerId)
+import { LookedAt } from './looked'
+import { Shop, toggleShop } from './shop'
+import { face, mine, nameOf, type Part, told } from './told'
 
 /** Whether a key is held down, for what is only there as long as it is */
 function held(client: HudClient, action: string): () => boolean {
@@ -74,7 +67,7 @@ function HeroBar({ client }: Part): JSX.Element {
 	const innate = () => hero()?.innate.filter(({ passive }) => passive) ?? []
 	const vow = () => hero()?.innate.filter(({ id }) => VOW_IDS.includes(id)) ?? []
 	return (
-		<Show when={hero()} fallback={<Fallen client={client} />}>
+		<Show when={hero()}>
 			{(now) => (
 				<section class='rc-bar' data-rc-bar aria-label={now().name}>
 					<div class='rc-buffs'>
@@ -131,36 +124,10 @@ function HeroBar({ client }: Part): JSX.Element {
 							)}
 						</For>
 					</div>
-					<button type='button' class='rc-gold' classList={{ 'rc-near': now().shop }} onClick={() => client.controller.toggleShop()}>
+					<button type='button' class='rc-gold' classList={{ 'rc-near': now().shop }} onClick={() => toggleShop(client)}>
 						<b>{Math.floor(now().money.amount)}</b>
 						<span>{now().shop ? `Shop (${client.keys.key('hero.shop')})` : 'gold'}</span>
 					</button>
-				</section>
-			)}
-		</Show>
-	)
-}
-
-/** What stands in the bar's place while one is down */
-function Fallen({ client }: Part): JSX.Element {
-	return (
-		<Show when={mine(client)?.back}>
-			{(back) => (
-				<section class='rc-bar rc-fallen' data-rc-fallen>
-					<span>Back in</span> <b>{back()}</b>
-					<Show when={told(client)?.buyback}>
-						{(price) => (
-							<button
-								type='button'
-								class='rc-buyback'
-								data-rc-buyback
-								disabled={(client.ui.resources().amounts.find(({ id }) => id === 'gold')?.amount ?? 0) < price()}
-								onClick={() => client.keys.press('rc.buyback')}
-							>
-								Come back now ({client.keys.key('rc.buyback')}): {price()} gold
-							</button>
-						)}
-					</Show>
 				</section>
 			)}
 		</Show>
@@ -188,7 +155,7 @@ const TRICKS = {
 function boneSaid(bone: NonNullable<MatchTold['bone']>, side?: string): string {
 	const name = BONE_NAMES[bone.kind]
 	// (the screen has the far end of z at the top)
-	const where = bone.z > 64 ? 'upper pit' : 'lower pit'
+	const where = bone.z > MIDDLE ? 'upper pit' : 'lower pit'
 	if (bone.phase === 'soon') return `The ${name} wakes in the ${where} in ${clock(bone.in ?? 0)}`
 	if (bone.phase === 'guarded') return `${name}, ${where}: ${TRICKS[bone.kind]}`
 	if (bone.phase === 'loose') return `The ${name} lies on the ground: ${bone.in}`
@@ -247,10 +214,10 @@ function Clock({ client }: Part): JSX.Element {
 function Friends({ client }: Part): JSX.Element {
 	const friends = () => told(client)?.heroes.filter(({ player, side }) => player !== client.session.playerId && side === mine(client)?.side) ?? []
 	return (
-		<div class='rc-friends'>
+		<div class='rc-friends' classList={{ 'rc-lower': !!client.ui.slot('looked') }}>
 			<For each={friends()}>
 				{(friend) => (
-					<div classList={{ 'rc-down': !!friend.back }} title={`${nameOf(friend.hero)}, ${friend.name}`}>
+					<div classList={{ 'rc-down': !!friend.back }} onClick={() => goTo(client, friend.id)} title={`${nameOf(friend.hero)}, ${friend.name}`}>
 						<img src={face(friend.hero)} alt={nameOf(friend.hero)} />
 						<b>{friend.back || friend.level}</b>
 						<i style={{ width: `${(friend.health ?? 0) * 100}%` }} />
@@ -327,78 +294,6 @@ function Numbers({ client }: Part): JSX.Element {
 	)
 }
 
-/** The shop: every item on one page, the great ones with what they are made of */
-/** The shelves of the shop, by the word its items carry: what somebody wants is on one of them, whole */
-const SHELVES = { attack: 'Attack', magic: 'Magic', defence: 'In front', team: 'For the team', boots: 'Boots', used: 'Used up' } as const
-type Shelf = keyof typeof SHELVES
-const SHELF_OF = { attack: 'attack', magic: 'magic', sturdy: 'defence' } as const
-
-function Shop({ client }: Part): JSX.Element {
-	const own = (): Shelf => SHELF_OF[HEROES.find(({ unit }) => unit.id === mine(client)?.hero)?.build ?? 'attack']
-	const [picked, pick] = createSignal<Shelf>()
-	const shelf = () => picked() ?? own()
-	return (
-		<Show when={client.ui.slot('shop')}>
-			{(shop) => {
-				const on = (great: boolean) =>
-					shop().items.filter((item) => item.tags.some(({ id }) => id === shelf()) && (item.tier === 'legendary') === great)
-				const named = (id: string) => shop().items.find((item) => item.id === id)?.name ?? id
-				return (
-					<section class='rc-shop' data-rc-shop aria-label='Shop'>
-						<header>
-							<h2>Shop</h2>
-							<b>{Math.floor(shop().money.amount)} gold</b>
-							<button type='button' onClick={() => client.controller.toggleShop()}>
-								Close
-							</button>
-						</header>
-						<nav>
-							<For each={Object.keys(SHELVES) as Shelf[]}>
-								{(each) => (
-									<button type='button' aria-pressed={each === shelf()} onClick={() => pick(each)}>
-										{SHELVES[each]}
-									</button>
-								)}
-							</For>
-						</nav>
-						<For each={[true, false]}>
-							{(great) => (
-								<Show when={on(great).length}>
-									<Show when={shelf() !== 'used'}>
-										<h3>{great ? 'Great items' : shelf() === 'boots' ? 'To begin with' : 'Parts'}</h3>
-									</Show>
-									<div>
-										<For each={on(great)}>
-											{(item) => (
-												<button
-													type='button'
-													data-item={item.id}
-													disabled={!item.affordable || !!item.blocked}
-													onClick={() => client.controller.buy(item.id)}
-												>
-													<strong>{item.name}</strong>
-													<b>{item.price}</b>
-													<p>{item.description}</p>
-													<Show when={item.from.length}>
-														<small>{item.from.map(named).join(' + ')}</small>
-													</Show>
-												</button>
-											)}
-										</For>
-									</div>
-								</Show>
-							)}
-						</For>
-						<Show when={shop().undo}>
-							{(undo) => <button type='button' class='rc-undo' onClick={() => client.controller.undoBuy()}>{`Take back ${undo().name}`}</button>}
-						</Show>
-					</section>
-				)
-			}}
-		</Show>
-	)
-}
-
 const over = (id: string, order: number, component: HudWidgetDef['component']): HudWidgetDef => ({
 	id,
 	place: 'over-map',
@@ -411,7 +306,10 @@ const over = (id: string, order: number, component: HudWidgetDef['component']): 
 
 export const widgets: HudWidgetDef[] = [
 	over('rc.clock', 20, Clock),
+	over('rc.fallen', 15, Fallen),
+	over('rc.news', 25, News),
 	over('rc.friends', 30, Friends),
+	over('rc.looked', 35, LookedAt),
 	over('rc.bar', 170, HeroBar),
 	over('rc.numbers', 180, Numbers),
 	over('rc.shop', 190, Shop),

@@ -21,6 +21,7 @@ import {
 } from '@v12-engine/engine'
 import { boneBuffs, boneComponents, boneHooks, boneSystems, boneUnits } from './bones'
 import { brain } from './brain'
+import { deathComponents, deathListeners } from './deaths'
 import { doorBuffs, doorComponents, doorHooks, doorSystems, doorUnits } from './door'
 import { gaolBuffs, gaolComponents, gaolHooks, gaolSystems, gaolUnits } from './gaol'
 import { HEROES } from './heroes/index'
@@ -33,8 +34,9 @@ import { laneMap } from './maps/lane'
 import { tithefield } from './maps/tithefield'
 import { CLOCK, DAY, fallenFor, GOLD, LAST_LEVEL, sideOf, SIDES, xpForLevel } from './numbers'
 import { report } from './report'
+import { scoreComponents, scoreListeners, scoreSystems } from './score'
 import { broken, standingHooks } from './standing'
-import { GRASS, tiles } from './tiles'
+import { GRASS, layers, tiles } from './tiles'
 import { CORE, units, WAVES } from './units'
 import { vowBuffs, vows } from './vows'
 
@@ -82,7 +84,7 @@ export const rules = createGame({
 	resources: [{ id: 'gold', name: 'Gold' }],
 	day: { ...DAY },
 	tiles,
-	cellLayers: [{ id: GRASS, name: 'Tall grass', color: [0.4, 0.6, 0.25] }],
+	cellLayers: layers,
 	units: [
 		...HEROES.map(hero),
 		...units,
@@ -113,9 +115,13 @@ export const rules = createGame({
 	],
 	items,
 	report,
+	// (the land is known to everybody from the start; who walks on it is seen only where one's side looks)
+	settings: { fog: { startExplored: true, nightSight: 0.7 } },
 	brains: [brain],
 	components: [
 		...components,
+		...deathComponents,
+		...scoreComponents,
 		...itemComponents,
 		...marchComponents,
 		...boneComponents,
@@ -123,8 +129,17 @@ export const rules = createGame({
 		...doorComponents,
 		...all(({ components }) => components)
 	],
-	systems: [...systems, ...itemSystems, ...marchSystems, ...boneSystems, ...gaolSystems, ...doorSystems, ...all(({ systems }) => systems)],
-	listeners: [...jungleListeners, ...itemListeners, ...marchListeners, ...all(({ listeners }) => listeners)],
+	systems: [
+		...systems,
+		...scoreSystems,
+		...itemSystems,
+		...marchSystems,
+		...boneSystems,
+		...gaolSystems,
+		...doorSystems,
+		...all(({ systems }) => systems)
+	],
+	listeners: [...deathListeners, ...scoreListeners, ...jungleListeners, ...itemListeners, ...marchListeners, ...all(({ listeners }) => listeners)],
 	hooks: [
 		...hooks,
 		...itemHooks,

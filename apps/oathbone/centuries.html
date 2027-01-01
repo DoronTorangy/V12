@@ -5,18 +5,47 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<title>The Red Centuries</title>
 		<link rel="icon" type="image/webp" href="/images/folk/tidesworn.webp" />
+		<link rel="stylesheet" href="/loading.css" />
 		<style>
-			html,
-			body,
-			#game {
+			/* (where the first screen has it, so that it only stays as the dark lifts: `client/client.css`) */
+			[data-curtain] .name.words {
+				--m: clamp(12px, min(1.95vh, 1.1vw), 34px);
+				position: absolute;
+				inset: 21vh auto auto calc(var(--m) * 6.5);
+				width: auto;
+				height: auto;
+				max-width: none;
+				max-height: none;
 				margin: 0;
-				height: 100%;
-				background: #0b0907;
+				translate: none;
+				transform: none;
+				aspect-ratio: auto;
+				animation: none;
+				color: #eadfc8;
+				font:
+					800 calc(var(--m) * 6.4) / 0.92 'Alegreya',
+					Georgia,
+					serif;
+				text-shadow:
+					0 0.03em 0 #000,
+					0 0 0.5em #000;
 			}
 		</style>
 	</head>
 	<body>
 		<div id="game"></div>
+		<!-- The loading screen (`src/menu/stage/curtain.ts`): here, so that it is there from the first paint on, before any code is -->
+		<div data-curtain="down" aria-hidden="true">
+			<div class="lands">
+				<img src="/images/loading/1.webp" alt="" /><img src="/images/loading/2.webp" alt="" /><img src="/images/loading/3.webp" alt="" />
+			</div>
+			<div class="name words">The Red<br />Centuries</div>
+			<div class="forge">
+				<div class="chain"></div>
+				<div class="hot"><div class="chain"></div></div>
+				<div class="front"><i></i><b></b><b></b><b></b><b></b><b></b></div>
+			</div>
+		</div>
 		<script type="module" src="/src/centuries/main.ts"></script>
 	</body>
 </html>

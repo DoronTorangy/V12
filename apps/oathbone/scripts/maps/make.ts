@@ -27,6 +27,7 @@ const SCRIPTS: Record<string, () => Promise<{ default: () => GameMap }>> = {
 	blight: () => import('./blight'),
 	prologue: () => import('./prologue'),
 	duel: () => import('./duel'),
+	tithefield: () => import('./tithefield'),
 	'menu-title': () => import('./menu-title'),
 	'menu-campaign': () => import('./menu-campaign'),
 	'menu-campaign-lost': () => import('./menu-campaign-lost'),
@@ -37,10 +38,15 @@ const SCRIPTS: Record<string, () => Promise<{ default: () => GameMap }>> = {
 	'menu-trophy-coldforge': () => import('./menu-trophy-coldforge'),
 	'menu-trophy-windhollow': () => import('./menu-trophy-windhollow'),
 	'menu-trophy-mothveil': () => import('./menu-trophy-mothveil'),
-	'menu-trophy-dreadmourn': () => import('./menu-trophy-dreadmourn')
+	'menu-trophy-dreadmourn': () => import('./menu-trophy-dreadmourn'),
+	'menu-centuries-night': () => import('./menu-centuries').then(({ night }) => ({ default: night })),
+	'menu-centuries-chapel': () => import('./menu-centuries').then(({ chapel }) => ({ default: chapel })),
+	'menu-centuries-dark': () => import('./menu-centuries').then(({ dark }) => ({ default: dark }))
 }
 
 const folder = join(import.meta.dirname, '../../src/maps')
+/** The five-a-side mode keeps its map with its own code: the campaign knows nothing of it */
+const folders: Record<string, string> = { tithefield: join(import.meta.dirname, '../../src/centuries/maps') }
 const pictures = process.env.PICTURES
 await mkdir(folder, { recursive: true })
 const asked = process.argv.slice(2)
@@ -51,7 +57,7 @@ if (unknown) throw new Error(`There is no map "${unknown}": ${Object.keys(SCRIPT
 const scripts = await Promise.all(names.map(async (name) => ({ name, make: (await SCRIPTS[name]()).default })))
 for (const { name, make } of scripts) {
 	const map = make()
-	await writeFile(join(folder, `${name}.vgmap.json`), mapText(map))
+	await writeFile(join(folders[name] ?? folder, `${name}.vgmap.json`), mapText(map))
 	console.log(`${name}: ${map.width} × ${map.depth}, ${map.doodads.length} doodads, ${map.objects.length} units and buildings`)
 	if (!pictures) continue
 	const picture = mapPicture(map, registry(), { scale: 6, tiles: ground.tiles, doodads: true })

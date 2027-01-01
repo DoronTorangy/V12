@@ -1,11 +1,13 @@
 /** What each player's screen is told of the match, beside what it sees: who is who, the score, who is down and for how long */
-import { type Entity, heroOf, heroState, heroTally, lastHitsOf, respawnIn, type World } from '@v12-engine/engine'
+import { type Entity, heroOf, heroState, heroTally, inventorySlots, lastHitsOf, respawnIn, type World } from '@v12-engine/engine'
 import { type BoneKind, bonesOf, boneTold } from './bones'
+import { deathOf, type News, newsOf } from './deaths'
 import { doorTold, goneFor } from './door'
 import { gaolTold } from './gaol'
 import { liesOnMinimap } from './heroes/whist'
 import { gathering } from './march'
 import { CLOCK, DAY, LONG_NIGHT, MARCH, SIDE_IDS, SIDES } from './numbers'
+import { type Course, courseOf, type Scored, scoredBy } from './score'
 
 export interface HeroTold {
 	player: number
@@ -46,9 +48,18 @@ export interface MatchTold {
 	bones: Record<'sworn' | 'forsworn', readonly BoneKind[]>
 	/** Where this side's minimap shows an enemy who is not there */
 	lies?: ReturnType<typeof liesOnMinimap>
+	/** How the player at this screen fell, while they are down: who did it, and what each took of them by what */
+	fell?: { killer?: { type: string; player: number }; blows: { type: string; player: number; amount: number; by: Record<string, number> }[] }
+	/** Who fell lately, to whom: the last few */
+	news: News[]
 	/** What coming back at once costs, once it can be bought */
 	buyback?: number
+	/** Once it is over: what everybody did and carried, and the gold of both sides as it went */
+	over?: { heroes: Record<number, Scored & { items: string[] }>; course: Course }
 }
+
+/** Seconds somebody's fall is news */
+const NEWS = 8
 
 const share = (now: number, most: number) => (most > 0 ? Math.round((now / most) * 100) / 100 : 0)
 
@@ -80,6 +91,15 @@ function comes(world: World): MatchTold['next'] {
 	return into < day ? { what: 'night', in: Math.ceil(day - into) } : { what: 'dawn', in: Math.ceil(DAY.length - into) }
 }
 
+/** Everybody's match, whole: told to both sides, since there is nothing left to hide */
+function lookedBack(world: World): NonNullable<MatchTold['over']> {
+	const heroes: NonNullable<MatchTold['over']>['heroes'] = {}
+	for (const hero of world.index.with(heroState))
+		if (hero.def.hero)
+			heroes[hero.owner] = { ...scoredBy(world, hero.owner), items: (hero.get(inventorySlots) ?? []).flatMap((slot) => (slot ? [slot.item] : [])) }
+	return { heroes, course: courseOf(world) }
+}
+
 export function report(world: World, player: number): { match: MatchTold } {
 	const { team } = world.player(player)
 	const heroes = [...world.index.with(heroState)]
@@ -91,6 +111,7 @@ export function report(world: World, player: number): { match: MatchTold } {
 	const next = comes(world)
 	const own = [...world.index.with(heroState, player)][0]
 	const buyback = own && !own.alive ? world.settings.heroes.buybackCost(world, own)?.gold : undefined
+	const fell = own && !own.alive ? deathOf(own) : undefined
 	const dead = world.time >= MARCH.told && !world.clock.night ? gathering(world) : undefined
 	const bone = boneTold(world)
 	const gaol = gaolTold(world)
@@ -102,13 +123,16 @@ export function report(world: World, player: number): { match: MatchTold } {
 			kills,
 			heroes,
 			next,
+			news: newsOf(world).filter(({ at }) => world.time - at < NEWS),
+			...(fell && { fell: { ...(fell.killer && { killer: fell.killer }), blows: fell.blows.slice(0, 5) } }),
 			bones: { sworn: bonesOf(world, 'sworn'), forsworn: bonesOf(world, 'forsworn') },
 			...(bone && { bone }),
 			...(gaol && { gaol }),
 			...(door && { door }),
 			...(dead && { dead }),
 			...(lies.length && { lies }),
-			...(buyback !== undefined && { buyback })
+			...(buyback !== undefined && { buyback }),
+			...(world.winner !== null && { over: lookedBack(world) })
 		}
 	}
 }

@@ -136,6 +136,8 @@ describe('the nights of the Tithefield', () => {
 		run(world, DOOR.at[0] + 0.5)
 		expect(doorTold(world)).toMatchObject({ phase: 'lit' })
 		const arch = world.map.points.find(({ name }) => name === 'door.ash')!
+		// (the minions at home may have had him down just now)
+		run(world, 60, () => ours.alive)
 		applyBuff(world, ours, 'rc.moonlit', 60, ours)
 		// standing in an arch as it opens is not walking in
 		for (let i = 0; i < DOOR.stand * 2 + 2; i++) {
@@ -157,6 +159,7 @@ describe('the nights of the Tithefield', () => {
 		expect(hasBuff(friend, 'rc.left')).toBe(true)
 		run(world, DOOR.gone + 1)
 		expect(ours.hidden).toBe(false)
-		expect(ours.health).toBe(ours.maxHealth)
+		// (whole again, but for what minions at home did to him since)
+		expect(ours.health).toBeGreaterThan(ours.maxHealth * 0.9)
 	})
 })

@@ -340,11 +340,13 @@ The game's models and sounds are over 600 MB today. This mode has a page of its 
 7. **Accounts, friends, history,** and a server in the open.
 8. **Balance** with real players.
 
+Steps 1 to 6 are built (2027-01-01). Step 7 and 8 are open.
+
 ## 11. Main risks
 
 | Risk                                        | What we do about it                                                                               |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Your hero answers late on a slow connection | Tried in step 1, before anything else is built. V12 has no movement prediction today              |
+| Your hero answers late on a slow connection | Built 2027-01-01: the page moves your own hero at once and the server corrects it                 |
 | Too much happening for new players          | One clock, one line that says what comes next. The first night is small. Bots to practice against |
 | The dead march feels like a punishment      | It pays gold, is limited, and can be seen coming a minute ahead                                   |
 | Nobody ever pays the Door                   | Its reward gets raised until about half of the opened doors are paid                              |

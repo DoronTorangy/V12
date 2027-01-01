@@ -1,12 +1,14 @@
 /** The Tithefield: the whole map, its jungle, its towers' order, its day */
-import { campsOf, createWorldFromMap, type Entity, hasBuff, type World } from '@v12-engine/engine'
+import { readFileSync } from 'node:fs'
+import { campsOf, createWorldFromMap, type Entity, hasBuff, parseMap, type World } from '@v12-engine/engine'
 import { run } from '@v12-engine/engine/testing'
 import { describe, expect, it } from 'vitest'
-import { tithefield } from '../src/centuries/maps/tithefield'
+import { MARGIN, SIZE, tithefield } from '../src/centuries/maps/tithefield'
 import { begin, heroOfPlayer, SEATS } from '../src/centuries/match'
 import { CLOCK, SIDES } from '../src/centuries/numbers'
 import { rules } from '../src/centuries/rules'
 import { sheltered } from '../src/centuries/standing'
+import { GRASS, tiles } from '../src/centuries/tiles'
 import { CORE, CORE_TOWER, GATEHOUSE, TOWER } from '../src/centuries/units'
 
 const game = rules.toRules()
@@ -85,5 +87,38 @@ describe('the Tithefield', () => {
 		expect(world.clock.night).toBe(true)
 		run(world, 2 * 60)
 		expect(world.clock.night).toBe(false)
+	})
+
+	// (every other test plays on the bare layout, which is made in a moment: what holds there is to hold where people play)
+	it('is walked the same as it is played, painted and planted, as it is laid out', async () => {
+		const bare = tithefield()
+		const dressed = parseMap(JSON.parse(readFileSync(new URL('../src/centuries/maps/tithefield.vgmap.json', import.meta.url), 'utf8')))
+		const listed = (things: readonly { id: number }[]) => JSON.parse(JSON.stringify([...things].sort((a, b) => a.id - b.id)))
+		const again = '(run `npm run maps -w oathbone -- tithefield`)'
+		expect(dressed.bounds, again).toEqual(bare.bounds)
+		expect(Array.from(dressed.levels), again).toEqual(Array.from(bare.levels))
+		expect(Array.from(dressed.cells![GRASS]), again).toEqual(Array.from(bare.cells![GRASS]))
+		for (const part of ['objects', 'camps', 'points', 'paths'] as const)
+			expect(listed(dressed[part]), `${part} ${again}`).toMatchObject(listed(bare[part]))
+		expect(dressed.doodads.filter(({ blocks }) => blocks)).toEqual([])
+		const speedAt = (map: typeof bare, cell: number) =>
+			(tiles as { id: string; speed?: number }[]).find(({ id }) => id === map.tileset[map.tiles[cell] - 1])?.speed ?? 1
+		const faster: number[] = []
+		for (let cell = 0; cell < bare.levels.length; cell++) {
+			if (bare.levels[cell]) continue
+			if (dressed.water[cell] > 1 || speedAt(bare, cell) !== speedAt(dressed, cell)) faster.push(cell)
+		}
+		expect(faster).toEqual([])
+		const [laid, played] = await Promise.all([bare, dressed].map((map) => createWorldFromMap({ map, rules: game, seed: 5 })))
+		let furthest = 0
+		for (let z = MARGIN + 0.25; z < MARGIN + SIZE; z += 0.5)
+			for (let x = MARGIN + 0.25; x < MARGIN + SIZE; x += 0.5) {
+				const [a, b] = [laid, played].map((world) => world.nav.closestPoint({ x, z })!)
+				const [there, here] = [Math.hypot(a.x - x, a.z - z), Math.hypot(b.x - x, b.z - z)]
+				// (where one may stand on the one: how far it is there on the other)
+				if (Math.min(there, here) < 0.05) furthest = Math.max(furthest, there, here)
+			}
+		// (an edge may run a hand's breadth elsewhere for the ground rising and falling)
+		expect(furthest).toBeLessThan(0.45)
 	})
 })

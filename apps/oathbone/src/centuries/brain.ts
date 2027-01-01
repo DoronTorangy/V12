@@ -7,7 +7,7 @@ import { type Brain, consider, curve, defineGoal, defineModule, LANES, lanesBrai
 import { GAOL_TYPE } from './gaol'
 import { HEROES, PLACES } from './heroes/index'
 import type { HeroPart } from './heroes/part'
-import { altarAt } from './maps/tithefield'
+import { altarAt, MIDDLE as CENTRE } from './maps/tithefield'
 import { BONES, SIDE_IDS, SIDES } from './numbers'
 import type { MatchTold } from './report'
 import { SHOP } from './units'
@@ -32,10 +32,12 @@ const BUILDS: Record<HeroPart['build'] | 'team', readonly (readonly string[])[]>
 	]
 }
 const helpers = new Set(PLACES.support)
-const buildOf = new Map(
+/** The ways of a hero's kind, by the hero: the first is the hero's own. The shop shows them to a player */
+export const waysOf = new Map(
 	HEROES.map((part, i) => {
 		const ways = BUILDS[helpers.has(part) ? 'team' : part.build]
-		return [part.unit.id, ways[i % ways.length]]
+		const own = ways[i % ways.length]
+		return [part.unit.id, [own, ...ways.filter((way) => way !== own)]] as const
 	})
 )
 
@@ -52,7 +54,7 @@ const carriedBy = (hero: EntityState) => (snapshotOf(hero, inventorySlots)?.slot
 export function nextBuy(ai: Brain, hero: EntityState, gold: number): { item: string; price: number } | undefined {
 	const { registry } = ai.view
 	const carried = carriedBy(hero)
-	const want = (buildOf.get(hero.type) ?? BUILDS.attack[0]).find((item) => !carried.includes(item))
+	const want = (waysOf.get(hero.type)?.[0] ?? BUILDS.attack[0]).find((item) => !carried.includes(item))
 	if (!want) return undefined
 	const whole = priceOf(registry, want, carried).price
 	if (whole <= gold) return { item: want, price: whole }
@@ -130,7 +132,7 @@ const GOES = new Set([3, 4, 5, 8, 9, 10])
 const LIGHTS = new Set([4, 9])
 /** Who of each side walks into the Last Door, and its middle arch */
 const PAYS = new Set([5, 10])
-const MIDDLE: Vec2 = { x: 64, z: 64 }
+const MIDDLE: Vec2 = { x: CENTRE, z: CENTRE }
 /** So many seconds after its dawn they let a guardian be: there are lanes to hold */
 const PATIENCE = 110
 const bones = defineModule({

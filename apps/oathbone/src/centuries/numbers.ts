@@ -2,6 +2,7 @@
  * The numbers of a match of The Red Centuries in one place (`design/red-centuries/plan.md`): its clock, what is paid, how a hero grows.
  * Lengths are in cells, times in seconds
  */
+import type { EntityState, UnitTypeDef } from '@v12-engine/engine'
 
 /** When things happen, from the start of a match */
 export const CLOCK = {
@@ -100,8 +101,15 @@ export const DOOR = {
 /** Minions grow so much stronger by the minute, both sides' alike */
 export const MINION_GROWTH = { health: 0.03, damage: 0.03 } as const
 
-/** What a minion's blow is worth against who is not one: heroes outlive a wave, and a wave alone is slow to take a tower */
-export const MINION_BLOWS = { hero: 0.4, structure: 0.3 } as const
+/**
+ * What a minion's blow is worth by what it lands on: heroes outlive a wave, and a wave alone is slow to take a tower. About each other they are slower too
+ * while a hero is near enough (`reach`, in cells) to take the last hit, above all about one that is nearly down: that is the time a player has for it.
+ * Where no hero is a wave fights in earnest, or the lanes would fill up
+ */
+export const MINION_BLOWS = { hero: 0.4, structure: 0.3, minion: 0.8, nearlyDown: 0.45, nearly: 0.3, reach: 11 } as const
+
+/** What a hero's plain attack deals to a minion on top: a last hit forgives being a little early */
+export const LAST_HIT = { more: 12 } as const
 
 export const GOLD = {
 	start: 500,
@@ -133,6 +141,7 @@ export const sideOf = (team: number): Side => (team === SIDES.sworn.team ? 'swor
 
 /**
  * How a match is told over the line. At 80 ms there and back a click is seen after some 140 ms so, against 200 with the engine's own numbers (20 a second,
- * two in hand), which are for armies
+ * two in hand), which are for armies. One's own hero answers at once all the same: it is shown where it will be (`predict`), and a click is seen in the
+ * next frame or two
  */
-export const LINE = { sendRate: 30, player: { buffer: 1 } } as const
+export const LINE = { sendRate: 30, player: { buffer: 1 }, predict: (_unit: EntityState, def: UnitTypeDef): boolean => !!def.hero } as const

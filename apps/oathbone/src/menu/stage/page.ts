@@ -31,6 +31,8 @@ export interface MenuPage extends Page {
 	 * kept from before is used again only if it was built from the same
 	 */
 	state?: string
+	/** The worlds (by id) that stay, asleep, once the menus are left from this page for a game: its own alone when left out */
+	keeps?: readonly string[]
 	/** Once it is seen, whole: when the others may be put up (`prepareWorlds`) */
 	onShown?: () => void
 }
@@ -82,9 +84,9 @@ function drop(world: Standing): void {
 	world.fails?.()
 }
 
-/** Takes away every world that stands and is not shown, but one */
-function dropOthers(kept: Standing | undefined): void {
-	for (const other of [...standing.values()]) if (!other.live && other !== kept) drop(other)
+/** Takes away every world that stands and is not shown, but those kept */
+function dropOthers(kept: readonly string[]): void {
+	for (const other of [...standing.values()]) if (!other.live && !kept.includes(other.world.id)) drop(other)
 }
 
 /** Whether the computer has room for worlds nobody looks at: each stands on the card with some 400 MB */
@@ -333,7 +335,7 @@ export function openPage(stage: Stage, world: GameScene, element: HTMLElement, c
 		if (standing.get(world.id) !== mine) mine.behind.remove()
 		else if (!(pages || roomy()) || !mine.client || !stage.alive || mine.client.stopped) drop(mine)
 		else sleep(mine)
-		if (!pages) dropOthers(mine)
+		if (!pages) dropOthers(page.keeps ?? [world.id])
 		root.remove()
 	}
 }
