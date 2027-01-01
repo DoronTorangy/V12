@@ -140,6 +140,7 @@ const buffs: BuffDef[] = [
 
 export const sylie: HeroPart = {
 	unit,
+	build: 'magic',
 	abilities,
 	buffs,
 	components: [moth],

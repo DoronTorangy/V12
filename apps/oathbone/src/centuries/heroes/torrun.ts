@@ -168,6 +168,7 @@ function write(world: World, hero: Entity | undefined): void {
 
 export const torrun: HeroPart = {
 	unit,
+	build: 'magic',
 	abilities,
 	buffs,
 	components: [names],

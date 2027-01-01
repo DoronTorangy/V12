@@ -145,6 +145,7 @@ const buffs: BuffDef[] = [
 
 export const ilka: HeroPart = {
 	unit,
+	build: 'attack',
 	abilities,
 	buffs,
 	components: [standing],

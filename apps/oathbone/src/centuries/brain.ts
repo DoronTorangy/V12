@@ -5,16 +5,20 @@
 import { type EntityState, inventorySlots, priceOf, snapshotOf, type Vec2 } from '@v12-engine/engine'
 import { type Brain, consider, curve, defineGoal, defineModule, LANES, lanesBrainOf } from '@v12-engine/engine/ai'
 import { GAOL_TYPE } from './gaol'
+import { HEROES } from './heroes/index'
+import type { HeroPart } from './heroes/part'
 import { altarAt } from './maps/tithefield'
 import { BONES, SIDE_IDS, SIDES } from './numbers'
 import type { MatchTold } from './report'
 import { SHOP } from './units'
 
-const ATTACK = ['rc.wornboots', 'rc.ninefoldstring', 'rc.skipstone', 'rc.echoskull']
-const MAGIC = ['rc.wornboots', 'rc.echoskull', 'rc.skipstone', 'rc.ninefoldstring']
-const STURDY = ['rc.wornboots', 'rc.skipstone', 'rc.echoskull', 'rc.ninefoldstring']
-/** What each hero buys, in order */
-const BUILDS: Record<string, readonly string[]> = { tidesworn: STURDY, skyquiver: ATTACK, stormshepherd: MAGIC, palewing: MAGIC }
+/** What each kind of hero buys, in order */
+const BUILDS: Record<HeroPart['build'], readonly string[]> = {
+	attack: ['rc.wornboots', 'rc.ninefoldstring', 'rc.skipstone', 'rc.echoskull'],
+	magic: ['rc.wornboots', 'rc.echoskull', 'rc.skipstone', 'rc.ninefoldstring'],
+	sturdy: ['rc.wornboots', 'rc.skipstone', 'rc.echoskull', 'rc.ninefoldstring']
+}
+const buildOf = new Map(HEROES.map(({ unit, build }) => [unit.id, BUILDS[build]]))
 
 /** A walk home for less than this is a walk for nothing */
 const WORTH_IT = 1000
@@ -29,7 +33,7 @@ const carriedBy = (hero: EntityState) => (snapshotOf(hero, inventorySlots)?.slot
 export function nextBuy(ai: Brain, hero: EntityState, gold: number): { item: string; price: number } | undefined {
 	const { registry } = ai.view
 	const carried = carriedBy(hero)
-	const want = (BUILDS[hero.type] ?? ATTACK).find((item) => !carried.includes(item))
+	const want = (buildOf.get(hero.type) ?? BUILDS.attack).find((item) => !carried.includes(item))
 	if (!want) return undefined
 	const whole = priceOf(registry, want, carried).price
 	if (whole <= gold) return { item: want, price: whole }

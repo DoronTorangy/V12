@@ -14,7 +14,7 @@ import {
 import { effects, icons, input, looks, PICTURES, spells } from 'folk/view'
 import { ground } from '../../look/ground'
 import { hudTheme } from '../../look/hud'
-import { HERO_IDS } from '../heroes/index'
+import { HERO_IDS, HEROES } from '../heroes/index'
 import { rules } from '../rules'
 import { CORE, CORE_TOWER, GATEHOUSE, SHOP, TOWER } from '../units'
 import { widgets } from './hud'
@@ -54,6 +54,11 @@ const own: Record<string, AbilityLook> = {
 		)
 	)
 }
+
+/** What heroes call that is drawn as one of the folk */
+const called = Object.fromEntries(
+	HEROES.flatMap(({ looksAs = {} }) => Object.entries(looksAs).map(([id, as]) => [id, looks[as as keyof typeof looks]]))
+)
 
 const ofMine = (pictures: Record<string, string>) => Object.fromEntries(Object.entries(pictures).filter(([id]) => there.has(id)))
 /** The folk's painted pictures, of what is in this mode */
@@ -98,7 +103,7 @@ const look: GameView = presetView({
 			}
 		}
 	},
-	units: { looks: { ...Object.fromEntries(Object.entries(looks).filter(([id]) => id in types)), ...structures } },
+	units: { looks: { ...Object.fromEntries(Object.entries(looks).filter(([id]) => id in types)), ...called, ...structures } },
 	packs: [heroesViewPack()],
 	hud: {
 		theme: hudTheme,

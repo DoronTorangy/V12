@@ -21,7 +21,7 @@ import {
 import { LONG_NIGHT, MARCH, type Side, SIDE_IDS, sideOf, SIDES } from './numbers'
 
 const WALKER = 'rendling'
-const SPITTER = 'spitejaw'
+const SPITTER = 'fleshhook'
 const DEAD = 'dead'
 
 const risen = (id: string, name: string, def: Pick<UnitTypeDef, 'radius' | 'stats' | 'attacks'>, gold: number): UnitTypeDef => ({

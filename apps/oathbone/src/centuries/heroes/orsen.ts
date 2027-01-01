@@ -168,6 +168,7 @@ const buffs: BuffDef[] = [
 
 export const orsen: HeroPart = {
 	unit,
+	build: 'sturdy',
 	abilities,
 	buffs,
 	listeners: [

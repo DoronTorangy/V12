@@ -1,41 +1,12 @@
 /** The Red Centuries' rules (`src/centuries`), played without a screen */
-import { assembleGame, buy, castRange, checkRules, createWorldFromMap, type Entity, hasBuff, heroOf, learn, setHeroLevel, statsOf, type World } from '@v12-engine/engine'
+import { assembleGame, buy, checkRules, hasBuff, heroOf, statsOf } from '@v12-engine/engine'
 import { checkDeterminism, order, run } from '@v12-engine/engine/testing'
 import { describe, expect, it } from 'vitest'
-import { HEROES } from '../src/centuries/heroes/index'
+import { cast, game, match, meet, US } from './centuriesMatch'
 import { ROPE } from '../src/centuries/heroes/orsen'
-import { laneMap } from '../src/centuries/maps/lane'
-import { begin, heroOfPlayer } from '../src/centuries/match'
 import { fallenFor, LAST_LEVEL, SIDES, xpForLevel } from '../src/centuries/numbers'
-import { rules } from '../src/centuries/rules'
 import { CORE, SHOP, TOWER } from '../src/centuries/units'
 import { vows } from '../src/centuries/vows'
-
-const game = rules.toRules()
-const [US, THEM] = [SIDES.sworn.seats[0], SIDES.forsworn.seats[0]]
-
-async function match(ours = 'tidesworn', theirs = 'skyquiver', level = LAST_LEVEL): Promise<{ world: World; us: Entity; them: Entity }> {
-	const world = await createWorldFromMap({ map: laneMap(), rules: game, seed: 3 })
-	begin(world, { [US]: { hero: ours }, [THEM]: { hero: theirs } })
-	const [us, them] = [heroOfPlayer(world, US)!, heroOfPlayer(world, THEM)!]
-	for (const hero of [us, them]) {
-		setHeroLevel(world, hero, level)
-		for (let spent = true; spent;) spent = hero.def.hero!.learns.map((id) => learn(world, hero, id)).some(Boolean)
-	}
-	return { world, us, them }
-}
-/** Face to face in the middle of the lane, so far apart, with nobody else about */
-function meet(world: World, us: Entity, them: Entity, apart: number): void {
-	world.place(us, { x: 56 - apart / 2, z: 22 })
-	world.place(them, { x: 56 + apart / 2, z: 22 })
-	world.step()
-}
-const cast = (world: World, caster: Entity, ability: string, target: Entity) => {
-	const def = world.registry.ability(ability)
-	if (def.target === 'none') order(world, [caster], { type: 'cast', ability })
-	else if (def.target === 'unit') order(world, [caster], { type: 'cast', ability, target: target.id })
-	else order(world, [caster], { type: 'cast', ability, point: { x: target.pos.x, z: target.pos.z } })
-}
 
 describe('The Red Centuries', () => {
 	it('has rules that hold together', () => {
@@ -60,26 +31,6 @@ describe('The Red Centuries', () => {
 		expect([...world.entities.values()].filter((one) => one.alive && one.def.id === TOWER)).toHaveLength(4)
 		expect(world.player(US).resources.gold).toBeGreaterThan(900)
 		world.dispose()
-	})
-
-	it('has every ability of every hero do something to an enemy, or for its own', async () => {
-		for (const { unit } of HEROES)
-			for (const ability of unit.hero!.learns) {
-				const { world, us, them } = await match(unit.id, unit.id === 'tidesworn' ? 'skyquiver' : 'tidesworn')
-				const def = world.registry.ability(ability)
-				const level = us.abilities.find(({ id }) => id === ability)!.level
-				expect(level, ability).toBe(def.maxLevel)
-				meet(world, us, them, def.target === 'none' ? 2.5 : Math.min(castRange(world, us, def, level), 6) - 1)
-				order(world, [them], { type: 'hold' })
-				us.health = us.maxHealth / 2
-				const before = { them: them.health, us: us.health, at: us.pos.x }
-				cast(world, us, ability, them)
-				run(world, 2)
-				const changed = them.health < before.them - 30 || us.health > before.us + 40 || Math.abs(us.pos.x - before.at) > 2 || them.buffs.length > 0 || hasBuff(us, 'rc.moonlit')
-				expect(changed, ability).toBe(true)
-				expect(us.abilities.find(({ id }) => id === ability)!.cooldown, ability).toBeGreaterThan(0)
-				world.dispose()
-			}
 	})
 
 	it('ties whom Orsen ropes to him', async () => {
@@ -167,7 +118,10 @@ describe('The Red Centuries', () => {
 		run(world, fallenFor(1) + 1)
 		expect(them.alive).toBe(true)
 		expect(them.pos.x).toBeGreaterThan(100)
-		world.kill([...world.entities.values()].find(({ def, owner }) => def.id === CORE && owner === SIDES.forsworn.keeper)!, us)
+		world.kill(
+			[...world.entities.values()].find(({ def, owner }) => def.id === CORE && owner === SIDES.forsworn.keeper)!,
+			us
+		)
 		run(world, 1)
 		expect(world.winner).toBe(SIDES.sworn.team)
 		world.dispose()
