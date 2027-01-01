@@ -89,7 +89,10 @@ const abilities = [
 			name: 'Second Skin',
 			description:
 				'Glazes an ally or herself for 4 seconds: it takes the next {shield} for them. As it breaks it goes in splinters: {splinters} to every enemy near',
-			values: { splinters: { amount: [60, 95, 130, 165], scaling: { abilityPower: 0.4 } } },
+			values: {
+				splinters: { amount: [60, 95, 130, 165], scaling: { abilityPower: 0.4 } },
+				shield: { amount: [90, 145, 200, 255], scaling: { abilityPower: 0.55 } }
+			},
 			hotkey: 'W',
 			range: 7,
 			manaCost: [60, 70, 80, 90],

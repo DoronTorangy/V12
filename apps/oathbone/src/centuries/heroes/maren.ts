@@ -123,7 +123,7 @@ const abilities = [
 		id: 'deadreef',
 		name: 'Dead Reef',
 		description: 'Coral closes over her and takes {shield} damage, for 4 seconds. Broken before that, its splinters hurt all around for {splinters}',
-		values: { splinters },
+		values: { splinters, shield: { amount: [90, 145, 200, 255], scaling: { health: 0.05 } } },
 		hotkey: 'W',
 		manaCost: [55, 60, 65, 70],
 		cooldown: [15, 14, 13, 12],

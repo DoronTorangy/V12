@@ -72,6 +72,7 @@ const abilities = [
 		id: 'ribstride',
 		name: 'Ribstride',
 		description: 'Rushes ahead on her ribs, {damage} to everybody in the way, and her Rendlings near rush with her',
+		values: { damage: { amount: [65, 105, 145, 185], scaling: { abilityPower: 0.5, attackDamage: 0.3 } } },
 		hotkey: 'Q',
 		range: 5,
 		manaCost: [50, 55, 60, 65],

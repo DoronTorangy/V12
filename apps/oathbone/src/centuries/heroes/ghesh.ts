@@ -73,6 +73,7 @@ const abilities = [
 		id: 'scythesnap',
 		name: 'Scythe Snap',
 		description: 'A short leap: {damage} physical damage to whoever is in the way. It stops at the first hero, and holds them for a second',
+		values: { damage: { amount: [70, 115, 160, 205], scaling: { attackDamage: 0.6 } } },
 		hotkey: 'Q',
 		range: 5,
 		manaCost: [50, 55, 60, 65],
@@ -144,6 +145,7 @@ const abilities = [
 			name: 'Thicket',
 			description:
 				'A ring of thorns grows around a place for 4 seconds. Each time an enemy walks through it, in or out, they take {damage} and are slowed',
+			values: { damage: { amount: [130, 200, 270], scaling: { attackDamage: 0.5, abilityPower: 0.4 } } },
 			hotkey: 'R',
 			range: 7.5,
 			castTime: 0.4,

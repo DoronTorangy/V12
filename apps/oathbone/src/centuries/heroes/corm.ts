@@ -117,6 +117,7 @@ const abilities = [
 		id: 'glazeguard',
 		name: 'Glazeguard',
 		description: 'Glazes himself over: a shield that takes {shield} damage, for 5 seconds',
+		values: { shield: { amount: [110, 180, 250, 320], scaling: { health: 0.07 } } },
 		hotkey: 'W',
 		manaCost: [60, 65, 70, 75],
 		cooldown: [16, 15, 14, 13],

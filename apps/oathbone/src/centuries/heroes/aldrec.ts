@@ -103,7 +103,9 @@ const abilities = [
 						on: 'caster',
 						// a wave is not worth what a hero is
 						amount: ({ effect }) => {
-							const { caster, target } = effect!
+							// (asked for its words, it has nobody it lands on)
+							if (!effect) return 0
+							const { caster, target } = effect
 							return lost(caster) * caster.maxHealth * (target?.has(heroState) ? 0.125 : 0.015)
 						}
 					}

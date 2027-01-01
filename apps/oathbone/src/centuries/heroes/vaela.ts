@@ -99,6 +99,7 @@ const abilities = [
 		id: 'inkcloud',
 		name: 'Inkcloud',
 		description: 'A cloud of ink for 4 seconds: enemies in it are slow, and most of their attacks miss. {damage} to who comes into it',
+		values: { damage: { amount: [60, 90, 120, 150], scaling: { abilityPower: 0.4 } } },
 		hotkey: 'E',
 		range: 7.5,
 		manaCost: 70,
