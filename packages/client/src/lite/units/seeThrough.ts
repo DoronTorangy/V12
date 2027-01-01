@@ -259,6 +259,7 @@ export class SeeThrough {
 	private readonly hidden = new Map<number, number>()
 	/** Units to draw the shape of where they are hidden (`silhouettes`) */
 	readonly shaped = new Set<number>()
+	private readonly covered: SeeThroughTarget[] = []
 	/** Those beside them that are not hidden: they may stand before one that is, and would be painted over with its shape */
 	readonly beside = new Set<number>()
 	private readonly under: SeeThroughTarget = { id: POINTER, x: 0, y: 0, z: 0, height: 0, radius: 0 }
@@ -575,12 +576,15 @@ export class SeeThrough {
 		if (!hidden.size) return
 		for (const unit of list) if (unit.id !== undefined && hidden.has(unit.id)) shaped.add(unit.id)
 		if (!shaped.size) return
+		// (the few hidden, apart: each of an army is held against them alone, not against the army)
+		const { covered } = this
+		covered.length = 0
+		for (const unit of list) if (hidden.has(unit.id!)) covered.push(unit)
 		const eye = this.host?.eye()
 		for (const unit of list) {
 			if (unit.id === undefined || unit.id === POINTER || hidden.has(unit.id)) continue
 			const reach = Math.max(BESIDE, unit.height * 1.5 + unit.radius)
-			for (const other of list) {
-				if (!hidden.has(other.id!)) continue
+			for (const other of covered) {
 				const dx = other.x - unit.x
 				const dz = other.z - unit.z
 				if (dx * dx + dz * dz > reach * reach) continue

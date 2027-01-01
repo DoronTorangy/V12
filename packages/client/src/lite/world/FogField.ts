@@ -261,6 +261,8 @@ export class FogField {
 		this.version = -1
 		this.jump = true
 	}
+	/** Whether what changed of the fog is left for a later `update`: the client's, while the tick that changed it is not shown yet */
+	waits = false
 	/** Whether the next `update` shows its target at once */
 	private jump = false
 
@@ -305,12 +307,6 @@ export class FogField {
 	private readonly whole = new Map<string, number[]>()
 	private known?: Uint8Array
 
-	/** Whether a cell is beyond the bounds of play */
-	private outside(x: number, z: number): boolean {
-		const bounds = this.beyond?.bounds
-		return !!bounds && (x < bounds.x || z < bounds.z || x >= bounds.x + bounds.width || z >= bounds.z + bounds.depth)
-	}
-
 	/** Marks the squares a changed cell's softening reaches (the cell's and its neighbours') */
 	private touch(x: number, z: number): void {
 		const { width, depth, tilesX, changed } = this
@@ -339,14 +335,20 @@ export class FogField {
 				for (const cell of round) best = Math.max(best, visible[cell] ? 2 : cells.explored[cell] ? 1 : 0)
 				if (best) for (const cell of round) together[cell] = Math.max(together[cell], best)
 			}
-		const bounds = this.beyondFollows ? this.beyond?.bounds : undefined
+		const play = this.beyond?.bounds
+		const bounds = this.beyondFollows ? play : undefined
+		const once = cells.explored
 		for (let z = 0, i = 0; z < depth; z++) {
+			// (where play begins and ends in this row: this is run for every cell of the map each time the fog changes)
+			const played = !play || (z >= play.z && z < play.z + play.depth)
+			const from = played ? (play?.x ?? 0) : width
+			const to = played && play ? play.x + play.width : width
 			for (let x = 0; x < width; x++, i++) {
-				const outside = this.outside(x, z)
+				const outside = x < from || x >= to
 				// (the cell of play it goes by: itself, or the nearest one within the bounds)
 				const by = outside && bounds ? clamp(z, bounds.z, bounds.z + bounds.depth - 1) * width + clamp(x, bounds.x, bounds.x + bounds.width - 1) : i
 				const as = together ? together[by] : 0
-				const known = revealed || visible[by] || as > 1 ? VISIBLE : cells.explored[by] || as ? explored : unexplored
+				const known = revealed || visible[by] || as > 1 ? VISIBLE : once[by] || as ? explored : unexplored
 				// beyond the bounds of play, as explored ground whatever is seen: scenery, never played in
 				const level = outside ? (bounds ? Math.min(known, this.beyond!.brightness ?? 1) : (this.beyond!.brightness ?? EXPLORED)) : known
 				if (levels[i] === level) continue
@@ -530,7 +532,7 @@ export class FogField {
 		this.written = 0
 		this.wroteWhole = false
 		const { version } = this.source()
-		if (this.version !== version) {
+		if (this.version !== version && !(this.waits && this.version >= 0)) {
 			const all = this.version === -1
 			const first = all && !this.settled
 			this.version = version

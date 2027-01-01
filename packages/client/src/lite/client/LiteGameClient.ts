@@ -892,6 +892,8 @@ export class LiteGameClient {
 			this.assets.log = this.log
 			this.assets.setPack(options.pack)
 			this.life.own(this.assets)
+			// (the game is stepped by the frames that draw it: a tick's work is not all in one of them)
+			if (session instanceof LocalSession) session.spreadTicks = true
 			if (options.errorPolicy && session instanceof LocalSession) session.world.errorPolicy ??= options.errorPolicy as ErrorPolicy
 			const { saves } = options
 			if (saves)
@@ -1713,7 +1715,13 @@ export class LiteGameClient {
 				{
 					// (behind the loading screen the frames are the shaders': the game does not tick)
 					session: {
-						update: (dt) => (this.warming ? [] : session.update(dt)),
+						update: (dt) => {
+							if (this.warming) return []
+							const snapshots = session.update(dt)
+							// (a tick still to be told of: its fog is shown with what it did, in the next frame)
+							world.fog.waits = session instanceof LocalSession && session.owing
+							return snapshots
+						},
 						get alpha() {
 							return session.alpha
 						},

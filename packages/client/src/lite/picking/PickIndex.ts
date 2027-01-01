@@ -247,6 +247,25 @@ export class PickIndex {
 		return this.take
 	}
 
+	/** What has the units to write and was not asked for them yet (`owe`) */
+	private owed: (() => void) | undefined
+
+	/**
+	 * The units moved: `write` sets and moves them, and is called before the next thing asked of the units and not at
+	 * all where nothing is. Every unit moves every frame; a pick is made when the pointer moves, a few times a second
+	 */
+	owe(write: () => void): void {
+		this.owed = write
+	}
+
+	/** What is owed written, before an answer of this kind is given */
+	private settle(kind: PickKind): void {
+		const { owed } = this
+		if (!owed || kind !== 'unit') return
+		this.owed = undefined
+		owed()
+	}
+
 	/** A thing as it stands now: new, or in place of what was said of it before */
 	set(kind: PickKind, id: number, shape: PickShape): void {
 		this.shapes[kind].set(id, shape)
@@ -271,11 +290,13 @@ export class PickIndex {
 	}
 
 	has(kind: PickKind, id: number): boolean {
+		this.settle(kind)
 		return this.shapes[kind].slots.has(id)
 	}
 
 	/** How many shapes of a kind there are */
 	count(kind: PickKind): number {
+		this.settle(kind)
 		return this.shapes[kind].count
 	}
 
@@ -284,6 +305,7 @@ export class PickIndex {
 	 * a box of the view is tried against. False, and `out` left alone, for one that is not there or is hidden
 	 */
 	corners(kind: PickKind, id: number, out: Float32Array | number[]): boolean {
+		this.settle(kind)
 		const shapes = this.shapes[kind]
 		const slot = shapes.slots.get(id)
 		if (slot === undefined || shapes.hidden[slot]) return false
@@ -345,6 +367,7 @@ export class PickIndex {
 
 	/** Everything forgotten: a new map */
 	clear(): void {
+		this.owed = undefined
 		for (const kind of EVERY_KIND) this.shapes[kind].clear()
 		this.chunks.clear()
 		this.feet.clear()
@@ -364,6 +387,7 @@ export class PickIndex {
 		let kind: PickKind | undefined
 		let id = 0
 		for (const each of options.kinds ?? KINDS) {
+			this.settle(each)
 			const shapes = this.shapes[each]
 			const { ids, spheres, hidden, meshes } = shapes
 			for (let slot = 0; slot < shapes.count; slot++) {
@@ -407,6 +431,7 @@ export class PickIndex {
 	 * box; asked only of those the ray may be near) and `slack` for each unit along the ray. Nothing is made
 	 */
 	through(ray: PickRay, kind: PickKind, slack: number, grow: ((id: number) => number) | undefined, visit: (id: number, distance: number) => void): void {
+		this.settle(kind)
 		const shapes = this.shapes[kind]
 		const { ids, spheres, hidden, matrices } = shapes
 		const { x: ox, y: oy, z: oz } = ray.origin
@@ -438,6 +463,7 @@ export class PickIndex {
 	 * ray. What is hidden and what `skip` says are passed over
 	 */
 	boxHit(ray: PickRay, kind: PickKind = 'doodad', far = Infinity, skip?: (id: number) => boolean): { id: number; distance: number } | undefined {
+		this.settle(kind)
 		const shapes = this.shapes[kind]
 		const { ids, spheres, hidden } = shapes
 		let best: number | undefined

@@ -270,6 +270,7 @@ export class FogField {
         radius: number;
     }[]): void;
     update(dt: number): void;
+    waits: boolean;
     readonly width: number;
     written: number;
     wroteWhole: boolean;
@@ -1315,6 +1316,11 @@ class UnitsView {
     outlineOf(id: number): Outline | undefined;
     ownSkeleton(id: number): void;
     partsOf(id: number): string[];
+    placeOf(id: number): {
+        readonly x: number;
+        readonly y: number;
+        readonly z: number;
+    } | undefined;
     playClip(id: number, clip: string, options?: ClipOptions): boolean;
     point(id: number, name: string, out?: {
         x: number;

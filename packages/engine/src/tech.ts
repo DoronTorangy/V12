@@ -65,7 +65,11 @@ export function unlockRefusal(
 	requires: string[] | undefined,
 	level?: number
 ): Message | undefined {
-	const lacking = missing(world, player, requires)
+	return refusalFor(world, player, kind, id, missing(world, player, requires), level)
+}
+
+/** `unlockRefusal`, what is missing worked out already */
+function refusalFor(world: World, player: PlayerId, kind: 'unit' | 'upgrade', id: string, lacking: string[], level?: number): Message | undefined {
 	const refusal = lacking.length ? engineMessage('requires', { units: lacking }) : undefined
 	if (!world.hooks.has('requirement')) return refusal
 	const decided = refusalOf(world.hooks.run('requirement', { player, kind, id, level, missing: lacking, cancelled: !!refusal, reason: refusal }))
@@ -226,7 +230,8 @@ export function decidedUnlocks(world: World, player: PlayerId): Record<string, M
 	const compare = (key: string, kind: 'unit' | 'upgrade', id: string, requires: string[] | undefined, level?: number) => {
 		const lacking = missing(world, player, requires, tech)
 		const declared = lacking.length ? 'requires' : undefined
-		const refusal = unlockRefusal(world, player, kind, id, requires, level)
+		// (a list of its own for the hook, which may change it)
+		const refusal = refusalFor(world, player, kind, id, [...lacking], level)
 		if (refusal?.key !== declared || (refusal && declared && refusal.params?.units?.toString() !== lacking.toString()))
 			(decided ??= {})[key] = refusal ?? null
 	}

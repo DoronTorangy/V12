@@ -55,6 +55,8 @@ export const FARTHEST_ZOOM = 48
 const WHEEL_SPEED = 0.0012
 /** Nothing nearer than this is drawn in the RTS view, in cells (`CinematicPose.near`) */
 const REST_NEAR = 1
+/** How often where the view is on the page is measured, in seconds */
+const MEASURED_EVERY = 0.25
 /** The far plane, in cells: as it is for any view of a game, and how many times its distance a view farther off sees */
 const FAR_PLANE = 400
 const FAR_PER_DISTANCE = 4
@@ -297,6 +299,7 @@ export class RtsCamera {
 			this.keys.delete(e.code)
 			if (this.ownActions) this.actions.keyUp(e)
 		})
+		this.listen(window, 'resize', () => (this.onPage = undefined))
 		this.listen(window, 'blur', () => {
 			this.keys.clear()
 			if (this.ownActions) this.actions.release()
@@ -657,7 +660,7 @@ export class RtsCamera {
 		if (this.edgePan && this.pointer && !this.drag && document.hasFocus()) {
 			// by the edges of the view on the page, which is all of the window only when the game is: a pointer over the
 			// page around it moves nothing
-			const view = this.canvas.getBoundingClientRect()
+			const view = this.placeOnPage(dt)
 			const x = this.pointer.x - view.left
 			const y = this.pointer.y - view.top
 			const inside = this.insideEdges && this.pointer.onView
@@ -726,6 +729,21 @@ export class RtsCamera {
 		}
 		this.settle(dt)
 	}
+
+	/**
+	 * Where the view is on the page, for its edges: measured four times a second and after the window changed, not every
+	 * frame, as measuring has the browser lay the whole page out there and then
+	 */
+	private placeOnPage(dt: number): DOMRect {
+		this.measured += dt
+		if (!this.onPage || this.measured >= MEASURED_EVERY) {
+			this.onPage = this.canvas.getBoundingClientRect()
+			this.measured = 0
+		}
+		return this.onPage
+	}
+	private onPage?: DOMRect
+	private measured = 0
 
 	/** How steep a curve says the view is at its distance, in radians, as steep as a view may be */
 	private curvedPitch(curve: (distance: number) => number): number {

@@ -709,26 +709,81 @@ export class LocalSession implements GameSession {
 		}
 	}
 
+	/**
+	 * Spreads a tick's work over two frames, for a session stepped by the frames that draw it: the tick is run in one, and
+	 * described (its snapshot, and all a client does with it) in the next. So that what moves goes on evenly, `alpha` is
+	 * then about a frame behind: a tick is told of as the time shown comes to it. The ticks are the same, at the same
+	 * times; only when they are told of is not. Where frames are few (most of a tick long, or longer), and while the game
+	 * is paused, a tick is told of in the frame it ran in, as without this
+	 *
+	 * @beta
+	 */
+	spreadTicks = false
+	/** How far the time shown is behind the world's, in the world's seconds: what the frames last take, come to slowly */
+	private behind = 0
+	private pace = 0
+	/** Whether a tick was run that no snapshot told of yet (`spreadTicks`) */
+	private untold = false
+
+	/** Whether a tick was run whose snapshot is still to come, at the next `update` (`spreadTicks`) @internal */
+	get owing(): boolean {
+		return this.untold
+	}
+
+	/** How far behind the time shown is to be from this frame on, a frame of `step` seconds of the world */
+	private fallBehind(step: number): number {
+		if (!this.spreadTicks) return (this.behind = this.pace = 0)
+		if (step <= 0) return this.behind
+		this.pace = this.pace ? this.pace + (step - this.pace) * 0.1 : step
+		// (frames of most of a tick have a tick each: nothing to spread)
+		const wanted = this.pace <= this.world.dt * 0.6 ? this.pace * 1.02 : 0
+		// a twentieth slower or faster than the time goes until it is there: too little to see
+		const most = step * 0.05
+		return (this.behind += Math.min(Math.max(wanted - this.behind, -most), most))
+	}
+
+	/** The world as it stands, told of: the debug tools' view with it */
+	private tellTick(): Snapshot {
+		this.untold = false
+		this.debug.refresh()
+		return this.capture()
+	}
+
 	/** Adds `dt` real seconds (scaled by `speed`) and steps the world one tick for each tick's worth; returns a snapshot of how it stands after, or none when nothing happened */
 	update(dt: number): Snapshot[] {
 		const { world } = this
-		let stepped = this.ranOn
+		const ranOn = this.ranOn
+		const waited = this.untold
+		let stepped = ranOn || waited
 		this.ranOn = false
 		// slowed down or paused here (tests, tools), and by the game's speed (`debug.speed`)
 		this.accumulator += dt * this.speed * world.cheats.speed
 		if (world.cheats.speed === 0 && this.speed > 0 && world.debugWaiting) this.accumulator += world.dt
+		const told: Snapshot[] = []
+		// (a tick not told of yet, and the next one due: the one first)
+		if (this.untold && this.accumulator >= world.dt) told.push(this.tellTick())
+		let ran = false
 		while (this.accumulator >= world.dt) {
 			this.tickOnce()
 			this.accumulator -= world.dt
-			stepped = true
+			stepped = ran = true
 		}
-		this.alpha = this.speed * world.cheats.speed > 0 ? this.accumulator / world.dt : 1
+		const pace = this.speed * world.cheats.speed
+		const shown = this.accumulator - this.fallBehind(dt * pace)
+		// the time shown is not at the last tick yet: told of in the frame it is. One that waited a frame is not kept
+		// waiting for a hair, which is the clock's: the next tick may be due by then
+		if (stepped && !ranOn && pace > 0 && shown < (ran ? 0 : -this.pace * 0.05) && !world.failure) {
+			this.untold = true
+			this.alpha = Math.max(1 + shown / world.dt, 0)
+			return told
+		}
+		this.alpha = pace > 0 ? Math.max(shown, 0) / world.dt : 1
 		// When a slow frame had several ticks to catch up on, only how things stand after the last one is described:
 		// the client would throw the ones in between away. What happened in them is in the events, which pile up until then.
 		// With no tick, what was said between ticks (talk, carried out at once: RV14) goes in a snapshot of the same tick
 		if (!stepped) return this.view.events.length ? [this.capture()] : []
-		this.debug.refresh()
-		return [this.capture()]
+		told.push(this.tellTick())
+		return told
 	}
 
 	/** Sends a command. `seq` is the sender's own number for it, for a host passing on what a remote player numbered */

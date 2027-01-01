@@ -26,7 +26,7 @@ export interface SeenScenery {
 
 /** What of the units' view the see-through goes by (`UnitsView`) */
 export interface SeenUnits {
-	drawn(id: number): { x: number; y: number; z: number; visible: boolean } | undefined
+	placeOf(id: number): { readonly x: number; readonly y: number; readonly z: number } | undefined
 	boxOf(id: number): { min: [number, number, number]; max: [number, number, number] } | undefined
 	seeThrough(id: number, share: number, hole?: boolean): void
 }
@@ -52,13 +52,23 @@ export function seeThroughHost(
 	const eye = { x: 0, y: 0, z: 0 }
 	/** How high a unit's box starts over its feet and how tall it is, by its id: looked at again one time in `BOXED_EVERY` */
 	const boxes = new Map<number, { low: number; height: number; turn: number }>()
+	// (one for good, which reads the scenery as it is: it is asked every frame)
+	const doodads: SeeThroughHost['doodads'] = {
+		get version() {
+			return scenery!()!.version
+		},
+		get all() {
+			return scenery!()!.all
+		},
+		reach: (doodad) => scenery!()!.reach(doodad as SeenDoodad),
+		sizeOf: (model) => scenery!()!.sizeOf(model)
+	}
 	return {
 		holes,
 		...view,
 		viewProjection: () => renderer.viewProjection,
 		get doodads() {
-			const doodads = scenery?.()
-			return doodads && { version: doodads.version, all: doodads.all, reach: (d: SeenDoodad) => doodads.reach(d), sizeOf: (model: string) => doodads.sizeOf(model) }
+			return scenery?.() && doodads
 		},
 		eye: () => {
 			const at = renderer.camera.position
@@ -72,7 +82,7 @@ export function seeThroughHost(
 		friend: (entity) => state.isFriend(entity as EntityView),
 		place: (entity, out) => {
 			const view = entity as EntityView
-			const at = units.drawn(view.id)
+			const at = units.placeOf(view.id)
 			out.x = at?.x ?? view.pos.x
 			out.z = at?.z ?? view.pos.z
 			const feet = at?.y ?? terrain.heightAt(out.x, out.z)

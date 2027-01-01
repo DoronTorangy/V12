@@ -104,8 +104,14 @@ export interface TrailRun {
 function partsAt(sections: Float32Array, i: number, last: number): number {
 	if (i <= 0 || i >= last) return 1
 	const at = i * SECTION
-	const [ax, ay, az] = [sections[at] - sections[at - SECTION], sections[at + 1] - sections[at - SECTION + 1], sections[at + 2] - sections[at - SECTION + 2]]
-	const [bx, by, bz] = [sections[at + SECTION] - sections[at], sections[at + SECTION + 1] - sections[at + 1], sections[at + SECTION + 2] - sections[at + 2]]
+	const before = at - SECTION
+	const after = at + SECTION
+	const ax = sections[at] - sections[before]
+	const ay = sections[at + 1] - sections[before + 1]
+	const az = sections[at + 2] - sections[before + 2]
+	const bx = sections[after] - sections[at]
+	const by = sections[after + 1] - sections[at + 1]
+	const bz = sections[after + 2] - sections[at + 2]
 	const long = Math.sqrt((ax * ax + ay * ay + az * az) * (bx * bx + by * by + bz * bz))
 	// (less than some five centimetres from one to the next: too small a corner to see)
 	if (long < 0.0025) return 1
@@ -115,10 +121,15 @@ function partsAt(sections: Float32Array, i: number, last: number): number {
 
 /** The section `t` of the way from one to the next, on the curve through them and the ones beside them (Catmull and Rom's) */
 function curved(sections: Float32Array, i: number, last: number, t: number, out: Float32Array, to: number): void {
-	const [b, c] = [i * SECTION, (i + 1) * SECTION]
-	const [a, d] = [Math.max(0, i - 1) * SECTION, Math.min(last, i + 2) * SECTION]
+	const a = Math.max(0, i - 1) * SECTION
+	const b = i * SECTION
+	const c = (i + 1) * SECTION
+	const d = Math.min(last, i + 2) * SECTION
 	for (let k = 0; k < SECTION; k++) {
-		const [p0, p1, p2, p3] = [sections[a + k], sections[b + k], sections[c + k], sections[d + k]]
+		const p0 = sections[a + k]
+		const p1 = sections[b + k]
+		const p2 = sections[c + k]
+		const p3 = sections[d + k]
 		out[to + k] =
 			k < 3
 				? 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t)
@@ -408,7 +419,8 @@ export class FxTrails {
 			}
 			curved(sections, i, last, 0, this.ends, 0)
 			for (let part = 1; part <= parts; part++) {
-				const [older, newer] = part % 2 ? [0, SECTION] : [SECTION, 0]
+				const older = part % 2 ? 0 : SECTION
+				const newer = SECTION - older
 				curved(sections, i, last, part / parts, this.ends, newer)
 				this.piece(this.ends, older, this.ends, newer, (i + (part - 1) / parts) / last, (i + part / parts) / last, colour, alpha, flags)
 			}

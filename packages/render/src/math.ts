@@ -153,18 +153,21 @@ export function sidePlanes(m: Mat4, out: Float32Array): Float32Array {
  * @beta
  */
 export function copySpheres(matrices: Float32Array, count: number, centre: Vec3, radius: number, out: Float32Array = new Float32Array(count * 4)): Float32Array {
-	const [x, y, z] = centre
+	const x = centre[0]
+	const y = centre[1]
+	const z = centre[2]
 	for (let i = 0; i < count; i++) {
 		const o = i * 16
 		out[i * 4] = x * matrices[o] + y * matrices[o + 4] + z * matrices[o + 8] + matrices[o + 12]
 		out[i * 4 + 1] = x * matrices[o + 1] + y * matrices[o + 5] + z * matrices[o + 9] + matrices[o + 13]
 		out[i * 4 + 2] = x * matrices[o + 2] + y * matrices[o + 6] + z * matrices[o + 10] + matrices[o + 14]
+		// (run for every copy drawn: the longest axis by its square, with no `hypot`, which is many times slower)
 		const scale = Math.max(
-			Math.hypot(matrices[o], matrices[o + 1], matrices[o + 2]),
-			Math.hypot(matrices[o + 4], matrices[o + 5], matrices[o + 6]),
-			Math.hypot(matrices[o + 8], matrices[o + 9], matrices[o + 10])
+			matrices[o] * matrices[o] + matrices[o + 1] * matrices[o + 1] + matrices[o + 2] * matrices[o + 2],
+			matrices[o + 4] * matrices[o + 4] + matrices[o + 5] * matrices[o + 5] + matrices[o + 6] * matrices[o + 6],
+			matrices[o + 8] * matrices[o + 8] + matrices[o + 9] * matrices[o + 9] + matrices[o + 10] * matrices[o + 10]
 		)
-		out[i * 4 + 3] = radius * scale
+		out[i * 4 + 3] = radius * Math.sqrt(scale)
 	}
 	return out
 }

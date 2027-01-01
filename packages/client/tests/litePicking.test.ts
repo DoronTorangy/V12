@@ -251,6 +251,29 @@ describe('a ray against triangles', () => {
 })
 
 describe('the index against every triangle of a scenery', () => {
+	it('has the units written when it is asked of them, and not before', () => {
+		const index = new PickIndex()
+		let written = 0
+		const matrix = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 0, 5, 1])
+		const write = () => {
+			written++
+			index.set('unit', 7, { matrix, box: { min: { x: -1, y: 0, z: -1 }, max: { x: 1, y: 2, z: 1 } } })
+		}
+		const down = { origin: { x: 5, y: 10, z: 5 }, direction: { x: 0, y: -1, z: 0 } }
+		// three frames, nothing asked of them; what is asked of other kinds is none of theirs
+		for (let frame = 0; frame < 3; frame++) index.owe(write)
+		index.rayHit(down)
+		expect(written).toBe(0)
+		expect(index.boxHit(down, 'unit')).toMatchObject({ id: 7, distance: 8 })
+		expect(index.has('unit', 7)).toBe(true)
+		expect(written).toBe(1)
+		// moved since: found where it went
+		matrix[12] = 9
+		index.owe(write)
+		expect(index.boxHit(down, 'unit')).toBeUndefined()
+		expect(written).toBe(2)
+	})
+
 	it('picks the copy the triangles say, as far along the ray and at the same point', () => {
 		const doodads = forest(40)
 		const index = new PickIndex()

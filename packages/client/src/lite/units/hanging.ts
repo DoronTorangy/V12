@@ -71,8 +71,14 @@ function chainsOf(rig: Rig, hangs: ModelHangs): Chain[] {
 
 /** A turn (`q` at `qo`) times another (`r` at `ro`) into `out` at `oo` */
 function turnTimes(q: Float32Array, qo: number, r: Float32Array, ro: number, out: Float32Array, oo: number): void {
-	const [ax, ay, az, aw] = [q[qo], q[qo + 1], q[qo + 2], q[qo + 3]]
-	const [bx, by, bz, bw] = [r[ro], r[ro + 1], r[ro + 2], r[ro + 3]]
+	const ax = q[qo]
+	const ay = q[qo + 1]
+	const az = q[qo + 2]
+	const aw = q[qo + 3]
+	const bx = r[ro]
+	const by = r[ro + 1]
+	const bz = r[ro + 2]
+	const bw = r[ro + 3]
 	out[oo] = aw * bx + ax * bw + ay * bz - az * by
 	out[oo + 1] = aw * by - ax * bz + ay * bw + az * bx
 	out[oo + 2] = aw * bz + ax * by - ay * bx + az * bw
@@ -82,13 +88,31 @@ function turnTimes(q: Float32Array, qo: number, r: Float32Array, ro: number, out
 const WAY = new Float32Array(3)
 /** A way (x, y, z) turned by `q` at `qo`, into `WAY` */
 function turned(q: Float32Array, qo: number, x: number, y: number, z: number): void {
-	const [qx, qy, qz, qw] = [q[qo], q[qo + 1], q[qo + 2], q[qo + 3]]
+	const qx = q[qo]
+	const qy = q[qo + 1]
+	const qz = q[qo + 2]
+	const qw = q[qo + 3]
 	const cx = 2 * (qy * z - qz * y)
 	const cy = 2 * (qz * x - qx * z)
 	const cz = 2 * (qx * y - qy * x)
 	WAY[0] = x + qw * cx + qy * cz - qz * cy
 	WAY[1] = y + qw * cy + qz * cx - qx * cz
 	WAY[2] = z + qw * cz + qx * cy - qy * cx
+}
+
+const length3 = (x: number, y: number, z: number): number => Math.sqrt(x * x + y * y + z * z)
+
+/** The way to a point from the line between two ends (six floats at `e`), into `WAY`, and how long it is */
+function asideOf(ends: Float32Array, e: number, px: number, py: number, pz: number): number {
+	const ax = ends[e + 3] - ends[e]
+	const ay = ends[e + 4] - ends[e + 1]
+	const az = ends[e + 5] - ends[e + 2]
+	const long = ax * ax + ay * ay + az * az || 1e-9
+	const s = Math.min(Math.max(((px - ends[e]) * ax + (py - ends[e + 1]) * ay + (pz - ends[e + 2]) * az) / long, 0), 1)
+	WAY[0] = px - ends[e] - ax * s
+	WAY[1] = py - ends[e + 1] - ay * s
+	WAY[2] = pz - ends[e + 2] - az * s
+	return length3(WAY[0], WAY[1], WAY[2])
 }
 
 const WORLD = new Float32Array(16)
@@ -193,8 +217,8 @@ export class Hanging {
 			const p = node * POSE_FLOATS
 			const parent = rig.parents[node]
 			if (parent < 0) {
-				places.set(pose.subarray(p, p + 3), node * 3)
-				turns.set(pose.subarray(p + 3, p + 7), node * 4)
+				for (let k = 0; k < 3; k++) places[node * 3 + k] = pose[p + k]
+				for (let k = 0; k < 4; k++) turns[node * 4 + k] = pose[p + 3 + k]
 				continue
 			}
 			turned(turns, parent * 4, pose[p], pose[p + 1], pose[p + 2])
@@ -209,8 +233,9 @@ export class Hanging {
 
 	/** Where the clips have everything, in the world */
 	private aimAt(): void {
-		const { places, turns, aim, roots, ends } = this
-		this.chains.forEach(({ nodes, offsets, first }, c) => {
+		const { places, turns, aim, roots, ends, chains, rounds } = this
+		for (let c = 0; c < chains.length; c++) {
+			const { nodes, offsets, first } = chains[c]
 			const top = nodes[0] * 3
 			this.toWorld(places[top], places[top + 1], places[top + 2], roots, c * 3)
 			for (let i = 0; i < nodes.length; i++) {
@@ -218,18 +243,18 @@ export class Hanging {
 				turned(turns, node * 4, offsets[i * 3], offsets[i * 3 + 1], offsets[i * 3 + 2])
 				this.toWorld(places[node * 3] + WAY[0], places[node * 3 + 1] + WAY[1], places[node * 3 + 2] + WAY[2], aim, (first + i) * 3)
 			}
-		})
-		this.rounds.forEach(({ from, to }, r) => {
+		}
+		for (let r = 0; r < rounds.length; r++) {
+			const { from, to } = rounds[r]
 			this.toWorld(places[from * 3], places[from * 3 + 1], places[from * 3 + 2], ends, r * 6)
 			this.toWorld(places[to * 3], places[to * 3 + 1], places[to * 3 + 2], ends, r * 6 + 3)
-		})
+		}
 	}
 
 	private jumped(): boolean {
 		const { roots, rooted, aim } = this
-		const [a, b] = [aim[0] - roots[0], aim[1] - roots[1]]
-		const link = Math.hypot(a, b, aim[2] - roots[2])
-		return Math.hypot(roots[0] - rooted[0], roots[1] - rooted[1], roots[2] - rooted[2]) > link * JUMP
+		const link = length3(aim[0] - roots[0], aim[1] - roots[1], aim[2] - roots[2])
+		return length3(roots[0] - rooted[0], roots[1] - rooted[1], roots[2] - rooted[2]) > link * JUMP
 	}
 
 	/** One step of a chain, its body `share` of the way through the frame */
@@ -244,9 +269,15 @@ export class Hanging {
 		const airX = wind ? wind.x * blows : 0
 		const airZ = wind ? wind.z * blows : 0
 		const most = Math.cos((look.bends * Math.PI) / 180)
-		let [bx, by, bz] = [0, 1, 2].map((k) => rooted[c * 3 + k] + (roots[c * 3 + k] - rooted[c * 3 + k]) * share)
+		// (numbers each of their own all through: this runs for every link of every strand, up to eight times a frame)
+		const root = c * 3
+		let bx = rooted[root] + (roots[root] - rooted[root]) * share
+		let by = rooted[root + 1] + (roots[root + 1] - rooted[root + 1]) * share
+		let bz = rooted[root + 2] + (roots[root + 2] - rooted[root + 2]) * share
 		// (where the clips have the link before: what a link's own way is told from)
-		let [cx, cy, cz] = [bx, by, bz]
+		let cx = bx
+		let cy = by
+		let cz = bz
 		for (let i = 0; i < links; i++) {
 			const p = (first + i) * 3
 			const along = links > 1 ? i / (links - 1) : 1
@@ -256,7 +287,9 @@ export class Hanging {
 			const tz = aimed[p + 2] + (aim[p + 2] - aimed[p + 2]) * share
 			const spring = quick * quick
 			const drag = 2 * look.damping * quick
-			const [vx, vy, vz] = [speed[p], speed[p + 1], speed[p + 2]]
+			const vx = speed[p]
+			const vy = speed[p + 1]
+			const vz = speed[p + 2]
 			let x = at[p] + h * (vx + h * (spring * (tx - at[p]) + drag * ((aim[p] - aimed[p]) / dt - vx) + look.air * (airX - vx)))
 			let y = at[p + 1] + h * (vy + h * (spring * (ty - at[p + 1]) + drag * ((aim[p + 1] - aimed[p + 1]) / dt - vy) - look.air * vy))
 			let z = at[p + 2] + h * (vz + h * (spring * (tz - at[p + 2]) + drag * ((aim[p + 2] - aimed[p + 2]) / dt - vz) + look.air * (airZ - vz)))
@@ -267,20 +300,26 @@ export class Hanging {
 				z += WAY[2]
 			}
 			// as long as it is, and bent no further from its clips' way than it goes
-			const [lx, ly, lz] = [tx - cx, ty - cy, tz - cz]
-			const long = Math.hypot(lx, ly, lz) || 1e-6
-			let [dx, dy, dz] = [x - bx, y - by, z - bz]
-			let far = Math.hypot(dx, dy, dz) || 1e-6
+			const lx = tx - cx
+			const ly = ty - cy
+			const lz = tz - cz
+			const long = length3(lx, ly, lz) || 1e-6
+			let dx = x - bx
+			let dy = y - by
+			let dz = z - bz
+			let far = length3(dx, dy, dz) || 1e-6
 			const straight = (dx * lx + dy * ly + dz * lz) / (far * long)
 			if (straight < most) {
 				// (what is across the clips' way kept, at the widest it goes)
-				const [ax, ay, az] = [dx / far - (straight * lx) / long, dy / far - (straight * ly) / long, dz / far - (straight * lz) / long]
-				const across = Math.hypot(ax, ay, az) || 1e-6
+				const ax = dx / far - (straight * lx) / long
+				const ay = dy / far - (straight * ly) / long
+				const az = dz / far - (straight * lz) / long
+				const across = length3(ax, ay, az) || 1e-6
 				const wide = Math.sqrt(1 - most * most) / across
 				dx = (most * lx) / long + ax * wide
 				dy = (most * ly) / long + ay * wide
 				dz = (most * lz) / long + az * wide
-				far = Math.hypot(dx, dy, dz) || 1e-6
+				far = length3(dx, dy, dz) || 1e-6
 			}
 			x = bx + (dx / far) * long
 			y = by + (dy / far) * long
@@ -300,19 +339,9 @@ export class Hanging {
 	/** How far a point is to be put aside to be out of what it is kept out of, into `WAY`: never further out than its clips have it */
 	private keepOff(r: number, x: number, y: number, z: number, tx: number, ty: number, tz: number): void {
 		const { ends } = this
-		const e = r * 6
-		const [ax, ay, az] = [ends[e + 3] - ends[e], ends[e + 4] - ends[e + 1], ends[e + 5] - ends[e + 2]]
-		const long = ax * ax + ay * ay + az * az || 1e-9
-		const off = (px: number, py: number, pz: number): number => {
-			const s = Math.min(Math.max(((px - ends[e]) * ax + (py - ends[e + 1]) * ay + (pz - ends[e + 2]) * az) / long, 0), 1)
-			WAY[0] = px - ends[e] - ax * s
-			WAY[1] = py - ends[e + 1] - ay * s
-			WAY[2] = pz - ends[e + 2] - az * s
-			return Math.hypot(WAY[0], WAY[1], WAY[2])
-		}
-		const size = Math.hypot(WORLD[0], WORLD[1], WORLD[2])
-		const least = Math.min(this.rounds[r].radius * size, off(tx, ty, tz))
-		const is = off(x, y, z)
+		const size = length3(WORLD[0], WORLD[1], WORLD[2])
+		const least = Math.min(this.rounds[r].radius * size, asideOf(ends, r * 6, tx, ty, tz))
+		const is = asideOf(ends, r * 6, x, y, z)
 		const out = is >= least || is < 1e-6 ? 0 : (least - is) / is
 		WAY[0] *= out
 		WAY[1] *= out
@@ -346,24 +375,26 @@ export class Hanging {
 					turnTimes(turns, parent * 4, pose, own + 3, turns, node * 4)
 				}
 				const p = (first + i) * 3
-				const [wx, wy, wz] = [at[p] - m[12], at[p + 1] - m[13], at[p + 2] - m[14]]
+				const wx = at[p] - m[12]
+				const wy = at[p + 1] - m[13]
+				const wz = at[p + 2] - m[14]
 				const x = BACK[0] * wx + BACK[1] * wy + BACK[2] * wz - places[node * 3]
 				const y = BACK[3] * wx + BACK[4] * wy + BACK[5] * wz - places[node * 3 + 1]
 				const z = BACK[6] * wx + BACK[7] * wy + BACK[8] * wz - places[node * 3 + 2]
 				turned(turns, node * 4, offsets[i * 3], offsets[i * 3 + 1], offsets[i * 3 + 2])
-				const both = Math.hypot(x, y, z) * Math.hypot(WAY[0], WAY[1], WAY[2])
+				const both = length3(x, y, z) * length3(WAY[0], WAY[1], WAY[2])
 				if (both < 1e-9) continue
 				// the shortest turn from the way it points to the way it is to
 				TURN[0] = (WAY[1] * z - WAY[2] * y) / both
 				TURN[1] = (WAY[2] * x - WAY[0] * z) / both
 				TURN[2] = (WAY[0] * y - WAY[1] * x) / both
 				TURN[3] = 1 + (WAY[0] * x + WAY[1] * y + WAY[2] * z) / both
-				const length = Math.hypot(TURN[0], TURN[1], TURN[2], TURN[3])
+				const length = Math.sqrt(TURN[0] * TURN[0] + TURN[1] * TURN[1] + TURN[2] * TURN[2] + TURN[3] * TURN[3])
 				if (length < 1e-6) continue
 				for (let k = 0; k < 4; k++) TURN[k] /= length
-				NOW.set(turns.subarray(node * 4, node * 4 + 4))
+				for (let k = 0; k < 4; k++) NOW[k] = turns[node * 4 + k]
 				turnTimes(TURN, 0, NOW, 0, turns, node * 4)
-				if (parent < 0) pose.set(turns.subarray(node * 4, node * 4 + 4), own + 3)
+				if (parent < 0) for (let k = 0; k < 4; k++) pose[own + 3 + k] = turns[node * 4 + k]
 				else {
 					// (under its parent: the parent's turn undone)
 					for (let k = 0; k < 3; k++) NOW[k] = -turns[parent * 4 + k]

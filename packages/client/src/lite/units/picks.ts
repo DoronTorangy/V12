@@ -3,7 +3,9 @@
  * space, with the matrix that stands it in the world, so the box a ray is tried against is turned and sized as the
  * unit is (the client's `drawnBox` is a box along the world's axes round the same joints).
  *
- * Kept up cheaply. A unit that moved has its matrix taken again (the index works out the way back into its space:
+ * Kept up cheaply. They are written when a pick is made, not every frame (`owe`).
+ *
+ * A unit that moved has its matrix taken again (the index works out the way back into its space:
  * a few dozen multiplications). Its box is written again only when its pose's box changed by more than a little:
  * the box in the index is kept a little larger than the pose's (`PICK_SLACK` a side), and stays while the pose's is
  * within it and not smaller than it by more than twice that. A unit standing in its idle loop, a baked copy between
@@ -19,6 +21,8 @@ export interface PickedUnits {
 	move(kind: 'unit', id: number, matrix: ArrayLike<number>, offset?: number): void
 	hide(kind: 'unit', id: number, hidden?: boolean): void
 	remove(kind: 'unit', id: number): void
+	/** Where there is one: what moved is written by `write` once the index is asked of the units, not every frame */
+	owe?(write: () => void): void
 }
 
 /** A unit as it was last written: its matrix (16), its box as kept in the index (6) */
@@ -45,6 +49,12 @@ export class UnitPicks {
 	readonly stats = { boxes: 0, moves: 0 }
 
 	constructor(private readonly index: PickedUnits) {}
+
+	/** The units were moved: `write` is called when the index is next asked of them, or at once by one that cannot wait */
+	owe(write: () => void): void {
+		if (this.index.owe) this.index.owe(write)
+		else write()
+	}
 
 	/** Whether a unit's matrix is another than the one last written (true for one never written) */
 	movedOf(id: number, matrix: Float32Array): boolean {

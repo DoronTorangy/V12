@@ -304,6 +304,8 @@ export interface UnitRecord extends Moving, Acting {
 	lit?: { key: string; next: number; defs: readonly ModelLightDef[]; handles: LightHandle[]; share: number }
 	/** Not drawn at its distance: a level of nothing */
 	hiddenByLevel?: boolean
+	/** Drawn since its box was last written for a pick (`writePicks`) */
+	pickDue?: boolean
 	/** How much of it the game says is there (`setAlpha`) */
 	alpha: number
 	/** The colour laid over it and how much: the game's (`tint`), or a flash's while one plays */
@@ -1044,6 +1046,7 @@ export class UnitsView {
 		if (record.parts) this.parts.stand(record.parts, false, undefined, record.parts.variant)
 		if (record.body) this.bodies!.leave(record.body)
 		this.picks?.hide(record.entity.id)
+		record.pickDue = false
 		record.visible = false
 	}
 
@@ -1512,6 +1515,11 @@ export class UnitsView {
 		return this.records.get(id)?.lift ?? 0
 	}
 
+	/** Where an entity is drawn right now, as the view itself keeps it: to be read at once, and not kept */
+	placeOf(id: number): { readonly x: number; readonly y: number; readonly z: number } | undefined {
+		return this.records.get(id)?.place
+	}
+
 	/**
 	 * The box an entity is drawn in now, in the world, its sides along the world's axes (the client's `drawnBox`):
 	 * around the box it is picked by, which is turned as it stands. Nothing for one that is not drawn
@@ -1917,13 +1925,14 @@ export class UnitsView {
 			this.draw(record, !record.visible, hold)
 			if (record.body) this.animate(record, record.body, dt)
 			record.visible = true
-			if (this.picks && entity.isUnit) this.pick(record)
+			record.pickDue = entity.isUnit
 			if (buffColour) {
 				// the ball over one that carries a buff with a colour
 				const buff = entity.state.buffs?.find((id) => buffColour(id, entity))
 				marks.marker(record, buff, buff ? buffColour(buff, entity) : undefined, this.options.buffMarker)
 			}
 		}
+		this.picks?.owe(this.writePicks)
 		// the dying: moved along the way each goes, or gone
 		for (let i = this.dying.length - 1; i >= 0; i--) {
 			const record = this.dying[i]
@@ -2105,6 +2114,15 @@ export class UnitsView {
 	meshReach(id: number): number {
 		const record = this.records.get(id)
 		return record?.body ? this.bodies!.reach(record.body, record.place.sx) : 0
+	}
+
+	/** The units drawn since a pick was last made, written into the pick index as they stand now */
+	private readonly writePicks = (): void => {
+		for (const record of this.records.values()) {
+			if (!record.pickDue) continue
+			record.pickDue = false
+			this.pick(record)
+		}
 	}
 
 	/** A unit's box in the pick index, where it moved or its pose's box changed by more than a little */

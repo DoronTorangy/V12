@@ -35,6 +35,7 @@ import {
 	disposeRenderBindingSet,
 	disposeRenderTargetTexture,
 	disposeUniformBuffer,
+	enableSurfaceResizeObserver,
 	getRenderTaskGpuTimings,
 	invalidateComputeTextureResource,
 	prepareRenderShader,
@@ -868,6 +869,9 @@ type UniformBuffer = ReturnType<typeof createUniformBuffer>
 export async function createRenderer(canvas: HTMLCanvasElement, options: RendererOptions = {}): Promise<Renderer> {
 	const engine = await createEngine(canvas, { msaaSamples: 1 })
 	remember(deviceOf(engine))
+	// (Lite fits the canvas to its place on the page before every frame: told its size as it changes, not asked each time,
+	// which has the browser lay the page out in the middle of the frame)
+	const unwatch = enableSurfaceResizeObserver(engine)
 	let mapSize = options.shadowMapSize ?? 2048
 	/** How many of the cascades the main view's shadows are in now */
 	let cascadeCount = Math.min(CASCADES, Math.max(2, options.cascades ?? CASCADES))
@@ -2493,6 +2497,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 			// the tasks with the graph, the rest with the device
 			layers.dispose()
 			disposeFrameGraphContext(context)
+			unwatch()
 			disposeEngine(engine)
 		},
 		stats: () => {

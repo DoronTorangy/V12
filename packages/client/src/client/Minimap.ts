@@ -273,6 +273,8 @@ export class Minimap {
 	private readonly dotsContext: CanvasRenderingContext2D
 	private dotsAt = -Infinity
 	private size = 0
+	/** How wide it is on the page, told as it changes: asked every frame, the browser lays the page out there and then */
+	private wide?: number
 	private dragging = false
 	private readonly disposers: (() => void)[] = []
 	/** The view's outline as last painted, and whether more than it was (what moves by itself): nothing changed, nothing is painted */
@@ -316,6 +318,11 @@ export class Minimap {
 		this.listen('pointerup', (e) => this.endDrag(e))
 		this.listen('pointercancel', (e) => this.endDrag(e))
 		this.listen('contextmenu', (e) => e.preventDefault())
+		if (typeof ResizeObserver !== 'undefined') {
+			const sized = new ResizeObserver(() => (this.wide = canvas.clientWidth))
+			sized.observe(canvas)
+			this.disposers.push(() => sized.disconnect())
+		}
 	}
 
 	private listen<K extends keyof HTMLElementEventMap>(type: K, handler: (event: HTMLElementEventMap[K]) => void): void {
@@ -531,7 +538,7 @@ export class Minimap {
 	draw(routes: RouteLine[] = []): void {
 		const { canvas, context: c, client } = this
 
-		const size = Math.round(canvas.clientWidth * (window.devicePixelRatio || 1))
+		const size = Math.round((this.wide ?? canvas.clientWidth) * (window.devicePixelRatio || 1))
 		if (size === 0) return
 		if (size !== this.size) {
 			this.size = size

@@ -60,30 +60,29 @@ export interface SubEmitter {
 
 const INITIAL = 1
 
-let segmentFrom = 0
-let segmentTo = 0
-let segmentScale = 0
+/** What `segment` found: the key before, the key after, how far from the one to the other. In an array: a number with a fraction kept in a variable of the module is made anew at every write */
+const SEGMENT = new Float64Array(3)
 
 /** The two keys a time of life is between and how far from the one to the other (Babylon's `_GetCurrentGradientToRef`) */
 function segment(ratio: number, times: Float64Array, stride: number): void {
 	const count = times.length / stride
 	if (times[0] > ratio) {
-		segmentFrom = segmentTo = 0
-		segmentScale = 1
+		SEGMENT[0] = SEGMENT[1] = 0
+		SEGMENT[2] = 1
 		return
 	}
 	for (let k = 0; k < count - 1; k++) {
 		const from = times[k * stride]
 		const to = times[(k + 1) * stride]
 		if (ratio >= from && ratio <= to) {
-			segmentFrom = k
-			segmentTo = k + 1
-			segmentScale = (ratio - from) / (to - from)
+			SEGMENT[0] = k
+			SEGMENT[1] = k + 1
+			SEGMENT[2] = (ratio - from) / (to - from)
 			return
 		}
 	}
-	segmentFrom = segmentTo = count - 1
-	segmentScale = 1
+	SEGMENT[0] = SEGMENT[1] = count - 1
+	SEGMENT[2] = 1
 }
 
 const START = new Float64Array(3)
@@ -396,42 +395,42 @@ export class ParticleSystem {
 
 			// its colour: from the key it passed to the next
 			segment(ratio, colourTimes, 1)
-			if (segmentFrom !== keyAt[k]) {
+			if (SEGMENT[0] !== keyAt[k]) {
 				for (let j = 0; j < 4; j++) colourFrom[c + j] = colourTo[c + j]
-				this.colourOf(segmentTo, colourTo, c)
-				keyAt[k] = segmentFrom
+				this.colourOf(SEGMENT[1], colourTo, c)
+				keyAt[k] = SEGMENT[0]
 			}
-			for (let j = 0; j < 4; j++) colour[c + j] = colourFrom[c + j] + (colourTo[c + j] - colourFrom[c + j]) * segmentScale
+			for (let j = 0; j < 4; j++) colour[c + j] = colourFrom[c + j] + (colourTo[c + j] - colourFrom[c + j]) * SEGMENT[2]
 			if (colour[c + 3] < 0) colour[c + 3] = 0
 
 			if (spinKeys) {
 				segment(ratio, spinKeys, 3)
-				if (segmentFrom !== keyAt[k + 2]) {
+				if (SEGMENT[0] !== keyAt[k + 2]) {
 					between[b + 2] = between[b + 3]
-					between[b + 3] = this.factor(spinKeys, segmentTo)
-					keyAt[k + 2] = segmentFrom
+					between[b + 3] = this.factor(spinKeys, SEGMENT[1])
+					keyAt[k + 2] = SEGMENT[0]
 				}
-				spin[i] = between[b + 2] + (between[b + 3] - between[b + 2]) * segmentScale
+				spin[i] = between[b + 2] + (between[b + 3] - between[b + 2]) * SEGMENT[2]
 			}
 			angle[i] += spin[i] * d
 
 			if (velocityKeys) {
 				segment(ratio, velocityKeys, 3)
-				if (segmentFrom !== keyAt[k + 3]) {
+				if (SEGMENT[0] !== keyAt[k + 3]) {
 					between[b + 4] = between[b + 5]
-					between[b + 5] = this.factor(velocityKeys, segmentTo)
-					keyAt[k + 3] = segmentFrom
+					between[b + 5] = this.factor(velocityKeys, SEGMENT[1])
+					keyAt[k + 3] = SEGMENT[0]
 				}
-				scale *= between[b + 4] + (between[b + 5] - between[b + 4]) * segmentScale
+				scale *= between[b + 4] + (between[b + 5] - between[b + 4]) * SEGMENT[2]
 			}
 			if (dragKeys) {
 				segment(ratio, dragKeys, 3)
-				if (segmentFrom !== keyAt[k + 4]) {
+				if (SEGMENT[0] !== keyAt[k + 4]) {
 					between[b + 6] = between[b + 7]
-					between[b + 7] = this.factor(dragKeys, segmentTo)
-					keyAt[k + 4] = segmentFrom
+					between[b + 7] = this.factor(dragKeys, SEGMENT[1])
+					keyAt[k + 4] = SEGMENT[0]
 				}
-				scale *= 1 - (between[b + 6] + (between[b + 7] - between[b + 6]) * segmentScale)
+				scale *= 1 - (between[b + 6] + (between[b + 7] - between[b + 6]) * SEGMENT[2])
 			}
 			px[i] += vx[i] * scale
 			py[i] += vy[i] * scale
@@ -450,12 +449,12 @@ export class ParticleSystem {
 
 			if (sizeKeys) {
 				segment(ratio, sizeKeys, 3)
-				if (segmentFrom !== keyAt[k + 1]) {
+				if (SEGMENT[0] !== keyAt[k + 1]) {
 					between[b] = between[b + 1]
-					between[b + 1] = this.factor(sizeKeys, segmentTo)
-					keyAt[k + 1] = segmentFrom
+					between[b + 1] = this.factor(sizeKeys, SEGMENT[1])
+					keyAt[k + 1] = SEGMENT[0]
 				}
-				size[i] = between[b] + (between[b + 1] - between[b]) * segmentScale
+				size[i] = between[b] + (between[b + 1] - between[b]) * SEGMENT[2]
 			}
 
 			vx[i] += gx * d

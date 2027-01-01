@@ -67,7 +67,7 @@ describe('what the world hands the see-through', () => {
 			state,
 			terrain,
 			{
-				drawn: (id) => (id === 1 ? { x: 5.5, y: 0.5, z: 5.2, visible: true } : undefined),
+				placeOf: (id) => (id === 1 ? { x: 5.5, y: 0.5, z: 5.2, visible: true } : undefined),
 				boxOf: (id) => (id === 1 ? { min: [5, 0.5, 4.7], max: [6, 2.3, 5.7] } : id === 2 ? { min: [0, 0, 0], max: [3, 5, 4] } : undefined),
 				seeThrough: (id, share) => shown.push([id, share])
 			},

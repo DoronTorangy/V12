@@ -6391,6 +6391,8 @@ export class LocalSession implements GameSession {
     get log(): Logger;
     mines(): readonly MineInfo[];
     readonly observer: boolean;
+    // @internal
+    get owing(): boolean;
     readonly paths: readonly MapPath[];
     pendingEvents(): SessionEvent[];
     placeCells(unitType: string, point: Vec2): readonly boolean[] | undefined;
@@ -6410,6 +6412,7 @@ export class LocalSession implements GameSession {
     send(command: PlayerCommand, seq?: number): number;
     snapshot(): Snapshot;
     speed: number;
+    spreadTicks: boolean;
     get team(): number;
     readonly terrain: Terrain;
     readonly tickRate: number;
