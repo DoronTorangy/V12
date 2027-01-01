@@ -63,6 +63,8 @@ export class Show {
 	/** What is on its way, and what stops when the show does */
 	private flying: { age: number; seconds: number; from: Point; to: Point; arc: number; played: (FxHandle | undefined)[]; lands(): void }[] = []
 	private streak: FxHandle | undefined
+	/** Every effect it played that is still to be seen, or has left a mark on the ground */
+	private played = new Set<FxHandle>()
 	private casting:
 		| {
 				style: SpellStyle
@@ -171,19 +173,35 @@ export class Show {
 		this.index = this.moves.length
 	}
 
+	/** Stops it, with nothing of it left: no effect burns out, no mark stays on the ground. For when who showed it goes */
+	clear(): void {
+		this.stop()
+		for (const each of this.played) each.stop({ mode: 'at-once', clear: true })
+		this.played.clear()
+	}
+
 	private endCast(): void {
-		this.casting?.style.dispose?.()
-		for (const zone of this.casting?.zones ?? []) zone.stop()
+		if (!this.casting) return
+		this.casting.style.dispose?.()
+		for (const zone of this.casting.zones) zone.stop()
 		this.casting = undefined
+		// (in a mission what goes on by itself ends with the state or the unit it is on: here with the ability)
+		for (const each of this.played) if (each.length === Number.POSITIVE_INFINITY) each.stop()
+	}
+
+	/** Plays an effect, and remembers it until nothing of it is left */
+	private start(effect: string | FxDef, play: FxPlay): FxHandle | undefined {
+		const started = this.def.kit.fx?.play(effect, play)
+		for (const each of this.played) if (!each.alive && !each.marks) this.played.delete(each)
+		if (started) this.played.add(started)
+		return started
 	}
 
 	// ---- its blows
 
 	private play(fx: ShotFx | undefined | false, play: FxPlay): FxHandle | undefined {
 		const said = cut(fx)
-		return (
-			said && this.def.kit.fx?.play(said.play, { ...play, ...(said.params && { params: said.params }), ...(said.scale && { scale: said.scale }) })
-		)
+		return said && this.start(said.play, { ...play, ...(said.params && { params: said.params }), ...(said.scale && { scale: said.scale }) })
 	}
 
 	private hear(sound: unknown, volume: number): void {
@@ -204,7 +222,7 @@ export class Show {
 		const trail = this.attack?.trail
 		if (!trail) return
 		const color = Array.isArray(trail.color) ? trail.color : [0.8, 0.84, 0.9]
-		this.streak = this.def.kit.fx?.play('film-swing', {
+		this.streak = this.start('film-swing', {
 			on: this.def.prop.id,
 			point: 'edge',
 			params: { color: [...color] as never, width: this.def.tall * 0.13 }
@@ -287,7 +305,7 @@ export class Show {
 		const size = Math.max(0, ...Array.from(JSON.stringify(rule.effects).matchAll(/"radius":([\d.]+)/g), (found) => Number(found[1]))) || 2
 		const scale = clamp(WIDEST / size, 0.45, 1)
 		const context = {
-			fx: { play: (name: string, play: FxPlay) => kit.fx!.play(name, play.on === undefined ? { ...play, scale: (play.scale ?? 1) * scale } : play) },
+			fx: { play: (name: string, play: FxPlay) => this.start(name, play.on === undefined ? { ...play, scale: (play.scale ?? 1) * scale } : play) },
 			terrain: kit.terrain,
 			kit: { optional: () => ({ point: (_id: number, name: string) => prop.point?.(name) }), state: { get: () => ({ owner: 0 }) } }
 		}
@@ -304,13 +322,13 @@ export class Show {
 	private goesOff(): void {
 		const { casting } = this
 		if (!casting) return
-		const { prop, stands, id, kit } = this.def
+		const { prop, stands, id } = this.def
 		const { style, look, ability, to } = casting
 		const rule = ruleOf(ability)!
 		const here = stands()
 		const spot = rule.effects.some((each) => ['missile', 'abreast', 'dash'].includes(each.type)) ? here : to
 		style.cast?.({ caster: prop.id, ability, x: spot.x, z: spot.z, size: WIDEST } as never, look)
-		if (look.fx) kit.fx?.play(look.fx as string, { on: prop.id })
+		if (look.fx) this.start(look.fx as string, { on: prop.id })
 		// (as far as there is room for it, whatever the ability's own reach)
 		casting.flights = flightsOf(rule, here, to, this.time).map((each) => ({ ...each, arrives: Math.min(each.arrives, each.leaves + 0.9) }))
 		casting.over = Math.max(casting.over, ...casting.flights.map((each) => each.arrives + 1))
@@ -318,7 +336,8 @@ export class Show {
 		// (what it leaves on the ground, and what is for its own it wears itself)
 		const said = JSON.stringify(rule.effects)
 		const zone = said.includes('"type":"zone"') && look.effects?.zone?.fx
-		if (zone) casting.zones.push(kit.fx!.play(zone as string, { at: { x: to.x, z: to.z }, rotation: here.facing, scale: 0.7 }))
+		const lies = zone && this.start(zone as string, { at: { x: to.x, z: to.z }, rotation: here.facing, scale: 0.7 })
+		if (lies) casting.zones.push(lies)
 		if (!/"type":"(damage|knockback|convert)"/.test(said))
 			casting.worn = Array.from(said.matchAll(/"type":"buff","buff":"(\w+)"/g), (found) => found[1])
 		const sounds = soundsOfSpell(ability, id)

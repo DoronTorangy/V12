@@ -201,12 +201,17 @@ export const galleryScene: Scene = {
 	id: 'heroes',
 	name: 'Heroes',
 	names: [{ id: 'home' }, { id: 'vigil' }],
-	open: (element, context) =>
-		laid(element, context, {
+	open(element, context) {
+		const close = laid(element, context, {
 			...galleryStage,
 			title: 'Heroes',
 			frame: 0.3,
 			onShown: () => gallery.shows(kept().hero),
 			screen: () => <Gallery context={context} sound={(name, volume) => galleryStage.stage.sound(name, volume)} />
 		})
+		return () => {
+			close()
+			gallery.leaves()
+		}
+	}
 }

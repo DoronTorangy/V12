@@ -10,6 +10,8 @@ export interface GalleryPlace extends Place {
 	shows(hero: string, next?: readonly string[]): void
 	/** What is seen of one of their abilities */
 	performs(ability: string | undefined): void
+	/** The screen is left: nothing of what was shown goes on, or is there when it is come back to */
+	leaves(): void
 	turns(by: number): void
 	nearer(by: number): void
 }
@@ -109,11 +111,11 @@ export function galleryPlace(): GalleryPlace {
 			if (!company || !theStage) return
 			const stage = theStage
 			const mine = ++asked
+			if (one?.hero !== hero) one?.settles()
 			void bring(stage, hero).then(async (came) => {
 				if (mine !== asked || !came) return
 				if (came !== one) {
 					if (one) one.here = false
-					one?.show?.stop()
 					one = came
 					want.turn = now.turn = 0
 					want.zoom = Math.min(want.zoom, 0.25)
@@ -123,7 +125,9 @@ export function galleryPlace(): GalleryPlace {
 				if (mine === asked) company?.clear((name) => [hero, ...next].some((each) => name === `here ${each}`))
 			})
 		},
-		performs: (ability) => one?.performs(ability, 3.2),
+		// (not by who is on their way out, while the next is fetched)
+		performs: (ability) => void (one?.hero === wanted && one.performs(ability, 3.2)),
+		leaves: () => one?.settles(),
 		turns: (by) => void (want.turn += by),
 		nearer: (by) => void (want.zoom = clamp(want.zoom + by))
 	}

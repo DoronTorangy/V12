@@ -89,8 +89,7 @@ export class Stood {
 	/** One of their abilities with all that is seen and heard of it; a blow of theirs where the ability has no clip to be shown with */
 	performs(ability: string | undefined, room: number): void {
 		const { strikes } = posed(this.hero)
-		this.show?.stop()
-		this.gesture = undefined
+		this.settles()
 		const shown = ability && this.made.spellClip(ability) ? ability : undefined
 		const { at } = this.post
 		this.show = new this.made.Show({
@@ -109,6 +108,13 @@ export class Stood {
 		})
 	}
 
+	/** Back to how they stand, with nothing left of what they showed */
+	settles(): void {
+		this.show?.clear()
+		this.show = undefined
+		this.gesture = undefined
+	}
+
 	plays(): { clip: string; at: number; blend?: number } {
 		const { gesture } = this
 		return this.show?.now() ?? (gesture && { clip: gesture.clip, at: gesture.at, blend: 0.22 }) ?? { ...posed(this.hero).pose, blend: 0.35 }
@@ -124,10 +130,8 @@ export class Stood {
 		prop.place(at, this.facing + (post.square ? 0 : (posed(this.hero).pose.turn ?? 0)))
 		prop.root.position.y = this.alpha > 0 ? this.ground - SHAPES[this.hero].drop * this.scale : -60
 		if (gesture && (gesture.at += dt) >= gesture.long) this.gesture = undefined
-		if (this.show) {
-			this.show.frame(dt)
-			if (this.show.over) this.show = undefined
-		}
+		// (kept once it is over: what it left burning out is still its own to take away)
+		this.show?.frame(dt)
 	}
 }
 
@@ -172,7 +176,7 @@ export class Company {
 	clear(kept: (name: string) => boolean): void {
 		for (const [name, { one, thing }] of this.stood) {
 			if (one.here || one.alpha > 0 || kept(name)) continue
-			one.show?.stop()
+			one.settles()
 			this.stood.delete(name)
 			this.all.delete(name)
 			this.stage.remove(thing)
