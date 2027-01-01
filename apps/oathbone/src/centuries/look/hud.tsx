@@ -143,6 +143,23 @@ function Fallen({ client }: Part): JSX.Element {
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
 
 const ROADS: Record<string, string> = { salt: 'Salt Road', gallows: 'Gallows Road', ash: 'Ash Road' }
+const BONE_NAMES = { salt: 'Salt Bone', ember: 'Ember Bone', storm: 'Storm Bone', dusk: 'Dusk Bone' }
+/** What to do about each guardian, in a few words */
+const TRICKS = {
+	salt: 'put out its lantern',
+	ember: 'heat it, then lead it into the river',
+	storm: 'when marked, stand by a mast',
+	dusk: 'carry the lamp to the true one'
+}
+function boneSaid(bone: NonNullable<MatchTold['bone']>, side?: string): string {
+	const name = BONE_NAMES[bone.kind]
+	// (the screen has the far end of z at the top)
+	const where = bone.z > 64 ? 'upper pit' : 'lower pit'
+	if (bone.phase === 'soon') return `The ${name} wakes in the ${where} in ${clock(bone.in ?? 0)}`
+	if (bone.phase === 'guarded') return `${name}, ${where}: ${TRICKS[bone.kind]}`
+	if (bone.phase === 'loose') return `The ${name} lies on the ground: ${bone.in}`
+	return bone.side === side ? `Your side carries the ${name} home` : `They carry the ${name} home`
+}
 const NEXT: Record<MatchTold['next']['what'], string> = { wave: 'first wave', night: 'night', dawn: 'dawn' }
 
 function Clock({ client }: Part): JSX.Element {
@@ -156,7 +173,14 @@ function Clock({ client }: Part): JSX.Element {
 						<small>{match().next.in ? `${NEXT[match().next.what]} in ${clock(match().next.in)}` : 'the Long Night'}</small>
 					</div>
 					<b class='rc-forsworn'>{match().kills.forsworn}</b>
-					<Show when={match().dead}>
+					<Show when={match().bone}>
+						{(bone) => (
+							<p class='rc-bone' data-rc-bone>
+								{boneSaid(bone(), mine(client)?.side)}
+							</p>
+						)}
+					</Show>
+					<Show when={!match().bone && match().dead}>
 						{(dead) => (
 							<p classList={{ 'rc-against': dead().against === mine(client)?.side }} data-rc-dead>
 								{dead().size} dead gather on the {ROADS[dead().lane] ?? 'lane'}, against {dead().against === mine(client)?.side ? 'you' : 'them'}

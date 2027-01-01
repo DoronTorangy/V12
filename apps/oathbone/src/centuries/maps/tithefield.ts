@@ -3,7 +3,7 @@
  * the south-west and the forsworn's in the north-east. One half is the other with x and z changed about, so every lane is as long for both, and every
  * camp as far. Written with the sworn at the far end of z and turned over at the end (`upright`). All that is not opened here is a bank nobody walks on
  */
-import { createMap, type GameMap, LANE_SPAWNERS, type Vec2 } from '@v12-engine/engine'
+import { createMap, type GameMap, LANE_SPAWNERS, MAP_NEUTRAL, type Vec2 } from '@v12-engine/engine'
 import { type CampKind, CAMPS } from '../jungle'
 import { SIDE_IDS, SIDES, type Side } from '../numbers'
 import { GRASS, tiles } from '../tiles'
@@ -170,6 +170,12 @@ function upright(map: GameMap, size: number): GameMap {
 	return map
 }
 
+/** Where a side's altar stands, behind the first tower of the middle lane, as the map is seen */
+export function altarAt(side: Side): Vec2 {
+	const { x, z } = of(side, along(LANES.gallows, 27, -BESIDE))
+	return { x, z: SIZE - z }
+}
+
 export function tithefield(): GameMap {
 	const map = createMap({ name: TITHEFIELD, width: SIZE, depth: SIZE, players: 2, tileset: tiles.map(({ id }) => id), game: 'red-centuries' })
 	const paint = (id: string) => 1 + tiles.findIndex((tile) => tile.id === id)
@@ -232,8 +238,13 @@ export function tithefield(): GameMap {
 			put(TOWER, keeper, stand(inner), `${side}.${name}.inner`)
 			put(TOWER, keeper, stand(outer), `${side}.${name}.outer`)
 		}
+		// behind the first tower of the middle lane
+		const altar = of(side, along(LANES.gallows, 27, -BESIDE))
+		map.points.push({ id: 310 + team, name: `altar.${team}`, ...altar, facing: 0 })
+		put('rc.altar', MAP_NEUTRAL, altar)
 		map.points.push({ id: 300 + team, name: `home.${team}`, ...of(side, HOME), facing: 0 })
 	}
+	for (const [i, pit] of PITS.entries()) map.points.push({ id: 320 + i, name: `pit.${i}`, ...pit, facing: 0 })
 	for (const [i, name] of LANE_NAMES.entries()) map.paths.push({ id: 100 + i, name, points: LANES[name], width: 5 })
 	map.data[LANE_SPAWNERS] = LANE_NAMES.flatMap((name, i) => [
 		{ id: 200 + i * 2, ...LANES[name][0], data: { player: SIDES.sworn.keeper, lane: 100 + i } },

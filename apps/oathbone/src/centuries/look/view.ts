@@ -31,6 +31,12 @@ const structures: Record<string, UnitLook> = {
 	[GATEHOUSE]: blocks(3.4, [block([2.8, 1.8, 2.8]), block([2, 0.9, 2], 'team', 1.8)]),
 	[CORE]: blocks(5.4, [block([3.8, 1.2, 3.8]), block([2.6, 2, 2.6], STONE, 1.2), block([1.6, 1.8, 1.6], 'team', 3.2)]),
 	[SHOP]: blocks(2.4, [block([1.8, 1.3, 1.8], [0.42, 0.3, 0.2]), block([2.2, 0.3, 2.2], 'team', 1.3)]),
+	'rc.lantern': blocks(1.6, [block([0.3, 1.1, 0.3]), block([0.6, 0.5, 0.6], [1, 0.75, 0.3], 1.1)]),
+	'rc.lamp': blocks(1, [block([0.5, 0.8, 0.5], [0.55, 0.95, 0.85])]),
+	'rc.mast': blocks(4, [block([0.25, 4, 0.25], [0.3, 0.32, 0.36])]),
+	'rc.wreck': blocks(0.7, [block([2.6, 0.5, 1.6], [0.36, 0.26, 0.18])]),
+	'rc.bone': blocks(1, [block([1.3, 0.35, 0.35], [0.95, 0.9, 0.75], 0.2)]),
+	'rc.altar': blocks(1.3, [block([2, 0.7, 2]), block([1.4, 0.3, 1.4], [0.9, 0.85, 0.7], 0.7)]),
 	'rc.windwall': blocks(2, [{ shape: 'box', size: [0.2, 1.7, 1], offset: [0, 0.85, 0], color: [0.75, 0.9, 0.95] }])
 }
 

@@ -38,6 +38,28 @@ export const MARCH = {
 	lateMore: 0.12
 } as const
 
+/** The Oathbones: when they wake, and what their guardians' tricks are measured in */
+export const BONES = {
+	dawns: [6 * 60, 12 * 60, 18 * 60, 24 * 60],
+	/** Seconds before its dawn that everybody is told which and where */
+	told: 60,
+	health: 1700,
+	leash: 15,
+	/** The part of a blow that goes through while its trick is not found */
+	shut: 0.25,
+	/** How long a lantern put out, a cracked shell, a mast's lightning keep it open */
+	opened: 10,
+	cracked: 6,
+	pulled: 8,
+	tide: 12,
+	turn: 8,
+	strike: 4,
+	/** Blows until the Kilnback bursts */
+	hot: 60,
+	/** Seconds a bone nobody touches lies there */
+	crumbles: 60
+} as const
+
 /** Minions grow so much stronger by the minute, both sides' alike */
 export const MINION_GROWTH = { health: 0.03, damage: 0.03 } as const
 

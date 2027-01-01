@@ -1,11 +1,12 @@
 /** The Tithefield: the whole map, its jungle, its towers' order, its day */
-import { campsOf, createWorldFromMap, type Entity, hasBuff, type World } from '@v12-engine/engine'
+import { applyBuff, campsOf, createWorldFromMap, type Entity, hasBuff, shieldOf, type World } from '@v12-engine/engine'
 import { run } from '@v12-engine/engine/testing'
 import { describe, expect, it } from 'vitest'
-import { tithefield } from '../src/centuries/maps/tithefield'
+import { BONE_KINDS, BONE_PROPS, boneComponents, bonesOf, boneTold } from '../src/centuries/bones'
+import { altarAt, tithefield } from '../src/centuries/maps/tithefield'
 import { begin, heroOfPlayer, SEATS } from '../src/centuries/match'
 import { gathering } from '../src/centuries/march'
-import { CLOCK, MARCH, SIDES } from '../src/centuries/numbers'
+import { BONES, CLOCK, MARCH, SIDES } from '../src/centuries/numbers'
 import { rules } from '../src/centuries/rules'
 import { sheltered } from '../src/centuries/standing'
 import { CORE, CORE_TOWER, GATEHOUSE, TOWER } from '../src/centuries/units'
@@ -102,5 +103,60 @@ describe('the Tithefield', () => {
 		const tower = world.named('sworn.salt.outer')!
 		for (let i = 0; i < 200; i++) world.damage(tower, 100, dead()[0], { damageType: 'true' })
 		expect(tower.health).toBeGreaterThan(tower.maxHealth * 0.6)
+	})
+
+	it('wakes a guardian at dawn that yields to its trick, and its bone is carried home on foot', async () => {
+		for (const kind of BONE_KINDS) {
+			const world = await field()
+			const [ours] = [heroOfPlayer(world, 1)!]
+			run(world, 1)
+			const bone = world.state(boneComponents[0])
+			bone.order = [kind, ...BONE_KINDS.filter((one) => one !== kind)]
+			run(world, 5 * 60 + 2)
+			expect(boneTold(world)).toMatchObject({ kind, phase: 'soon' })
+			run(world, 60)
+			expect(boneTold(world)).toMatchObject({ kind, phase: 'guarded' })
+			const one = world.get(bone.guardian)!
+			const blow = () => {
+				const before = one.health
+				world.damage(one, 100, undefined, { damageType: 'true' })
+				return Math.round(before - one.health)
+			}
+			expect(blow()).toBe(25)
+			// its trick, found
+			if (kind === 'salt')
+				world.kill(
+					[...world.units.values()].find(({ def }) => def.id === BONE_PROPS.LANTERN)!,
+					ours
+				)
+			if (kind === 'ember') {
+				bone.heat = BONES.hot - 1
+				world.place(one, { x: one.pos.x + 9, z: one.pos.z - 9 })
+			}
+			if (kind === 'storm') {
+				const mast = [...world.units.values()].find(({ def }) => def.id === BONE_PROPS.MAST)!
+				applyBuff(world, ours, 'rc.moonlit', 60, ours)
+				world.place(ours, mast.pos)
+				bone.marked = ours.id
+				bone.next = world.time + 0.1
+			}
+			if (kind === 'dusk') {
+				applyBuff(world, ours, 'rc.lamped', Infinity, ours)
+				world.place(ours, { x: one.pos.x + 3, z: one.pos.z })
+			}
+			run(world, 0.3)
+			expect(blow()).toBeGreaterThanOrEqual(100)
+			world.kill(one, ours)
+			expect(boneTold(world)).toMatchObject({ phase: 'loose' })
+			world.place(ours, world.get(bone.props[0])!.pos)
+			run(world, 0.3)
+			expect(boneTold(world)).toMatchObject({ phase: 'carried', side: 'sworn' })
+			expect(world.isVisibleTo(ours, SIDES.forsworn.team)).toBe(true)
+			world.place(ours, altarAt('sworn'))
+			run(world, 1.5)
+			expect(bonesOf(world, 'sworn')).toEqual([kind])
+			expect(hasBuff(ours, 'rc.bearing')).toBe(false)
+			if (kind === 'salt') expect(shieldOf(ours)).toBeCloseTo(ours.maxHealth * 0.1, -1)
+		}
 	})
 })
