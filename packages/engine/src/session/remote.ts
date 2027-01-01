@@ -292,6 +292,12 @@ export interface PlayerLimits {
 	pingEvery?: number
 	/** Seconds of jitter the interpolation buffer makes room for, at most: a spike of lateness is not waited out for good. 0.2 when left out */
 	maxJitter?: number
+	/**
+	 * How many snapshots the screen is kept behind the newest, besides the room for jitter: 2 when left out, one of them
+	 * in hand for a line that stalls. Nearer 1 a click is seen sooner, and a late snapshot is a moment's stop: for a game
+	 * of one hero, told thirty times a second (`SessionHostOptions.sendRate`). Not under 1
+	 */
+	buffer?: number
 	/** Snapshots waiting for the screen, at most: past that the oldest is folded into the next. 64 when left out */
 	keptSnapshots?: number
 	/** Events the folded snapshots carry together, at most: the newest kept. 2000 when left out */
@@ -1500,10 +1506,10 @@ export class RemoteSession implements GameSession {
 		this.jitter = pacing.jitter
 	}
 
-	/** How far behind the newest snapshot the screen is shown, in ticks: about two snapshots, and room for the jitter */
+	/** How far behind the newest snapshot the screen is shown, in ticks: about two snapshots (`PlayerLimits.buffer`), and room for the jitter */
 	get delay(): number {
 		// a spike of lateness (a tab in the background, a line that stalled) is not waited out for good: a fifth of a second at most
-		return this.interval * 2 + Math.min(this.jitter, this.limits.maxJitter ?? MAX_JITTER) * this.tickRate * 2
+		return this.interval * Math.max(this.limits.buffer ?? 2, 1) + Math.min(this.jitter, this.limits.maxJitter ?? MAX_JITTER) * this.tickRate * 2
 	}
 
 	/** Takes note of when a snapshot arrived, for how far apart they come and how unevenly */
@@ -1655,8 +1661,8 @@ export interface ConnectOptions {
 	/** The maps the welcome's ground may be one of (S36): the game's own (`Rules.maps`) when left out */
 	maps?: readonly GameMap[]
 	/**
-	 * What the player's side keeps and how often it asks: `pingEvery`, `maxJitter`, `keptSnapshots`,
-	 * `keptScreenEvents` (`PlayerLimits`)
+	 * What the player's side keeps and how often it asks: `pingEvery`, `maxJitter`, `buffer`,
+	 * `keptSnapshots`, `keptScreenEvents` (`PlayerLimits`)
 	 *
 	 * @beta
 	 */

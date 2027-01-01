@@ -8,6 +8,7 @@
 		"preview": "vite preview",
 		"test": "vitest run",
 		"typecheck": "tsc --noEmit",
+		"centuries": "tsx --conditions=@v12-engine/source src/centuries/server/main.ts",
 		"maps": "tsx --conditions=@v12-engine/source scripts/maps/make.ts",
 		"trophies": "tsx --conditions=@v12-engine/source scripts/trophies.ts"
 	},

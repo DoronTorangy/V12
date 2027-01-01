@@ -17,12 +17,14 @@ import {
 	type UnitTypeDef,
 	type World
 } from '@v12-engine/engine'
+import { brain } from './brain'
 import { HEROES } from './heroes/index'
 import type { HeroPart } from './heroes/part'
 import { itemAbilities, itemBuffs, items } from './items'
 import { begin, components, hooks, systems } from './match'
 import { laneMap } from './maps/lane'
 import { CLOCK, fallenFor, GOLD, LAST_LEVEL, sideOf, xpForLevel } from './numbers'
+import { report } from './report'
 import { tiles } from './tiles'
 import { CORE, units, WAVES } from './units'
 import { vowBuffs, vows } from './vows'
@@ -31,11 +33,7 @@ import { vowBuffs, vows } from './vows'
 export function waveOf(world: World, wave: LaneWave): string[] {
 	const { front, shooter, siege } = WAVES[sideOf(world.player(wave.player).team)]
 	const more = wave.number >= 36 ? 1 : 0
-	return [
-		...Array<string>(3 + more).fill(front),
-		...(wave.number % 3 === 0 ? [siege] : []),
-		...Array<string>(3).fill(shooter)
-	]
+	return [...Array<string>(3 + more).fill(front), ...(wave.number % 3 === 0 ? [siege] : []), ...Array<string>(3).fill(shooter)]
 }
 
 /** What more than one hero does to others */
@@ -67,9 +65,16 @@ export const rules = createGame({
 	resources: [{ id: 'gold', name: 'Gold' }],
 	tiles,
 	units: [...HEROES.map(hero), ...units, ...all(({ units }) => units)],
-	abilities: [...all(({ abilities }) => abilities), ...vows, ...itemAbilities, recallAbility({ name: 'Home', hotkey: 'B', duration: 6, cooldown: 1 })],
+	abilities: [
+		...all(({ abilities }) => abilities),
+		...vows,
+		...itemAbilities,
+		recallAbility({ name: 'Home', hotkey: 'B', duration: 6, cooldown: 1 })
+	],
 	buffs: [...common, ...all(({ buffs }) => buffs), ...vowBuffs, ...itemBuffs],
 	items,
+	report,
+	brains: [brain],
 	components: [...components, ...all(({ components }) => components)],
 	systems: [...systems, ...all(({ systems }) => systems)],
 	listeners: all(({ listeners }) => listeners),
@@ -91,7 +96,13 @@ export const rules = createGame({
 		movesPack(),
 		// walls that stop missiles, and what lies on the ground
 		groundObjectsPack(),
-		lanesPack({ firstWave: CLOCK.firstWave, every: CLOCK.everyWave, wave: waveOf, cores: CORE, towers: (_world, { def }) => !!def.tags?.includes('tower') }),
+		lanesPack({
+			firstWave: CLOCK.firstWave,
+			every: CLOCK.everyWave,
+			wave: waveOf,
+			cores: CORE,
+			towers: (_world, { def }) => !!def.tags?.includes('tower')
+		}),
 		lastHitsPack({ deny: false }),
 		respawnPack({ time: (_world, fallen) => fallenFor(heroOf(fallen)?.level ?? 1) })
 	]

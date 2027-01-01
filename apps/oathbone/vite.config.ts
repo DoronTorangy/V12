@@ -19,7 +19,8 @@ export default defineConfig({
 	],
 	...sourceLibrary(),
 	...(process.env.PORT && { server: { port: Number(process.env.PORT), strictPort: true } }),
-	build: { target: 'esnext' },
+	// (two pages: the campaign, and the five-a-side mode until it has its place in the game's menu)
+	build: { target: 'esnext', rolldownOptions: { input: ['index.html', 'centuries.html'] } },
 	// (a mission's test plays minutes of it: more time than a unit test's five seconds)
 	test: { ...v12Test(solid, { setupFiles: [] }), testTimeout: 60_000 }
 })

@@ -18,16 +18,19 @@ export function heroOfPlayer(world: World, player: number): Entity | undefined {
 	return undefined
 }
 
-/** Puts every seat's hero down at home, with what they start with */
+/** Puts every seat's hero down at home, with what they start with; who has one already keeps it */
 export function begin(world: World, picks: Partial<Record<number, Partial<Pick>>> = {}): void {
 	for (const player of world.players.values()) {
-		if (!SEATS.includes(player.id)) continue
+		if (!SEATS.includes(player.id) || heroOfPlayer(world, player.id)) continue
 		const home = homeOf(world, player.id)
 		if (!home) continue
 		const pick = picks[player.id]
 		const team = SIDE_IDS.map((side) => SIDES[side]).find(({ team }) => team === player.team)!
 		const place = (team.seats as readonly number[]).indexOf(player.id)
-		const hero = world.spawn(isHeroId(pick?.hero) ? pick.hero : HERO_IDS[place % HERO_IDS.length], player.id, { x: home.x, z: home.z + (place - 2) * 1.3 })
+		const hero = world.spawn(isHeroId(pick?.hero) ? pick.hero : HERO_IDS[place % HERO_IDS.length], player.id, {
+			x: home.x,
+			z: home.z + (place - 2) * 1.3
+		})
 		grantAbility(world, hero, pick?.vow && VOW_IDS.includes(pick.vow) ? pick.vow : VOW_IDS[0])
 		player.resources.gold = GOLD.start
 	}
@@ -59,7 +62,8 @@ export const systems: SystemDef[] = [
 		every: 30,
 		update(world, dt) {
 			if (world.time < CLOCK.firstWave) return
-			for (const player of world.players.values()) if (SEATS.includes(player.id)) player.resources.gold = (player.resources.gold ?? 0) + GOLD.second * dt
+			for (const player of world.players.values())
+				if (SEATS.includes(player.id)) player.resources.gold = (player.resources.gold ?? 0) + GOLD.second * dt
 		}
 	},
 	{

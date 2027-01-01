@@ -69,7 +69,7 @@ export function laneMap(): GameMap {
 		put(GATEHOUSE, keeper, at(side, 27.5, 3.5))
 		put(TOWER, keeper, at(side, 34, 4))
 		put(TOWER, keeper, at(side, 46, 4))
-		put(SHOP, keeper, at(side, 7, 7))
+		put(SHOP, keeper, at(side, 6, -4))
 		map.points.push({ id: 300 + team, name: `home.${team}`, ...at(side, 8), facing: 0 })
 	}
 	const ends = [at('sworn', 22), at('forsworn', 22)]

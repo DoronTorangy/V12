@@ -40,3 +40,9 @@ export const SIDES = {
 export type Side = keyof typeof SIDES
 export const SIDE_IDS = Object.keys(SIDES) as Side[]
 export const sideOf = (team: number): Side => (team === SIDES.sworn.team ? 'sworn' : 'forsworn')
+
+/**
+ * How a match is told over the line. At 80 ms there and back a click is seen after some 140 ms so, against 200 with the engine's own numbers (20 a second,
+ * two in hand), which are for armies
+ */
+export const LINE = { sendRate: 30, player: { buffer: 1 } } as const
