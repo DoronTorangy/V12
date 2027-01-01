@@ -292,3 +292,18 @@
 [data-minimap] {
 	inset-inline: auto 12px !important;
 }
+.rc-clock p {
+	position: absolute;
+	inset-block-start: calc(100% + 6px);
+	inset-inline-start: 50%;
+	translate: -50%;
+	width: max-content;
+	padding: 3px 12px;
+	border-radius: 6px;
+	font-size: 13px;
+	color: #d8ccb0;
+	background: rgb(8 7 6 / 0.62);
+}
+.rc-clock p.rc-against {
+	color: #ff9a7a;
+}

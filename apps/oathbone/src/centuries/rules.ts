@@ -24,6 +24,7 @@ import type { HeroPart } from './heroes/part'
 import { itemAbilities, itemBuffs, items } from './items'
 import { beasts, jungleBuffs, jungleHooks, jungleListeners } from './jungle'
 import { begin, components, hooks, matchBuffs, systems } from './match'
+import { marchComponents, marchHooks, marchListeners, marchSystems, marchUnits } from './march'
 import { laneMap } from './maps/lane'
 import { tithefield } from './maps/tithefield'
 import { CLOCK, DAY, fallenFor, GOLD, LAST_LEVEL, sideOf, SIDES, xpForLevel } from './numbers'
@@ -78,7 +79,7 @@ export const rules = createGame({
 	day: { ...DAY },
 	tiles,
 	cellLayers: [{ id: GRASS, name: 'Tall grass', color: [0.4, 0.6, 0.25] }],
-	units: [...HEROES.map(hero), ...units, ...beasts, ...all(({ units }) => units)],
+	units: [...HEROES.map(hero), ...units, ...marchUnits, ...beasts, ...all(({ units }) => units)],
 	abilities: [
 		...all(({ abilities }) => abilities),
 		...vows,
@@ -89,10 +90,10 @@ export const rules = createGame({
 	items,
 	report,
 	brains: [brain],
-	components: [...components, ...all(({ components }) => components)],
-	systems: [...systems, ...all(({ systems }) => systems)],
-	listeners: [...jungleListeners, ...all(({ listeners }) => listeners)],
-	hooks: [...hooks, ...standingHooks, ...jungleHooks, ...all(({ hooks }) => hooks)],
+	components: [...components, ...marchComponents, ...all(({ components }) => components)],
+	systems: [...systems, ...marchSystems, ...all(({ systems }) => systems)],
+	listeners: [...jungleListeners, ...marchListeners, ...all(({ listeners }) => listeners)],
+	hooks: [...hooks, ...standingHooks, ...marchHooks, ...jungleHooks, ...all(({ hooks }) => hooks)],
 	packs: [
 		heroesPack({
 			maxHeroes: 1,

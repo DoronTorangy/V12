@@ -22,6 +22,22 @@ export const DAY = { length: 360, start: 4, dawn: 4, dusk: 20 } as const
 /** From then on it stays night, and what stands weakens: by such a part of its armour each minute */
 export const LONG_NIGHT = { from: 28 * 60, weaker: 0.1 } as const
 
+/** The dead who walk at nightfall: one for so many who fell on the lane, a hero counting for more, and never more than about two waves */
+export const MARCH = {
+	deadForOne: 7,
+	hero: 5,
+	most: 14,
+	/** How far from a lane a body still lies on it */
+	reach: 14,
+	/** The part of one tower's health they can take in a night */
+	ofTower: 1 / 3,
+	/** From this minute on everybody is told where they gather */
+	told: 3 * 60,
+	/** In the Long Night: how often they come, and how many more each time */
+	lateEvery: 90,
+	lateMore: 0.12
+} as const
+
 /** Minions grow so much stronger by the minute, both sides' alike */
 export const MINION_GROWTH = { health: 0.03, damage: 0.03 } as const
 

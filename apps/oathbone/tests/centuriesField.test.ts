@@ -4,7 +4,8 @@ import { run } from '@v12-engine/engine/testing'
 import { describe, expect, it } from 'vitest'
 import { tithefield } from '../src/centuries/maps/tithefield'
 import { begin, heroOfPlayer, SEATS } from '../src/centuries/match'
-import { CLOCK, SIDES } from '../src/centuries/numbers'
+import { gathering } from '../src/centuries/march'
+import { CLOCK, MARCH, SIDES } from '../src/centuries/numbers'
 import { rules } from '../src/centuries/rules'
 import { sheltered } from '../src/centuries/standing'
 import { CORE, CORE_TOWER, GATEHOUSE, TOWER } from '../src/centuries/units'
@@ -85,5 +86,21 @@ describe('the Tithefield', () => {
 		expect(world.clock.night).toBe(true)
 		run(world, 2 * 60)
 		expect(world.clock.night).toBe(false)
+	})
+
+	it('raises the dead at nightfall where most fell, against who killed more, and they are soft on towers', async () => {
+		const world = await field()
+		const dead = () => [...world.units.values()].filter((one) => one.alive && one.def.tags?.includes('dead'))
+		const [ours, theirs] = [heroOfPlayer(world, 1)!, SIDES.forsworn.keeper]
+		run(world, 3 * 60 + 50)
+		const at = world.named('sworn.salt.outer')!.pos
+		for (let i = 0; i < 120; i++) world.kill(world.spawn('kitelancer', theirs, { x: at.x + 5, z: at.z }), ours)
+		expect(gathering(world)).toMatchObject({ lane: 'salt', against: 'sworn', size: MARCH.most })
+		run(world, 11)
+		expect(dead()).toHaveLength(MARCH.most)
+		expect(new Set(dead().map(({ owner }) => owner))).toEqual(new Set([theirs]))
+		const tower = world.named('sworn.salt.outer')!
+		for (let i = 0; i < 200; i++) world.damage(tower, 100, dead()[0], { damageType: 'true' })
+		expect(tower.health).toBeGreaterThan(tower.maxHealth * 0.6)
 	})
 })

@@ -1,6 +1,7 @@
 /** What each player's screen is told of the match, beside what it sees: who is who, the score, who is down and for how long */
 import { type Entity, heroOf, heroState, heroTally, lastHitsOf, respawnIn, type World } from '@v12-engine/engine'
-import { CLOCK, DAY, LONG_NIGHT, SIDE_IDS, SIDES } from './numbers'
+import { gathering } from './march'
+import { CLOCK, DAY, LONG_NIGHT, MARCH, SIDE_IDS, SIDES } from './numbers'
 
 export interface HeroTold {
 	player: number
@@ -30,6 +31,8 @@ export interface MatchTold {
 	heroes: HeroTold[]
 	/** What comes next, and in how many seconds */
 	next: { what: 'night' | 'dawn' | 'wave'; in: number }
+	/** Where the dead of the day gather, against whom, and how many: from minute 3 on, by day */
+	dead?: { lane: string; against: 'sworn' | 'forsworn'; size: number }
 	/** What coming back at once costs, once it can be bought */
 	buyback?: number
 }
@@ -75,7 +78,8 @@ export function report(world: World, player: number): { match: MatchTold } {
 	const next = comes(world)
 	const own = [...world.index.with(heroState, player)][0]
 	const buyback = own && !own.alive ? world.settings.heroes.buybackCost(world, own)?.gold : undefined
+	const dead = world.time >= MARCH.told && !world.clock.night ? gathering(world) : undefined
 	return {
-		match: { time: Math.floor(world.time), kills, heroes, next, ...(buyback !== undefined && { buyback }) }
+		match: { time: Math.floor(world.time), kills, heroes, next, ...(dead && { dead }), ...(buyback !== undefined && { buyback }) }
 	}
 }
