@@ -1,0 +1,42 @@
+/**
+ * The numbers of a match of The Red Centuries in one place (`design/red-centuries/plan.md`): its clock, what is paid, how a hero grows.
+ * Lengths are in cells, times in seconds
+ */
+
+/** When things happen, from the start of a match */
+export const CLOCK = {
+	firstWave: 30,
+	everyWave: 25,
+	/** The outer towers are hard to hurt until then */
+	outerTowers: 12 * 60,
+	/** A fallen hero may be bought back from then on, once a match */
+	buyback: 20 * 60
+} as const
+
+export const GOLD = {
+	start: 500,
+	/** By itself, each second, from the first wave on */
+	second: 3,
+	kill: 300,
+	/** On top of a kill, for ending a streak: with the kill's own, 700 at most */
+	streakMost: 400
+} as const
+
+export const LAST_LEVEL = 15
+/** Experience in all to be of a level: the fifth around minute 4 and the last around minute 24, for one alone on a lane */
+export const xpForLevel = (level: number): number => 70 * (level - 1) * (level + 3)
+
+/** Seconds until a fallen hero is back: 6 at the first level, 40 at the last */
+export const fallenFor = (level: number): number => Math.round(6 + ((level - 1) * 34) / (LAST_LEVEL - 1))
+
+/** How near its own core a hero is mended, the part of its health and mana a second */
+export const HOME = { reach: 9, part: 0.09 } as const
+
+/** The two sides. Each has five seats, and a player of its own that nobody plays: whose its waves, towers and core are */
+export const SIDES = {
+	sworn: { team: 1, seats: [1, 2, 3, 4, 5], keeper: 11 },
+	forsworn: { team: 2, seats: [6, 7, 8, 9, 10], keeper: 12 }
+} as const
+export type Side = keyof typeof SIDES
+export const SIDE_IDS = Object.keys(SIDES) as Side[]
+export const sideOf = (team: number): Side => (team === SIDES.sworn.team ? 'sworn' : 'forsworn')

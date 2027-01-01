@@ -1,0 +1,78 @@
+/** A match as it goes: who plays which hero, what is paid by itself, home, and holds that do not add up to forever */
+import { defineComponent, defineHook, type Entity, grantAbility, heroState, homeOf, type SystemDef, type World } from '@v12-engine/engine'
+import { HERO_IDS, isHeroId } from './heroes/index'
+import { CLOCK, GOLD, HOME, SIDE_IDS, SIDES } from './numbers'
+import { VOW_IDS } from './vows'
+
+/** What a player picked before the match */
+export interface Pick {
+	hero: string
+	vow: string
+}
+
+export const SEATS: readonly number[] = SIDE_IDS.flatMap((side) => [...SIDES[side].seats])
+
+/** The hero a player plays, fallen or not */
+export function heroOfPlayer(world: World, player: number): Entity | undefined {
+	for (const hero of world.index.with(heroState, player)) return hero
+	return undefined
+}
+
+/** Puts every seat's hero down at home, with what they start with */
+export function begin(world: World, picks: Partial<Record<number, Partial<Pick>>> = {}): void {
+	for (const player of world.players.values()) {
+		if (!SEATS.includes(player.id)) continue
+		const home = homeOf(world, player.id)
+		if (!home) continue
+		const pick = picks[player.id]
+		const team = SIDE_IDS.map((side) => SIDES[side]).find(({ team }) => team === player.team)!
+		const place = (team.seats as readonly number[]).indexOf(player.id)
+		const hero = world.spawn(isHeroId(pick?.hero) ? pick.hero : HERO_IDS[place % HERO_IDS.length], player.id, { x: home.x, z: home.z + (place - 2) * 1.3 })
+		grantAbility(world, hero, pick?.vow && VOW_IDS.includes(pick.vow) ? pick.vow : VOW_IDS[0])
+		player.resources.gold = GOLD.start
+	}
+}
+
+/** When somebody was last held, so that a second hold soon after is half as long */
+const held = defineComponent<{ until: number }>({ id: 'rc.held' })
+const AGAIN = 4
+
+export const components = [held]
+
+export const hooks = [
+	defineHook({
+		hook: 'beforeBuff',
+		id: 'rc.holds',
+		run(world, event) {
+			const { buff, target } = event
+			if (event.cancelled || !buff.harmful || !target.has(heroState)) return
+			if (!buff.stun && !buff.root && !buff.control && !buff.suppress) return
+			if (world.time < (target.get(held)?.until ?? 0)) event.duration /= 2
+			target.set(held, { until: world.time + event.duration + AGAIN })
+		}
+	})
+]
+
+export const systems: SystemDef[] = [
+	{
+		name: 'rc.pay',
+		every: 30,
+		update(world, dt) {
+			if (world.time < CLOCK.firstWave) return
+			for (const player of world.players.values()) if (SEATS.includes(player.id)) player.resources.gold = (player.resources.gold ?? 0) + GOLD.second * dt
+		}
+	},
+	{
+		name: 'rc.home',
+		every: 15,
+		update(world, dt) {
+			for (const hero of world.index.with(heroState)) {
+				if (!hero.alive || hero.hidden) continue
+				const home = homeOf(world, hero.owner)
+				if (!home || (hero.pos.x - home.x) ** 2 + (hero.pos.z - home.z) ** 2 > HOME.reach ** 2) continue
+				if (hero.health < hero.maxHealth) world.heal(hero, hero.maxHealth * HOME.part * dt)
+				if (hero.mana < hero.maxMana) hero.mana = Math.min(hero.maxMana, hero.mana + hero.maxMana * HOME.part * dt)
+			}
+		}
+	}
+]
