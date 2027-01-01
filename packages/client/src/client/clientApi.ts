@@ -87,6 +87,7 @@ export interface GameClientApi extends Pick<
 	| 'pointerLock'
 	| 'portraits'
 	| 'preload'
+	| 'project'
 	| 'quality'
 	| 'recallView'
 	| 'releaseClip'

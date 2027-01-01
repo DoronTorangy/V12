@@ -56,6 +56,20 @@ export const corpses = defineComponent<Corpse[]>({ id: 'core.corpses', default: 
  */
 export const illusion = defineComponent<{ of: number; dealt: number; taken: number }>({ id: 'core.illusion', replicate: 'allies' })
 
+/**
+ * Whose face a unit wears before its enemies: they see that type in that player's colour (`EntityView.likeness`) and are
+ * told of no mask, while its own side and who only watches see who it is. Set by a game's rules, and taken off by them. For
+ * a likeness everybody sees there is `Entity.likeness`
+ *
+ * @beta
+ */
+export const disguise = defineComponent<{ type: string; owner: PlayerId }, { type: string; owner: PlayerId }>({
+	id: 'core.disguise',
+	replicate: 'everyone',
+	snapshot: (face, _entity, view) => (view.ally || view.observer ? undefined : face),
+	refs: (face) => ({ units: [(face as { type: string }).type] })
+})
+
 /** Whether a unit leaves a corpse: one of flesh (`UnitTypeDef.corpse`), and not one a spell brought */
 /**
  * How long a unit's corpse lies, in seconds, or nothing for none: a unit of flesh does, for the game's time, unless a
@@ -159,7 +173,9 @@ export const summonEffects: EffectType[] = [
 	 *
 	 * @beta
 	 */
-	defineEffect({ type: 'summon', run: (context, effect) => {
+	defineEffect({
+		type: 'summon',
+		run: (context, effect) => {
 			const { world, caster, point, level } = context
 			if (!effect.unit) return
 			const count = Math.max(Math.round(at(effect.count, level, 1)), 1)
@@ -177,20 +193,24 @@ export const summonEffects: EffectType[] = [
 					at: world.time
 				})
 			}
-		}, fields: [
-				'unit',
-				'count',
-				{ path: 'lifetime', kind: 'number', min: 0, hint: 'Seconds they stay: for good when left out' },
-				{ path: 'spread', kind: 'number', min: 0, hint: 'How many cells around where it landed they appear' },
-				{ path: 'follow', kind: 'boolean', hint: 'Walk with the caster when there is nothing to attack: yes when left out' },
-				{ path: 'aggro', options: ['nearest', 'mastersAttacker', 'none'], hint: 'Whom they go for: whoever hits the caster first when left out' },
-				{ path: 'diesWithMaster', kind: 'boolean', hint: 'Die when the caster does: yes when left out' }
-			] }),
+		},
+		fields: [
+			'unit',
+			'count',
+			{ path: 'lifetime', kind: 'number', min: 0, hint: 'Seconds they stay: for good when left out' },
+			{ path: 'spread', kind: 'number', min: 0, hint: 'How many cells around where it landed they appear' },
+			{ path: 'follow', kind: 'boolean', hint: 'Walk with the caster when there is nothing to attack: yes when left out' },
+			{ path: 'aggro', options: ['nearest', 'mastersAttacker', 'none'], hint: 'Whom they go for: whoever hits the caster first when left out' },
+			{ path: 'diesWithMaster', kind: 'boolean', hint: 'Die when the caster does: yes when left out' }
+		]
+	}),
 	/**
 	 * Corpses near where it landed rise as `unit`s of the caster's, or as what they were (`as: 'themselves'`: Animate
 	 * Dead), for `duration` seconds: `count` of them at most (2 when left out), within `radius` (6)
 	 */
-	defineEffect({ type: 'raiseDead', run: (context, effect) => {
+	defineEffect({
+		type: 'raiseDead',
+		run: (context, effect) => {
 			const { world, caster, point, level } = context
 			const themselves = effect.as === 'themselves'
 			if (!effect.unit && !themselves) return
@@ -200,7 +220,9 @@ export const summonEffects: EffectType[] = [
 				const risen = world.spawn(themselves ? corpse.type : effect.unit!, caster.owner, corpse, { facing: caster.facing, lifetime })
 				risen.set(summoned, { by: caster.id })
 			}
-		}, fields: ['unit', 'as', 'duration', 'count'] }),
+		},
+		fields: ['unit', 'as', 'duration', 'count']
+	}),
 
 	/**
 	 * The corpses of the caster's side near where it landed (within `radius`, 6) come back as what they were, their own
@@ -208,20 +230,27 @@ export const summonEffects: EffectType[] = [
 	 *
 	 * @beta
 	 */
-	defineEffect({ type: 'revive', run: (context, effect) => {
+	defineEffect({
+		type: 'revive',
+		run: (context, effect) => {
 			const { world, caster, point, level } = context
 			const most = effect.count === undefined ? Infinity : Math.round(at(effect.count, level))
-			const which = (corpse: Corpse) => world.registry.units.has(corpse.type) && world.areAllies(caster.owner, corpse.owner) && world.players.has(corpse.owner)
+			const which = (corpse: Corpse) =>
+				world.registry.units.has(corpse.type) && world.areAllies(caster.owner, corpse.owner) && world.players.has(corpse.owner)
 			for (const corpse of takeCorpses(world, point, valueOf(context, effect.radius, undefined, 6), most, which))
 				world.spawn(corpse.type, corpse.owner, corpse, { facing: caster.facing })
-		}, fields: ['count'] }),
+		},
+		fields: ['count']
+	}),
 
 	/**
 	 * Copies of the unit it was cast on (the caster, when none) appear around it, `count` of them (1), for `duration`
 	 * seconds (30): they deal `dealt` of its damage (a third) and take `taken` times as much (twice). A hero's
 	 * copies are of its level, with its health and mana as they are
 	 */
-	defineEffect({ type: 'illusion', run: (context, effect) => {
+	defineEffect({
+		type: 'illusion',
+		run: (context, effect) => {
 			const { world, caster, level } = context
 			const original = context.target ?? caster
 			// the game's say, as for any effect that reaches a unit (`beforeEffect`)
@@ -243,12 +272,14 @@ export const summonEffects: EffectType[] = [
 				copy.health = copy.maxHealth * (original.health / original.maxHealth)
 				copy.mana = Math.min(original.mana, copy.maxMana)
 			}
-		}, fields: [
-				'count',
-				'duration',
-				{ path: 'dealt', kind: 'number', min: 0, hint: 'What of its damage the copies deal: a third when left out' },
-				{ path: 'taken', kind: 'number', min: 0, hint: 'Times what they are dealt the copies take: twice when left out' }
-			] })
+		},
+		fields: [
+			'count',
+			'duration',
+			{ path: 'dealt', kind: 'number', min: 0, hint: 'What of its damage the copies deal: a third when left out' },
+			{ path: 'taken', kind: 'number', min: 0, hint: 'Times what they are dealt the copies take: twice when left out' }
+		]
+	})
 ]
 
 /** The corpses where the player sees (`Snapshot.corpses`): none to a computer, and left out where there are none */

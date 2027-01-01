@@ -53,7 +53,7 @@ const unit: UnitTypeDef = {
 		healthRegen: 0.8,
 		mana: 310,
 		manaRegen: 1.6,
-		attackDamage: 66,
+		attackDamage: 61,
 		attackSpeed: 0.5,
 		attackRange: 8.2,
 		armor: 20,
@@ -84,7 +84,7 @@ const abilities = [
 		id: 'longshot',
 		name: 'Long Shot',
 		description:
-			'A bullet along a line: {damage} physical damage, and 7% more for each cell it flew, up to twice as much. Each one it went through takes a fifth off it',
+			'A bullet along a line: {damage} physical damage, and 5% more for each cell it flew, up to 1.6 times as much. Each one it went through takes a fifth off it',
 		hotkey: 'Q',
 		range: 14,
 		manaCost: [55, 60, 65, 70],
@@ -102,8 +102,8 @@ const abilities = [
 					{
 						type: 'damage',
 						amount: [60, 95, 130, 165],
-						scaling: { attackDamage: 0.6 },
-						byDistance: { per: 0.07, most: 2 },
+						scaling: { attackDamage: 0.5 },
+						byDistance: { per: 0.05, most: 1.6 },
 						damageType: 'physical'
 					}
 				]

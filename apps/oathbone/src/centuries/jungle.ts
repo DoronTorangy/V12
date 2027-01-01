@@ -10,7 +10,8 @@ import {
 	heroState,
 	type HookDef,
 	type ListenerDef,
-	type UnitTypeDef
+	type UnitTypeDef,
+	type World
 } from '@v12-engine/engine'
 import { CLOCK } from './numbers'
 
@@ -137,14 +138,15 @@ export const jungleBuffs: BuffDef[] = [
 ]
 
 /** The hero a blow is to be thanked for: whose it is, or whose summons it is */
-const heroBehind = (source: Entity | undefined): Entity | undefined => (source?.has(heroState) ? source : undefined)
+const heroBehind = (world: World, source: Entity | undefined): Entity | undefined =>
+	source?.has(heroState) ? source : source && [...world.index.with(heroState, source.owner)][0]
 
 export const jungleListeners: ListenerDef[] = [
 	defineListener({
 		event: entityDied,
 		id: 'rc.leaves',
 		run(world, { entity, killer }) {
-			const hero = heroBehind(killer)
+			const hero = heroBehind(world, killer)
 			if (!hero?.alive) return
 			const left = LEAVES[entity.def.id]
 			if (left) applyBuff(world, hero, left, LASTS, hero)
@@ -158,7 +160,7 @@ export const jungleHooks: HookDef[] = [
 		hook: 'death',
 		id: 'rc.passes',
 		run(world, { entity, killer }) {
-			const hero = heroBehind(killer)
+			const hero = heroBehind(world, killer)
 			if (!hero?.alive || !entity.has(heroState)) return
 			for (const gift of [LAMPLIGHT, MARROW]) if (hasBuff(entity, gift)) applyBuff(world, hero, gift, LASTS, hero)
 		}

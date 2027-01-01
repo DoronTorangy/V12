@@ -3,6 +3,7 @@ import { type Entity, heroOf, heroState, heroTally, lastHitsOf, respawnIn, type 
 import { type BoneKind, bonesOf, boneTold } from './bones'
 import { doorTold, goneFor } from './door'
 import { gaolTold } from './gaol'
+import { liesOnMinimap } from './heroes/whist'
 import { gathering } from './march'
 import { CLOCK, DAY, LONG_NIGHT, MARCH, SIDE_IDS, SIDES } from './numbers'
 
@@ -43,6 +44,8 @@ export interface MatchTold {
 	door?: ReturnType<typeof doorTold>
 	/** What each side brought home */
 	bones: Record<'sworn' | 'forsworn', readonly BoneKind[]>
+	/** Where this side's minimap shows an enemy who is not there */
+	lies?: ReturnType<typeof liesOnMinimap>
 	/** What coming back at once costs, once it can be bought */
 	buyback?: number
 }
@@ -92,6 +95,7 @@ export function report(world: World, player: number): { match: MatchTold } {
 	const bone = boneTold(world)
 	const gaol = gaolTold(world)
 	const door = doorTold(world)
+	const lies = liesOnMinimap(world, team)
 	return {
 		match: {
 			time: Math.floor(world.time),
@@ -103,6 +107,7 @@ export function report(world: World, player: number): { match: MatchTold } {
 			...(gaol && { gaol }),
 			...(door && { door }),
 			...(dead && { dead }),
+			...(lies.length && { lies }),
 			...(buyback !== undefined && { buyback })
 		}
 	}

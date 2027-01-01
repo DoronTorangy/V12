@@ -1,9 +1,9 @@
 /** The heroes of the support place, one against one, and each with a friend */
-import { applyBuff, damaged, type Entity, hasBuff, isSilenced, isStunned, type World } from '@v12-engine/engine'
+import { disguise, applyBuff, damaged, type Entity, hasBuff, isSilenced, isStunned, type World } from '@v12-engine/engine'
 import { order, run } from '@v12-engine/engine/testing'
 import { describe, expect, it } from 'vitest'
 import { support } from '../src/centuries/heroes/support'
-import { borrowedFace, liesOnMinimap } from '../src/centuries/heroes/whist'
+import { liesOnMinimap } from '../src/centuries/heroes/whist'
 import { GRASS } from '../src/centuries/tiles'
 import { SIDES } from '../src/centuries/numbers'
 import { cast, everyAbilityWorks, match, meet, THEM, US } from './centuriesMatch'
@@ -278,16 +278,16 @@ describe('Whist', () => {
 	it('trades faces with a friend for 5 seconds, until one of them dies', async () => {
 		const { world, us, them, friend } = await three('liarmouth', 30, { x: 20, z: 22 })
 		cast(world, us, 'borrowedface', friend)
-		until(world, () => us.has(borrowedFace))
-		expect(us.get(borrowedFace)!.hero).toBe('stormshepherd')
-		expect(friend.get(borrowedFace)!.hero).toBe('liarmouth')
+		until(world, () => us.has(disguise))
+		expect(us.get(disguise)!.type).toBe('stormshepherd')
+		expect(friend.get(disguise)!.type).toBe('liarmouth')
 		run(world, 5.1)
-		expect(us.has(borrowedFace) || friend.has(borrowedFace)).toBe(false)
+		expect(us.has(disguise) || friend.has(disguise)).toBe(false)
 		ready(us, 'borrowedface')
 		cast(world, us, 'borrowedface', friend)
-		until(world, () => us.has(borrowedFace))
+		until(world, () => us.has(disguise))
 		world.kill(friend, them)
-		expect(us.has(borrowedFace)).toBe(false)
+		expect(us.has(disguise)).toBe(false)
 		world.dispose()
 	})
 	it('shows every enemy hero on the map for 5 seconds, and the next hit on each hurts more', async () => {

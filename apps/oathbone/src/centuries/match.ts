@@ -11,7 +11,7 @@ import {
 	type SystemDef,
 	type World
 } from '@v12-engine/engine'
-import { HERO_IDS, isHeroId } from './heroes/index'
+import { isHeroId, PLACES } from './heroes/index'
 import { CLOCK, GOLD, HOME, LONG_NIGHT, MINION_BLOWS, MINION_GROWTH, SIDE_IDS, SIDES } from './numbers'
 import { VOW_IDS } from './vows'
 
@@ -38,7 +38,10 @@ export function begin(world: World, picks: Partial<Record<number, Partial<Pick>>
 		const pick = picks[player.id]
 		const team = SIDE_IDS.map((side) => SIDES[side]).find(({ team }) => team === player.team)!
 		const place = (team.seats as readonly number[]).indexOf(player.id)
-		const hero = world.spawn(isHeroId(pick?.hero) ? pick.hero : HERO_IDS[place % HERO_IDS.length], player.id, {
+		// (who picked nobody gets one of those made for their place: drawn, so that no two matches are between the same ten)
+		const made = Object.values(PLACES)[place]
+		const drawn = made[world.rng.int(0, made.length - 1)].unit.id
+		const hero = world.spawn(isHeroId(pick?.hero) ? pick.hero : drawn, player.id, {
 			x: home.x,
 			z: home.z + (place - 2) * 1.3
 		})

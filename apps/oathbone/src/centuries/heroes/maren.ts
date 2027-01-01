@@ -29,7 +29,8 @@ import type { HeroPart } from './part'
 /** Pikewall: from where on it is the point that strikes, and how near is too near */
 const PIKE = { point: 1.3, near: 0.7, more: 1.3, less: 0.8 }
 /** The Gap: half its width, how deep behind it her own are covered, how far from it somebody is thrown, and how fast */
-const GAP = { half: 4.5, deep: 6, back: 2.5, speed: 11, lasts: 5 }
+/** The line she holds: half its length, how far behind it shelters, and for how many seconds */
+export const GAP = { half: 4.5, deep: 6, back: 2.5, speed: 11, lasts: 5 }
 const crossing = { amount: [150, 225, 300], scaling: { attackDamage: 0.6 } }
 const HURTS: EffectDef = { type: 'damage', ...crossing, damageType: 'physical' }
 /** What Dead Reef does as it breaks */

@@ -1,6 +1,6 @@
 # The Red Centuries: a 5v5 lane game in the world of Oathbone
 
-The plan of the game itself. Built so far, in plain blocks (`src/centuries`): steps 1 to 3 of section 10, and all forty items; the heroes come place by place. Play it at
+The plan of the game itself. Built so far, in plain blocks (`src/centuries`): steps 1 to 4 of section 10, all twenty-five heroes and forty items among them, in plain blocks. Play it at
 `/centuries.html` (`npm run dev -w oathbone`), online with `npm run centuries -w oathbone`. The heroes are in [heroes.md](heroes.md), the items in [items.md](items.md).
 "The Red Centuries" is what the long war is called in the story; it is a working name for the mode.
 

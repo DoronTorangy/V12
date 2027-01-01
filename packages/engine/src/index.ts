@@ -8,16 +8,7 @@
 
 // ---- Games and worlds: what a game module is, and how a world is made from one
 
-export type {
-	CreateWorldOptions,
-	Rules,
-	GameNavigationOptions,
-	GameResult,
-	LobbySetting,
-	MapWorldOptions,
-	ServerHooks,
-	ServerSeat
-} from './game'
+export type { CreateWorldOptions, Rules, GameNavigationOptions, GameResult, LobbySetting, MapWorldOptions, ServerHooks, ServerSeat } from './game'
 export { spawnStartingBase, type StartingBaseCode, type StartingBaseData, type StartingBase, placeStartingBase } from './start'
 export type { LoadWorldOptions } from './game'
 export type { Collection, GameBuilder, ModDef } from './mods'
@@ -60,7 +51,17 @@ export {
 	terrainPatchProblem,
 	applyGroundChanges
 } from './ground'
-export type { CampSettings, FogSettings, ItemSettings, ShopSettings, RuleSettings, HudShareRule, HudSharing, QueuedUnit, RuleSettingsInit } from './rules'
+export type {
+	CampSettings,
+	FogSettings,
+	ItemSettings,
+	ShopSettings,
+	RuleSettings,
+	HudShareRule,
+	HudSharing,
+	QueuedUnit,
+	RuleSettingsInit
+} from './rules'
 export { defaultSettings, resolveSettings } from './rules'
 export type { EngineMessages, Message, MessageParams, MessageRef } from './messages'
 export { engineMessage, toMessage } from './messages'
@@ -594,7 +595,17 @@ export {
 	type Targeting,
 	targetingOf
 } from './targeting'
-export { defineEffect, type EffectTypeOptions, effectTargets, endZone, mayReach, removeMissile, splitMissile, startDash, steerMissile } from './abilities/effects'
+export {
+	defineEffect,
+	type EffectTypeOptions,
+	effectTargets,
+	endZone,
+	mayReach,
+	removeMissile,
+	splitMissile,
+	startDash,
+	steerMissile
+} from './abilities/effects'
 export { launchMissile } from './abilities/effects/missile'
 export { buffEnded, effectOrigin, landEffects, runEffects } from './abilities/land'
 export { areaReach, type EffectArea, effectArea, effectHeading, inArea } from './abilities/shapes'
@@ -1041,15 +1052,7 @@ export {
 } from './veterancy'
 export { burnMana, type BurnOptions, MANA_BURN, manaBurnPack } from './manaBurn'
 export { DESTRUCTIBLES, type DestructiblesOptions, destructiblesPack } from './destructibles'
-export {
-	GROUND_OBJECTS,
-	groundObject,
-	type GroundObjectState,
-	groundObjectsPack,
-	type MadeBy,
-	madeBy,
-	useObject
-} from './groundObjects'
+export { GROUND_OBJECTS, groundObject, type GroundObjectState, groundObjectsPack, type MadeBy, madeBy, useObject } from './groundObjects'
 export {
 	ABILITY_CHANGES,
 	abilityChangesPack,
@@ -1207,7 +1210,7 @@ export {
 export { hire, hirerAt, hireRefusal } from './packs/heroes/hire'
 export { allowed, CHAT_LENGTH, chat, type ChatAudience, ping, PING_KINDS, pingKinds, type PingId as PlayerPingKind } from './talk'
 export { type Summoned, type SummonAggro, summonsOf } from './summoned'
-export { type Corpse, corpseSystem, corpses, illusion, summoned, summonEffects, summonHooks, takeCorpses, worthless } from './summons'
+export { type Corpse, corpseSystem, corpses, disguise, illusion, summoned, summonEffects, summonHooks, takeCorpses, worthless } from './summons'
 export { dispelBuffs, dispelEffects } from './abilities/dispel'
 export { exchange, give, shareWith } from './trade'
 export { askPause, pausesLeft, surrender } from './endings'

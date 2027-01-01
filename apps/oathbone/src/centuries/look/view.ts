@@ -11,11 +11,14 @@ import {
 	type UnitLook,
 	type UnitVisual
 } from '@v12-engine/client'
+import { snapshotOf } from '@v12-engine/engine'
 import { effects, icons, input, looks, PICTURES, setDownLooks, spells } from 'folk/view'
 import { ground } from '../../look/ground'
 import { hudTheme } from '../../look/hud'
 import { HERO_IDS, HEROES } from '../heroes/index'
+import { mirrored } from '../heroes/malcor'
 import type { MatchTold } from '../report'
+import { liesLayer, linesPhase } from './lines'
 import { rules } from '../rules'
 import { CORE, CORE_TOWER, GATEHOUSE, SHOP, TOWER } from '../units'
 import { widgets } from './hud'
@@ -33,6 +36,11 @@ const structures: Record<string, UnitLook> = {
 	[CORE]: blocks(5.4, [block([3.8, 1.2, 3.8]), block([2.6, 2, 2.6], STONE, 1.2), block([1.6, 1.8, 1.6], 'team', 3.2)]),
 	[SHOP]: blocks(2.4, [block([1.8, 1.3, 1.8], [0.42, 0.3, 0.2]), block([2.2, 0.3, 2.2], 'team', 1.3)]),
 	'rc.shard': blocks(0.5, [block([0.5, 0.5, 0.16], [0.86, 0.5, 0.3]), block([0.24, 0.8, 0.14], [0.95, 0.75, 0.5], 0.05)]),
+	'rc.deadtree': blocks(2.6, [
+		block([0.45, 2.4, 0.45], [0.3, 0.25, 0.2]),
+		block([1.5, 0.16, 0.16], [0.3, 0.25, 0.2], 1.6),
+		block([0.16, 0.16, 1.2], [0.3, 0.25, 0.2], 2.1)
+	]),
 	'rc.burrtrap': blocks(0.5, [block([0.9, 0.12, 0.9], [0.24, 0.22, 0.2]), block([0.5, 0.3, 0.5], [0.5, 0.44, 0.36], 0.1)]),
 	'rc.candle': blocks(0.9, [block([0.16, 0.6, 0.16], [0.85, 0.8, 0.68]), block([0.1, 0.2, 0.1], [1, 0.8, 0.35], 0.6)]),
 	'rc.candle.far': blocks(1.1, [block([0.24, 0.8, 0.24], [0.6, 0.8, 0.78]), block([0.14, 0.24, 0.14], [0.7, 1, 0.95], 0.8)]),
@@ -86,6 +94,9 @@ const pictures: IconSet = {
 	buffs: ofMine(icons.buffs)
 }
 
+/** The client's own colour of mana, for a bar that only looks like one */
+const MANA = '#4b6fff'
+
 /** The player has one thing to command, so it is always in hand: nothing is ever selected away */
 const inHand: GameFramePhase = {
 	name: 'rc.inHand',
@@ -134,20 +145,29 @@ const look: GameView = presetView({
 			}
 		}
 	},
-	units: { looks: { ...Object.fromEntries(Object.entries(looks).filter(([id]) => id in types)), ...called, ...structures } },
+	units: {
+		// (an image of Malcor wears his plate, or everybody would know which one is he)
+		hud: {
+			bars(entity) {
+				const image = snapshotOf(entity.state, mirrored)
+				return image && { show: true, label: `${image.level}  ${entity.def.name}`, extra: [{ value: image.mana, color: MANA }] }
+			}
+		},
+		looks: { ...Object.fromEntries(Object.entries(looks).filter(([id]) => id in types)), ...called, ...structures }
+	},
 	packs: [heroesViewPack()],
 	hud: {
 		theme: hudTheme,
 		icons: pictures,
 		widgets,
-		minimap: { size: 190 },
+		minimap: { size: 190, layers: [liesLayer] },
 		describe: { match: ({ state }) => state.report.match as never },
 		hide: [
 			...['console', 'topBar', 'heroPanel', 'card', 'selection', 'resources', 'clock', 'idle', 'groups', 'heroes', 'lock', 'shop', 'minimapButtons'],
 			...['layoutButton', 'legendButton', 'quickCast', 'leave', 'debugButton', 'objectives', 'allies', 'saves']
 		]
 	},
-	framePhases: [inHand]
+	framePhases: [inHand, linesPhase]
 })
 
 export const view: GameView = liteView(look, { visuals: look.units?.looks as Record<string, UnitVisual> })

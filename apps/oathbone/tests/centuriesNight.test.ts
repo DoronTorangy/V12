@@ -6,7 +6,7 @@ import { BONE_KINDS, BONE_PROPS, boneComponents, bonesOf, boneTold } from '../sr
 import { doorTold, HOST } from '../src/centuries/door'
 import { GAOL_TYPE } from '../src/centuries/gaol'
 import { altarAt, tithefield } from '../src/centuries/maps/tithefield'
-import { begin, heroOfPlayer } from '../src/centuries/match'
+import { begin, heroOfPlayer, SEATS } from '../src/centuries/match'
 import { gathering } from '../src/centuries/march'
 import { BONES, DOOR, GAOL, MARCH, SIDES } from '../src/centuries/numbers'
 import { rules } from '../src/centuries/rules'
@@ -15,7 +15,9 @@ import { WAVES } from '../src/centuries/units'
 const game = rules.toRules()
 async function field(): Promise<World> {
 	const world = await createWorldFromMap({ map: tithefield(), rules: game, seed: 5 })
-	begin(world)
+	// (always the same ten: who else they are is drawn)
+	const ten = ['tidesworn', 'skyquiver', 'stormshepherd', 'palewing', 'tidesworn']
+	begin(world, Object.fromEntries(SEATS.map((seat, i) => [seat, { hero: ten[i % 5] }])))
 	return world
 }
 describe('the nights of the Tithefield', () => {
@@ -131,7 +133,6 @@ describe('the nights of the Tithefield', () => {
 	it('opens the Last Door to who stands by it, and sends the Host down the lane of the arch somebody walks into', async () => {
 		const world = await field()
 		const ours = heroOfPlayer(world, 1)!
-		const friend = heroOfPlayer(world, 2)!
 		run(world, DOOR.at[0] + 0.5)
 		expect(doorTold(world)).toMatchObject({ phase: 'lit' })
 		const arch = world.map.points.find(({ name }) => name === 'door.ash')!
@@ -142,6 +143,8 @@ describe('the nights of the Tithefield', () => {
 			run(world, 0.5)
 		}
 		expect(doorTold(world)).toMatchObject({ phase: 'open', side: 'sworn' })
+		// (nobody plays here: by now minions have been at home and everybody else is down, so a friend is put there)
+		const friend = world.spawn('palewing', 2, { x: arch.x + 6, z: arch.z })
 		world.place(ours, { x: arch.x + 3, z: arch.z - 3 })
 		run(world, 0.4)
 		world.place(ours, arch)

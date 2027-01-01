@@ -664,6 +664,9 @@ const wordsOf = (value: number): string =>
 
 const valueOf = <T>(value: Value<T>, entity: EntityView): T => (typeof value === 'function' ? (value as (entity: EntityView) => T)(entity) : value)
 
+/** The type a unit's plate speaks of: whom it looks like, or its own. A name of its own would give an illusion or a mask away */
+const shownAs = (entity: EntityView): UnitTypeDef => (entity.likeness ? entity.game.unit(entity.likeness.type) : entity.def)
+
 /**
  * Words of a text or a badge with `{level}` or `{name}` in them, those said for the unit: its level (nothing for none),
  * its type's name. What a plate of `hud.json` says of a unit, as data
@@ -671,7 +674,7 @@ const valueOf = <T>(value: Value<T>, entity: EntityView): T => (typeof value ===
 const plateWords = (words: string, entity: EntityView): string =>
 	words.includes('{')
 		? words.replace(/\{(level|name)\}/g, (_, token: string) =>
-				token === 'name' ? entity.def.name : entity.level === undefined ? '' : wordsOf(entity.level)
+				token === 'name' ? shownAs(entity).name : entity.level === undefined ? '' : wordsOf(entity.level)
 			)
 		: words
 
@@ -989,7 +992,7 @@ export class UnitHudLayer {
 		if (look?.label !== undefined) {
 			if (look.label !== null && entity.inSight) items.push({ text: look.label, color: look.labelColor ?? this.ownerColor(entity), bold: true })
 		} else if (entity.level && entity.inSight) {
-			items.push({ text: this.titleOf(def, entity.level), color: this.ownerColor(entity), bold: true })
+			items.push({ text: this.titleOf(shownAs(entity), entity.level), color: this.ownerColor(entity), bold: true })
 		}
 		const bars: Widget[] = []
 		if (!def.invulnerable) {
@@ -1145,7 +1148,8 @@ export class UnitHudLayer {
 	 * among it (CL3): made again, and laid out again, only then
 	 */
 	private keptDefault(entity: EntityView, selected: boolean, all: boolean): DefaultPlate {
-		const { def, state } = entity
+		const { state } = entity
+		const shown = shownAs(entity)
 		const look = this.options.bars?.(entity)
 		const bars = look ? barsKey(look) : ''
 		const hurt = entity.hurt
@@ -1158,7 +1162,7 @@ export class UnitHudLayer {
 		let plate = this.defaults.get(entity)
 		if (
 			plate &&
-			plate.def === def &&
+			plate.def === shown &&
 			plate.selected === selected &&
 			plate.all === all &&
 			plate.hurt === hurt &&
@@ -1173,7 +1177,7 @@ export class UnitHudLayer {
 			return plate
 		plate = {
 			plate: this.defaultPlate(entity, selected, all, look),
-			def,
+			def: shown,
 			selected,
 			all,
 			hurt,

@@ -8,6 +8,7 @@ import {
 	productionQueue,
 	queueOf,
 	upgradeOf,
+	disguise,
 	inventorySlots,
 	snapshotOf,
 	swingTiming,
@@ -227,9 +228,9 @@ export class EntityView implements Placed {
 		return this.state.look
 	}
 
-	/** The type and owner it is drawn as, when it is not its own (`SpawnOptions.looksLike`) */
+	/** The type and owner it is drawn as, when it is not its own (`SpawnOptions.looksLike`), or the face it wears before its enemies (`disguise`) */
 	get likeness() {
-		return this.state.likeness
+		return snapshotOf(this.state, disguise) ?? this.state.likeness
 	}
 
 	/** A creep sleeping through the night */

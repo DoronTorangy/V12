@@ -5,6 +5,7 @@ import {
 	type BuffDef,
 	defineComponent,
 	defineHook,
+	disguise,
 	type Entity,
 	exactMath,
 	hasBuff,
@@ -25,12 +26,8 @@ const seen = defineComponent<{ by: boolean }>({ id: 'rc.whist.seen' })
 const wrongWay = defineComponent<{ from: Vec2; to: Vec2; start: number; until: number }>({ id: 'rc.wrongway' })
 const LIES = 3
 
-/** Whose face somebody wears for the other side: that hero's type and player. Sent to enemies alone, its own side is not fooled */
-export const borrowedFace = defineComponent<{ of: number; hero: string; player: number }, { hero: string; player: number }>({
-	id: 'rc.face',
-	replicate: 'everyone',
-	snapshot: ({ hero, player }, _entity, view) => (view.ally || view.observer ? undefined : { hero, player })
-})
+/** Whose face somebody wears for the other side, to take both off when one of the two dies */
+const borrowedFrom = defineComponent<number>({ id: 'rc.face' })
 const BORROWED = 'rc.borrowed'
 const BARE = 'rc.laidbare'
 const MORE: GreatRanks = [90, 160, 230]
@@ -165,7 +162,10 @@ const buffs: BuffDef[] = [
 		duration: 5,
 		stacking: 'refresh',
 		dispellable: false,
-		onRemove: (_world, carrier) => carrier.remove(borrowedFace)
+		onRemove(_world, carrier) {
+			carrier.remove(disguise)
+			carrier.remove(borrowedFrom)
+		}
 	},
 	{
 		id: 'rc.known',
@@ -213,7 +213,7 @@ export const whist: HeroPart = {
 	build: 'magic',
 	abilities,
 	buffs,
-	components: [seen, wrongWay, borrowedFace],
+	components: [seen, wrongWay, borrowedFrom, disguise],
 	hooks: [
 		defineHook({
 			hook: 'afterCast',
@@ -224,7 +224,10 @@ export const whist: HeroPart = {
 					[caster, target],
 					[target, caster]
 				])
-					if (hasBuff(one, BORROWED)) one.set(borrowedFace, { of: other.id, hero: other.def.id, player: other.owner })
+					if (hasBuff(one, BORROWED)) {
+						one.set(borrowedFrom, other.id)
+						one.set(disguise, { type: other.def.id, owner: other.owner })
+					}
 			}
 		}),
 		defineHook({
@@ -234,9 +237,10 @@ export const whist: HeroPart = {
 				// (or the first look after it is back would take home for a place to lie about)
 				entity.remove(seen)
 				entity.remove(wrongWay)
-				if (!entity.has(borrowedFace)) return
-				const other = world.get(entity.get(borrowedFace)?.of)
-				entity.remove(borrowedFace)
+				if (!entity.has(borrowedFrom)) return
+				const other = world.get(entity.get(borrowedFrom))
+				entity.remove(borrowedFrom)
+				entity.remove(disguise)
 				// one dead, the other's face is known
 				if (other?.alive) removeBuff(world, other, BORROWED)
 			}

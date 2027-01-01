@@ -12,6 +12,7 @@ import {
 	type Entity,
 	entityDied,
 	hasBuff,
+	heroOf,
 	heroBehind,
 	illusion,
 	laneMinion,
@@ -35,6 +36,8 @@ const TOO_GREAT = ['gaol', 'host', 'guardian']
 /** The stats that make a fighter; whoever is made after another takes these from them */
 const TAKEN = ['attackDamage', 'attackSpeed', 'attackRange', 'armor', 'magicResist', 'moveSpeed', 'health'] as const
 type Taken = Partial<Record<(typeof TAKEN)[number], number>>
+/** What the bars over an image say beside its health: his level, and his mana as he made it. An image has neither */
+export const mirrored = defineComponent<{ level: number; mana: number }>({ id: 'rc.mirrored', replicate: 'everyone' })
 /** On somebody made after another: what they have of them, over what their own type gives */
 export const likeness = defineComponent<Taken>({ id: 'rc.likeness' })
 /** On a minion he turned: the lane it goes back to */
@@ -249,7 +252,7 @@ export const malcor: HeroPart = {
 	build: 'magic',
 	abilities,
 	buffs,
-	components: [likeness, turned],
+	components: [likeness, turned, mirrored],
 	units: [
 		{
 			id: IMAGE,
@@ -279,6 +282,8 @@ export const malcor: HeroPart = {
 					if (image.def.id !== IMAGE || image.has(illusion)) continue
 					image.set(illusion, { of: caster.id, ...GLASS })
 					makeLike(world, image, caster, caster.health / caster.maxHealth)
+					image.likeness = { type: caster.def.id, owner: caster.owner }
+					image.set(mirrored, { level: heroOf(caster)?.level ?? 1, mana: caster.maxMana > 0 ? caster.mana / caster.maxMana : 0 })
 				}
 			}
 		}),
