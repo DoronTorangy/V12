@@ -4095,10 +4095,7 @@
 		{ "id": 35, "name": "stall.0", "type": "rc.trader", "owner": 0, "x": 65.5, "z": 130, "facing": 0, "scale": 1 },
 		{ "id": 36, "name": "stall.1", "type": "rc.trader", "owner": 0, "x": 93, "z": 65, "facing": 0, "scale": 1 },
 		{ "id": 37, "name": "stall.2", "type": "rc.trader", "owner": 0, "x": 150.5, "z": 86, "facing": 0, "scale": 1 },
-		{ "id": 38, "name": "stall.3", "type": "rc.trader", "owner": 0, "x": 123, "z": 151, "facing": 0, "scale": 1 },
-		{ "id": 39, "type": "rc.arch", "owner": 0, "x": 105.2, "z": 110.8, "facing": 0, "scale": 1 },
-		{ "id": 40, "type": "rc.arch", "owner": 0, "x": 108, "z": 108, "facing": 0, "scale": 1 },
-		{ "id": 41, "type": "rc.arch", "owner": 0, "x": 110.8, "z": 105.2, "facing": 0, "scale": 1 }
+		{ "id": 38, "name": "stall.3", "type": "rc.trader", "owner": 0, "x": 123, "z": 151, "facing": 0, "scale": 1 }
 	],
 	"tileset": ["rc.road","rc.meadow","rc.glade","rc.trail","rc.track","rc.bank","rc.ashroad","rc.dust","rc.blight","rc.ashtrail","rc.ashtrack","rc.husk","rc.lava","rc.bed","rc.water","rc.rim","rc.stones","rc.yard","rc.coldyard","rc.flags","rc.coldflags","rc.wreckbed","rc.kingbed"],
 	"bounds": {"x":36,"z":36,"width":144,"depth":144},

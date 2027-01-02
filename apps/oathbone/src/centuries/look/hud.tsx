@@ -9,6 +9,7 @@ import { Counter } from './counter'
 import { Fallen } from './fallen'
 import './hud.css'
 import { LookedAt } from './looked'
+import { Practice } from './practice'
 import { Scores } from './scores'
 import { Shop } from './shop'
 import { Feed, Titles } from './callouts'
@@ -71,6 +72,7 @@ export const widgets: HudWidgetDef[] = [
 	over('rc.news', 25, Feed),
 	over('rc.friends', 30, Friends),
 	over('rc.looked', 35, LookedAt),
+	over('rc.practice', 40, Practice),
 	over('rc.bar', 170, HeroBar),
 	over('rc.titles', 175, Titles),
 	over('rc.numbers', 180, Numbers),

@@ -104,7 +104,9 @@ const LEFT_BY: Record<string, string> = {
 	'rc.borrowed': 'borrowedface',
 	'rc.known': 'whatyoureallyare',
 	'rc.laidbare': 'whatyoureallyare',
-	'rc.hobbled': 'rc.hobble'
+	'rc.hobbled': 'rc.hobble',
+	// (the dummy's, on the practice field: it is held together)
+	'rc.straw': 'staples'
 }
 /** The same of an item */
 const WORN: Record<string, string> = {

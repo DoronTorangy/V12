@@ -21,6 +21,8 @@ type Panel = 'main' | 'play' | 'room' | 'armory' | 'settings' | 'results'
 export interface Kind {
 	map?: 'tithefield' | 'lane'
 	line?: Line
+	/** No match but the field to oneself: nothing is picked before it, since all of it can be changed there */
+	practice?: boolean
 }
 
 /** Straight into a match as somebody, with nobody asked anything */
@@ -36,6 +38,12 @@ export const played = (kind: Kind): void => void (last = kind)
 
 const WAYS: readonly { id: string; name: string; says: string; kind?: Kind }[] = [
 	{ id: 'computers', name: 'Against computers', says: 'Four beside you and five against you, on the whole field', kind: {} },
+	{
+		id: 'practice',
+		name: 'Practice',
+		says: 'The field to yourself: any hero, any level, nothing to wait for, and dummies to hit',
+		kind: { practice: true }
+	},
 	{ id: 'lane', name: 'One lane', says: 'You against one other, to learn a hero', kind: { map: 'lane' } },
 	{ id: 'line', name: 'Through a slow line', says: 'The whole field as it feels online, 80 ms there and back', kind: { line: { delay: 80 } } },
 	{ id: 'room', name: 'A room of your own', says: 'With friends, on a server one of you runs' }
@@ -56,6 +64,7 @@ function Home(props: { context: SceneOpenContext; results?: Result }): JSX.Eleme
 	}
 	const vigil = (kind: Kind) => {
 		sound('press-iron', 0.8)
+		if (kind.practice) return (played(kind), straightIn(goTo, kind))
 		goTo({ id: 'vigil' } as SceneRef<{ kind: Kind }>, { kind })
 	}
 	const back = () => open(panel() === 'room' ? 'play' : 'main')

@@ -1,5 +1,5 @@
 /**
- * The Last Door (`design/red-centuries/plan.md`, 5.4): twice late in a match its three arches light up in the middle of the river. A side opens it by standing
+ * The Last Door (`design/red-centuries/plan.md`, 5.4): twice late in a match its three arches come up burning in the middle of the river, where nothing stands before. A side opens it by standing
  * there unopposed; then somebody of theirs has to walk in of their own will. The arch they choose is the lane the Host walks; they are gone for
  * a minute, and those who are left are harder to hurt
  */
@@ -23,27 +23,24 @@ import { bonesOf } from './bones'
 import { down } from './march'
 import { DOOR, type Side, SIDE_IDS, sideOf, SIDES } from './numbers'
 
-export const ARCH = 'rc.arch'
 const LIT = 'rc.arch.lit'
 export const HOST = 'promisebound'
 const LEFT = 'rc.left'
 
-const arch = (id: string, name: string): UnitTypeDef => ({
-	id,
-	name,
-	kind: 'unit',
-	tags: ['prop'],
-	radius: 0.2,
-	corpse: false,
-	supply: 0,
-	sight: 0,
-	invulnerable: true,
-	ignored: true,
-	stats: { health: 100, moveSpeed: 0 }
-})
 export const doorUnits: UnitTypeDef[] = [
-	arch(ARCH, 'The Last Door'),
-	arch(LIT, 'The Last Door'),
+	{
+		id: LIT,
+		name: 'The Last Door',
+		kind: 'unit',
+		tags: ['prop'],
+		radius: 0.2,
+		corpse: false,
+		supply: 0,
+		sight: 0,
+		invulnerable: true,
+		ignored: true,
+		stats: { health: 100, moveSpeed: 0 }
+	},
 	{
 		id: HOST,
 		name: 'The Host',

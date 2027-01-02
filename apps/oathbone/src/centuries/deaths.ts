@@ -169,6 +169,8 @@ export const deathListeners = [
 		id: 'rc.deaths',
 		run(world, { entity, killer, reason }) {
 			const hero = entity.has(heroState)
+			// (one who gives way to another in practice has not fallen)
+			if (hero && reason === 'removed') return
 			const { tags } = entity.def
 			const what = tags?.includes('tower')
 				? 'tower'

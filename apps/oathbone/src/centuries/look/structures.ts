@@ -355,9 +355,8 @@ export const structures: Record<string, UnitLook> = {
 	'rc.mast': thing('iron_mast', 5, { gives: motes('#a8ccff', 0.35, 6, 0.9), lamp: [PALE, 6, 0.8] }),
 	'rc.wreck': { ...thing('wreck', 1.1), model: { src: 'harrowfell/rowboat_broken.glb', scale: 0.95, fileColours: true } },
 	'rc.bone': thing('oathbone', 2.3, { gives: { ...motes('#ffe08a', 0.6, 16, 1.4), range: 90 }, lamp: [GOLD, 9, 1], glow: 0.9 }),
-	'rc.arch': thing('last_door_broken', 4, { turn: ACROSS }),
 	'rc.arch.lit': thing('last_door_lit', 5.4, {
-		// (it stands about what is left of the broken one; shut, it is gone at once)
+		// (shut, it is gone at once)
 		scale: 1.05,
 		death: {
 			none: true,
@@ -399,7 +398,6 @@ export const structurePictures: Record<string, string> = {
 	'rc.mast': painted('iron_mast'),
 	'rc.wreck': painted('wreck'),
 	'rc.bone': painted('oathbone'),
-	'rc.arch': painted('last_door_broken'),
 	'rc.arch.lit': painted('last_door_lit'),
 	'rc.altar': painted('altar')
 }

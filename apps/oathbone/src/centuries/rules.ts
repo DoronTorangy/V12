@@ -33,6 +33,18 @@ import { marchComponents, marchHooks, marchListeners, marchSystems, marchUnits }
 import { laneMap } from './maps/lane'
 import { tithefield } from './maps/tithefield'
 import { CLOCK, DAY, fallenFor, GOLD, LAST_LEVEL, sideOf, SIDES, WIDER, xpForLevel } from './numbers'
+import {
+	practiceBuffs,
+	practiceCommands,
+	practiceComponents,
+	practiceHooks,
+	practiceListeners,
+	practiceOf,
+	practiceSystems,
+	practiceUnits,
+	SOON,
+	spotOf
+} from './practice'
 import { report } from './report'
 import { scoreComponents, scoreListeners, scoreSystems } from './score'
 import { broken, standingHooks } from './standing'
@@ -43,6 +55,7 @@ import { vowBuffs, vows } from './vows'
 
 /** Who walks out, by the wave's number: three in front, three who shoot, and a siege engine every third time; one more in front late */
 export function waveOf(world: World, wave: LaneWave): string[] {
+	if (practiceOf(world)?.waves === false) return []
 	const side = sideOf(world.player(wave.player).team)
 	const { front, shooter, siege, giant } = WAVES[side]
 	const theirs = SIDES[side === 'sworn' ? 'forsworn' : 'sworn'].keeper
@@ -100,6 +113,7 @@ export const rules = createGame({
 		...gaolUnits,
 		...doorUnits,
 		...beasts,
+		...practiceUnits,
 		...traderUnits,
 		...all(({ units }) => units)
 	]),
@@ -118,8 +132,10 @@ export const rules = createGame({
 		...doorBuffs,
 		...all(({ buffs }) => buffs),
 		...vowBuffs,
-		...itemBuffs
+		...itemBuffs,
+		...practiceBuffs
 	],
+	commands: practiceCommands,
 	items,
 	report,
 	// (the land is known to everybody from the start; who walks on it is seen only where one's side looks)
@@ -135,6 +151,7 @@ export const rules = createGame({
 		...boneComponents,
 		...gaolComponents,
 		...doorComponents,
+		...practiceComponents,
 		...all(({ components }) => components)
 	],
 	systems: [
@@ -146,9 +163,18 @@ export const rules = createGame({
 		...gaolSystems,
 		...doorSystems,
 		...traderSystems,
+		...practiceSystems,
 		...all(({ systems }) => systems)
 	],
-	listeners: [...deathListeners, ...scoreListeners, ...jungleListeners, ...itemListeners, ...marchListeners, ...all(({ listeners }) => listeners)],
+	listeners: [
+		...deathListeners,
+		...scoreListeners,
+		...jungleListeners,
+		...itemListeners,
+		...marchListeners,
+		...practiceListeners,
+		...all(({ listeners }) => listeners)
+	],
 	hooks: [
 		...hooks,
 		...itemHooks,
@@ -158,6 +184,7 @@ export const rules = createGame({
 		...gaolHooks,
 		...doorHooks,
 		...jungleHooks,
+		...practiceHooks,
 		...all(({ hooks }) => hooks)
 	],
 	packs: [
@@ -188,7 +215,11 @@ export const rules = createGame({
 		visionPack(),
 		concealmentPack({ layer: GRASS, rustle: true }),
 		lastHitsPack({ deny: false }),
-		respawnPack({ time: (_world, fallen) => fallenFor(heroOf(fallen)?.level ?? 1) })
+		respawnPack({
+			time: (world, fallen) => (practiceOf(world) ? SOON : fallenFor(heroOf(fallen)?.level ?? 1)),
+			// (who was only put there for practice stands there again)
+			at: (_world, fallen) => spotOf(fallen)
+		})
 	]
 })
 

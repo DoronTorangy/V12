@@ -5,7 +5,7 @@ import { run } from '@v12-engine/engine/testing'
 import { describe, expect, it } from 'vitest'
 import { MARGIN, SIZE, tithefield } from '../src/centuries/maps/tithefield'
 import { begin, heroOfPlayer, SEATS } from '../src/centuries/match'
-import { CLOCK, SIDES } from '../src/centuries/numbers'
+import { CLOCK, DOOR, SIDES } from '../src/centuries/numbers'
 import { rules } from '../src/centuries/rules'
 import { sheltered } from '../src/centuries/standing'
 import { GRASS, tiles } from '../src/centuries/tiles'
@@ -61,6 +61,18 @@ describe('the Tithefield', () => {
 		run(world, CLOCK.firstWave + CLOCK.everyWave + 5)
 		const minions = [...world.units.values()].filter((one) => one.alive && one.def.tags?.includes('minion'))
 		expect(minions.length).toBeGreaterThanOrEqual(36)
+	})
+
+	it('has nothing stand in the middle of the river before the Last Door comes up there', async () => {
+		const world = await field()
+		const middle = world.map.points.find(({ name }) => name === 'door.gallows')!
+		const near = () => [...world.entities.values()].filter(({ pos }) => Math.hypot(pos.x - middle.x, pos.z - middle.z) < 8).map(({ def }) => def.id)
+		run(world, 1)
+		expect(near()).toEqual([])
+		// (six minutes before the end of the longest of matches, as it were)
+		world.tick = Math.round((DOOR.at[0] - 1) * world.tickRate)
+		run(world, 2)
+		expect(near()).toEqual(['rc.arch.lit', 'rc.arch.lit', 'rc.arch.lit'])
 	})
 
 	it('lets what stands on a lane fall in its order only', async () => {

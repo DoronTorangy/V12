@@ -86,7 +86,7 @@ The size gets settled with plain blocks before anything is made pretty.
 
 - **Three lanes:** the Salt Road (top), the Gallows Road (middle), the Ash Road (bottom).
 - **The river:** half dry, with bodies in it. Two pits: one toward the top, one toward the bottom.
-- **The middle of the river:** the frame of the Last Door. It stands there broken from the first minute, so everybody wonders about it.
+- **The middle of the river:** open ground. The Last Door comes up there late in the match, and nothing stands there before it.
 - **Tall grass:** in the river, by the pits and at every way into the jungle.
 - **High ground:** the bases, and a ridge over each pit. From below you cannot see up.
 - **Through the fog:** what stands (towers, gatehouses, cores, shops) is always seen by both sides. Heroes, minions and beasts are not.
@@ -175,7 +175,7 @@ You fight it on the move, across all three lanes, in the dark.
 
 ### 5.4 The Last Door (26:00 and 30:00)
 
-The broken frame in the middle of the river lights up for 90 seconds.
+Three burning arches come up in the middle of the river for 90 seconds.
 
 1. **Open it.** Stand in its circle for 12 seconds without an enemy in it. Each Oathbone your team brought home takes 2 seconds off.
 2. **Pay.** A hero of the team has 8 seconds to walk in, freely. That hero is gone for 60 seconds, and cannot buy themselves back.
@@ -244,6 +244,14 @@ The campaign's bottom panel goes completely: no command grid, no unit portrait b
 B goes home. 1 to 6 for items, T for the ward or potion. Space centers on you, Y locks the camera to you. Alt and click pings.
 
 **The shop:** opens over the left half. Six suggested items for your hero first, then all 40 on one page with no scrolling. Click a big item and its parts are bought in order.
+
+
+### Practice
+
+In the Play menu, or `centuries.html?practice`: the whole field with nobody on it but the player, who begins at level 6. A panel at the left asks for
+everything else (`src/centuries/practice.ts`, `look/practice.tsx`): any hero, level and vow on the spot, gold, no cooldowns, free mana, no harm, minions,
+night, slow motion, and somebody to try it on: dummies that cannot be beaten and heal after 3 seconds, or heroes of either side who stand still or fight.
+It also says what the last blows came to. Every button is a debug command, and is refused in a match.
 
 ## 8. The client
 

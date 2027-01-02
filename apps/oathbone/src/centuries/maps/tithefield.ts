@@ -359,11 +359,10 @@ export function tithefield(): GameMap {
 		map.points.push({ id: 350 + i, name: `trader.${i}`, ...at, facing: 0 })
 		put(TRADER, MAP_NEUTRAL, at, `stall.${i}`)
 	}
-	// the Last Door: an arch for each lane, across the river from the one's side to the other's
+	// the Last Door: where its arches come up, one for each lane, across the river from the one's side to the other's. Nothing stands there until they do
 	for (const [i, name] of LANE_NAMES.entries()) {
 		const at = { x: SIZE / 2 + (i - 1) * ARCHES, z: SIZE / 2 - (i - 1) * ARCHES }
 		map.points.push({ id: 340 + i, name: `door.${name}`, ...at, facing: 0 })
-		put('rc.arch', MAP_NEUTRAL, at)
 	}
 	for (const [i, name] of LANE_NAMES.entries()) map.paths.push({ id: 100 + i, name, points: LANES[name], width: 5 })
 	map.data[LANE_SPAWNERS] = LANE_NAMES.flatMap((name, i) => [

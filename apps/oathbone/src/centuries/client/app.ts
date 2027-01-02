@@ -16,7 +16,7 @@ const SCENES: Scene[] = [homeScene as Scene, galleryScene, vigilScene as Scene, 
 /** What an address asks for at once, with nobody asked anything; nothing where it asks for no match */
 export function askedFor(search: string): Setup | undefined {
 	const asked = new URLSearchParams(search)
-	if (!['hero', 'map', 'delay', 'server', 'alone', 'against'].some((name) => asked.has(name))) return undefined
+	if (!['hero', 'map', 'delay', 'server', 'alone', 'against', 'practice'].some((name) => asked.has(name))) return undefined
 	const number = (name: string) => (asked.has(name) ? Number(asked.get(name)) : undefined)
 	const server = asked.get('server')
 	const map = asked.get('map') === 'lane' ? 'lane' : 'tithefield'
@@ -30,6 +30,7 @@ export function askedFor(search: string): Setup | undefined {
 		me,
 		picks: { ...drawn, ...(against && { [SIDES.forsworn.seats[0]]: { hero: against } }) },
 		...(asked.has('alone') && { alone: true }),
+		...(asked.has('practice') && { practice: true }),
 		...(asked.has('delay') && { line: { delay: number('delay')!, jitter: number('jitter'), loss: number('loss'), rate: number('rate') } }),
 		// (online the seat and who sits in it are the server's to say)
 		...(server && { online: { session: () => seatAt(server, asked.get('name') ?? 'Player') } })
@@ -46,7 +47,7 @@ export function start(target: string) {
 		setUp(setup)
 		const mine = setup.picks[setup.me]
 		if (mine?.hero && new URLSearchParams(location.search).has('hero')) keep({ hero: mine.hero, vow: kept().vow })
-		played({ map: setup.map, ...(setup.line && { line: setup.line }) })
+		played({ map: setup.map, ...(setup.practice && { practice: true }), ...(setup.line && { line: setup.line }) })
 	}
 	const first = setup ? 'match' : 'home'
 	const asked = new URLSearchParams(location.search)

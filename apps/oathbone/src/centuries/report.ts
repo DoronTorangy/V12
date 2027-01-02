@@ -7,6 +7,7 @@ import { gaolTold } from './gaol'
 import { liesOnMinimap } from './heroes/whist'
 import { gathering } from './march'
 import { CLOCK, DAY, LONG_NIGHT, MARCH, SIDE_IDS, SIDES } from './numbers'
+import { practiceOf, type PracticeTold, practiceTold } from './practice'
 import { type Course, courseOf, type Scored, scoredBy } from './score'
 import { GRASS } from './tiles'
 import { VOW_IDS } from './vows'
@@ -63,6 +64,8 @@ export interface MatchTold {
 	news: News[]
 	/** What coming back at once costs, once it can be bought */
 	buyback?: number
+	/** What is asked for where this is no match but practice */
+	practice?: PracticeTold
 	/** Once it is over: what everybody did and carried, and the gold of both sides as it went */
 	over?: { heroes: Record<number, Scored & { items: string[] }>; course: Course }
 }
@@ -111,7 +114,7 @@ function told(world: World, hero: Entity, ours: boolean): HeroTold {
 /** The next thing of the clock: the first wave, then nightfall and dawn by turns, until the night that stays */
 function comes(world: World): MatchTold['next'] {
 	const { time } = world
-	if (time < CLOCK.firstWave) return { what: 'wave', in: Math.ceil(CLOCK.firstWave - time) }
+	if (time < CLOCK.firstWave && practiceOf(world)?.waves !== false) return { what: 'wave', in: Math.ceil(CLOCK.firstWave - time) }
 	const day = DAY.length * ((DAY.dusk - DAY.dawn) / 24)
 	const into = time % DAY.length
 	if (time >= LONG_NIGHT.from) return { what: 'dawn', in: 0 }
@@ -144,6 +147,7 @@ export function report(world: World, player: number): { match: MatchTold } {
 	const gaol = gaolTold(world)
 	const door = doorTold(world)
 	const lies = liesOnMinimap(world, team)
+	const practice = practiceTold(world, player)
 	return {
 		match: {
 			time: Math.floor(world.time),
@@ -160,6 +164,7 @@ export function report(world: World, player: number): { match: MatchTold } {
 			...(dead && { dead }),
 			...(lies.length && { lies }),
 			...(buyback !== undefined && { buyback }),
+			...(practice && { practice }),
 			...(world.winner !== null && { over: lookedBack(world) })
 		}
 	}

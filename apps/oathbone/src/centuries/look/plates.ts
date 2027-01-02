@@ -118,6 +118,7 @@ export const plates: UnitHudSource = (entity: EntityView, { relation, state, ...
 	if (tags.includes('structure')) return entity.def.ignored || context.remembered ? null : kept(`stood ${relation}`, () => stoodPlate(color))
 	if (['guardian', 'gaol', 'host', 'giant'].some((tag) => tags.includes(tag))) return kept(`big ${relation}`, () => bigPlate(color))
 	if (tags.includes('beast')) return kept('beast', () => ({ show: true, lift: 5, items: [health(84, 8, color, { ticks: 250 })] }))
+	if (tags.includes('dummy')) return kept(`dummy ${relation}`, () => ({ show: true, lift: 6, items: [health(112, 10, color, { ticks: 250 })] }))
 	if (!tags.includes('minion')) return context.default()
 	if (relation !== 'enemy') return kept(`minion ${relation}`, () => minionPlate(color, undefined))
 	let plate = minions.get(state)

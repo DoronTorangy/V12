@@ -1,0 +1,201 @@
+.rc-practice {
+	position: absolute;
+	inset: 190px auto auto 12px;
+	width: 296px;
+	max-block-size: calc(100% - 202px);
+	overflow-y: auto;
+	display: grid;
+	gap: 8px;
+	padding: 9px 11px 11px;
+	border-radius: 8px;
+	color: #efe5cd;
+	font-size: 13px;
+	background: linear-gradient(180deg, rgb(58 48 39 / 0.95), rgb(33 27 23 / 0.96));
+	box-shadow:
+		inset 0 0 0 1px rgb(196 166 112 / 0.3),
+		0 0 0 1px rgb(0 0 0 / 0.75),
+		0 5px 18px rgb(0 0 0 / 0.4);
+	pointer-events: auto;
+	font-variant-numeric: tabular-nums;
+}
+.rc-practice header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+.rc-practice header button {
+	display: flex;
+	gap: 8px;
+	font-size: 16px;
+	font-weight: 700;
+	color: #f0dcae;
+}
+.rc-practice output {
+	text-align: end;
+	line-height: 1.15;
+}
+.rc-practice output b {
+	font-size: 17px;
+	color: #ffcf7a;
+}
+.rc-practice small {
+	display: block;
+	font-size: 11px;
+	color: #bcae92;
+}
+.rc-practice h3 {
+	margin-block-start: 3px;
+	padding-block-start: 8px;
+	border-block-start: 1px solid rgb(196 166 112 / 0.25);
+	font-size: 13px;
+	font-weight: 700;
+	color: #f0dcae;
+}
+.rc-practice-you {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.rc-practice-you img {
+	width: 46px;
+	height: 46px;
+	object-fit: cover;
+	border-radius: 4px;
+	box-shadow:
+		0 0 0 1px #000,
+		0 0 0 2px #b9924c;
+}
+.rc-practice-you div {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+.rc-practice-you strong {
+	font-size: 15px;
+}
+.rc-practice-row {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+}
+.rc-practice-row > span {
+	width: 42px;
+	color: #bcae92;
+}
+.rc-practice-row button {
+	flex: 1;
+}
+.rc-practice-row button,
+.rc-practice-you button {
+	min-height: 28px;
+	padding: 3px 8px;
+	border-radius: 4px;
+	font-weight: 600;
+	white-space: nowrap;
+	background: rgb(234 223 200 / 0.09);
+	box-shadow: inset 0 0 0 1px rgb(234 223 200 / 0.18);
+}
+.rc-practice-row button:hover:not(:disabled),
+.rc-practice-you button:hover {
+	background: rgb(234 223 200 / 0.19);
+}
+.rc-practice-row button:disabled {
+	opacity: 0.4;
+}
+.rc-practice-row button[aria-pressed='true'],
+.rc-practice-you button[aria-pressed='true'] {
+	color: #201810;
+	background: #dcb15e;
+}
+.rc-practice-pair button {
+	padding-inline: 4px;
+	font-size: 12px;
+}
+.rc-practice-vows button {
+	flex: none;
+	width: 30px;
+	height: 30px;
+	min-height: 0;
+	padding: 0;
+	overflow: hidden;
+}
+.rc-practice-vows button[aria-pressed='true'],
+.rc-practice-heroes button[aria-pressed='true'] {
+	box-shadow: 0 0 0 2px #e8bd66;
+}
+.rc-practice-vows img,
+.rc-practice-heroes img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.rc-practice-switches {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 3px 10px;
+}
+.rc-practice-switch {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	min-height: 26px;
+	text-align: start;
+}
+.rc-practice-switch i {
+	position: relative;
+	width: 28px;
+	height: 16px;
+	border-radius: 8px;
+	background: rgb(0 0 0 / 0.5);
+	box-shadow: inset 0 0 0 1px rgb(234 223 200 / 0.25);
+}
+.rc-practice-switch i::after {
+	content: '';
+	position: absolute;
+	inset: 3px auto auto 3px;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: #bcae92;
+}
+.rc-practice-switch[aria-checked='true'] i {
+	background: #b9924c;
+}
+.rc-practice-switch[aria-checked='true'] i::after {
+	translate: 12px 0;
+	background: #fff3d6;
+}
+.rc-practice button:focus-visible {
+	outline: 2px solid #f0dcae;
+	outline-offset: 1px;
+}
+.rc-practice-heroes {
+	display: grid;
+	gap: 4px;
+}
+.rc-practice-heroes div {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+}
+.rc-practice-heroes span {
+	width: 50px;
+	font-size: 12px;
+	color: #bcae92;
+}
+.rc-practice-heroes button {
+	width: 39px;
+	height: 39px;
+	border-radius: 4px;
+	overflow: hidden;
+	box-shadow: 0 0 0 1px #000;
+}
+.rc-practice-heroes button:hover {
+	filter: brightness(1.25);
+}
+/* who was asked for to be a friend, beside it */
+.rc-friends.rc-aside {
+	inset: 190px auto auto 322px;
+}

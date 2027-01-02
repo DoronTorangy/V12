@@ -92,7 +92,7 @@ export function Friends({ client }: Part): JSX.Element {
 		{ equals: (a, b) => a.join() === b.join() }
 	)
 	return (
-		<div class='rc-friends' classList={{ 'rc-lower': !!client.ui.slot('looked') }}>
+		<div class='rc-friends' classList={{ 'rc-lower': !!client.ui.slot('looked'), 'rc-aside': !!told(client)?.practice }}>
 			<Index each={players()}>
 				{(player) => (
 					<Show when={heroAt(client, player())}>

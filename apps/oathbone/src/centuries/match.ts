@@ -32,10 +32,10 @@ export function heroOfPlayer(world: World, player: number): Entity | undefined {
 	return undefined
 }
 
-/** Puts every seat's hero down at home, with what they start with; who has one already keeps it */
-export function begin(world: World, picks: Partial<Record<number, Partial<Pick>>> = {}): void {
+/** Puts the hero of every seat (or of these only) down at home, with what they start with; who has one already keeps it */
+export function begin(world: World, picks: Partial<Record<number, Partial<Pick>>> = {}, seats: readonly number[] = SEATS): void {
 	for (const player of world.players.values()) {
-		if (!SEATS.includes(player.id) || heroOfPlayer(world, player.id)) continue
+		if (!seats.includes(player.id) || heroOfPlayer(world, player.id)) continue
 		const home = homeOf(world, player.id)
 		if (!home) continue
 		const pick = picks[player.id]

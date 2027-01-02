@@ -7,6 +7,7 @@ import { dressed } from '../maps/dressed'
 import { laneMap } from '../maps/lane'
 import { begin, SEATS } from '../match'
 import { LINE } from '../numbers'
+import { beginPractice } from '../practice'
 import { rules } from '../rules'
 import { CORE } from '../units'
 import { type Picks, seatOf } from './draft'
@@ -28,6 +29,8 @@ export interface Setup {
 	picks: Picks
 	/** Nobody else plays */
 	alone?: boolean
+	/** No match: the field with nobody on it but who is asked for (`practice.ts`) */
+	practice?: boolean
 	line?: Line
 	/**
 	 * Who sits down with whom, where that is still being picked as the match is put up (the Vigil): the field is made meanwhile, beside the picture looked at,
@@ -57,7 +60,11 @@ const fieldOf = async ({ map }: Setup): Promise<World> =>
 	createWorldFromMap({ map: await landOf(map), rules: game.toRules(), seed: 1 + Math.floor(Math.random() * 1e6) })
 
 /** Everybody set down on the field, and the computers in their seats */
-function sitDown(world: World, { me, picks, alone }: Setup): World {
+function sitDown(world: World, { me, picks, alone, practice }: Setup): World {
+	if (practice) {
+		beginPractice(world, me, picks[me])
+		return world
+	}
 	begin(world, picks)
 	if (!alone) for (const seat of SEATS) if (seat !== me && world.players.has(seat)) world.computers.seat(seat)
 	return world
