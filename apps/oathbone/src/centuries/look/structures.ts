@@ -6,6 +6,8 @@
 import type { EntityView, FxDef, ModelDef, ShotDef, UnitLook } from '@v12-engine/client'
 import { builders, flames, type HallFacts, motes, steam } from 'folk/view'
 import { type Side, SIDES } from '../numbers'
+import { MIDDLE } from '../maps/tithefield'
+import { TRADER } from '../traders'
 import { CORE, CORE_TOWER, GATEHOUSE, SHOP, TOWER } from '../units'
 import { towers } from './fx/shared'
 
@@ -263,6 +265,26 @@ function thing(
 	}
 }
 
+/** A trader's tent, as the half of the land it stands in: it looks at who plays, whichever way its ring of rock is open */
+const tent = (half: 'green' | 'black', light: Rgb): ModelDef => ({
+	src: `centuries/trader_tent_${half}.glb`,
+	scale: 1,
+	turn: Math.PI,
+	fileColours: true,
+	lights: [{ offset: [0, 1.6, -1.6], color: light, intensity: 0.7, range: 7 }]
+})
+const TENTS = { green: tent('green', GOLD), black: tent('black', RED) }
+const stall: UnitLook = {
+	height: 3,
+	blood: false,
+	model: TENTS.green,
+	looks: TENTS,
+	mix: ['green'],
+	modelFor: ({ pos }) => (pos.x + pos.z < 2 * MIDDLE ? TENTS.green : TENTS.black),
+	shapes: [],
+	aim: { stands: 0 }
+}
+
 /** The three arches stand in a row along the river, which runs from corner to corner */
 const ACROSS = Math.PI / 4
 /** What stands in the door once it is open: it goes in, not out */
@@ -322,6 +344,7 @@ export const structures: Record<string, UnitLook> = {
 		...ours(MAKERS.sworn('shop', { height: 3.4, cells: 2, lamps: [lamp('sworn', 'light1', 6)], gives: [{ fx: warm(0.5), at: 'ember1' }] })),
 		onDeath: undefined
 	},
+	[TRADER]: stall,
 	'rc.shard': thing('staple_shard', 1.1, { gives: motes('#ff8a3a', 0.25, 4, 0.6), still: true }),
 	'rc.deadtree': thing('dead_tree', 3.2, { gives: motes('#a8d84a', 0.5, 3, 0.7), vary: { scale: 0.15, lean: 0.05 } }),
 	'rc.burrtrap': thing('burr_trap', 0.6),
@@ -365,6 +388,7 @@ export const structurePictures: Record<string, string> = {
 	[CORE]: painted('sworn_core'),
 	[`${CORE}.forsworn`]: painted('forsworn_core'),
 	[SHOP]: painted('shop'),
+	[TRADER]: painted('shop'),
 	'rc.shard': painted('staple_shard'),
 	'rc.deadtree': painted('dead_tree'),
 	'rc.burrtrap': painted('burr_trap'),

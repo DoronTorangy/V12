@@ -58,7 +58,8 @@ export function fxOf(abilities: readonly AbilityDef[], buffs: readonly BuffDef[]
 	return {
 		defs: Object.assign({}, folkEffects, rest.effects, ...FILES.map(({ effects }) => effects)) as typeof rest.effects,
 		abilities: { looks, styles: { centuries: centuriesSpell(() => looks), wilds: wildsSpell } },
-		marks: { aim: drawAim, levelUp: false, impact: false } as const,
+		// (what is seen for a while, by a lantern or a crow, is drawn by whoever shows it: `items.ts`)
+		marks: { aim: drawAim, levelUp: false, impact: false, reveal: false } as const,
 		/** What happens, drawn: one of `liteView`'s `renderers` */
 		renderer: happens(() => looks)
 	}

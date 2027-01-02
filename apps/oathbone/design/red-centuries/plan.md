@@ -37,7 +37,7 @@ Two teams of five fight over a dead battlefield. Three lanes, a jungle between t
 | A clear jungle with two strong camps      | Buying yourself back, once a match           | A door that wants one of you          |
 | No gold lost when you die                 | High ground, and trees that can be destroyed | A last night that does not end        |
 
-**Left out on purpose:** killing your own minions to deny them, couriers, secret shops, runes to set up before a match, hero bans.
+**Left out on purpose:** killing your own minions to deny them, couriers, runes to set up before a match, hero bans.
 Each adds things to learn or slows the start.
 
 ## 2. The clock
@@ -65,7 +65,7 @@ One rule players can remember: **the dead at night, the bones at dawn.** A day l
 ### What keeps it fast
 
 - First ultimate around minute 4, full level around minute 24.
-- Little stands in the way: two towers in each lane, then its gatehouse, then the core with two towers of its own.
+- Little stands in the way: three towers in each lane (one near the river, one halfway, one at the base's mouth), then its gatehouse, then the core with two towers of its own.
 - Coming back to life takes 6 seconds at level 1 and 40 at level 15.
 - Going home takes 6 seconds, and you leave the base at a run until you reach your first tower.
 - Gold comes by itself: about 3 a second. A carry has a full set around minute 27.
@@ -81,7 +81,7 @@ It is there so that no match drags on. It must never decide a match before 33:00
 
 ## 3. The map: the Tithefield
 
-A square of about 128 by 128 cells, bases in opposite corners, a river across the middle. Walking from core to core takes about 40 seconds.
+A square of 144 by 144 cells, walled bases in opposite corners, a river across the middle. The jungle is open ground with islands of rock in it, and paths that wind between them (after the owner's pictures, 2 January 2027).
 The size gets settled with plain blocks before anything is made pretty.
 
 - **Three lanes:** the Salt Road (top), the Gallows Road (middle), the Ash Road (bottom).
@@ -107,6 +107,8 @@ A wave is 3 in front and 3 shooters, with a siege one in every third wave.
 ## 4. The jungle
 
 Five camps a side, the same on both, back 100 seconds after they fall.
+
+**The traders:** four stalls, two in each half, each behind two guards. With both guards down either side may buy there, until the guards are due back 100 seconds later. They sell what one uses up: healing, mana, speed, a shield, strength, a few seconds unseen, a look at a far place (`traders.ts`).
 
 | Camp                 | Who                | For killing it                                                                      |
 | -------------------- | ------------------ | ----------------------------------------------------------------------------------- |

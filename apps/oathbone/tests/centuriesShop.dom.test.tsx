@@ -40,10 +40,15 @@ const ware = (id: string) => one(`.rc-boards [data-item="${id}"]`)
 const why = () => document.querySelector('[data-rc-why]')?.textContent ?? ''
 
 describe('the shop', () => {
-	it('has every item on its boards, once, with its price and its picture', () => {
+	it('has every item of home’s on its boards, once, with its price and its picture', () => {
 		shop(500)
 		const there = [...document.querySelectorAll<HTMLElement>('.rc-boards [data-item]')]
-		expect(there.map(({ dataset }) => dataset.item).sort()).toEqual(items.map(({ id }) => id).sort())
+		expect(there.map(({ dataset }) => dataset.item).sort()).toEqual(
+			items
+				.filter(({ tags }) => !tags?.includes('trader'))
+				.map(({ id }) => id)
+				.sort()
+		)
 		for (const each of there) {
 			expect(each.querySelector('b')!.textContent).toBe(String(itemOf(each.dataset.item!).cost!.gold))
 			expect(each.querySelector('img')!.getAttribute('src')).toMatch(/images\/centuries\/items\/\w+\.webp$/)

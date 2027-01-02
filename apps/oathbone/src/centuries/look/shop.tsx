@@ -1,6 +1,6 @@
 /**
  * The shop of a match, on the left of the screen: what one's hero is best off with, everything there is on one board, what one thing is and is made of, and
- * what the hero carries. It opens anywhere; only at home does it sell. The engine's own window (the slot `shop`) is open behind it for as long as the hero
+ * what the hero carries. It opens anywhere; only at home does it sell, and what the traders in the jungle have only they do (`traders.ts`). The engine's own window (the slot `shop`) is open behind it for as long as the hero
  * stands there
  */
 import type { HeroPanelInfo, HudClient } from '@v12-engine/client'
@@ -10,6 +10,7 @@ import { groupRefusal } from '@v12-engine/engine'
 import { createEffect, createMemo, createSignal, For, type JSX, on, onCleanup, Show } from 'solid-js'
 import { waysOf } from '../brain'
 import { items } from '../items'
+import { TRADER_WARES } from '../traders'
 import { itemIcon } from './icons'
 import { Gold, goldOf, type Item, ItemDetails, itemOf, priceFor } from './item'
 import { mine, nameOf, type Part } from './told'
@@ -43,6 +44,11 @@ const isPart = (item: Item) => item.tier === 'basic'
 /** Of one kind: the parts, then what is made of them */
 const ofKind = (kind: string, parts: boolean) => items.filter((item) => item.tags?.includes(kind) && isPart(item) === parts)
 
+/** What home has and no trader: who has it is home */
+const HOMES = 'rc.rustblade'
+/** What only the traders have */
+const onRoad = (id: string) => !!itemOf(id).tags?.includes('trader')
+
 /** What of an item is looked through for a word */
 const said = new Map(items.map((item) => [item.id, `${item.name} ${item.description} ${item.tags?.join(' ')}`.toLowerCase()]))
 
@@ -67,6 +73,19 @@ export function Shop({ client }: Part): JSX.Element {
 	const gold = createMemo(() => Math.floor(client.ui.resources().amounts.find(({ id }) => id === 'gold')?.amount ?? 0))
 	const trades = () => client.ui.slot('shop')
 	const near = createMemo(() => !!hero()?.shop)
+	/** Whose wares are looked at: home's, or what the traders in the jungle have */
+	const [road, setRoad] = createSignal(false)
+	/** Where the hero stands: at home, at a trader whose guards are down, or at neither */
+	const at = createMemo<'home' | 'road' | undefined>(() =>
+		!near() ? undefined : trades()?.items && !trades()!.items.some(({ id }) => id === HOMES) ? 'road' : 'home'
+	)
+	createEffect(
+		on(at, (where) => {
+			if (!where) return
+			setRoad(where === 'road')
+			pick(undefined)
+		})
+	)
 
 	// the engine's window is open while this one is and the hero stands at home, and if that one goes while the hero is there, somebody closed it
 	createEffect(
@@ -97,7 +116,7 @@ export function Shop({ client }: Part): JSX.Element {
 	const ways = () => waysOf.get(mine(client)?.hero ?? '') ?? []
 	const way = (): readonly string[] => ways()[other() % Math.max(1, ways().length)] ?? []
 	const next = createMemo(() => way().find((id) => !carried().includes(id)))
-	const shown = () => picked() ?? next() ?? items[0].id
+	const shown = () => picked() ?? (road() ? TRADER_WARES[0] : (next() ?? items[0].id))
 	const found = () => {
 		const word = asked().trim().toLowerCase()
 		return word ? items.filter(({ id }) => word.split(/\s+/).every((one) => said.get(id)!.includes(one))) : undefined
@@ -120,7 +139,9 @@ export function Shop({ client }: Part): JSX.Element {
 	function deal(id: string): Deal {
 		const { price, uses } = priceFor(id, carried())
 		if (!hero()) return { price, why: 'You can buy once you are back' }
-		if (!near()) return { price, why: 'You can only buy at home' }
+		if (at() !== 'road' && onRoad(id)) return { price, why: 'Only the traders in the jungle have this' }
+		if (at() === 'road' && !TRADER_WARES.includes(id)) return { price, why: 'Only home has this' }
+		if (!at()) return { price, why: TRADER_WARES.includes(id) && road() ? 'You can only buy at home or from a trader' : 'You can only buy at home' }
 		const why = refused(id, uses)
 		if (why) return { price, why }
 		if (price <= gold()) return { buys: id, price }
@@ -228,7 +249,15 @@ export function Shop({ client }: Part): JSX.Element {
 				onContextMenu={(event) => event.preventDefault()}
 			>
 				<header class='rc-shop-head'>
-					<h2>Shop</h2>
+					<h2>{road() ? 'Trader' : 'Shop'}</h2>
+					<nav class='rc-shop-whose' aria-label='Whose wares'>
+						<button type='button' aria-pressed={!road()} onClick={() => (setRoad(false), pick(undefined))}>
+							Home
+						</button>
+						<button type='button' data-rc-road aria-pressed={road()} onClick={() => (setRoad(true), pick(undefined))}>
+							Trader
+						</button>
+					</nav>
 					<input
 						type='search'
 						placeholder='Search: a name, or what it does'
@@ -257,7 +286,19 @@ export function Shop({ client }: Part): JSX.Element {
 				</header>
 
 				<div class='rc-shop-left'>
-					<section class='rc-shop-way' aria-label='What to buy'>
+					<Show when={road() && !found()}>
+						<section class='rc-road' data-rc-wares>
+							<p>
+								{at() === 'road'
+									? 'The stall is open until its guards are back.'
+									: 'Four traders stand in the jungle. Beat a trader’s two guards, and the stall is open.'}
+							</p>
+							<div class='rc-found'>
+								<For each={TRADER_WARES}>{(id) => <Ware id={id} wide />}</For>
+							</div>
+						</section>
+					</Show>
+					<section class='rc-shop-way' aria-label='What to buy' hidden={road()}>
 						<h3>
 							For {nameOf(mine(client)?.hero ?? '')}, in this order
 							<Show when={ways().length > 1}>
@@ -273,7 +314,7 @@ export function Shop({ client }: Part): JSX.Element {
 					<Show
 						when={found()}
 						fallback={
-							<div class='rc-boards'>
+							<div class='rc-boards' hidden={road()}>
 								<For each={BOARDS}>
 									{(row) => (
 										<div>
@@ -312,7 +353,7 @@ export function Shop({ client }: Part): JSX.Element {
 								{(one) => (
 									<>
 										<Show when={!trades()}>
-											<p data-rc-why>You can only sell at home</p>
+											<p data-rc-why>You can only sell at home or to a trader</p>
 										</Show>
 										<button type='button' class='rc-plate' data-rc-sell disabled={!trades()} onClick={() => sell(one().id)}>
 											Sell <Gold much={one().sells} />

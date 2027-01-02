@@ -1,5 +1,5 @@
 /**
- * What stands on the lanes, and in what order it falls: a lane's outer tower, its inner one, its gatehouse; with any gatehouse gone the core's own two
+ * What stands on the lanes, and in what order it falls: a lane's outer tower, its inner one, the one at the base's mouth, its gatehouse; with any gatehouse gone the core's own two
  * towers, and then the core. What stands behind another is not hurt at all. The outer ones are hard to hurt until their hour, and in the Long Night
  * everything that stands weakens
  */
@@ -9,6 +9,9 @@ import { CORE, CORE_TOWER, GATEHOUSE, TOWER } from './units'
 
 /** Until their hour, the part of a blow an outer tower takes */
 const SHELTERED = 0.6
+
+/** A lane's towers, in the order they fall */
+const FALLS = ['outer', 'inner', 'base']
 
 const standing = (world: World, owner: number, type: string): Entity[] =>
 	[...world.entities.values()].filter((one) => one.alive && one.owner === owner && one.def.id === type)
@@ -25,7 +28,8 @@ export function sheltered(world: World, one: Entity): boolean {
 	if (!lane) return false
 	const towers = () => standing(world, one.owner, TOWER).filter((tower) => laneOf(world, tower)[0] === lane)
 	if (id === GATEHOUSE) return towers().length > 0
-	return place === 'inner' && towers().some((tower) => laneOf(world, tower)[1] === 'outer')
+	const before = FALLS.slice(0, Math.max(0, FALLS.indexOf(place)))
+	return before.length > 0 && towers().some((tower) => before.includes(laneOf(world, tower)[1]))
 }
 
 /** One gatehouse for every lane */

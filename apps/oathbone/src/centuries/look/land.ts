@@ -28,10 +28,10 @@ const tall = foliage({
 			...blades,
 			colors: {
 				foot: [0.1, 0.24, 0.08],
-				tip: [0.62, 0.84, 0.3],
+				tip: [0.5, 0.72, 0.34],
 				vary: 0.08,
-				stops: [{ at: 0.55, color: [0.3, 0.56, 0.16] }],
-				patches: { amount: 0.25, to: [0.7, 0.82, 0.34] }
+				stops: [{ at: 0.55, color: [0.25, 0.47, 0.19] }],
+				patches: { amount: 0.25, to: [0.6, 0.72, 0.38] }
 			}
 		},
 		[TALL_OF.forsworn]: {

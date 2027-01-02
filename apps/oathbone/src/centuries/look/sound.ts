@@ -87,6 +87,14 @@ const SPELLS: Record<string, string> = {
 	'rc.candle': 'lamp-lit',
 	'rc.dust': 'poisoned',
 	'rc.drink': 'pearlmend',
+	// (what the traders in the jungle have: water over a wound, a gulp, a strap drawn tight and air, a shell that shuts, a cloak turned)
+	'rc.drinkred': 'mends-brinehold',
+	'rc.drinkdeep': 'drowns',
+	'rc.oilfeet': 'mends-windhollow',
+	'rc.drinkbark': 'shell-closes',
+	'rc.oilblade': 'duel-scrape',
+	'rc.salve': 'fades',
+	'rc.crow': 'crows-leave',
 	recall: 'opengate'
 }
 const LANDS: Record<string, string> = {
@@ -159,6 +167,8 @@ export function withMatchSounds(look: GameView): GameView {
 	const soundFor: SoundChooser = (event, context) => {
 		// (who is back is heard by who is back, and not ten times over the whole field)
 		if (event.type === 'revived' && context.entity?.owner !== context.state.playerId) return null
+		// (edge on edge, made for a film: small here)
+		if (event.type === 'cast' && event.ability === 'rc.oilblade') return { sound: 'duel-scrape', volume: 0.35 }
 		return chosen?.(event, context)
 	}
 	return {

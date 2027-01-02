@@ -71,6 +71,37 @@
 	color: #f0d9a0;
 	text-shadow: 0 2px 3px #000;
 }
+/* whose wares: home's, or a trader's */
+.rc-shop-whose {
+	display: flex;
+	gap: 0.3em;
+}
+.rc-shop-whose button {
+	padding: 0.3em 0.9em;
+	font: inherit;
+	font-weight: 700;
+	color: #b8a884;
+	background: rgb(0 0 0 / 0.4);
+	box-shadow: 0 0 0 1px #57482f;
+}
+.rc-shop-whose button:hover {
+	color: #f2e8d2;
+}
+.rc-shop-whose button[aria-pressed='true'] {
+	color: #1c140a;
+	background: #d8b468;
+}
+.rc-shop-whose button:focus-visible {
+	outline: 2px solid #e6c27a;
+	outline-offset: 1px;
+}
+.rc-shop [hidden] {
+	display: none;
+}
+.rc-road > p {
+	margin: 0 0 0.7em;
+	color: #cdbd9a;
+}
 .rc-shop-head input {
 	flex: 1;
 	max-width: 24em;

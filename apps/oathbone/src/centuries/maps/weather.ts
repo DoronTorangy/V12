@@ -73,7 +73,7 @@ export const weather: MapEnvironment = {
 	light: { ...NOON, sunAround: 318, sunUp: 52 },
 	wind: { around: 70, strength: 0.4, gusts: 0.5 },
 	cloudLayer: { height: 46, scale: 60, cover: 0.34, opacity: 0, shadows: 0.14 },
-	water: { shallow: [0.27, 0.66, 0.78], deep: [0.07, 0.36, 0.62] },
+	water: { shallow: [0.28, 0.62, 0.66], deep: [0.06, 0.34, 0.46] },
 	lamps: { brightness: 0.5 },
 	picture: {
 		tone: 'neutral',

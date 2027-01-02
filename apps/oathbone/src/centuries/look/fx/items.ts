@@ -1,11 +1,13 @@
 /** How vows and what is carried look (`vows.ts`, `items.ts`). Names of effects begin with `item:` */
-import type { FxDef, FxPart } from '@v12-engine/client'
+import type { FxDef, FxPart, FxPath } from '@v12-engine/client'
 import { gold, mending, plain } from './colors'
 import {
 	after,
 	amber,
 	arrows,
+	BEFORE,
 	before,
+	breaking,
 	breaks,
 	BREAST,
 	closes,
@@ -13,8 +15,10 @@ import {
 	cold,
 	cooling,
 	dome,
+	drops,
 	edge,
 	fade,
+	feathers,
 	flare,
 	halo,
 	hot,
@@ -44,11 +48,17 @@ import { disc, hoop, hoopOnce, kept, lasts, moths, once, shakes, shown, washed }
 
 const rope: Palette = { deep: '#3a2814', body: '#a87c44', light: '#e8c890', heart: '#fff4dc' }
 const night: Palette = { deep: '#10142c', body: '#4a5aa8', light: '#a8b8f8', heart: '#eef2ff' }
+const dusk: Palette = { deep: '#0a0818', body: '#221c4c', light: '#5a4ca8', heart: '#8c7ce0' }
 const sand: Palette = { deep: '#4a3610', body: '#d8a840', light: '#ffe49a', heart: '#fffbe6' }
 const iron: Palette = { deep: '#22262c', body: '#8a94a4', light: '#d8e0ec', heart: '#ffffff' }
 const lamp: Palette = { deep: '#0c3a3a', body: '#3cb8a8', light: '#a8fff0', heart: '#f0fffc' }
 const wine: Palette = { deep: '#3a0a1c', body: '#b0304c', light: '#ff9aa8', heart: '#fff0e8' }
 const moth: Palette = { deep: '#33304a', body: '#9a8cc8', light: '#e4dcfa', heart: '#ffffff' }
+const red: Palette = { deep: '#4a0808', body: '#e03020', light: '#ff8470', heart: '#fff0e6' }
+const deep: Palette = { deep: '#06204a', body: '#2078e8', light: '#7cc8ff', heart: '#f0faff' }
+const hare: Palette = { deep: '#24401c', body: '#8ccc68', light: '#d4f8b0', heart: '#fbfff0' }
+const bark: Palette = { deep: '#2c1a0c', body: '#9a6a38', light: '#e0b878', heart: '#fff2d4' }
+const whet: Palette = { deep: '#4a3410', body: '#f0a830', light: '#ffe08c', heart: '#ffffff' }
 const thorn: Palette = { deep: '#1c2c10', body: '#6a8a3a', light: '#c8e088', heart: '#f8ffe0' }
 const DUST = '#d8ccb0'
 
@@ -57,6 +67,26 @@ const HEARD = 8
 const BLOWN = 9
 const LIT = { wide: 7, time: 5 }
 const NINE = 3.5
+/** The crow: how far it sees and for how long, as the rules have it; how far out it circles and how many times round a second */
+const CROW = { wide: 11, time: 8, out: 3.4, turns: 0.24 }
+const CROW_MODEL = 'harrowfell/crow.glb'
+/** Up off the ground in a widening turn, then round and round, and away upwards at the end */
+const crowAt: [number, number, number] = [0, 0, 0]
+const circling: FxPath = (age, life) => {
+	const turn = age * CROW.turns * Math.PI * 2
+	const out = CROW.out * Math.min(1, 0.15 + age / 1.4)
+	crowAt[0] = Math.cos(turn) * out
+	crowAt[1] = 0.8 + 4.2 * (1 - (1 - Math.min(1, age / 1.5)) ** 2) + Math.max(0, age - life + 1) * 4
+	crowAt[2] = Math.sin(turn) * out
+	return crowAt
+}
+/** Out of a hand, ahead and up */
+const leaving: FxPath = (age) => {
+	crowAt[0] = 0
+	crowAt[1] = 2 + age * 3.2
+	crowAt[2] = 0.4 + age * 5 + age * age * 3
+	return crowAt
+}
 
 /** Something said with a picture over whoever it is, once */
 const told = (name: string, of: Palette, size = 1.3, high = 2.6): FxPart => shown(mine(name), cooling(of), size, 0.7, high)
@@ -66,6 +96,64 @@ const tie = (of: Palette, picture: 'rope' | 'chain', wide: number): FxDef =>
 		tied('rope', fade(of.body, 0.35), wide * 2.6, { ...own('glow'), texture: 'soft', lit: false }),
 		tied(picture, hot(of.light, 1.35), wide, { lit: false })
 	)
+
+/** A ring of light round their feet, no more than a glimmer */
+const faint = (of: Palette, radius: number, alpha = 0.45): FxPart => ({
+	band: { ...mine('aim_line'), ground: true, from: radius - 0.2, to: radius + 0.2, color: hot(of.light, 1.2), alpha, fadeIn: 0.12, fade: 0.3 }
+})
+/** Small crosses going up in them, so many a second: healed little by little */
+const crosses = (of: Palette, rate: number): FxPart => ({
+	offset: [0, 0.5, 0],
+	particles: {
+		texture: 'plus',
+		shape: { type: 'cylinder', radius: 0.55, height: 0.9 },
+		direction: [0, 1, 0],
+		rate,
+		lifetime: [0.7, 1.1],
+		speed: [0.7, 1.3],
+		size: [
+			[0, 0],
+			[0.2, 0.34, 0.46],
+			[1, 0.08]
+		],
+		color: [of.light, of.body],
+		alpha: [
+			[0, 1],
+			[0.7, 1],
+			[1, 0]
+		],
+		blend: 'alpha',
+		front: BEFORE
+	}
+})
+/** Rings going out over the ground round their feet, one after another: so many a second, so wide */
+const ripples = (of: Palette, rate: number, wide: number): FxPart => ({
+	offset: [0, 0.07, 0],
+	particles: {
+		texture: 'ring',
+		rate,
+		lifetime: 1,
+		speed: 0,
+		billboard: 'flat',
+		size: [
+			[0, wide * 0.3],
+			[1, wide]
+		],
+		color: hot(of.light, 1.2),
+		alpha: [
+			[0, 0.8],
+			[1, 0]
+		],
+		blend: 'alpha',
+		local: true
+	}
+})
+/** Green leaves thrown up, that sway down again */
+const leaves = (count: number, speed: number): FxPart[] => feathers(['#7cb844', '#a8d868'], count, 0.3, { high: 1, speed })
+
+/** What is as wide as half a river and its banks hangs level in the air, so high: laid on the slope of its middle it would run under the water */
+const level = (high: number, ...parts: FxPart[]): FxPart[] =>
+	raised(high, ...parts).map((part) => ('band' in part ? { ...part, band: { ...part.band, ground: false } } : part))
 
 export const effects: Effects = {
 	// ---- the vows
@@ -273,6 +361,182 @@ export const effects: Effects = {
 	// (for three minutes: hardly more than a warmth at their feet)
 	'item:wine': lasts(moting(wine, 2, 0.16, { up: 0.6 }), disc(own('softring'), fade(wine.body, 0.4), 0.8, { spin: 0 })),
 
+	// ---- what the traders in the jungle have
+	'item:drinks-red': once(
+		...mends(red, 10),
+		told('sign_heart', red, 0.9, 2.9),
+		...raised(BREAST, flare(red, 1.8, 0.16)),
+		drops(red, { count: 8, speed: 3.5, size: 0.2 }),
+		lit(red.body, 0.9, 5, 0.4)
+	),
+	'item:red': lasts(faint(red, 0.95), crosses(red, 5), {
+		orbit: { radius: 0.75, turns: 0.7, height: [0.2, 1.9], climb: 1.6 },
+		...ribbon(red.light, 0.24, 0.5, 0.9)
+	}),
+	'item:drinks-deep': once(
+		...[0, 0.14].flatMap((at, i) => after(at, shock(deep, 1.5 + i * 0.6, 0.5, { picture: 'ripplering' }))),
+		rising(deep, 0.7, 20, 1.1, 0.28),
+		drops(deep, { count: 12, speed: 4, size: 0.22 }),
+		...raised(BREAST, flare(deep, 2, 0.16)),
+		lit(deep.body, 1, 5, 0.4)
+	),
+	// (it stands round their feet as water does, and goes up into them)
+	'item:deep': lasts(
+		faint(deep, 0.95),
+		ripples(deep, 1.4, 2.6),
+		...[0, 0.5].map((phase): FxPart => ({
+			orbit: { radius: 0.78, turns: 0.6, phase, height: [0.1, 1.9], climb: 2 },
+			...ribbon(deep.light, 0.24, 0.5, 0.9)
+		})),
+		moting(deep, 8, 0.42, { radius: 0.65, high: 1, up: 1.3 })
+	),
+	'item:oils-feet': once(
+		hoopOnce(own('wind'), hare, [0.5, 1.9], 0.1, 0.7, 0.5, { repeat: [2, 1], spin: 9 }),
+		shock(hare, 1.9, 0.4),
+		cloud('#dcebcc', 6, 0.9, 1.8, 0.6),
+		drops(hare, { count: 7, speed: 2.5, size: 0.16 }),
+		lit(hare.body, 0.7, 4, 0.3)
+	),
+	'item:harefoot': lasts(
+		// (a wind of their own: it runs round their ankles, and lies behind them as they go)
+		...[0, 1 / 3, 2 / 3].map((phase, i): FxPart => ({
+			orbit: { radius: 0.72 + i * 0.13, turns: 1.3, phase, height: 0.18 + i * 0.2, wobble: 0.12 },
+			...ribbon(i === 1 ? hare.heart : hare.light, 0.26, 0.34, 0.85)
+		})),
+		...[-0.35, 0.35].map((side): FxPart => ({ offset: [side, 0.2, 0], ...ribbon(hare.light, 0.36, 0.5, 0.85) })),
+		faint(hare, 0.9, 0.25)
+	),
+	'item:drinks-bark': once(
+		closes(bark, 0.35),
+		...breaking('splinter', [bark.light, bark.body], 14, 0.4, { high: 0.4, speed: 4, wide: 0.7 }),
+		shock(bark, 2, 0.4, { solid: true }),
+		...leaves(12, 3),
+		lit(bark.body, 0.9, 5, 0.35)
+	),
+	// (bark has grown about them: its cracks are seen and not its boards, so that they are)
+	'item:barked': lasts(
+		dome(bark, mine('film'), { alpha: 0.6, spin: 0.1, color: hot(bark.body, 1.35), far: hot(bark.light, 1.2) }),
+		...[0, 0.5].map((phase): FxPart => ({
+			orbit: { radius: 1.02, turns: 0.3, phase, height: 0.9, bob: 0.25 },
+			particles: {
+				...own('plume'),
+				flipbook: { columns: 4, rows: 1, upright: true, fps: 0, random: true },
+				rate: 5,
+				lifetime: [0.7, 1.1],
+				speed: [0.1, 0.5],
+				gravity: 0.6,
+				angle: [0, 6.28],
+				size: [
+					[0, 0],
+					[0.25, 0.3, 0.42],
+					[1, 0]
+				],
+				color: ['#a8dc60', '#6cb03c'],
+				blend: 'alpha',
+				front: BEFORE
+			}
+		})),
+		faint(thorn, 1.05, 0.35)
+	),
+	'item:bark-falls': once(
+		...breaks(bark, [], 0),
+		...breaking('splinter', [bark.light, bark.body, '#6a4424'], 18, 0.42, { high: 1.1, speed: 4.5, wide: 0.7 }),
+		...leaves(6, 2)
+	),
+	// a stone drawn along the edge
+	'item:whets': once(
+		{ point: 'edge', ...flare(whet, 2.2, 0.22) },
+		...[0, 0.14, 0.28].flatMap((at) => after(at, { point: 'edge', ...sparks(whet, { count: 12, speed: 6, size: 0.24, life: 0.5 }) })),
+		shock(whet, 1.5, 0.35),
+		lit(whet.body, 0.8, 5, 0.4)
+	),
+	// (for forty seconds: a light that runs off the end of what they hold, a glint, now and then a spark)
+	'item:whetted': lasts(
+		{ point: 'edge', ...ribbon(whet.light, 0.3, 0.28, 0.9) },
+		{
+			point: 'edge',
+			particles: {
+				...own('burst'),
+				rate: 1.1,
+				bursts: [{ at: 0, count: 1 }],
+				lifetime: 0.45,
+				speed: 0,
+				angle: [0, 6.28],
+				size: [
+					[0, 0],
+					[0.3, 1],
+					[1, 0]
+				],
+				color: hot(whet.light, 1.7),
+				blend: 'alpha',
+				front: BEFORE,
+				local: true
+			}
+		},
+		{
+			point: 'edge',
+			particles: {
+				texture: 'soft',
+				rate: 12,
+				lifetime: 0.16,
+				speed: 0,
+				size: 0.6,
+				color: fade(whet.body, 0.55),
+				blend: 'alpha',
+				front: BEFORE,
+				local: true
+			}
+		},
+		{
+			point: 'edge',
+			particles: {
+				texture: 'fx/ember.png',
+				fallback: 'spark',
+				shape: { type: 'sphere', radius: 0.12 },
+				rate: 5,
+				lifetime: [0.25, 0.5],
+				speed: [0.8, 2.4],
+				gravity: 7,
+				billboard: 'stretched',
+				stretch: [1.5, 3],
+				size: [
+					[0, 0.1, 0.18],
+					[1, 0]
+				],
+				color: [whet.heart, whet.body],
+				blend: 'alpha',
+				front: BEFORE
+			}
+		}
+	),
+	// (dark closes up over them from the feet, and there is nobody)
+	'item:salves': once(
+		hoopOnce(mine('veil'), dusk, [1.4, 0.5], 0, 2.5, 0.55, { repeat: [2, 1], spin: 6 }),
+		cloud([dusk.body, dusk.deep], 9, 1.3, 0.8, 1, { front: BEFORE }),
+		shock(dusk, 1.8, 0.45),
+		...before(1.1, motes(night, 20, 0.32, { speed: 2, time: 1.1, wide: 0.7, up: 0.6 }))
+	),
+	'item:crow-leaves': once(
+		{ for: 0.9, path: leaving, model: { src: CROW_MODEL, clip: 'move', loop: true, turn: 0, scale: 2, fade: 0.3 } },
+		...feathers(['#2a2838', '#4a4860'], 6, 0.34, { high: 2, speed: 2 })
+	),
+	// what it sees: a ring of light as far as that goes, as long as it is there, and the crow over it
+	'item:crow-sees': {
+		range: 90,
+		parts: [
+			{
+				for: CROW.time,
+				path: circling,
+				model: { src: CROW_MODEL, clip: 'move', loop: true, turn: 0, spin: -CROW.turns * Math.PI * 2, scale: 2.6, fade: 0.5 }
+			},
+			...feathers(['#2a2838', '#4a4860'], 9, 0.4, { high: 1, speed: 3 }),
+			...level(1.3, shock(plain, CROW.wide, 0.7, { broad: 0.16 })),
+			shaft(plain, 1.1, 6, 0.5),
+			...level(1.3, { for: CROW.time, ...edge(hot(cold.heart, 1.3), CROW.wide, { spin: 0.04 }) }),
+			{ for: 0.5, offset: [0, 2, 0], light: { color: cold.light, intensity: 0.8, range: 8, fade: 0.5 } }
+		]
+	},
+
 	// ---- by themselves
 	'item:roams': lasts(...[-0.3, 0.3].map((side): FxPart => ({ offset: [side, 0.15, 0], ...ribbon(DUST, 0.22, 0.35, 0.5) }))),
 	'item:eased': lasts(...halo(mending, 0.9, 1), arrows(true, mending.light, 4)),
@@ -303,27 +567,7 @@ export const effects: Effects = {
 		...impact(night, 1.2)
 	),
 	// (a bell over them, and its ring that goes out slowly, over and over)
-	'item:tolled': lasts(over(mine('sign_bell'), hot(sand.light, 1.2), 0.7), {
-		offset: [0, 0.07, 0],
-		particles: {
-			...own('ripplering'),
-			rate: 0.8,
-			lifetime: 1.1,
-			speed: 0,
-			billboard: 'flat',
-			size: [
-				[0, 0.8],
-				[1, 2.8]
-			],
-			color: hot(sand.body, 1.2),
-			alpha: [
-				[0, 0.8],
-				[1, 0]
-			],
-			blend: 'alpha',
-			local: true
-		}
-	}),
+	'item:tolled': lasts(over(mine('sign_bell'), hot(sand.light, 1.2), 0.7), ...halo(sand, 1, 0.8)),
 	'item:pricked': once(...slashed(thorn, 0.8), shards([thorn.light, thorn.body], 6, 0.24, { high: 1.2, speed: 4 })[0]),
 	'item:shroud': lasts(
 		dome(moth, mine('veil'), { alpha: 0.5, spin: 0.25 }),
@@ -363,6 +607,13 @@ export const spells: Spells = {
 	'rc.candle': spell(amber.light, undefined, { cast: 'item:candle-set' }, quiet),
 	'rc.dust': spell(sand.light, undefined, { cast: 'item:dust', on: 'caster' }, quiet),
 	'rc.drink': spell(wine.light, undefined, { cast: 'item:drinks', on: 'caster' }, quiet),
+	'rc.drinkred': spell(red.light, undefined, { cast: 'item:drinks-red', on: 'caster' }, quiet),
+	'rc.drinkdeep': spell(deep.light, undefined, { cast: 'item:drinks-deep', on: 'caster' }, quiet),
+	'rc.oilfeet': spell(hare.light, undefined, { cast: 'item:oils-feet', on: 'caster' }, quiet),
+	'rc.drinkbark': spell(bark.light, undefined, { cast: 'item:drinks-bark', on: 'caster' }, quiet),
+	'rc.oilblade': spell(whet.light, undefined, { cast: 'item:whets', on: 'caster' }, quiet),
+	'rc.salve': spell(night.light, undefined, { cast: 'item:salves', on: 'caster' }, quiet),
+	'rc.crow': spell(cold.light, undefined, { leaves: 'item:crow-leaves', cast: 'item:crow-sees' }, quiet),
 
 	// by themselves: on each one they hurt
 	'rc.ninefold': spell(plain.light, undefined, { hits: 'item:strung' }, quiet),
@@ -389,5 +640,11 @@ export const spells: Spells = {
 	'rc.linked': wears(gold.light, 'item:linked', undefined, { bond: 'item:link' }),
 	'rc.stitched': wears(moth.light, 'item:stitched', 'item:cloth-tears'),
 	'rc.fed': wears(mending.light, 'item:fed'),
-	'rc.oathwine': wears(wine.light, 'item:wine')
+	'rc.oathwine': wears(wine.light, 'item:wine'),
+	'rc.redphial': wears(red.light, 'item:red'),
+	'rc.deepphial': wears(deep.light, 'item:deep'),
+	'rc.harefoot': wears(hare.light, 'item:harefoot'),
+	'rc.barked': wears(bark.light, 'item:barked', 'item:bark-falls'),
+	'rc.whetted': wears(whet.light, 'item:whetted'),
+	'rc.salved': wears(night.light, 'st:unseen')
 }

@@ -4,7 +4,7 @@
  */
 import type { MinimapLayer, ModelDef, UnitLook } from '@v12-engine/client'
 import { looks } from 'folk/view'
-import { DENS, MARGIN, SIZE } from '../maps/tithefield'
+import { DENS, MARGIN, SIZE, TRADER_PLACES } from '../maps/tithefield'
 import { type Effects, type Spells, wears } from './fx/style'
 
 type Rgb = [number, number, number]
@@ -124,6 +124,19 @@ export const densLayer: MinimapLayer = {
 			context.arc(at.x, at.y, 7, 0, Math.PI * 2)
 			context.fill()
 			context.stroke()
+		}
+		// a trader's: a coin, smaller
+		for (const { x, z } of TRADER_PLACES) {
+			const at = toMap(x, z)
+			context.fillStyle = '#e8bc4a'
+			context.strokeStyle = '#3a2408'
+			context.lineWidth = 1.5
+			context.beginPath()
+			context.arc(at.x, at.y, 4.5, 0, Math.PI * 2)
+			context.fill()
+			context.stroke()
+			context.fillStyle = '#3a2408'
+			context.fillRect(at.x - 1.3, at.y - 1.3, 2.6, 2.6)
 		}
 	}
 }

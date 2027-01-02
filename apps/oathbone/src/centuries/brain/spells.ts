@@ -401,7 +401,15 @@ const USES: Record<string, Use> = {
 	'rc.tie': { how: friend(0.7), in: 'kt' },
 	'rc.stitch': { how: friend(0.45, { own: true }), in: 'kft' },
 	'rc.eat': { how: self, in: 'cit', if: (now) => shareOf(now.hero) < 0.65 && !hasBuff(now.hero, 'rc.fed') },
-	'rc.drink': { how: self, in: 'k' }
+	'rc.drink': { how: self, in: 'k' },
+	// what the traders have
+	'rc.drinkred': { how: self, in: 'kfct', if: (now) => shareOf(now.hero) < 0.5 && !hasBuff(now.hero, 'rc.redphial') },
+	'rc.drinkdeep': { how: self, in: 'kcti', if: ({ hero }) => hero.maxMana > 0 && hero.mana < hero.maxMana * 0.3 },
+	'rc.oilfeet': { how: self, in: 'kf' },
+	'rc.drinkbark': { how: self, in: 'kf', if: both(close(7), hurt(0.7)) },
+	'rc.oilblade': { how: self, in: 'k' },
+	'rc.salve': { how: self, in: 'f', if: flees },
+	'rc.crow': { how: (now) => ({ point: now.mind.darkPlace() }), in: 'i' }
 }
 /** Those the table knows, for a test that nobody is forgotten */
 export const known = new Set(Object.keys(USES))

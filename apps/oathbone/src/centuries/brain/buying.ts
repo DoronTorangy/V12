@@ -1,7 +1,8 @@
 /** What the computers buy, and when they have the gold for it. The shop shows a player the same ways (`waysOf`) */
-import { type Entity, inventorySlots, priceOf, type World } from '@v12-engine/engine'
+import { type Entity, inventorySlots, priceOf, shopNear, type World } from '@v12-engine/engine'
 import { HEROES, PLACES } from '../heroes/index'
 import type { HeroPart } from '../heroes/part'
+import { TRADER } from '../traders'
 
 /** What each kind of hero buys, in order, and two ways about it: by the hero's place among its kind */
 const BUILDS: Record<HeroPart['build'] | 'team', readonly (readonly string[])[]> = {
@@ -63,4 +64,15 @@ export function nextBuy(world: World, hero: Entity, gold: number): { item: strin
 		if (price <= gold) return { item: BREAD.item, price }
 	}
 	return undefined
+}
+
+/** What a computer takes along from a trader, one of each, while it has room for it and gold to spare */
+const ROAD = ['rc.redphial', 'rc.harefootoil', 'rc.barkdraught'] as const
+export function roadBuy(world: World, hero: Entity, gold: number): { shop: Entity; item: string } | undefined {
+	const carried = carriedBy(hero)
+	if (carried.length > 4) return undefined
+	const shop = shopNear(world, hero)
+	if (shop?.def.id !== TRADER) return undefined
+	const item = ROAD.find((id) => !carried.includes(id) && (world.registry.item(id).cost?.gold ?? Infinity) <= gold)
+	return item ? { shop, item } : undefined
 }

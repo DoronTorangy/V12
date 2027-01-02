@@ -1,5 +1,5 @@
 """
-The 40 items of the shop, and the second pair of Hangman's Boots. Each is one thing that lies or hangs there, whole, told from the others by its outline and its colour at 38 dots.
+The 40 items of the shop, the second pair of Hangman's Boots, and the seven that only the traders in the jungle have. Each is one thing that lies or hangs there, whole, told from the others by its outline and its colour at 38 dots.
 The HUD lays the key on the upper left corner and a number on the lower right one: nothing that matters is there
 """
 import numpy as np
@@ -190,6 +190,68 @@ def oathwine(c):
 	c.rays((.5, .28), '#ff6a8a', 11, .7, .4, 2, hole=.14)
 	lies(c, thing('chalice'), (0, 16), .92, at=(.5, .52), lift=1.3)
 	c.sparks((.5, .22), '#ffb0c0', 16, .26, .006, -90, 120)
+
+
+# ================================================================ what the traders in the jungle have
+@item('redphial')
+def redphial(c):
+	"""Four-sided, red, sealed with more red"""
+	c.depth(DARK, '#8a6a3c', (.5, .5), .6)
+	lies(c, thing('square_bottle'), (-6, 12), .90, lift=1.45, glow='#ff3a20')
+	c.motes('#ffb0a0', 14, .007, .9, 3, (.5, .60), .18)
+
+
+@item('deepphial')
+def deepphial(c):
+	"""Tall, and lit from its foot up"""
+	c.depth('#040a10', '#1c6a8c', (.5, .6), .6)
+	lies(c, thing('tall_flask'), (0, 8), .96, roll=12, lift=1.4, light='brinehold', glow='#20b0ff')
+	c.motes('#c0f0ff', 20, .007, 1.0, 5, (.47, .62), .18)
+
+
+@item('harefootoil')
+def harefootoil(c):
+	"""Its stopper listens"""
+	c.depth(DARK, '#5c8a3c', (.5, .5), .6)
+	for y in (.30, .55, .80): c.swing([(1.05, y + .05), (.85, y), (.60, y + .04)], .045, '#dcffb0', .6, .3, int(y * 10))
+	lies(c, thing('hare_bottle'), (0, 6), .96, lift=1.35, at=(.46, .5), glow='#a0f060')
+	c.streaks((.2, .85), 180, '#e8ffd0', 8, .12, .5, .7, 3)
+
+
+@item('barkdraught')
+def barkdraught(c):
+	"""It is still a little alive"""
+	c.depth(DARK, '#3c7a34', (.5, .5), .6)
+	lies(c, thing('bark_cup'), (-10, 26), .98, lift=1.5, at=(.5, .52))
+
+
+@item('whetoil')
+def whetoil(c):
+	"""One drop, and the edge sings"""
+	c.depth(DARK, '#4c5a6c', (.5, .5), .6)
+	c.show(framed(thing('sword', (0, 0, 0), (0, -90, 0), wide=.17, long=1.9, nicked=0, tone=dict(base='#c8d4e4', other='#98a8c0')), (0, 6), 1.45, (.62, .82), -7, lamps=dict(key_=220, rim_=400)), lift=1.6)
+	lies(c, thing('oil_can'), (0, 6), .80, at=(.55, .34), lift=1.45)
+	x, y = .20, .79
+	c.line([(x, y), (.64, .725)], .012, '#ffc850', 1.0, ends=(0, .8))
+	c.glow((x, y), .12, '#ffb030', .9)
+	c.rays((x, y), '#ffe6a0', 8, .30, 1.0, 1, .3, .01, .7)
+
+
+@item('nightsalve')
+def nightsalve(c):
+	"""Whoever wears it is not there"""
+	c.depth('#04040a', '#2c2c6a', (.5, .5), .6)
+	lies(c, thing('salve_pot'), (-8, 34), .98, lift=1.7, light='mothveil', glow='#5a48c8')
+	c.smoke([(.40, .42), (.30, .24), (.44, .10), (.36, -.02)], (.04, .12), '#120c28', .85, 3, lit='#9a80ff')
+	c.motes('#e0d8ff', 22, .007, 1.0, 4, (.45, .30), .30)
+
+
+@item('cagedcrow')
+def cagedcrow(c):
+	"""It has seen where they went"""
+	c.depth(DARK, '#8a98a4', (.5, .5), .7)
+	c.glow((.5, .52), .36, '#e8f0ff', .55)
+	lies(c, thing('crow_cage'), (-12, 6), .98, lift=1.35)
 
 
 # ================================================================ great ones, for who attacks

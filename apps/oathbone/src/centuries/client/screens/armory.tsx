@@ -12,7 +12,8 @@ const PARTS = (['attack', 'magic', 'defence', 'team'] as const).flatMap((tag) =>
 const SMALL = [
 	{ name: 'Parts', list: PARTS },
 	{ name: 'Boots', list: items.filter(({ tags }) => tags?.includes('boots')) },
-	{ name: 'Used up', list: items.filter(({ tags }) => tags?.includes('used')) }
+	{ name: 'Used up', list: items.filter(({ tags }) => tags?.includes('used')) },
+	{ name: 'From the traders', list: items.filter(({ tags }) => tags?.includes('trader')) }
 ]
 
 export function Armory(props: { back: () => void; sound: (name: string, volume?: number) => void }): JSX.Element {

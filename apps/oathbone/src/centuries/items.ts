@@ -218,6 +218,84 @@ export const items: ItemDef[] = [
 		ability: 'rc.drink',
 		tags: ['used']
 	},
+	// ---- what only the traders in the jungle have (`traders.ts`)
+	{
+		id: 'rc.redphial',
+		name: 'Red Phial',
+		description: 'Heals 300 over 6 seconds, in a fight as well',
+		tier: 'consumable',
+		cost: { gold: 100 },
+		charges: 1,
+		stack: 3,
+		ability: 'rc.drinkred',
+		tags: ['trader']
+	},
+	{
+		id: 'rc.deepphial',
+		name: 'Deep Phial',
+		description: 'Gives back 250 mana over 6 seconds',
+		tier: 'consumable',
+		cost: { gold: 75 },
+		charges: 1,
+		stack: 3,
+		ability: 'rc.drinkdeep',
+		tags: ['trader']
+	},
+	{
+		id: 'rc.harefootoil',
+		name: 'Harefoot Oil',
+		description: '30% faster for 8 seconds',
+		tier: 'consumable',
+		cost: { gold: 100 },
+		charges: 1,
+		stack: 2,
+		ability: 'rc.oilfeet',
+		tags: ['trader']
+	},
+	{
+		id: 'rc.barkdraught',
+		name: 'Bark Draught',
+		description: 'A shield of 12% of your health for 8 seconds, and 20 armor and magic resist while it is drunk',
+		tier: 'consumable',
+		cost: { gold: 125 },
+		charges: 1,
+		stack: 2,
+		ability: 'rc.drinkbark',
+		tags: ['trader']
+	},
+	{
+		id: 'rc.whetoil',
+		name: 'Whet Oil',
+		description: 'For 40 seconds 12% more attack and magic power',
+		tier: 'consumable',
+		cost: { gold: 200 },
+		charges: 1,
+		stack: 1,
+		ability: 'rc.oilblade',
+		tags: ['trader']
+	},
+	{
+		id: 'rc.nightsalve',
+		name: 'Nightsalve',
+		description: 'Unseen for 6 seconds, until you attack or use an ability',
+		tier: 'consumable',
+		cost: { gold: 200 },
+		charges: 1,
+		stack: 1,
+		ability: 'rc.salve',
+		tags: ['trader']
+	},
+	{
+		id: 'rc.cagedcrow',
+		name: 'Caged Crow',
+		description: 'Let out, it shows a wide place anywhere on the map for 8 seconds',
+		tier: 'consumable',
+		cost: { gold: 100 },
+		charges: 1,
+		stack: 2,
+		ability: 'rc.crow',
+		tags: ['trader']
+	},
 	// ---- great ones, for those who attack
 	{
 		id: 'rc.kingsplitter',
@@ -605,7 +683,14 @@ const written: AbilityDef[] = [
 		{ type: 'detect', radius: 9, duration: 8 },
 		{ type: 'damage', amount: 99, damageType: 'true', radius: 9, affects: 'enemies', tags: ['candle'] }
 	]),
-	used('drink', 'Oathwine', 1, [{ type: 'buff', buff: 'rc.oathwine', on: 'caster' }])
+	used('drink', 'Oathwine', 1, [{ type: 'buff', buff: 'rc.oathwine', on: 'caster' }]),
+	used('drinkred', 'Red Phial', 10, [{ type: 'buff', buff: 'rc.redphial', on: 'caster' }]),
+	used('drinkdeep', 'Deep Phial', 10, [{ type: 'buff', buff: 'rc.deepphial', on: 'caster' }]),
+	used('oilfeet', 'Harefoot Oil', 20, [{ type: 'buff', buff: 'rc.harefoot', on: 'caster' }]),
+	used('drinkbark', 'Bark Draught', 20, [{ type: 'buff', buff: 'rc.barked', on: 'caster' }]),
+	used('oilblade', 'Whet Oil', 20, [{ type: 'buff', buff: 'rc.whetted', on: 'caster' }]),
+	used('salve', 'Nightsalve', 20, [{ type: 'buff', buff: 'rc.salved', on: 'caster' }]),
+	used('crow', 'Caged Crow', 10, [{ type: 'reveal', radius: 11, duration: 8 }], { target: 'point', range: 250 })
 ]
 /** What a button or a passive says of itself is what its item says */
 export const itemAbilities: AbilityDef[] = written.map((one) => ({
@@ -614,6 +699,41 @@ export const itemAbilities: AbilityDef[] = written.map((one) => ({
 }))
 
 export const itemBuffs: BuffDef[] = [
+	{
+		id: 'rc.redphial',
+		name: 'Red Phial',
+		description: 'Healing',
+		duration: 6,
+		stacking: 'refresh',
+		onTick: { every: 1, effects: [{ type: 'heal', amount: 50 }] }
+	},
+	{ id: 'rc.deepphial', name: 'Deep Phial', description: 'Mana comes back', duration: 6, stacking: 'refresh', stats: { manaRegen: 42 } },
+	{ id: 'rc.harefoot', name: 'Harefoot Oil', description: '30% faster', duration: 8, stacking: 'refresh', percent: { moveSpeed: 0.3 } },
+	{
+		id: 'rc.barked',
+		name: 'Bark Draught',
+		description: 'A shield, and harder to hurt',
+		duration: 8,
+		shield: 0,
+		shieldScaling: { health: 0.12 },
+		stats: { armor: 20, magicResist: 20 }
+	},
+	{
+		id: 'rc.whetted',
+		name: 'Whet Oil',
+		description: '12% more attack and magic power',
+		duration: 40,
+		stacking: 'refresh',
+		percent: { attackDamage: 0.12, abilityPower: 0.12 }
+	},
+	{
+		id: 'rc.salved',
+		name: 'Nightsalve',
+		description: 'Unseen, until you attack or use an ability',
+		duration: 6,
+		invisible: true,
+		breaksOn: ['attack', 'cast']
+	},
 	{ id: 'rc.roaming', name: 'Out of fights', description: 'A fifth faster', percent: { moveSpeed: 0.2 } },
 	{ id: 'rc.noosed', name: 'Gallows Rope', description: 'A shield', duration: 5, shield: 200, shieldScaling: { attackDamage: 1 } },
 	{ id: 'rc.honed', name: 'Throatcutter', description: 'The next attack is harder', duration: 5, stacking: 'refresh' },

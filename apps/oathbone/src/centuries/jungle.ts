@@ -15,14 +15,16 @@ import {
 } from '@v12-engine/engine'
 import { CLOCK } from './numbers'
 
-export type CampKind = 'lampHermit' | 'gateEater' | 'choir' | 'kilnNest' | 'hangingWood' | 'digger'
+export type CampKind = 'lampHermit' | 'gateEater' | 'choir' | 'kilnNest' | 'hangingWood' | 'digger' | 'trader'
 export const CAMPS: Record<CampKind, readonly string[]> = {
 	lampHermit: ['lampkeeper'],
 	gateEater: ['goreram'],
 	choir: ['painchoir'],
 	kilnNest: ['embermaw', 'embermaw', 'embermaw'],
 	hangingWood: ['gloomstitch', 'gloomstitch', 'gloomstitch', 'gloomstitch'],
-	digger: ['marrowhand']
+	digger: ['marrowhand'],
+	// who takes the toll before a trader's stall (`traders.ts`)
+	trader: ['slagdrifter', 'sporelobber']
 }
 
 const beast = (
@@ -106,6 +108,30 @@ export const beasts: UnitTypeDef[] = [
 		{ radius: 0.6, stats: { health: 1000, attackDamage: 20, attackSpeed: 0.6, attackRange: 0.8, armor: 10, moveSpeed: 3.6 }, attacks: claws },
 		80,
 		120,
+		2
+	),
+	beast(
+		'slagdrifter',
+		'Toll-Taker',
+		{
+			radius: 0.9,
+			stats: { health: 1300, attackDamage: 52, attackSpeed: 0.6, attackRange: 1, armor: 20, magicResist: 10, moveSpeed: 3.4 },
+			attacks: claws
+		},
+		60,
+		110,
+		3
+	),
+	beast(
+		'sporelobber',
+		'Toll-Keeper',
+		{
+			radius: 0.6,
+			stats: { health: 750, attackDamage: 34, attackSpeed: 0.7, attackRange: 5, armor: 10, moveSpeed: 3.6 },
+			attacks: [{ damagePoint: 0.4, acquisitionRange: 5, projectileSpeed: 13 }]
+		},
+		40,
+		70,
 		2
 	)
 ]

@@ -57,6 +57,21 @@ const pictures: IconSet = {
 /** The whole land is known, dark and without its colours wherever nobody of one's side looks */
 const sight: FogBrightness = { ...campaignSight, explored: 0.64, softness: 3, open: 0.35, close: 0.6, shroud: { drain: 0.6 } }
 
+/**
+ * What the land is built of (`art/centuries/land.py`) is seen whole from where one plays, and plainer only far off: told by its size on the screen alone, as
+ * the rest is, a stone would be drawn from its plainest copy, all corners
+ */
+const PIECES = Object.fromEntries(
+	[
+		...['green', 'black'].flatMap((half) => ['rock_1', 'rock_2', 'rock_3', 'rock_end', 'wall', 'pillar'].map((piece) => `${half}_${piece}`)),
+		...['blue_crystals_1', 'blue_crystals_2', 'red_crystals_1', 'red_crystals_2', 'lantern_stone', 'ember_stone', 'thorn_spikes'],
+		...['pit_stone_1', 'pit_stone_2', 'pit_stone_3', 'plank_bridge', 'trader_tent_green', 'trader_tent_black']
+	].map((name) => [
+		`centuries/${name}.glb`,
+		[{}, { ratio: 0.4, from: 45, load: 'eager' as const }, { ratio: 0.15, from: 85, load: 'eager' as const }]
+	])
+)
+
 const look: GameView = presetView({
 	ground: land.ground,
 	world: {
@@ -68,7 +83,8 @@ const look: GameView = presetView({
 		detail: {
 			levels: [{}, { ratio: 0.4, under: 220, from: 60 }, { ratio: 0.15, under: 130, from: 100 }],
 			closer: false,
-			shadowBias: 1
+			shadowBias: 1,
+			models: PIECES
 		}
 	},
 	fx: {

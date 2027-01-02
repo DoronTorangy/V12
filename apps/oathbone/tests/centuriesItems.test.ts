@@ -31,7 +31,8 @@ const strike = (world: World, by: Entity, at: Entity, amount = 100) => {
 describe('The items', () => {
 	it('are forty, the great ones of exactly two parts each and dearer than both', () => {
 		// (Hangman's Boots are two in the shop: what they give is chosen there)
-		expect(items).toHaveLength(41)
+		// (and seven more are the traders' in the jungle)
+		expect(items.filter(({ tags }) => !tags?.includes('trader'))).toHaveLength(41)
 		const priced = new Map(items.map(({ id, cost }) => [id, cost.gold!]))
 		const great = items.filter(({ tier, group }) => tier === 'legendary' && !group)
 		expect(great).toHaveLength(22)

@@ -78,7 +78,7 @@ export const units: UnitTypeDef[] = [
 		tags: ['structure', 'tower'],
 		radius: 1,
 		footprint: { w: 2, d: 2 },
-		stats: { health: 3400, attackDamage: 165, armor: 40, magicResist: 40, ...shoots },
+		stats: { health: 3000, attackDamage: 165, armor: 40, magicResist: 40, ...shoots },
 		attacks: tower,
 		sight: 12,
 		bounty: [250, 250],
@@ -128,6 +128,7 @@ export const units: UnitTypeDef[] = [
 		invulnerable: true,
 		ignored: true,
 		sight: 4,
-		sells: items.map(({ id }) => id)
+		// (what is for the road alone the traders in the jungle have)
+		sells: items.filter(({ tags }) => !tags?.includes('trader')).map(({ id }) => id)
 	}
 ]

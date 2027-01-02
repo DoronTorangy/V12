@@ -124,7 +124,13 @@ const WORN: Record<string, string> = {
 	'rc.linked': 'rc.oathlink',
 	'rc.stitched': 'rc.stitchedshroud',
 	'rc.fed': 'rc.bloodbread',
-	'rc.oathwine': 'rc.oathwine'
+	'rc.oathwine': 'rc.oathwine',
+	'rc.redphial': 'rc.redphial',
+	'rc.deepphial': 'rc.deepphial',
+	'rc.harefoot': 'rc.harefootoil',
+	'rc.barked': 'rc.barkdraught',
+	'rc.whetted': 'rc.whetoil',
+	'rc.salved': 'rc.nightsalve'
 }
 /** What the folk's own are under by another name */
 const CALLED: Record<string, string> = { 'rc.alight': 'burning', 'rc.charred': 'burning', 'rc.bleeding': 'rent', 'rc.quickened.again': 'quickened' }

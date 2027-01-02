@@ -536,3 +536,133 @@ def ladle():
 	made = [bowl, slag, pipe([(.58, 0, .10, 1), (.90, 0, .30, .8), (2.3, 0, .70, .8)], .075, iron)]
 	for one in made: placed(one, (0, 0, 0), (0, -38, 0))
 	return made, {}
+
+
+# ================================================================ what the traders in the jungle have
+def flask(profile, full, liquid, strength=2.5, cork=None, glass='#ccd6c6'):
+	"""A bottle turned to a shape, filled up to the height `full` with what shines a little. `cork`: (how far out, from, to)"""
+	from posters import Nodes
+	n = Nodes('glass')
+	clear = n.done(n.add('MixShader', i0=n.add('Fresnel', IOR=1.4), i1=n.add('BsdfTransparent', Color=(.84, .88, .84, 1)), i2=n.add('BsdfGlossy', Roughness=.06)))
+	inside, last = [(0, profile[0][1] + .04)], None
+	for r, z in profile:
+		if z >= full:
+			if last: inside.append((np.interp(full, (last[1], z), (last[0], r)) * .90, full))
+			break
+		if r > 0: inside.append((r * .90, max(z, profile[0][1] + .04)))
+		last = (r, z)
+	inside.append((0, full))
+	made = [lathe(profile, clear, 64), lathe(inside, stuff('blood', base=liquid, other=liquid, dark=liquid, edge=None, cracks=1.6, glow=liquid, heat=strength, gap=.16), 56, rough=.006)]
+	if cork: made.append(lathe([(0, cork[1]), (cork[0], cork[1]), (cork[0] * 1.12, cork[2] - .05), (cork[0] * .8, cork[2]), (0, cork[2])], stuff('wood', base='#a07a50', other='#7a5834'), 28, rough=.01))
+	return made
+
+
+@prop
+def square_bottle(liquid='#e01810'):
+	"""Short, broad and four-sided, red wax run down over its cork"""
+	made = flask([(0, -.62), (.62, -.62), (.68, -.52), (.68, .12), (.58, .28), (.24, .38), (.20, .62), (.28, .66), (.28, .74), (.20, .74)], .10, liquid, 3.0)
+	def four(p):
+		a = np.arctan2(p[:, 1], p[:, 0])
+		out = np.clip((np.hypot(p[:, 0], p[:, 1]) - .26) / .3, 0, 1)
+		by = 1 + out * (np.minimum(1 / np.maximum(np.abs(np.cos(a - .42)), np.abs(np.sin(a - .42))), 1.28) - 1.06)
+		return np.stack([p[:, 0] * by, p[:, 1] * by, p[:, 2]], -1)
+	for one in made: baked(one, four)
+	wax = stuff('wax', base='#b01812', other='#7c0c0a', dark='#2c0404', edge='#ff8a70')
+	made.append(lump([((0, 0, .84), (.24, .24, .16)), ((.13, -.20, .68), (.07, .06, .17)), ((-.12, -.21, .72), (.06, .05, .12)), ((.02, -.24, .60), (.055, .05, .20)), ((-.23, -.08, .66), (.05, .06, .14))], wax, .014, 4))
+	return made, dict(middle=(0, -.6, -.25))
+
+
+@prop
+def tall_flask(liquid='#18a8ff'):
+	"""Broad at its foot and narrow at its neck, as tall as a hand, in a cage of silver wire"""
+	made = flask([(0, -.95), (.56, -.95), (.62, -.86), (.56, -.66), (.36, -.06), (.17, .46), (.14, .84), (.20, .88), (.20, .95), (.13, .95)], .12, liquid, 3.5, (.14, .84, 1.16))
+	wire = stuff('steel')
+	made += [ringed(.165, .028, wire, (0, 0, .56), (90, 0, 0)), ringed(.63, .035, wire, (0, 0, -.84), (90, 0, 0))]
+	for a in around(5, .3): made.append(pipe([(math.cos(a) * r, math.sin(a) * r, z) for r, z in ((.65, -.84), (.60, -.66), (.395, -.06), (.20, .46), (.18, .56))], .022, wire))
+	return made, dict(middle=(0, -.5, -.5))
+
+
+@prop
+def hare_bottle(liquid='#a8f070'):
+	"""A little bottle of oil, its stopper a hare's head of bone, the ears laid back by the wind"""
+	made = flask([(0, -.95), (.30, -.95), (.50, -.80), (.56, -.56), (.48, -.28), (.24, -.06), (.18, .06), (.24, .10), (.24, .17), (.16, .17)], -.34, liquid, 3.0)
+	bone = stuff('bone', base='#ecdcb8', other='#c8a878')
+	made.append(lump([((0, 0, .16), (.15, .15, .10), (.02, 0, .34), (.19, .17, .17), (-.10, 0, .46), (.20, .17, .17), (-.32, 0, .38), (.11, .11, .10)), ((-.14, -.10, .36), (.12, .09, .10))], bone, .014, 5))
+	for y, lean, long in ((-.09, .30, 1.0), (.10, .12, .94)):
+		made.append(lump([((.0, y, .56), (.07, .05, .07), (.06 + lean * .45, y, .56 + .38 * long), (.115, .05, .13), (.10 + lean, y, .56 + .80 * long), (.085, .045, .10), (.14 + lean * 1.25, y, .56 + 1.0 * long), (.03, .03, .05))], bone, .014, 5))
+		if y < 0: made.append(pipe([(.035, y - .05, .66, .5), (.06 + lean * .45, y - .055, .56 + .38, 1.2), (.10 + lean, y - .045, .56 + .78, .5)], .045, stuff('flesh', base='#c88a70', other='#a0604c')))
+	made.append(lump([((-.16, -.155, .50), (.045, .035, .05))], stuff('blood', base='#140a08', other='#140a08', edge='#ffffff'), .008, 2))
+	made += rope([(.21 * math.cos(a), .21 * math.sin(a), -.03 + a * .007) for a in np.linspace(0, 12, 60)], .024, stuff('hide', base='#d0a860'), 2)
+	return made, dict(middle=(0, -.5, -.6))
+
+
+@prop
+def bark_cup():
+	"""A mug that is a piece of a young tree, bark and all, a twig for its handle, still in leaf"""
+	bark = stuff('wood', base='#8a6440', other='#55381f', dark='#1a0e06', edge='#d8b078', dents=1.3, stretch=(4, 4, .6))
+	pale = stuff('wood', base='#e0b878', other='#b88a4c', dark='#5a3818', edge='#fff0c8', stretch=(1, 1, 1))
+	made = [lathe([(0, -.72), (.56, -.72), (.60, -.60), (.54, -.10), (.58, .50), (.60, .60)], bark, 72, rough=.055, lumps=.14), lathe([(.57, .52), (.60, .63), (.52, .66), (.47, .60), (.46, .30)], pale, 64, rough=.008)]
+	made.append(lathe([(0, .50), (.485, .50)], stuff('blood', base='#c87818', other='#8a4c0c', dark='#3a1c04', edge='#ffd890'), 48, rough=.01))
+	twig = curve([(.50, -.10, .38, 1.2), (.92, -.14, .46, 1.1), (1.06, -.14, .08, 1.0), (.88, -.12, -.36, 1.0), (.50, -.08, -.42, 1.3)], 7)
+	made += [pipe([tuple(p) for p in twig], .085, bark), pipe([(.94, -.14, .42, 1), (1.12, -.16, .66, .7), (1.16, -.18, .92, .3)], .05, bark)]
+	leaf = stuff('cloth', base='#7ac23c', other='#4a8a24', edge='#d8f09a', dark='#1c3a0c')
+	for at, turn, big in (((1.12, -.20, .68), (-16, 62, 0), 1.25), ((1.14, -.22, .78), (-12, -48, 0), 1.2), ((1.16, -.22, .90), (-10, 8, 0), 1.2), ((1.04, -.20, -.02), (-10, 112, 0), 1.0)):
+		made.append(slab([(x * big, z * big) for x, z in ((0, 0), (.09, .10), (.11, .24), (0, .46), (-.11, .24), (-.09, .10))], .02, leaf, .004, at, turn, .005))
+	for z in (-.40, .22): made += rope([(.60 * math.cos(a), .60 * math.sin(a), z + .01 * a) for a in np.linspace(0, 6.6, 50)], .032, stuff('hide', base='#c8a868'), 2)
+	return made, dict(drink=(0, 0, .5))
+
+
+@prop
+def oil_can():
+	"""A smith's can of brass: a broad foot, a long thin spout, a ring to hold it by"""
+	brass, dark = stuff('bronze', base='#e0a040'), stuff('iron')
+	made = [lathe([(0, -.56), (.62, -.56), (.66, -.50), (.62, -.42), (.60, -.20), (.44, .12), (.16, .34), (.15, .46), (.20, .48), (.18, .56), (0, .58)], brass, 64, rough=.008)]
+	made += [ringed(.635, .035, dark, (0, 0, -.44), (90, 0, 0)), ringed(.16, .035, dark, (0, 0, .36), (90, 0, 0)), lathe([(0, .07), (.07, .05), (.09, 0), (.05, -.06), (0, -.07)], dark, 24, (0, 0, .64))]
+	spout = curve([(-.36, 0, -.06, 1.7), (-.70, 0, .34, 1.15), (-1.02, 0, .62, .85), (-1.34, 0, .60, .62)], 8)
+	made.append(pipe([tuple(p) for p in spout], .085, brass))
+	made.append(pipe([tuple(p) for p in curve([(.44, 0, .14, 1), (.88, 0, .34, 1.1), (1.02, 0, -.02, 1.1), (.62, 0, -.34, 1)], 7)], .060, dark))
+	made.append(lump([((-1.37, 0, .16), .105, (-1.37, 0, .30), .055, (-1.37, 0, .42), .012)], stuff('blood', base='#ffb818', other='#f08c08', dark='#a04c04', edge='#fff4c0', cracks=1, glow='#ffa010', heat=1.5, gap=.3), .012, 3))
+	return made, dict(tip=(-1.38, 0, .58))
+
+
+@prop
+def salve_pot():
+	"""A low pot of black clay, full of something darker than it, its lid leant against it: a moon on the lid"""
+	clay = stuff('clay', base='#40366a', other='#282046', dark='#0a0814', edge='#b0a0e8', rough=.35)
+	made = [lathe([(0, -.44), (.50, -.44), (.74, -.26), (.80, .02), (.72, .24), (.76, .32), (.70, .36), (.62, .30), (.60, .12)], clay, 72, rough=.01)]
+	salve = stuff('blood', base='#241a52', other='#3c2a86', dark='#080414', edge='#c0a0ff', rough=.12)
+	swirl = [(math.cos(a) * r, math.sin(a) * r * .95, .27 + .10 * (1 - r / .55)) for a, r in zip(np.linspace(0, 13, 70), np.linspace(.50, .03, 70))]
+	made += [lump([((0, 0, .20), (.62, .62, .12))], salve, .018, 3), pipe([(*p, 1 - .3 * i / 70) for i, p in enumerate(swirl)], .070, salve)]
+	lid = [lathe([(0, .10), (.50, .08), (.66, .02), (.68, -.06), (0, -.06)], clay, 64, rough=.006), lathe([(.57, .075), (.60, .10), (.63, .05)], stuff('steel'), 64)]
+	moon = [(math.cos(a) * .36, math.sin(a) * .36) for a in np.linspace(.9, math.tau - .9, 26)] + [(.14 + math.cos(a) * .27, math.sin(a) * .27) for a in np.linspace(math.tau - 1.25, 1.25, 22)]
+	for one in lid: placed(one, (.62, -.62, -.02), (66, 0, 22))
+	made += lid
+	made.append(placed(slab(moon, .05, stuff('silk', base='#f4ecff', other='#d0c0f8'), .005), (.65, -.745, .02), (-24, 0, 22)))
+	return made, dict(salve=(0, 0, .35))
+
+
+@prop
+def crow_cage():
+	"""A crow in a round cage that is too small for it"""
+	import bpy
+	from mathutils import Matrix
+	iron = stuff('bronze', base='#c89850', other='#8a6430')
+	made = []
+	# (the bars before it are few: the bird is what is to be seen)
+	for a in (math.radians(one - 90) for one in (-128, -84, -42, 42, 84, 128, 180)): made.append(pipe([(math.cos(a) * r, math.sin(a) * r, z) for r, z in ((.74, -.86), (.76, .20), (.66, .56), (.40, .84), (.06, .98))], .028, iron))
+	made += [ringed(.75, .045, iron, (0, 0, z), (90, 0, 0)) for z in (-.84, .22)]
+	made += [lathe([(0, -.95), (.82, -.95), (.84, -.88), (.78, -.84), (0, -.84)], stuff('wood', base='#7a5430'), 56, rough=.01), ringed(.15, .035, iron, (0, 0, 1.16)), lathe([(0, .08), (.10, .04), (.12, -.04), (0, -.06)], iron, 28, (0, 0, .99)), pipe([(-.72, 0, -.46), (.72, 0, -.46)], .040, stuff('wood'))]
+	coat = stuff('horn', base='#0c0e18', other='#05060a', dark='#020204', edge='#4a5a94', rough=.38, dents=.3, stretch=(1, 1, 3))
+	bird = len(made)
+	horn = stuff('horn', base='#6a6258', other='#3c3630', edge='#f0e8d0')
+	made.append(lump([((.16, 0, -.18), (.25, .22, .22), (-.04, 0, .06), (.27, .24, .26), (-.14, 0, .30), (.17, .16, .16), (-.20, 0, .46), (.18, .17, .17)), ((.34, 0, -.36), (.15, .12, .17))], coat, .014, 5, .012, .05))
+	made.append(pipe([tuple(p) for p in curve([(-.32, 0, .47, 1.2), (-.48, 0, .45, .85), (-.64, 0, .36, .12)], 6)], .080, horn))
+	for s in (-1, 1):
+		for k in range(5): made.append(slab([(0, .08), (.08, 0), (.07, -.44 + k * .03), (0, -.60 + k * .05), (-.07, -.42 + k * .03), (-.08, 0)], .022, coat, .004, (.0 + k * .045, s * (.24 - k * .004), .14 - k * .075), (0, -38 - k * 4, 0), .005))
+		made.append(lump([((-.27, s * .135, .51), (.045, .038, .048))], shines('#ff9a10', 1.6), .008, 2))
+		made.append(pipe([(.06 + s * .05, s * .07, -.30, 1), (.02 + s * .05, s * .08, -.44, 1)], .030, horn))
+	for k in range(3): made.append(slab([(0, 0), (.06, -.10), (.05, -.50), (-.05, -.50), (-.06, -.10)], .02, coat, .004, (.36, -.07 + k * .07, -.36), (0, -40, 0), .005))
+	# (a large one: it stands on the same perch)
+	bpy.context.view_layer.update()
+	for one in made[bird:]: one.matrix_world = Matrix.Translation((.02, 0, -.46)) @ Matrix.Scale(1.20, 4) @ Matrix.Translation((.06, 0, .46)) @ one.matrix_world
+	return made, dict(eye=(-.27, -.16, .51))

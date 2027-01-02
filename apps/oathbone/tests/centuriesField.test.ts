@@ -25,22 +25,22 @@ describe('the Tithefield', () => {
 		const map = tithefield()
 		for (let z = 0; z < map.depth; z++)
 			for (let x = 0; x < map.width; x++)
-				expect(map.pathing![z * map.width + x]).toBe(map.pathing![(map.width - 1 - x) * map.width + map.width - 1 - z])
+				expect(map.pathing![z * map.width + x]).toBe(map.pathing![(map.depth - 1 - z) * map.width + map.width - 1 - x])
 		// (the woods between are no small part of it, and no large one)
 		const open = map.pathing!.filter((cell) => !cell).length
-		expect(open).toBeGreaterThan(9500)
-		expect(open).toBeLessThan(11000)
+		expect(open).toBeGreaterThan(15000)
+		expect(open).toBeLessThan(17000)
 		const places = (keeper: number) => map.objects.filter(({ owner }) => owner === keeper)
 		const ours = places(SIDES.sworn.keeper)
 		for (const { type, x, z } of places(SIDES.forsworn.keeper))
-			expect(ours.some((one) => one.type === type && Math.abs(one.x - (map.width - z)) < 1e-6 && Math.abs(one.z - (map.width - x)) < 1e-6)).toBe(true)
+			expect(ours.some((one) => one.type === type && Math.abs(one.x - (map.width - x)) < 1e-6 && Math.abs(one.z - (map.depth - z)) < 1e-6)).toBe(true)
 	})
 
-	it('seats ten, with two towers and a gatehouse on every lane, and every lane open from end to end', async () => {
+	it('seats ten, with three towers and a gatehouse on every lane, and every lane open from end to end', async () => {
 		const world = await field()
 		expect(SEATS.filter((seat) => heroOfPlayer(world, seat))).toHaveLength(10)
 		for (const { keeper } of Object.values(SIDES))
-			expect([TOWER, GATEHOUSE, CORE_TOWER, CORE].map((type) => all(world, type, keeper).length)).toEqual([6, 3, 2, 1])
+			expect([TOWER, GATEHOUSE, CORE_TOWER, CORE].map((type) => all(world, type, keeper).length)).toEqual([9, 3, 2, 1])
 		run(world, CLOCK.firstWave + 30)
 		const minions = [...world.units.values()].filter((one) => one.alive && one.def.tags?.includes('minion'))
 		expect(minions.length).toBeGreaterThanOrEqual(36)
@@ -50,14 +50,17 @@ describe('the Tithefield', () => {
 		const world = await field()
 		const named = (place: string) => world.named(`forsworn.gallows.${place}`)!
 		const core = all(world, CORE, SIDES.forsworn.keeper)[0]
-		expect(['outer', 'inner', 'gate'].map((place) => sheltered(world, named(place)))).toEqual([false, true, true])
+		expect(['outer', 'inner', 'base', 'gate'].map((place) => sheltered(world, named(place)))).toEqual([false, true, true, true])
 		const hero = heroOfPlayer(world, 1)!
 		const before = named('inner').health
 		world.damage(named('inner'), 500, hero, { damageType: 'true' })
 		expect(named('inner').health).toBe(before)
 		world.kill(named('outer'))
 		expect(sheltered(world, named('inner'))).toBe(false)
+		expect(sheltered(world, named('base'))).toBe(true)
 		world.kill(named('inner'))
+		expect([sheltered(world, named('base')), sheltered(world, named('gate'))]).toEqual([false, true])
+		world.kill(named('base'))
 		expect([sheltered(world, named('gate')), sheltered(world, all(world, CORE_TOWER, SIDES.forsworn.keeper)[0])]).toEqual([false, true])
 		world.kill(named('gate'))
 		expect(sheltered(world, core)).toBe(true)
@@ -74,8 +77,8 @@ describe('the Tithefield', () => {
 		run(world, CLOCK.camps - 2)
 		expect(beasts()).toHaveLength(0)
 		run(world, 4)
-		expect(campsOf(world)).toHaveLength(12)
-		expect(beasts()).toHaveLength(2 * 10 + 2)
+		expect(campsOf(world)).toHaveLength(16)
+		expect(beasts()).toHaveLength(2 * 10 + 2 + 4 * 2)
 		const [ours, theirs] = [heroOfPlayer(world, 1)!, heroOfPlayer(world, 6)!]
 		world.kill(all(world, 'goreram')[0], ours)
 		expect(hasBuff(ours, 'rc.marrow')).toBe(true)

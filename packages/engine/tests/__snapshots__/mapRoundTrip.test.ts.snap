@@ -34,7 +34,7 @@ exports[`the repository’s map files > read and write back as they are: apps/ga
 
 exports[`the repository’s map files > read and write back as they are: apps/gallery/src/maps/new-map.vgmap.json 1`] = `"1f4aec3749c11dbce9288e902699475ec32621913dd585f330830ae92961a8d0"`;
 
-exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/centuries/maps/tithefield.vgmap.json 1`] = `"b009322c443d2dd4ef94b87300168fc1f50bc5944f0ac94212f9c8c0d1a0e529"`;
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/centuries/maps/tithefield.vgmap.json 1`] = `"da6674778fa21272e2ab6eb1111cba457ac95fc3b8ff7d31374aff4003e851ee"`;
 
 exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/blight.vgmap.json 1`] = `"b3df8685da576b106346f2ca9df77f4784e0e1494e98790ea5056362edf8885d"`;
 

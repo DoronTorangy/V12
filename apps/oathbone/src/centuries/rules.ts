@@ -37,6 +37,7 @@ import { report } from './report'
 import { scoreComponents, scoreListeners, scoreSystems } from './score'
 import { broken, standingHooks } from './standing'
 import { GRASS, layers, tiles } from './tiles'
+import { traderSystems, traderUnits } from './traders'
 import { CORE, units, WAVES } from './units'
 import { vowBuffs, vows } from './vows'
 
@@ -94,6 +95,7 @@ export const rules = createGame({
 		...gaolUnits,
 		...doorUnits,
 		...beasts,
+		...traderUnits,
 		...all(({ units }) => units)
 	],
 	abilities: [
@@ -138,6 +140,7 @@ export const rules = createGame({
 		...boneSystems,
 		...gaolSystems,
 		...doorSystems,
+		...traderSystems,
 		...all(({ systems }) => systems)
 	],
 	listeners: [...deathListeners, ...scoreListeners, ...jungleListeners, ...itemListeners, ...marchListeners, ...all(({ listeners }) => listeners)],

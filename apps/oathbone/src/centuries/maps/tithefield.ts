@@ -1,8 +1,9 @@
 /**
- * The Tithefield in plain blocks (`design/red-centuries/plan.md`, 3): three lanes, a river across the middle, a jungle on each side. The sworn's home is in
- * the south-west and the forsworn's in the north-east. One half is the other with x and z changed about, so every lane is as long for both, and every
- * camp as far. Written with the sworn at the far end of z and turned over at the end (`upright`). Everything is bent and
- * rounded: nothing here has a ruler's edge. What is not opened is a bank nobody walks on and no look goes through.
+ * The Tithefield in plain blocks (`design/red-centuries/plan.md`, 3): three lanes, a river across the middle with a pit on either side of it, a walled
+ * home in two corners and a jungle between them: open ground with islands of rock in it, and paths that wind between those. Written as it is seen: x to
+ * the right, z up the screen, the sworn's home in the south-west. The forsworn's half is the sworn's turned half about (`turned`), so that whoever looks
+ * from their own home sees the same land. Everything is bent and rounded: nothing here has a ruler's edge. What is rock nobody walks on, and no look goes
+ * through it.
  *
  * This is the land as the rules have it, bare: quick to make, for tests and for computers alone. What is played on is the same land painted, planted
  * and built over (`scripts/maps/tithefield.ts`, written to `tithefield.vgmap.json`, fetched by `dressed.ts`): after a change here, write it again
@@ -13,24 +14,30 @@ import { type CampKind, CAMPS } from '../jungle'
 import type { GroundTile } from '../ground'
 import { SIDE_IDS, SIDES, type Side } from '../numbers'
 import { GRASS, TALL_OF, tiles } from '../tiles'
+import { TRADER } from '../traders'
 import { CORE, CORE_TOWER, GATEHOUSE, SHOP, TOWER } from '../units'
 import { seated } from './lane'
 
 export const TITHEFIELD = 'The Tithefield'
 /** The part that is played, each way, in cells */
-export const SIZE = 128
+export const SIZE = 144
 /** The land round it that nobody walks on, so that nobody sees an end of it. Every place of the map is so much further in than it is written here */
 export const MARGIN = 36
-/** The middle of the map, each way: what lies over it in z is toward the forsworn's Salt Road, as it is seen */
+/** The middle of the map, each way */
 export const MIDDLE = MARGIN + SIZE / 2
 const between = (a: Vec2, b: Vec2, t: number): Vec2 => ({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t })
 const far = (a: Vec2, b: Vec2): number => Math.sqrt((a.x - b.x) ** 2 + (a.z - b.z) ** 2)
-const turned = ({ x, z }: Vec2): Vec2 => ({ x: z, z: x })
+/** The same place of the other half */
+const turned = ({ x, z }: Vec2): Vec2 => ({ x: SIZE - x, z: SIZE - z })
+/** The same place beyond the river, as in a mirror: both ends of a lane are alike */
+const mirrored = ({ x, z }: Vec2): Vec2 => ({ x: SIZE - z, z: SIZE - x })
+/** With x and z changed about: the bottom lane is the top one so */
+const flipped = ({ x, z }: Vec2): Vec2 => ({ x: z, z: x })
 const of = (side: Side, point: Vec2): Vec2 => (side === 'sworn' ? point : turned(point))
 
-const HOME: Vec2 = { x: 14, z: 114 }
+const HOME: Vec2 = { x: 12.5, z: 12.5 }
 
-/** A curve through places, a point every few cells: what the lanes, the ways and the river's banks are bent along */
+/** A curve through places, a point every few cells: what the lanes and the rocks are bent along */
 function curve(places: readonly Vec2[], every = 5): Vec2[] {
 	const out: Vec2[] = []
 	for (let i = 0; i + 1 < places.length; i++) {
@@ -43,130 +50,122 @@ function curve(places: readonly Vec2[], every = 5): Vec2[] {
 	return [...out, places[places.length - 1]]
 }
 /** A lane by its first half: it bends the same way from both ends, and its middle is on the river */
-const lane = (half: readonly Vec2[]): Vec2[] => curve([...half, ...half.slice(0, -1).reverse().map(turned)], 6)
+const lane = (half: readonly Vec2[]): Vec2[] => curve([...half, ...half.slice(0, -1).reverse().map(mirrored)], 6)
 const SALT: Vec2[] = [
-	{ x: 13, z: 98 },
-	{ x: 13.6, z: 82 },
-	{ x: 11.8, z: 66 },
-	{ x: 13.4, z: 49 },
-	{ x: 13.8, z: 35 },
-	{ x: 20.5, z: 20.5 }
+	{ x: 15, z: 29 },
+	{ x: 13.2, z: 44 },
+	{ x: 12.7, z: 62 },
+	{ x: 13.2, z: 82 },
+	{ x: 12.8, z: 100 },
+	{ x: 15.4, z: 113.4 },
+	{ x: 23.4, z: 120.6 }
 ]
-/** The lanes from the sworn's end: with x and z changed about, each is itself from the other end. The Ash Road is the Salt Road seen from behind */
+/** The lanes from the sworn's end. The Ash Road is the Salt Road with x and z changed about */
 export const LANES: Record<'salt' | 'gallows' | 'ash', Vec2[]> = {
 	salt: lane(SALT),
 	gallows: lane([
-		{ x: 26, z: 102 },
-		{ x: 37, z: 93 },
-		{ x: 47.4, z: 83.4 },
-		{ x: 54.4, z: 72.6 },
-		{ x: 64, z: 64 }
+		{ x: 27, z: 27 },
+		{ x: 42, z: 42 },
+		{ x: 57, z: 57 },
+		{ x: 72, z: 72 }
 	]),
-	ash: lane(SALT.map(({ x, z }) => ({ x: SIZE - z, z: SIZE - x })))
+	ash: lane(SALT.map(flipped))
 }
 const LANE_NAMES = Object.keys(LANES) as (keyof typeof LANES)[]
-/** How far along its lane, from its own end, each side's gatehouse and towers stand, and which way off it */
-const STANDS: Record<keyof typeof LANES, { gate: number; inner: number; outer: number; off: 1 | -1 }> = {
-	salt: { gate: 3, inner: 26, outer: 52, off: -1 },
-	gallows: { gate: 3, inner: 19, outer: 35, off: 1 },
-	ash: { gate: 3, inner: 26, outer: 52, off: 1 }
+/** Where the sworn's gatehouses and towers stand: the three of a lane are far apart, and each a little off its middle, now on one hand and now on the other */
+const SALT_STANDS = { gate: { x: 10.2, z: 35 }, base: { x: 16.4, z: 45 }, inner: { x: 16.4, z: 67 }, outer: { x: 9.6, z: 101 } }
+type Stands = Record<'gate' | 'base' | 'inner' | 'outer', Vec2>
+const STANDS: Record<keyof typeof LANES, Stands> = {
+	salt: SALT_STANDS,
+	gallows: { gate: { x: 30, z: 34.6 }, base: { x: 38.6, z: 34 }, inner: { x: 51.6, z: 46.8 }, outer: { x: 56, z: 60.8 } },
+	ash: Object.fromEntries(Object.entries(SALT_STANDS).map(([place, at]) => [place, flipped(at)])) as Stands
 }
-/** How far beside the middle of the lane they stand */
-const BESIDE = 4
 
-/** The river, from corner to corner, and its two pits */
+/** The river, from corner to corner; and its two pits, each beside it on another half */
 export const RIVER: Vec2[] = [
-	{ x: 20, z: 20 },
-	{ x: 108, z: 108 }
+	{ x: 21, z: 123 },
+	{ x: 123, z: 21 }
 ]
 /** How high the river stands (`look/river.ts` draws it): its bed and its banks are shaped about that (`scripts/maps/tithefield.ts`) */
 export const RIVER_LEVEL = -0.4
-export const PITS: Vec2[] = [
-	{ x: 41, z: 41 },
-	{ x: 87, z: 87 }
-]
+const PIT: Vec2 = { x: 50, z: 101 }
+export const PITS: Vec2[] = [PIT, turned(PIT)]
 
 /** How far apart the arches of the Last Door stand, each way */
 const ARCHES = 2.8
 
-/** The sworn's half of the jungle */
-const JUNGLE: { kind: CampKind; at: Vec2 }[] = [
-	{ kind: 'gateEater', at: { x: 28, z: 53 } },
-	{ kind: 'hangingWood', at: { x: 28, z: 76 } },
-	{ kind: 'choir', at: { x: 44, z: 62.5 } },
-	{ kind: 'lampHermit', at: { x: 75, z: 100 } },
-	{ kind: 'kilnNest', at: { x: 52, z: 100 } }
+/** The sworn's half of the jungle: who sits where, and which way their ring of rock is open (degrees from up the screen, clockwise) and how wide */
+const JUNGLE: { kind: CampKind; at: Vec2; open: number; wide: number }[] = [
+	{ kind: 'lampHermit', at: { x: 33, z: 77 }, open: 60, wide: 130 },
+	{ kind: 'hangingWood', at: { x: 34.5, z: 58 }, open: 45, wide: 150 },
+	{ kind: 'choir', at: { x: 50, z: 73 }, open: 225, wide: 150 },
+	{ kind: 'kilnNest', at: { x: 68, z: 45 }, open: 200, wide: 150 },
+	{ kind: 'gateEater', at: { x: 76, z: 28.6 }, open: 320, wide: 130 }
 ]
-const DIGGERS: Vec2[] = [
-	{ x: 29, z: 29 },
-	{ x: 99, z: 99 }
+const DIGGER: Vec2 = { x: 35, z: 109 }
+const DIGGERS: Vec2[] = [DIGGER, turned(DIGGER)]
+/** The sworn's half of the traders' places: one on each side of the middle lane, and which way it is open */
+const TRADING: { at: Vec2; open: number; wide: number }[] = [
+	{ at: { x: 29.5, z: 94 }, open: 110, wide: 150 },
+	{ at: { x: 57, z: 29 }, open: 20, wide: 150 }
 ]
-/** The ways between the camps, the lanes and the river, on the sworn's half */
-const WAYS: Vec2[][] = [
-	[
-		{ x: 12, z: 65 },
-		{ x: 20, z: 63.4 },
-		{ x: 28, z: 65 }
-	],
-	[
-		{ x: 25.6, z: 41 },
-		{ x: 27.4, z: 53 },
-		{ x: 26.8, z: 64 },
-		{ x: 28.4, z: 76 },
-		{ x: 29, z: 85 },
-		{ x: 38, z: 91.5 }
-	],
-	[
-		{ x: 25.6, z: 41 },
-		{ x: 25.8, z: 35.6 },
-		{ x: 28.6, z: 30 }
-	],
-	[
-		{ x: 27.6, z: 65 },
-		{ x: 36, z: 63.6 },
-		{ x: 44, z: 62.5 },
-		{ x: 50.4, z: 60 },
-		{ x: 56, z: 56 }
-	],
-	[
-		{ x: 44, z: 62.5 },
-		{ x: 45, z: 71 },
-		{ x: 49.6, z: 79 }
-	],
-	[
-		{ x: 53, z: 115 },
-		{ x: 53.6, z: 107 },
-		{ x: 52, z: 98 },
-		{ x: 51, z: 89 },
-		{ x: 46, z: 82 }
-	],
-	[
-		{ x: 52, z: 100 },
-		{ x: 63.5, z: 101.4 },
-		{ x: 75, z: 100 },
-		{ x: 83.4, z: 102.4 },
-		{ x: 92, z: 102.4 },
-		{ x: 99.4, z: 99.4 }
-	],
-	[
-		{ x: 76, z: 115 },
-		{ x: 74.6, z: 107 },
-		{ x: 75.6, z: 97 },
-		{ x: 75, z: 86 },
-		{ x: 71, z: 71 }
-	]
+/** Where the traders stand, as the map is seen: `trader.0` and `.1` on the sworn's half, `.2` and `.3` on the forsworn's */
+const TRADERS = [...TRADING, ...TRADING.map(({ at, open, wide }) => ({ at: turned(at), open: open + 180, wide }))]
+
+/** How far before a stall its guards stand */
+const TOLL = 4
+
+/** A piece of rock: along a line, so far out on either side */
+interface Rock {
+	line: Vec2[]
+	wide: number
+}
+const rock = (wide: number, ...points: [x: number, z: number][]): Rock => ({
+	wide,
+	line: curve(
+		points.map(([x, z]) => ({ x, z })),
+		2
+	)
+})
+/** A ring of rock round a place, but for its opening */
+function ring(at: Vec2, radius: number, wide: number, open: number, gap: number): Rock {
+	const line: Vec2[] = []
+	const all = 360 - gap
+	const steps = Math.ceil((all * radius) / 90)
+	for (let i = 0; i <= steps; i++) {
+		const angle = ((open + gap / 2 + (all * i) / steps) * Math.PI) / 180
+		line.push({ x: at.x + Math.sin(angle) * radius, z: at.z + Math.cos(angle) * radius })
+	}
+	return { line, wide }
+}
+/** The islands of the sworn's half, beside the rings */
+const ISLANDS: Rock[] = [
+	// along the Salt Road, and the river's bank above the Gallows Road
+	rock(1.9, [24.4, 66.4], [24.6, 68.6]),
+	rock(1.9, [46, 86], [42.5, 89]),
+	// the river's bank below it
+	rock(1.9, [76.5, 56.5], [80.5, 54]),
+	// along the Ash Road
+	rock(1.8, [66.4, 22.6], [67.6, 22.6]),
+	rock(1.7, [90, 24], [99, 24.4], [105, 27])
 ]
-/** Where the grass stands high: by the pits, where the ways into the jungle begin, and in the lanes' corners */
+/** How far the pit's rock goes round it: open toward the river */
+const PIT_ROCK = ring(PIT, 11, 2, 225, 128)
+/** Where the grass stands high: by the pits, where the ways into the jungle begin, and along the lanes' outer walls */
 const TALL: { at: Vec2; reach: number }[] = [
-	{ at: { x: 25.6, z: 42 }, reach: 2.7 },
-	{ at: { x: 20.2, z: 64 }, reach: 2.6 },
-	{ at: { x: 36, z: 63.4 }, reach: 2.6 },
-	{ at: { x: 53.4, z: 107.6 }, reach: 2.6 },
-	{ at: { x: 74.8, z: 107.6 }, reach: 2.6 },
-	{ at: { x: 85.6, z: 102.4 }, reach: 2.7 },
-	{ at: { x: 46.4, z: 74 }, reach: 2.6 },
-	{ at: { x: 49.4, z: 57.6 }, reach: 2.8 },
-	{ at: { x: 70.6, z: 78.6 }, reach: 2.8 }
+	{ at: { x: 7, z: 86 }, reach: 2.4 },
+	{ at: { x: 7, z: 78 }, reach: 2 },
+	{ at: { x: 23.6, z: 63.4 }, reach: 2 },
+	{ at: { x: 22.6, z: 105.4 }, reach: 2.8 },
+	{ at: { x: 41.6, z: 68.4 }, reach: 2.4 },
+	{ at: { x: 51.4, z: 84 }, reach: 2.4 },
+	{ at: { x: 58.6, z: 79.8 }, reach: 2.4 },
+	{ at: { x: 86, z: 7 }, reach: 2.4 },
+	{ at: { x: 78, z: 7 }, reach: 2 },
+	{ at: { x: 70, z: 22.6 }, reach: 2 },
+	{ at: { x: 77.6, z: 45 }, reach: 2.3 },
+	{ at: { x: 81.4, z: 58 }, reach: 2.4 },
+	{ at: { x: 108.6, z: 30.4 }, reach: 2.6 }
 ]
 
 /** How far a place is from a line of points */
@@ -179,22 +178,6 @@ function offLine(line: readonly Vec2[], at: Vec2): number {
 		best = Math.min(best, far(at, between(a, b, t)))
 	}
 	return best
-}
-
-/** The place so far along a line, moved so far to its side */
-function along(line: readonly Vec2[], distance: number, beside: number): Vec2 {
-	let left = distance
-	for (let i = 1; i < line.length; i++) {
-		const [a, b] = [line[i - 1], line[i]]
-		const length = far(a, b)
-		if (left > length && i < line.length - 1) {
-			left -= length
-			continue
-		}
-		const at = between(a, b, left / length)
-		return { x: at.x - ((b.z - a.z) / length) * beside, z: at.z + ((b.x - a.x) / length) * beside }
-	}
-	return line[0]
 }
 
 // ---- the land's outline
@@ -216,72 +199,64 @@ function wobble(x: number, z: number, size: number, seed: number): number {
 	}
 	return one(x, z) * 2 - 1
 }
-/** The larger of two, rounded where they meet: two ways run into each other without a corner */
-function meet(a: number, b: number, round = 1.6): number {
+/** The lesser of two, rounded where they meet: rock runs out into rock without a corner */
+function least(a: number, b: number, round = 1.4): number {
 	const h = Math.max(round - Math.abs(a - b), 0) / round
-	return Math.max(a, b) + (h * h * round) / 4
+	return Math.min(a, b) - (h * h * round) / 4
 }
 
-const CURVED = WAYS.map((way) => curve(way, 3))
-const WAYS_ALL = [...CURVED, ...CURVED.map((way) => way.map(turned))].map((line) => {
+/** So wide is a lane, from its middle to where the rock may begin; the river; a pit, a camp and a trader's place within their rings; and a home */
+const WIDE = { lane: 7.8, river: 6.4, pit: 9.1, camp: 4.9, home: 42 } as const
+/** The middle of a home's round wall, and how thick that is */
+const WALL = { at: { x: 6, z: 6 }, wide: 1.5 } as const
+
+const HALF: Rock[] = [
+	...ISLANDS,
+	...JUNGLE.map(({ at, open, wide }) => ring(at, WIDE.camp + 1.5, 1.5, open, wide)),
+	...TRADING.map(({ at, open, wide }) => ring(at, WIDE.camp + 0.9, 1.5, open, wide))
+]
+/** Every island and ring of rock: the line it is set along, and how far out it goes on either side. Written as the layout is, without the margin */
+export const ROCKS = [
+	...HALF,
+	...HALF.map(({ line, wide }) => ({ line: line.map(turned), wide })),
+	PIT_ROCK,
+	{ ...PIT_ROCK, line: PIT_ROCK.line.map(turned) }
+].map(({ line, wide }) => {
 	const [xs, zs] = [line.map(({ x }) => x), line.map(({ z }) => z)]
-	return { line, box: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] }
+	return { line, wide, box: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] }
 })
-const CAMPS_ALL = [...JUNGLE.flatMap(({ at }) => [at, turned(at)]), ...DIGGERS]
-const HOMES = [HOME, turned(HOME)]
-/** A tower makes the bank behind it give way: each stands in a bay of its lane */
-const BAYS = LANE_NAMES.flatMap((name) => {
-	const { inner, outer, off } = STANDS[name]
-	return [inner, outer].map((distance) => along(LANES[name], distance, off * (BESIDE + 0.6)))
-}).flatMap((at) => [at, turned(at)])
-/** How wide each is, from its middle to the bank */
-const WIDE = { lane: 6.3, home: 24.6, river: 5.3, door: 9, pit: 9.8, camp: 5.5, way: 3, bay: 2.9 } as const
 
 /**
- * How far a place is inside the land one walks on, as it was laid out (x, and z downward): more than 0 is walked, less is a bank, about a cell each.
- * It runs on smoothly into the banks: their slopes are made of it
+ * How far a place is inside the land one walks on: more than 0 is walked, less is rock, about a cell each. It runs on smoothly into the rock: its slopes
+ * are made of it
  */
 function inside(at: Vec2): number {
-	// (worked out on one side of the river and read on both: the halves are the same to the last bit)
-	const { x, z } = at.x <= at.z ? at : turned(at)
+	// (worked out on one half and read on both: they are the same to the last bit)
+	const { x, z } = at.x + at.z <= SIZE ? at : turned(at)
 	const here = { x, z }
-	let open = -Infinity
-	const add = (by: number, round?: number) => (open = open === -Infinity ? by : meet(open, by, round))
-	for (const name of LANE_NAMES) add(WIDE.lane - offLine(LANES[name], here))
-	for (const bay of BAYS) add(WIDE.bay - far(bay, here))
-	add(WIDE.river - offLine(RIVER, here))
-	add(WIDE.door - far({ x: SIZE / 2, z: SIZE / 2 }, here))
-	for (const camp of CAMPS_ALL) add(WIDE.camp - far(camp, here))
-	for (const { line, box } of WAYS_ALL) {
+	// the field's own edge, its corners round
+	const round = 20
+	const [cx, cz] = [Math.abs(x - SIZE / 2), Math.abs(z - SIZE / 2)].map((each) => Math.max(each - (SIZE / 2 - 4.4 - round), 0))
+	let open = round - Math.sqrt(cx * cx + cz * cz) + wobble(x, z, 8, 13) * 0.5
+	const rough = wobble(x, z, 5, 3) * 0.5 + wobble(x, z, 2.5, 5) * 0.25
+	for (const { line, wide, box } of ROCKS) {
 		// (one that is too far off to matter is not measured)
 		const off = Math.max(box[0] - x, x - box[1], box[2] - z, z - box[3])
-		if (WIDE.way - off > open - 1.6) add(WIDE.way - offLine(line, here))
+		if (off - wide < open + 2) open = least(open, offLine(line, here) - wide + rough)
 	}
-	open += wobble(x, z, 7, 3) * 0.75 + wobble(x, z, 3, 5) * 0.3
-	// (a bowl and a yard are round on purpose: they hardly wander)
-	for (const pit of PITS) {
-		const off = far(pit, here)
-		add(WIDE.pit - off + wobble(x, z, 5, 7) * 0.25)
-		// its rim, on both sides of the river: two cells and more of bank, whatever passes behind it
-		const rim = 1.5 - Math.max(Math.abs(off - WIDE.pit - 1.5), WIDE.river + 2 - offLine(RIVER, here))
-		open = -meet(-open, rim)
-	}
-	const yard = Math.min(...HOMES.map((home) => far(home, here)))
-	add(WIDE.home - yard + wobble(x, z, 9, 11) * 0.8, 3)
-	// the field's own edge, its corners round
-	const round = 17
-	const [cx, cz] = [Math.abs(x - SIZE / 2), Math.abs(z - SIZE / 2)].map((each) => Math.max(each - (SIZE / 2 - 4.4 - round), 0))
-	const edge = round - Math.sqrt(cx * cx + cz * cz) + wobble(x, z, 8, 13) * 0.5
-	return -meet(-open, -edge, 2)
+	// the home's wall, but for the three gates
+	const road = Math.min(...LANE_NAMES.map((name) => offLine(LANES[name], here)))
+	const wall = Math.max(Math.abs(far(WALL.at, here) - WIDE.home) - WALL.wide, WIDE.lane - 2.2 - road)
+	return Math.min(open, wall)
 }
 /** The same of a place as the map has it, its margin counted: for whoever shapes the land and paints it */
-export const walkedAt = (x: number, z: number): number => inside({ x: x - MARGIN, z: MARGIN + SIZE - z })
+export const walkedAt = (x: number, z: number): number => inside({ x: x - MARGIN, z: z - MARGIN })
 
-/** A place as the map is seen: the screen has the far end of z at the top, the sworn start at the bottom, and the margin lies round it all */
-export const upright = <T extends Vec2>(at: T): T => ({ ...at, x: at.x + MARGIN, z: MARGIN + SIZE - at.z })
+/** A place as the map has it, its margin counted */
+export const upright = <T extends Vec2>(at: T): T => ({ ...at, x: at.x + MARGIN, z: at.z + MARGIN })
 
 /** Where a side's altar stands, behind the first tower of the middle lane, as the map is seen */
-export const altarAt = (side: Side): Vec2 => upright(of(side, along(LANES.gallows, 27, -BESIDE)))
+export const altarAt = (side: Side): Vec2 => upright(of(side, { x: 46, z: 51.6 }))
 
 /** Which of the played cells are walked on, worked out once: every match and every test begins with it */
 let opened: Uint8Array | undefined
@@ -294,6 +269,8 @@ const openCells = (): Uint8Array =>
 export const DENS = JUNGLE.filter(({ kind }) => kind === 'lampHermit' || kind === 'gateEater').flatMap(({ kind, at }) =>
 	[at, turned(at)].map((each) => ({ kind: kind as 'lampHermit' | 'gateEater', ...upright(each) }))
 )
+/** The jungle's traders, as the map is seen, and which way each place is open (radians from up the screen, clockwise) */
+export const TRADER_PLACES = TRADERS.map(({ at, open }) => ({ ...upright(at), open: (open * Math.PI) / 180 }))
 
 export function tithefield(): GameMap {
 	const whole = SIZE + MARGIN * 2
@@ -318,17 +295,17 @@ export function tithefield(): GameMap {
 	const shut = new Uint8Array(whole * whole).fill(BLOCKS_WALK)
 	for (let z = 0; z < SIZE; z++)
 		for (let x = 0; x < SIZE; x++) {
-			const cell = (MARGIN + SIZE - 1 - z) * whole + MARGIN + x
+			const cell = (MARGIN + z) * whole + MARGIN + x
 			if (!open[z * SIZE + x]) continue
 			const at = { x: x + 0.5, z: z + 0.5 }
 			shut[cell] = 0
 			const lane = Math.min(...LANE_NAMES.map((name) => offLine(LANES[name], at)))
-			const home = Math.min(...HOMES.map((home) => far(home, at)))
+			const home = Math.min(far(WALL.at, at), far(turned(WALL.at), at))
 			const river = offLine(RIVER, at)
 			const pit = Math.min(...PITS.map((pit) => far(pit, at)))
-			const high = lane > 4 && home > 26 && tall.some(({ at: middle, reach }) => far(middle, at) < reach)
-			if (high) grass[cell] = at.x < at.z ? TALL_OF.sworn : TALL_OF.forsworn
-			const ours = at.x < at.z
+			const high = lane > 3.5 && home > WIDE.home + 2 && tall.some(({ at: middle, reach }) => far(middle, at) < reach)
+			if (high) grass[cell] = at.x + at.z < SIZE ? TALL_OF.sworn : TALL_OF.forsworn
+			const ours = at.x + at.z < SIZE
 			const ground: GroundTile = high
 				? lane < WIDE.lane + 1
 					? 'rc.meadow'
@@ -337,11 +314,11 @@ export function tithefield(): GameMap {
 					? ours
 						? 'rc.road'
 						: 'rc.ashroad'
-					: home < 24
+					: home < WIDE.home
 						? ours
 							? 'rc.yard'
 							: 'rc.coldyard'
-						: pit < 9.4 || river < WIDE.river
+						: pit < WIDE.pit || river < WIDE.river
 							? 'rc.bed'
 							: lane < WIDE.lane + 1
 								? ours
@@ -355,34 +332,36 @@ export function tithefield(): GameMap {
 	map.cells = { ...map.cells, [GRASS]: grass }
 	map.pathing = shut
 
-	seated(map, 5, (side, i) => of(side, { x: HOME.x - 2 + i, z: HOME.z + 3 - i }))
+	seated(map, 5, (side, i) => of(side, { x: HOME.x - 2 + i, z: HOME.z + 2 - i }))
 	let id = 1
 	const put = (type: string, owner: number, at: Vec2, name?: string) =>
 		map.objects.push({ id: id++, type, owner, x: at.x, z: at.z, facing: 0, scale: 1, ...(name && { name }) })
 	for (const side of SIDE_IDS) {
 		const { keeper, team } = SIDES[side]
-		put(CORE, keeper, of(side, { x: 20, z: 108 }))
-		put(CORE_TOWER, keeper, of(side, { x: 21, z: 102 }))
-		put(CORE_TOWER, keeper, of(side, { x: 26, z: 107 }))
-		put(SHOP, keeper, of(side, { x: 9, z: 112 }))
+		put(CORE, keeper, of(side, { x: 21, z: 21 }))
+		put(CORE_TOWER, keeper, of(side, { x: 20.4, z: 27.6 }))
+		put(CORE_TOWER, keeper, of(side, { x: 27.6, z: 20.4 }))
+		put(SHOP, keeper, of(side, { x: 9, z: 18.4 }))
 		for (const name of LANE_NAMES) {
-			const { gate, inner, outer, off } = STANDS[name]
-			const stand = (distance: number) => of(side, along(LANES[name], distance, off * BESIDE))
-			put(GATEHOUSE, keeper, stand(gate), `${side}.${name}.gate`)
-			put(TOWER, keeper, stand(inner), `${side}.${name}.inner`)
-			put(TOWER, keeper, stand(outer), `${side}.${name}.outer`)
+			for (const [place, at] of Object.entries(STANDS[name]))
+				put(place === 'gate' ? GATEHOUSE : TOWER, keeper, of(side, at), `${side}.${name}.${place}`)
 		}
 		// behind the first tower of the middle lane
-		const altar = of(side, along(LANES.gallows, 27, -BESIDE))
+		const altar = of(side, { x: 46, z: 51.6 })
 		map.points.push({ id: 310 + team, name: `altar.${team}`, ...altar, facing: 0 })
 		put('rc.altar', MAP_NEUTRAL, altar)
 		map.points.push({ id: 300 + team, name: `home.${team}`, ...of(side, HOME), facing: 0 })
 	}
 	for (const [i, pit] of PITS.entries()) map.points.push({ id: 320 + i, name: `pit.${i}`, ...pit, facing: 0 })
-	for (const [i, end] of RIVER.entries()) map.points.push({ id: 330 + i, name: `river.${i}`, ...end, facing: 0 })
+	// (where the Gaol comes up and goes under: clear of the lanes' corners, where the waves meet)
+	for (const [i, end] of RIVER.entries()) map.points.push({ id: 330 + i, name: `river.${i}`, ...between(end, RIVER[1 - i], 0.1), facing: 0 })
+	for (const [i, { at }] of TRADERS.entries()) {
+		map.points.push({ id: 350 + i, name: `trader.${i}`, ...at, facing: 0 })
+		put(TRADER, MAP_NEUTRAL, at, `stall.${i}`)
+	}
 	// the Last Door: an arch for each lane, across the river from the one's side to the other's
 	for (const [i, name] of LANE_NAMES.entries()) {
-		const at = { x: SIZE / 2 + (i - 1) * ARCHES, z: SIZE / 2 + (i - 1) * ARCHES }
+		const at = { x: SIZE / 2 + (i - 1) * ARCHES, z: SIZE / 2 - (i - 1) * ARCHES }
 		map.points.push({ id: 340 + i, name: `door.${name}`, ...at, facing: 0 })
 		put('rc.arch', MAP_NEUTRAL, at)
 	}
@@ -395,6 +374,17 @@ export function tithefield(): GameMap {
 	for (const side of SIDE_IDS)
 		for (const { kind, at } of JUNGLE) map.camps.push({ id: camp++, name: `${side}.${kind}`, ...of(side, at), units: [...CAMPS[kind]] })
 	for (const [i, at] of DIGGERS.entries()) map.camps.push({ id: camp++, name: `river.${i}`, ...at, units: [...CAMPS.digger] })
+	// who takes the toll stands before the stall, where the rock is open
+	for (const [i, { at, open }] of TRADERS.entries()) {
+		const way = (open * Math.PI) / 180
+		map.camps.push({
+			id: camp++,
+			name: `trader.${i}`,
+			x: at.x + Math.sin(way) * TOLL,
+			z: at.z + Math.cos(way) * TOLL,
+			units: [...CAMPS.trader]
+		})
+	}
 	map.objects = map.objects.map(upright)
 	map.camps = map.camps.map(upright)
 	map.points = map.points.map(upright)

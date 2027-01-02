@@ -4,7 +4,7 @@
  */
 import { canLearn, type Entity, fighting, heroOf, isStunned, type PlayerId, Rng, statsOf, type Vec2, type World } from '@v12-engine/engine'
 import { bonesSoon, type Errand, errandOf } from './bones'
-import { carriedBy, nextBuy } from './buying'
+import { carriedBy, nextBuy, roadBuy } from './buying'
 import { type Ganking, jungle } from './jungle'
 import { holdLane } from './laning'
 import { copy, far, Lane, laneOfSeat, placeOfSeat, towards, within } from './lanes'
@@ -133,7 +133,7 @@ export class Mind {
 	}
 	/** Whether it may go after somebody to there */
 	mayEnter(at: Vec2): boolean {
-		return !this.underTower(at) && !within(at, this.sight.theirHome, 20)
+		return !this.underTower(at) && !within(at, this.sight.theirHome, 24)
 	}
 	/** A chance taken once for a thing, and remembered */
 	roll(id: number, chance: number): boolean {
@@ -204,6 +204,10 @@ export class Mind {
 		const combat = hero.get(fighting)
 		if (combat && combat.swing > 0) return
 		if (this.fights()) return
+		if (!this.noticed.length) {
+			const wares = roadBuy(world, hero, this.gold)
+			if (wares) this.issue({ type: 'buy', shop: wares.shop.id, item: wares.item, hero: hero.id })
+		}
 		if (this.restsAtHome() || this.goesHome()) return
 		const errand = errandOf(this)
 		if (errand) return this.runs(errand)
