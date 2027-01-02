@@ -47,7 +47,7 @@ export function FaceStrip(props: {
 	)
 	return (
 		<div class='rcc-faces' inert={props.disabled}>
-			<div class='rcc-places' role='group' aria-label='Place'>
+			<div class='rcc-places' role='group' aria-label='Place' data-pad-tabs>
 				<For each={[undefined, ...PLACE_IDS]}>
 					{(place) => (
 						<button type='button' data-place={place ?? 'all'} aria-pressed={faces.only() === place} onClick={() => faces.filter(place)}>
@@ -56,7 +56,7 @@ export function FaceStrip(props: {
 					)}
 				</For>
 			</div>
-			<div class='rcc-strip' ref={strip} role='group' aria-label='Heroes'>
+			<div class='rcc-strip' ref={strip} role='group' aria-label='Heroes' data-pad-picks>
 				<For each={faces.shown()}>
 					{(id) => (
 						<button

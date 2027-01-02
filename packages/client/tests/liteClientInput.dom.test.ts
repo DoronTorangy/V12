@@ -17,6 +17,8 @@ import type { GameClient } from '#client/client/GameClient'
 import { type EntityView, GameState } from '#client/client/GameState'
 import type { GroundRing } from '#client/client/groundMaterial'
 import { Hands } from '#client/client/hands/hands'
+import { ClientPad, type PadHost } from '#client/client/pad/clientPad'
+import { pads } from '#client/client/pad/reader'
 import { PingWheel } from '#client/client/game/pingWheel'
 import { PlayerPings } from '#client/client/game/playerPings'
 import type { OutlineLook } from '#client/client/looks'
@@ -30,6 +32,7 @@ import { LiteClientInput, type LiteInputHost } from '#client/lite/client/index'
 import type { KitDraw, KitPlace } from '#client/lite/kit/index'
 import { PickIndex, ScreenPick } from '#client/lite/picking/index'
 import { ENEMY, NEUTRAL, PLAYER, run, testWorld } from './helpers'
+import { fakePad } from './padFake'
 
 const WIDTH = 800
 const HEIGHT = 600
@@ -170,7 +173,17 @@ async function setup(said: Omit<Partial<GameView>, 'units'> & { units?: Partial<
 		return point
 	}
 	const pointer = (type: string, button: number, point: { x: number; y: number }, init: PointerEventInit = {}) =>
-		canvas.dispatchEvent(new PointerEvent(type, { button, buttons: type === 'pointerup' ? 0 : 1, clientX: point.x, clientY: point.y, pointerId: 1, bubbles: true, ...init }))
+		canvas.dispatchEvent(
+			new PointerEvent(type, {
+				button,
+				buttons: type === 'pointerup' ? 0 : 1,
+				clientX: point.x,
+				clientY: point.y,
+				pointerId: 1,
+				bubbles: true,
+				...init
+			})
+		)
 	const click = (button: number, point: { x: number; y: number }, init: PointerEventInit = {}) => {
 		pointer('pointerdown', button, point, init)
 		pointer('pointerup', button, point, init)
@@ -188,7 +201,29 @@ async function setup(said: Omit<Partial<GameView>, 'units'> & { units?: Partial<
 		document.body.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true, cancelable: true }))
 	}
 	const frame = (dt = 1 / 60) => input.drawMarks({ dt, alpha: 1, frozen: false } as never)
-	return { world, session, shapes, outlined, lit, hovered, pointer, input, controller, sent, soldiers, worker, state, screen, rings, at, click, drag, key, frame, camera }
+	return {
+		world,
+		session,
+		shapes,
+		outlined,
+		lit,
+		hovered,
+		pointer,
+		input,
+		controller,
+		sent,
+		soldiers,
+		worker,
+		state,
+		screen,
+		rings,
+		at,
+		click,
+		drag,
+		key,
+		frame,
+		camera
+	}
 }
 
 describe('the hands on the lite screen', () => {
@@ -227,7 +262,8 @@ describe('the hands on the lite screen', () => {
 		expect(sent.filter((command) => command.type !== 'select')).toEqual([])
 		click(0, at(soldiers[0].id))
 		click(2, spot)
-		const order = sent.find((command) => 'point' in command && 'entities' in command) as { point: { x: number; z: number }; entities: number[] } | undefined
+		const order = sent.find((command) => 'point' in command && 'entities' in command) as
+			{ point: { x: number; z: number }; entities: number[] } | undefined
 		const ground = screen.groundAt(spot.x, spot.y)!
 		expect(order?.entities).toEqual([soldiers[0].id])
 		expect(order!.point.x).toBeCloseTo(ground.x, 3)
@@ -427,5 +463,78 @@ describe('the hands on the lite screen', () => {
 		Object.assign(usual.controller, { indicator: () => ({ from, range: 6, at: 'pointer' }) })
 		usual.frame()
 		expect(usual.shapes.of('aim-range')).toHaveLength(1)
+	})
+})
+
+describe('the hands by a controller', () => {
+	async function played(said: Partial<GameView> = {}) {
+		const all = await setup(said as never)
+		const { input, controller } = all
+		const host = (input as unknown as { client: PadHost }).client
+		Object.assign(host, { project: (x: number, y: number, z: number) => all.screen.project(x, y, z) })
+		document.elementFromPoint = () => host.root.querySelector('canvas')
+		const pad = new ClientPad(host, host.root.querySelector('canvas')!, host.root)
+		const fake = fakePad(pads)
+		undo.push(() => {
+			fake.gone()
+			pad.dispose()
+		})
+		const go = (seconds: number) => {
+			for (let t = 0; t < seconds - 1e-6; t += 0.016) {
+				fake.frame()
+				pad.frame(0.016)
+			}
+		}
+		/** The cursor brought over a spot of the view by the stick, as a hand would */
+		const over = (to: { x: number; y: number }) => {
+			for (let i = 0; i < 400; i++) {
+				const at = input.pointer ?? { x: WIDTH / 2, y: HEIGHT / 2 }
+				const [x, y] = [to.x - at.x, to.y - at.y]
+				const far = Math.hypot(x, y)
+				if (input.pointer && far < 4) break
+				const push = far > 40 ? 1 : 0.45
+				fake.stick((x / (far || 1)) * push, (y / (far || 1)) * push)
+				pad.frame(0.016)
+			}
+			fake.stick(0, 0)
+		}
+		return { ...all, pad, fake, go, over, controller }
+	}
+
+	it('selects and orders with a cursor of its own', async () => {
+		const { controller, soldiers, at, fake, over, sent } = await played()
+		over(at(soldiers[0].id))
+		fake.tap('A')
+		expect(controller.selection).toEqual([soldiers[0].id])
+		over({ x: 300, y: 420 })
+		fake.tap('X')
+		expect(sent.at(-1)).toMatchObject({ type: 'smart', entities: [soldiers[0].id] })
+	})
+
+	it('drags a box with A held, and lets go of what is selected with B', async () => {
+		const { controller, soldiers, at, fake, over } = await played()
+		const spots = soldiers.map(({ id }) => at(id))
+		over({ x: Math.min(...spots.map(({ x }) => x)) - 30, y: Math.min(...spots.map(({ y }) => y)) - 40 })
+		fake.down('A')
+		over({ x: Math.max(...spots.map(({ x }) => x)) + 30, y: Math.max(...spots.map(({ y }) => y)) + 30 })
+		fake.up('A')
+		expect(controller.selection).toEqual(expect.arrayContaining(soldiers.map(({ id }) => id)))
+		fake.tap('B')
+		expect(controller.mode.kind).toBe('normal')
+	})
+
+	it('pans the view with the right stick, and leaves a game with its own way of playing alone', async () => {
+		const { camera, fake, pad } = await played()
+		const was = camera.focus.x
+		fake.stick(1, 0, true)
+		pad.frame(0.1)
+		expect(camera.focus.x).not.toBe(was)
+		const own = await played({ input: { pad: { cursor: false } } })
+		own.fake.stick(1, 0)
+		own.pad.frame(0.1)
+		expect(own.input.pointer).toBeNull()
+		own.pad.aim({ x: 21, z: 21 })
+		const point = own.screen.groundAt(own.input.pointer!.x, own.input.pointer!.y)!
+		expect([point.x, point.z]).toEqual([expect.closeTo(21, 0), expect.closeTo(21, 0)])
 	})
 })

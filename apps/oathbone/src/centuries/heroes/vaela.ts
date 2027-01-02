@@ -2,14 +2,19 @@
 import {
 	applyBuff,
 	type BuffDef,
+	defineComponent,
 	defineHook,
 	type EffectDef,
+	exactMath,
 	type Entity,
 	hasBuff,
 	heroState,
+	madeBy,
+	proxiesOf,
 	statsOf,
 	summoned,
 	type UnitTypeDef,
+	type Vec2,
 	type World
 } from '@v12-engine/engine'
 import { along, great, innate, spot } from '../kit'
@@ -20,6 +25,12 @@ const ARM = 'rc.krakenarm'
 const STRIKES = 'rc.strikingarm'
 /** The part of their attacks that goes wide in the ink */
 const MISSES = 0.6
+
+/** The great one: it stands where it rose, and slams. How long a strip it falls on, how wide to either side, and how long it takes to come down */
+const GREAT = 'rc.greatarm'
+const SLAM = { length: 9, width: 1.2, beside: 2.5, falls: 0.55, rests: 1.15 }
+/** When the great arm is up again, to slam once more */
+const rested = defineComponent<{ at: number }>({ id: 'rc.rested' })
 
 const unit: UnitTypeDef = {
 	id: 'krakenbride',
@@ -53,7 +64,21 @@ const unit: UnitTypeDef = {
 }
 
 /** One more wet mark, on whom an ability of hers reached; each says it once a cast, however often it hurts */
-const wets = (area: Pick<EffectDef, 'radius' | 'affects'> = {}): EffectDef => ({ type: 'buff', buff: 'rc.wet', stack: true, ...area })
+const wets = (area: Pick<EffectDef, 'radius' | 'affects' | 'shape' | 'length' | 'width'> = {}): EffectDef => ({
+	type: 'buff',
+	buff: 'rc.wet',
+	stack: true,
+	...area
+})
+
+const STRIP = { shape: 'line', length: SLAM.length, width: SLAM.width, affects: 'enemies' } as const
+/** What one fall of the great arm does, from its root the way it falls */
+const slam: EffectDef[] = [
+	{ type: 'damage', amount: [115, 180, 245], scaling: { abilityPower: 0.45 }, ...STRIP },
+	{ type: 'buff', buff: 'rc.thrown', duration: 0.75, ...STRIP },
+	{ type: 'buff', buff: 'rc.slowed', duration: 1.5, ...STRIP, width: SLAM.beside },
+	wets(STRIP)
+]
 
 const abilities = [
 	innate({
@@ -119,24 +144,34 @@ const abilities = [
 		spot({
 			id: 'krakenrise',
 			name: 'Krakenrise',
-			description: 'It comes up itself: {damage} to everybody within, thrown into the air for a second, and a ring of five arms stays for 10',
+			description:
+				'An arm as thick as a tower rises where she points and slams down along the line she draws from there: {damage}, and whoever is under it is thrown into the air. Enemies beside it are slowed. Press again, twice within 6 seconds: it slams from the same root, whichever way she points',
 			hotkey: 'R',
+			target: 'vector',
 			range: 8,
 			castTime: 0.5,
-			effects: [
-				{
-					type: 'after',
-					delay: 0.5,
-					effects: [
-						{ type: 'damage', amount: [180, 290, 400], scaling: { abilityPower: 0.8 }, radius: 3.4, affects: 'enemies' },
-						{ type: 'buff', buff: 'rc.thrown', duration: 1, radius: 3.4, affects: 'enemies' },
-						wets({ radius: 3.4, affects: 'enemies' }),
-						{ type: 'spawn', unit: ARM, duration: 10, ring: { count: 5, radius: 3 } }
-					]
-				}
-			]
+			aim: { shape: 'line', length: SLAM.length, width: SLAM.width },
+			effects: [{ type: 'after', delay: SLAM.falls, effects: slam }],
+			recast: {
+				window: 6,
+				count: 2,
+				// (wherever she points: it is the way that counts, from where the arm stands)
+				target: 'point',
+				range: 60,
+				cooldown: 'first',
+				effects: [{ type: 'after', delay: SLAM.falls, effects: slam, origin: { proxy: GREAT, pick: 'newest' } }]
+			}
 		})
-	)
+	),
+	// ---- what the great arm does itself, for all to see: what it hits is hers, and told above
+	innate({
+		id: 'rc.armslams',
+		name: 'Krakenrise',
+		description: 'It slams down',
+		target: 'direction',
+		castTime: SLAM.falls,
+		effects: []
+	})
 ]
 
 const buffs: BuffDef[] = [
@@ -197,6 +232,32 @@ function grow(world: World, one: Entity): void {
 	}
 }
 
+/** The arm that stands for her now, if one does */
+export const greatArm = (world: World, bride: Entity): Entity | undefined =>
+	proxiesOf({ world, caster: bride, point: bride.pos }, { proxy: GREAT, pick: 'newest' })[0]
+
+/** The great arm comes up where she pointed, or is up already, and falls the way she drew */
+function slams(world: World, bride: Entity, root: Vec2 | undefined, towards: Vec2): void {
+	const great = root
+		? world.spawn(
+				GREAT,
+				bride.owner,
+				{ x: root.x, z: root.z },
+				{ lifetime: SLAM.falls + 7, facing: exactMath.atan2(towards.x - root.x, towards.z - root.z) }
+			)
+		: greatArm(world, bride)
+	if (!great) return
+	if (root) great.set(madeBy, { by: bride.id, ability: 'krakenrise', level: 1 })
+	great.set(rested, { at: world.time + SLAM.rests })
+	world.issue({ type: 'cast', player: great.owner, entities: [great.id], ability: 'rc.armslams', point: { x: towards.x, z: towards.z } })
+}
+
+/** The arm she may slam with again now: up, and not just fallen */
+export const risenArm = (world: World, bride: Entity): Entity | undefined => {
+	const great = greatArm(world, bride)
+	return great && world.time >= (great.get(rested)?.at ?? 0) ? great : undefined
+}
+
 export const vaela: HeroPart = {
 	unit,
 	build: 'magic',
@@ -204,15 +265,36 @@ export const vaela: HeroPart = {
 	buffs,
 	units: [
 		arm(ARM, { attacks: [{ damagePoint: 0.45, acquisitionRange: 3 }], bounty: [10, 10], xp: 15 }),
-		arm(STRIKES, { stats: { health: 1 }, sight: 1, invulnerable: true, ignored: true })
+		arm(STRIKES, { stats: { health: 1 }, sight: 1, invulnerable: true, ignored: true }),
+		arm(GREAT, { name: 'Krakenrise', radius: 0.9, stats: { health: 1 }, abilities: ['rc.armslams'], invulnerable: true, ignored: true })
 	],
-	looksAs: { [ARM]: 'krakenarm', [STRIKES]: 'krakenarm' },
+	components: [rested],
+	looksAs: { [ARM]: 'krakenarm', [STRIKES]: 'krakenarm', [GREAT]: 'krakenarm' },
 	hooks: [
 		defineHook({
 			hook: 'spawn',
 			id: 'rc.vaela.arms',
 			run(world, one) {
 				if (one.def.id === ARM) grow(world, one)
+			}
+		}),
+		defineHook({
+			hook: 'afterCast',
+			id: 'rc.vaela.slams',
+			run(world, { caster, ability, point }) {
+				if (ability.id !== 'krakenrise') return
+				const first = ability.target === 'vector'
+				slams(world, caster, first ? point : undefined, (first && caster.abilities.find(({ id }) => id === 'krakenrise')?.to) || point)
+			}
+		}),
+		defineHook({
+			hook: 'canCast',
+			id: 'rc.vaela.rests',
+			run(world, event) {
+				if (event.ability.id !== 'krakenrise' || !event.caster.abilities.find(({ id }) => id === 'krakenrise')?.recast) return
+				const great = greatArm(world, event.caster)
+				if (!great) event.cancel('It has gone down again')
+				else if (world.time < (great.get(rested)?.at ?? 0)) event.cancel('The arm is still down')
 			}
 		}),
 		defineHook({

@@ -1,5 +1,6 @@
 /** How vows and what is carried look (`vows.ts`, `items.ts`). Names of effects begin with `item:` */
 import type { FxDef, FxPart, FxPath } from '@v12-engine/client'
+import { SPLITS, TOLLS } from '../../items'
 import { gold, mending, plain } from './colors'
 import {
 	after,
@@ -18,6 +19,7 @@ import {
 	drops,
 	edge,
 	fade,
+	furrowed,
 	feathers,
 	flare,
 	halo,
@@ -40,9 +42,11 @@ import {
 	slag,
 	slashed,
 	sparks,
+	stab,
 	stamp,
 	tied
 } from './parts'
+import { placed } from './bottomParts'
 import { type Effects, spell, type Spells, wears } from './style'
 import { disc, hoop, hoopOnce, kept, lasts, moths, once, shakes, shown, washed } from './supportParts'
 
@@ -59,7 +63,12 @@ const deep: Palette = { deep: '#06204a', body: '#2078e8', light: '#7cc8ff', hear
 const hare: Palette = { deep: '#24401c', body: '#8ccc68', light: '#d4f8b0', heart: '#fbfff0' }
 const bark: Palette = { deep: '#2c1a0c', body: '#9a6a38', light: '#e0b878', heart: '#fff2d4' }
 const whet: Palette = { deep: '#4a3410', body: '#f0a830', light: '#ffe08c', heart: '#ffffff' }
+const water: Palette = { deep: '#04222c', body: '#1f9a9c', light: '#8ff2e4', heart: '#f2fffc' }
+const tar: Palette = { deep: '#020608', body: '#14343c', light: '#4fb0b4', heart: '#c8fff6' }
+const crowed: Palette = { deep: '#14121f', body: '#4a4468', light: '#b8b0e0', heart: '#ffffff' }
 const thorn: Palette = { deep: '#1c2c10', body: '#6a8a3a', light: '#c8e088', heart: '#f8ffe0' }
+const king: Palette = { deep: '#4a2408', body: '#f09a20', light: '#ffe08a', heart: '#fffdf0' }
+const bronze: Palette = { deep: '#2c1a08', body: '#b87a30', light: '#f4cc80', heart: '#fff6dc' }
 const DUST = '#d8ccb0'
 
 /** So far: the horn is heard, the dust blown, the lantern seen into the water, the string cuts */
@@ -67,17 +76,14 @@ const HEARD = 8
 const BLOWN = 9
 const LIT = { wide: 7, time: 5 }
 const NINE = 3.5
-/** The crow: how far it sees and for how long, as the rules have it; how far out it circles and how many times round a second */
-const CROW = { wide: 11, time: 8, out: 3.4, turns: 0.24 }
 const CROW_MODEL = 'harrowfell/crow.glb'
-/** Up off the ground in a widening turn, then round and round, and away upwards at the end */
 const crowAt: [number, number, number] = [0, 0, 0]
-const circling: FxPath = (age, life) => {
-	const turn = age * CROW.turns * Math.PI * 2
-	const out = CROW.out * Math.min(1, 0.15 + age / 1.4)
-	crowAt[0] = Math.cos(turn) * out
-	crowAt[1] = 0.8 + 4.2 * (1 - (1 - Math.min(1, age / 1.5)) ** 2) + Math.max(0, age - life + 1) * 4
-	crowAt[2] = Math.sin(turn) * out
+/** Over somebody's head, in a small ring */
+const overHead: FxPath = (age) => {
+	const turn = age * 0.55 * Math.PI * 2
+	crowAt[0] = Math.cos(turn) * 1.15
+	crowAt[1] = 3.1 + Math.sin(age * 3) * 0.14 + Math.max(0, 0.5 - age) * 5
+	crowAt[2] = Math.sin(turn) * 1.15
 	return crowAt
 }
 /** Out of a hand, ahead and up */
@@ -150,10 +156,6 @@ const ripples = (of: Palette, rate: number, wide: number): FxPart => ({
 })
 /** Green leaves thrown up, that sway down again */
 const leaves = (count: number, speed: number): FxPart[] => feathers(['#7cb844', '#a8d868'], count, 0.3, { high: 1, speed })
-
-/** What is as wide as half a river and its banks hangs level in the air, so high: laid on the slope of its middle it would run under the water */
-const level = (high: number, ...parts: FxPart[]): FxPart[] =>
-	raised(high, ...parts).map((part) => ('band' in part ? { ...part, band: { ...part.band, ground: false } } : part))
 
 export const effects: Effects = {
 	// ---- the vows
@@ -304,6 +306,8 @@ export const effects: Effects = {
 		...raised(1, flare(gold, 1.9, 0.16)),
 		lit(gold.body, 0.8, 5, 0.35)
 	),
+	'item:swings': once(cloud(DUST, 8, 1, 1.6, 0.5), shock(gold, 1.3, 0.3)),
+	'item:swinging': lasts(...[-0.4, 0.4].map((side): FxPart => ({ offset: [side, 1, 0], ...ribbon(gold.light, 0.4, 0.4, 0.95) }))),
 	'item:linked': lasts(hoop(own('rope'), hot(gold.light, 1.35), 0.8, 1, 0.26, { repeat: [7, 1], tip: 0.16, spin: 0.5 }), ...halo(gold, 1, 1.2)),
 	'item:link': tie(gold, 'rope', 0.26),
 	'item:stitches': once(
@@ -520,26 +524,100 @@ export const effects: Effects = {
 		{ for: 0.9, path: leaving, model: { src: CROW_MODEL, clip: 'move', loop: true, turn: 0, scale: 2, fade: 0.3 } },
 		...feathers(['#2a2838', '#4a4860'], 6, 0.34, { high: 2, speed: 2 })
 	),
-	// what it sees: a ring of light as far as that goes, as long as it is there, and the crow over it
-	'item:crow-sees': {
-		range: 90,
-		parts: [
-			{
-				for: CROW.time,
-				path: circling,
-				model: { src: CROW_MODEL, clip: 'move', loop: true, turn: 0, spin: -CROW.turns * Math.PI * 2, scale: 2.6, fade: 0.5 }
-			},
-			...feathers(['#2a2838', '#4a4860'], 9, 0.4, { high: 1, speed: 3 }),
-			...level(1.3, shock(plain, CROW.wide, 0.7, { broad: 0.16 })),
-			shaft(plain, 1.1, 6, 0.5),
-			...level(1.3, { for: CROW.time, ...edge(hot(cold.heart, 1.3), CROW.wide, { spin: 0.04 }) }),
-			{ for: 0.5, offset: [0, 2, 0], light: { color: cold.light, intensity: 0.8, range: 8, fade: 0.5 } }
-		]
-	},
+	'item:crow-finds': once(
+		...feathers(['#2a2838', '#4a4860'], 10, 0.4, { high: 2.4, speed: 3 }),
+		shock(crowed, 1.8, 0.35),
+		...raised(2.6, flare(crowed, 2, 0.16)),
+		lit(crowed.body, 0.7, 5, 0.3)
+	),
+	// (over them wherever they go, and an eye under it: both sides know)
+	'item:crowed': lasts(
+		{ path: overHead, model: { src: CROW_MODEL, clip: 'move', loop: true, turn: 0, spin: -0.55 * Math.PI * 2, scale: 1.7, fade: 0.3 } },
+		faint(crowed, 0.95),
+		moting(crowed, 3, 0.2, { high: 2.6, up: -0.5 })
+	),
 
 	// ---- by themselves
 	'item:roams': lasts(...[-0.3, 0.3].map((side): FxPart => ({ offset: [side, 0.15, 0], ...ribbon(DUST, 0.22, 0.35, 0.5) }))),
-	'item:eased': lasts(...halo(mending, 0.9, 1), arrows(true, mending.light, 4)),
+	// a thread pulled through the air from the one to the other, and a stitch of it where it goes in
+	'item:thread': lasts(
+		tied('silk', hot(gold.body, 1.3), 1, { ...own('glow'), texture: 'soft', lit: false }),
+		tied('silk', hot(gold.heart, 1.8), 0.55, { ...mine('stitches') })
+	),
+	'item:threaded': lasts(
+		hoop(mine('stitches'), hot(gold.light, 1.45), 0.95, 1, 0.34, { repeat: [3, 1], spin: 1.6 }),
+		crosses(gold, 12),
+		...halo(gold, 0.95, 1)
+	),
+	// ---- a hard blow goes on through: a wedge of gold light along the ground behind whoever took it, as long as it reaches
+	'item:splits': once(
+		furrowed(SPLITS.length, SPLITS.width, 0.9),
+		...stab(king, SPLITS.length * 1.15, SPLITS.width * 0.55, 0.4, 0.6),
+		...[0.35, 0.65, 0.95].flatMap((far, i) =>
+			after(0.03 * i, ...placed(0, 0.1, SPLITS.length * far, flare(king, 1.5 - i * 0.25, 0.22), cloud(DUST, 4, 0.6, 1.4, 0.5)))
+		),
+		lit(king.body, 0.9, 5, 0.22)
+	),
+	'item:split': once(...slashed(king, 0.9)),
+	'item:tripped': lasts(hoop(own('rope'), hot(rope.light, 1.3), 0.7, 0.25, 0.24, { repeat: [7, 1], spin: 1.2 }), arrows(false, '#ff9a8a', 4)),
+	// the fifth nail: three great ones stand in the ground round them, and do not let go
+	'item:pinned': lasts(
+		...[0, 1 / 3, 2 / 3].map((phase): FxPart => ({
+			orbit: { radius: 0.85, turns: 0, phase, height: 0.55 },
+			...kept(mine('nail'), hot(iron.light, 1.3), 1.5, 0, { angle: -Math.PI / 2 })
+		})),
+		hoop(own('chain'), hot(iron.light, 1.3), 0.85, 0.2, 0.22, { repeat: [7, 1], spin: 0 }),
+		...halo(slag, 1.05, 1.2)
+	),
+	// the crown's wave: it gathers where they fell, and stands up as far as it hits
+	'item:drowns': {
+		parts: [
+			{ for: 0.35, ...disc(own('sigil'), hot(water.light, 1.3), 1.1, { spin: -4 }) },
+			{ for: 0.35, ...moting(water, 40, 0.3, { radius: 1.6, high: 0.4, up: 2.4 }) }
+		]
+	},
+	'item:drowned': once(
+		shock(water, 3, 0.4, { solid: true }),
+		hoopOnce(own('shockwave'), water, [0.5, 3], 0, 1.5, 0.45, { repeat: [3, 1], alpha: [1, 0] }),
+		...after(0.07, shock(water, 2.6, 0.5, { picture: 'ripplering' })),
+		shaft(water, 1.6, 4.5, 0.35),
+		drops(water, { count: 26, speed: 8, size: 0.3 }),
+		lit(water.body, 1.3, 7, 0.35)
+	),
+	// (black water runs off them, and stands round their feet)
+	'item:soaked': lasts(
+		{ ...disc(own('pool'), fade(tar.deep, 0.9), 1.15, { spin: 0 }) },
+		ripples(tar, 1.7, 1.4),
+		moting({ ...tar, body: tar.light }, 26, 0.3, { radius: 0.7, high: 2, up: -2.6 }),
+		...halo(tar, 1.1, 1.1)
+	),
+	// a bell of bronze over them, struck: rings of it, upright and along the ground, as far as it is heard
+	'item:tolls': once(
+		told('sign_bell', bronze, 2.1, 3.2),
+		shock(bronze, TOLLS, 0.5, { broad: 0.12 }),
+		...after(0.14, shock(bronze, TOLLS, 0.55, { broad: 0.08 })),
+		hoopOnce(own('shockwave'), bronze, [0.7, TOLLS * 0.8], 0.5, 0.9, 0.45, { repeat: [3, 1], alpha: [0.9, 0] }),
+		lit(bronze.body, 1, 8, 0.35),
+		shakes(0.1, 0.2)
+	),
+	// ---- the horn's next blow: horns of light on what they hold, and a ram's butt where it lands
+	'item:ramming': lasts({ point: 'edge', ...ribbon(amber.light, 0.42, 0.3, 0.95) }, over(mine('antlers'), hot(amber.light, 1.9), 1.35)),
+	'item:rams': once(
+		...impact(amber, 1.7),
+		shock(amber, 1.9, 0.3, { solid: true }),
+		...breaking('splinter', ['#e8c890', '#8a6a40'], 10, 0.3, { high: 0.8, speed: 6 }),
+		lit(amber.body, 1, 5, 0.25)
+	),
+	'item:bitten': lasts(
+		...[0, 0.5].map((phase): FxPart => ({ orbit: { radius: 0.8, turns: 2.4, phase, height: 1.2 }, ...ribbon(whet.light, 0.3, 0.2, 1) }))
+	),
+	// the chain runs in
+	'item:drags': once(
+		...impact(iron, 1.4),
+		...[0.5, 1.2].map((high, i) => hoopOnce(own('chain'), iron, [0.9, 2], high, 0.34, 0.3, { repeat: [7, 1], spin: i ? -12 : 12, alpha: [1, 0] })),
+		cloud(DUST, 8, 1, 2, 0.5),
+		shakes(0.1, 0.16)
+	),
 	'item:noosed': lasts(
 		dome(rope, mine('film'), { alpha: 0.7 }),
 		hoop(own('rope'), hot(rope.light, 1.3), 1.15, 0.5, 0.3, { repeat: [9, 1], tip: 0.18, spin: 0.5 }),
@@ -566,8 +644,7 @@ export const effects: Effects = {
 		...[0, 0.08].flatMap((at) => after(at, hoopOnce(own('shockwave'), night, [0.3, 1.8], 1, 0.6, 0.35, { repeat: [3, 1], alpha: [1, 0] }))),
 		...impact(night, 1.2)
 	),
-	// (a bell over them, and its ring that goes out slowly, over and over)
-	'item:tolled': lasts(over(mine('sign_bell'), hot(sand.light, 1.2), 0.7), ...halo(sand, 1, 0.8)),
+	'item:tolled': lasts(over(mine('sign_bell'), hot(bronze.light, 1.2), 0.7), ...halo(bronze, 1, 0.8), arrows(false, '#ff9a8a', 3)),
 	'item:pricked': once(...slashed(thorn, 0.8), shards([thorn.light, thorn.body], 6, 0.24, { high: 1.2, speed: 4 })[0]),
 	'item:shroud': lasts(
 		dome(moth, mine('veil'), { alpha: 0.5, spin: 0.25 }),
@@ -598,10 +675,10 @@ export const spells: Spells = {
 	},
 	'rc.stop': spell(sand.light, undefined, { cast: 'item:stops', on: 'caster' }, quiet),
 	'rc.skip': spell(iron.light, undefined, { leaves: 'item:skips', cast: 'rc:blink', on: 'caster' }, quiet),
-	'rc.chain': spell(iron.light, undefined, { cast: 'item:chains', on: 'target' }, quiet),
+	'rc.chain': spell(iron.light, undefined, { cast: 'item:chains', strike: 'item:drags', on: 'target' }, quiet),
 	'rc.light': spell(lamp.light, undefined, { cast: 'item:lantern' }, quiet),
-	'rc.horn': spell(amber.light, undefined, { cast: 'item:horn', on: 'caster' }, quiet),
-	'rc.tie': spell(gold.light, undefined, { cast: 'item:ties', on: 'target' }, quiet),
+	'rc.horn': spell(amber.light, undefined, { cast: 'item:horn', on: 'caster', hits: 'item:rams' }, quiet),
+	'rc.tie': spell(gold.light, undefined, { leaves: 'item:swings', cast: 'item:ties', on: 'target', rushes: 'item:swinging' }, quiet),
 	'rc.stitch': spell(moth.light, undefined, { cast: 'item:stitches', on: 'target' }, quiet),
 	'rc.eat': spell(mending.light, undefined, { cast: 'item:eats', on: 'caster' }, quiet),
 	'rc.candle': spell(amber.light, undefined, { cast: 'item:candle-set' }, quiet),
@@ -613,9 +690,12 @@ export const spells: Spells = {
 	'rc.drinkbark': spell(bark.light, undefined, { cast: 'item:drinks-bark', on: 'caster' }, quiet),
 	'rc.oilblade': spell(whet.light, undefined, { cast: 'item:whets', on: 'caster' }, quiet),
 	'rc.salve': spell(night.light, undefined, { cast: 'item:salves', on: 'caster' }, quiet),
-	'rc.crow': spell(cold.light, undefined, { leaves: 'item:crow-leaves', cast: 'item:crow-sees' }, quiet),
+	'rc.crow': spell(crowed.light, undefined, { leaves: 'item:crow-leaves', cast: 'item:crow-finds', on: 'target' }, quiet),
 
 	// by themselves: on each one they hurt
+	'rc.splitting': spell(king.light, undefined, { strike: 'item:splits', on: 'target', hits: 'item:split' }, quiet),
+	'rc.crownwave': spell(water.light, undefined, { waits: 'item:drowns', strike: 'item:drowned' }, quiet),
+	'rc.tolling': spell(bronze.light, undefined, { strike: 'item:tolls' }, quiet),
 	'rc.ninefold': spell(plain.light, undefined, { hits: 'item:strung' }, quiet),
 	'rc.sawing': spell(wine.light, undefined, { hits: 'item:sawn' }, quiet),
 	'rc.cutting': spell(wine.light, undefined, { hits: 'item:sawn' }, quiet),
@@ -635,7 +715,18 @@ export const spells: Spells = {
 	'rc.shroud.spent': wears(moth.light),
 	'rc.chained': wears(iron.light, 'item:chained', undefined, { bond: 'item:chain' }),
 	'rc.lanternlit': wears(lamp.light),
-	'rc.eased': wears(mending.light, 'item:eased'),
+	'rc.threaded': wears(gold.light, 'item:threaded', undefined, { bond: 'item:thread' }),
+	'rc.threaded.spent': wears(gold.light),
+	'rc.ramming': wears(amber.light, 'item:ramming'),
+	'rc.rammed': wears(amber.light, 'st:slowed'),
+	'rc.tripped': wears(rope.light, 'item:tripped'),
+	'rc.pinned': wears(iron.light, 'item:pinned'),
+	'rc.pinned.spent': wears(iron.light),
+	'rc.echoed': wears(night.light),
+	'rc.soaked': wears(tar.light, 'item:soaked'),
+	'rc.tolled.spent': wears(bronze.light),
+	'rc.bitten': wears(whet.light, 'item:bitten'),
+	'rc.crowed': wears(crowed.light, 'item:crowed'),
 	'rc.herded': wears(amber.light, 'item:herded'),
 	'rc.linked': wears(gold.light, 'item:linked', undefined, { bond: 'item:link' }),
 	'rc.stitched': wears(moth.light, 'item:stitched', 'item:cloth-tears'),

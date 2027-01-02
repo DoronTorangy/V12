@@ -1,6 +1,7 @@
 import { type AimShape, abilityReach, aimKind, aimOf, at, type EffectOf, groundAttack, targetingOf, type Vec2 } from '@v12-engine/engine'
 import { abilityNow } from '#client/client/facts'
 import type { Indicator } from '#client/client/AimIndicator'
+import { inputDevice } from '#client/client/pad/device'
 import type { Hands } from './hands'
 
 /** A command waiting for a click on the map: the client's, or a button of the game's (`game:<id>`) */
@@ -155,7 +156,8 @@ export class InputModes {
 		const start = mode.kind === 'ability' ? mode.start : undefined
 		if (own) return { from, range, at: 'pointer', pieces: (pointer) => own({ ability: def, level, from, pointer: pointer ?? undefined, start }) }
 		// held to charge: how far it reaches now, and what it covers the way of the pointer
-		if (hold?.range && aiming?.held !== undefined) return { from, range, area, at: aimKind(session.registry, def) === 'point' ? 'pointer' : 'towards', clamp: true }
+		if (hold?.range && aiming?.held !== undefined)
+			return { from, range, area, at: aimKind(session.registry, def) === 'point' ? 'pointer' : 'towards', clamp: true }
 		switch (aimKind(session.registry, def)) {
 			case 'vector':
 				// where it starts, in reach; then the way it goes from there
@@ -194,7 +196,9 @@ export class InputModes {
 			case 'drop':
 				return this.hands.wordsOf({ key: 'dropHint' })
 			case 'ability':
-				return registry.abilities.has(mode.ability) ? this.hands.wordsOf({ key: 'abilityHint', params: { ability: mode.ability } }) : undefined
+				return registry.abilities.has(mode.ability)
+					? this.hands.wordsOf({ key: inputDevice() === 'gamepad' ? 'abilityHintPad' : 'abilityHint', params: { ability: mode.ability } })
+					: undefined
 			case 'place':
 				return this.hands.wordsOf({ key: 'placeHint', params: { unit: mode.unitType } })
 			default:

@@ -70,7 +70,7 @@ export function Armory(props: { back: () => void; sound: (name: string, volume?:
 		<main class='rcc-sheet rcc-armory'>
 			<header>
 				<h1>Armory</h1>
-				<button type='button' class='rcc-back' onClick={() => props.back()}>
+				<button type='button' class='rcc-back' data-pad-back onClick={() => props.back()}>
 					Back
 				</button>
 			</header>

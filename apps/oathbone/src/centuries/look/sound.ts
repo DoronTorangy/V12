@@ -112,7 +112,10 @@ const LANDS: Record<string, string> = {
 	burntquills: 'arrow-hit',
 	slagladle: 'slag-lands',
 	bile: 'spores-land',
-	totheflame: 'arrow-hit'
+	totheflame: 'arrow-hit',
+	// (a bell that tolls, a wave where somebody fell)
+	'rc.tolling': 'bell',
+	'rc.crownwave': 'water-hit'
 }
 
 const TOWER = { attack: 'wain-bolt', hit: 'bolt-lands', death: 'great-falls' }

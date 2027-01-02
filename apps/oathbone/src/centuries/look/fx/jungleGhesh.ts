@@ -1,5 +1,5 @@
 /** Ghesh, the Thornmantle: dead wood, thorns, and a green venom in them. What it does is grown, and not cast */
-import type { FxBand, FxDef, FxPart } from '@v12-engine/client'
+import type { FxBand, FxDef, FxPart, Gradient, ParticleDef } from '@v12-engine/client'
 import {
 	after,
 	BEFORE,
@@ -23,6 +23,7 @@ import {
 	sparks,
 	splash
 } from './parts'
+import { shakes, swing, uneven } from './jungleParts'
 import { type Effects, RAISE, spell, type Spells, wears } from './style'
 
 const venom: Palette = { deep: '#2c6a10', body: '#8ae03c', light: '#dcff8c', heart: '#fbffe8' }
@@ -94,7 +95,116 @@ const scythe = (size: number, side: number, time: number): FxPart[] =>
 const RING = 4
 const WIDE = 0.8
 
+/** Thorns that shoot up out of the ground on a spot, and go back into it */
+const thorns = (radius: number, high: number, time: number): FxPart => ({
+	for: time,
+	band: hedge(radius, high, 0.25, {
+		rise: [
+			[0, 0.1],
+			[0.18, high * 1.2],
+			[0.6, high],
+			[1, 0.05]
+		],
+		repeat: [3, 1],
+		far: hot(venom.light, 1.1)
+	})
+})
+/** How many lengths the hedge is made of: each has as much of it as the next, and nowhere is there a way through that the rules do not know of */
+const LENGTHS = 12
+/** One length of it: tufts of every size, leaning every way, their feet in the earth. They shoot up past their height, stand, and go back down */
+const tufts = (i: number, count: number, low: number, high: number, color: Gradient, more: Partial<ParticleDef> = {}): FxPart => {
+	const turn = ((i + uneven(i, -0.2, 0.2)) / LENGTHS) * Math.PI * 2
+	const far = RING - WIDE / 2
+	return {
+		at: uneven(i, 0, 0.12, 1),
+		offset: [Math.cos(turn) * far, 0.75, Math.sin(turn) * far],
+		particles: {
+			...mine('thornbush'),
+			shape: { type: 'cylinder', radius: 0.75, height: 0.05 },
+			bursts: [{ at: 0, count }],
+			lifetime: (p) => [(p.time as number) * 0.95, p.time as number],
+			speed: 0,
+			stretch: [0.8, 1.15],
+			angle: [-0.3, 0.3],
+			size: [
+				[0, 0],
+				[0.035, low * 1.15, high * 1.25],
+				[0.07, low * 0.95, high * 0.95],
+				[0.1, low, high],
+				[0.94, low, high],
+				[1, 0]
+			],
+			color,
+			alpha: 1,
+			blend: 'alpha',
+			lit: true,
+			...more
+		}
+	}
+}
+/** Earth broken open along the ring: cracks and crumbs lying every way, and no edge to them */
+const broken = (time: (p: { time?: unknown }) => number, opens: number): FxPart[] =>
+	(
+		[
+			['billow', 26, 1.5, '#3a2a1ce0', 0.05],
+			['cracks', 15, 2.1, '#ffffff', 0.08]
+		] as const
+	).map(([picture, count, size, color, up]) => ({
+		offset: [0, up, 0],
+		particles: {
+			...own(picture),
+			...(picture === 'billow' && { flipbook: { columns: 2, rows: 2, fps: 0, random: true } }),
+			shape: { type: 'ring', radius: RING - WIDE / 2 },
+			bursts: [{ at: 0, count }],
+			lifetime: (p) => [time(p) * 0.9, time(p)],
+			speed: 0,
+			billboard: 'flat',
+			angle: [0, 6.28],
+			size: [
+				[0, size * 0.2],
+				[opens, size * 0.7, size * 1.2],
+				[1, size * 0.7, size * 1.2]
+			],
+			color,
+			alpha: [
+				[0, 0],
+				[opens, 0.9],
+				[0.85, 0.9],
+				[1, 0]
+			],
+			blend: 'alpha',
+			lit: true
+		}
+	}))
+/** The edge of its scythes: old bone, green where the venom runs */
+const BONE: Palette = { deep: '#5a4a2c', body: '#8ae03c', light: '#fff0c8', heart: '#fffbe8' }
+
 export const effects: Effects = {
+	// its forelegs come down from above, one after the other, and venom is flung off them
+	'thornmantle:blow': once(
+		...swing(BONE, 2.05, { arc: 2.3, roll: 0.5, tip: 0.3, broad: 0.55, high: 1.7, time: 0.36 }),
+		...raised(1.1, sparks(venom, { count: 5, speed: 5, size: 0.18, life: 0.4 }))
+	),
+	'thornmantle:blow-back': once(
+		...swing(BONE, 2.05, { arc: 2.3, way: -1, roll: 0.5, tip: 0.3, broad: 0.55, high: 1.7, time: 0.36 }),
+		...raised(1.1, sparks(venom, { count: 5, speed: 5, size: 0.18, life: 0.4 }))
+	),
+	// the third with both of them, and they shut
+	'thornmantle:blow-hard': once(
+		...swing(BONE, 2.3, { arc: 2, roll: 0.75, tip: 0.3, broad: 0.55, high: 1.6, time: 0.42 }),
+		...swing(BONE, 2.3, { arc: 2, way: -1, roll: 0.75, tip: 0.3, broad: 0.55, high: 1.6, time: 0.42 }),
+		...leaves(5, 3)
+	),
+	'thornmantle:blow-hits': once(
+		...before(1, splash(venom, 1.7, 0.8, 0.18, 0.3), sparks(venom, { count: 7, speed: 6, size: 0.17, life: 0.35 })),
+		...bark(3, 4)
+	),
+	'thornmantle:blow-hits-hard': once(
+		...raised(1, ...scythe(2.1, 1, 0.36), ...scythe(2.1, -1, 0.36)),
+		...after(0.1, ...before(1, flare(venom, 1.8, 0.12), sparks(venom, { count: 14, speed: 7, size: 0.2, life: 0.4 })), ...bark(7, 5)),
+		thorns(0.95, 1.1, 0.5)
+	),
+
 	// its venom in somebody: green drops that fall, and a bramble round them that they carry along
 	'thornmantle:venom': lasts(
 		{
@@ -141,7 +251,7 @@ export const effects: Effects = {
 				width: 1.7,
 				spin: 0.3,
 				color: hot(venom.body, 1.1),
-				alpha: 0.7,
+				alpha: 0.4,
 				fadeIn: 0.3,
 				fade: 0.3
 			}
@@ -204,57 +314,62 @@ export const effects: Effects = {
 			...clouding(EARTH, 20, 0.7, 0.8, 0.6, { shape: { type: 'cylinder', radius: 0.9, height: 0.1 } })
 		}
 	),
-	'thornmantle:stands': once(
-		...leaves(16, 3.5, 2),
-		cloud(EARTH, 5, 0.9, 1.6, 0.8),
-		shock({ deep: EARTH, body: EARTH, light: YOUNG, heart: YOUNG }, 1.5, 0.45, { solid: true })
+	'thornmantle:stands': once(...leaves(16, 3.5, 2), cloud(EARTH, 5, 0.9, 1.6, 0.8), ...dusted(EARTH, 1.5, 5)),
+	// (only its own side knows: a dead leaf comes off it now and then, and a little of the venom shines through the bark)
+	'thornmantle:branch': lasts(
+		{
+			offset: [0, 1.7, 0],
+			particles: {
+				...own('scrap'),
+				fallback: 'dot',
+				flipbook: { columns: 4, rows: 1, fps: 0, random: true },
+				shape: { type: 'cylinder', radius: 0.6, height: 0.6 },
+				direction: [0, -1, 0],
+				rate: 3,
+				lifetime: [1, 1.6],
+				speed: [0.3, 0.7],
+				gravity: 0.5,
+				noise: 0.6,
+				size: [
+					[0, 0.24, 0.36],
+					[0.8, 0.24, 0.36],
+					[1, 0]
+				],
+				angle: [0, 6.28],
+				rotation: [-2, 2],
+				color: [[0, LEAVES[0], LEAVES[2]]],
+				alpha: 1,
+				blend: 'alpha',
+				lit: true,
+				front: 0.8
+			}
+		},
+		moting(venom, 3, 0.16, { radius: 0.5, high: 1.5, up: 0.4 })
 	),
-	// (only its own side knows: a ring of thorns at its foot)
-	'thornmantle:branch': lasts({
-		band: {
-			...mine('brambles'),
-			ground: true,
-			from: 0.72,
-			to: 1.05,
-			repeat: [7, 1],
-			color: hot(venom.body, 1.2),
-			alpha: 0.7,
-			fadeIn: 0.4,
-			fade: 0.3
-		}
-	}),
 	'thornmantle:wakes': once(...bark(18, 7, 1.4), ...leaves(14, 5, 1.6), ...dusted(EARTH, 1.7, 6), { shake: 0.1 }),
 	// what it has in hand for the first strike
 	'thornmantle:ambush': lasts(
-		...[0, 0.5].map((phase): FxPart => ({
-			offset: [0, 1.3, 0],
-			orbit: { radius: 0.9, turns: 0.9, phase },
-			trail: { color: [...hot(venom.light, 1), 0.75], width: 0.2, time: 0.36, soft: true, blend: 'alpha', taper: true }
-		})),
+		moting(venom, 5, 0.18, { radius: 0.55, high: 1.6, up: 0.8 }), // (it runs down its blades, and drips)
 		{
-			offset: [0, 2.9, 0],
+			offset: [0, 1.9, 0],
 			particles: {
-				...mine('claws'),
-				rate: 2,
-				bursts: [{ at: 0, count: 1 }],
-				lifetime: 0.95,
-				speed: 0,
-				angle: 0.9,
+				...own('drop'),
+				shape: { type: 'cylinder', radius: 0.75, height: 0.3 },
+				direction: [0, -1, 0],
+				rate: 4,
+				lifetime: [0.45, 0.7],
+				speed: [0.1, 0.4],
+				gravity: 7,
 				size: [
-					[0, 0.6],
-					[0.25, 0.95],
-					[1, 0.85]
-				],
-				color: hot(venom.light, 1.4),
-				alpha: [
-					[0, 0],
-					[0.25, 1],
-					[0.7, 1],
+					[0, 0.1],
+					[0.3, 0.2, 0.28],
+					[0.85, 0.2, 0.28],
 					[1, 0]
 				],
+				color: hot(venom.body, 1.3),
+				alpha: 0.9,
 				blend: 'alpha',
-				front: BEFORE,
-				local: true
+				front: BEFORE
 			}
 		}
 	),
@@ -262,50 +377,34 @@ export const effects: Effects = {
 
 	// (quietly: nobody should be told which of the two is the husk)
 	'thornmantle:sheds': once(...leaves(12, 3.4, 1.2), cloud(EARTH, 6, 1, 2, 0.8)),
-	'thornmantle:runs': lasts(
-		...raised(0.3, ribbon(venom.body, 0.9, 0.45, 0.6), ribbon(venom.light, 0.3, 0.35, 0.85)),
-		{
-			offset: [0, 0.4, 0],
-			particles: {
-				...own('scrap'),
-				fallback: 'dot',
-				flipbook: { columns: 4, rows: 1, fps: 0, random: true },
-				shape: { type: 'cylinder', radius: 0.6, height: 0.8 },
-				rate: 12,
-				lifetime: [0.5, 0.9],
-				speed: [0.2, 0.9],
-				gravity: 0.6,
-				noise: 0.8,
-				size: [
-					[0, 0.2, 0.36],
-					[1, 0.1]
-				],
-				angle: [0, 6.28],
-				rotation: [-4, 4],
-				color: [[0, LEAVES[0], LEAVES[1]]],
-				alpha: [
-					[0, 1],
-					[0.7, 1],
-					[1, 0]
-				],
-				blend: 'alpha'
-			}
-		},
-		{
-			band: {
-				...own('wind'),
-				from: 0.75,
-				to: 1.05,
-				rise: 0.55,
-				repeat: [2, 1],
-				spin: 6,
-				color: venom.heart,
-				far: venom.light,
-				fadeIn: 0.15,
-				fade: 0.3
-			}
+	// (what is left of its bark comes off behind it)
+	'thornmantle:runs': lasts(...raised(0.3, ribbon(venom.body, 0.5, 0.28, 0.35)), {
+		offset: [0, 0.4, 0],
+		particles: {
+			...own('scrap'),
+			fallback: 'dot',
+			flipbook: { columns: 4, rows: 1, fps: 0, random: true },
+			shape: { type: 'cylinder', radius: 0.6, height: 0.8 },
+			rate: 14,
+			lifetime: [0.5, 0.9],
+			speed: [0.2, 0.9],
+			gravity: 0.6,
+			noise: 0.8,
+			size: [
+				[0, 0.2, 0.36],
+				[1, 0.1]
+			],
+			angle: [0, 6.28],
+			rotation: [-4, 4],
+			color: [[0, LEAVES[0], LEAVES[1]]],
+			alpha: [
+				[0, 1],
+				[0.7, 1],
+				[1, 0]
+			],
+			blend: 'alpha'
 		}
-	),
+	}),
 
 	'thornmantle:calls': winding(
 		{
@@ -332,21 +431,7 @@ export const effects: Effects = {
 	'thornmantle:heaves': {
 		params: { time: 0.4 },
 		parts: [
-			{
-				for: (p) => p.time as number,
-				band: {
-					...own('furrow'),
-					ground: true,
-					from: RING - WIDE,
-					to: RING,
-					repeat: [9, 1],
-					color: '#ffffff',
-					alpha: [
-						[0, 0],
-						[1, 0.9]
-					]
-				}
-			},
+			...broken((p) => (p.time as number) + 0.3, 0.55),
 			{
 				for: (p) => p.time as number,
 				...clouding(EARTH, 50, 0.7, 0.5, 0.6, { shape: { type: 'ring', radius: RING - WIDE / 2 }, direction: [0, 1, 0] })
@@ -386,7 +471,6 @@ export const effects: Effects = {
 			offset: [0, 0.2, 0],
 			...cloud(EARTH, 22, 0.9, 1.2, 0.9, { shape: { type: 'ring', radius: RING - WIDE / 2 } })
 		},
-		shock(venom, RING + 0.15, 0.45, { broad: 0.3, from: 0.7 }),
 		{ light: { color: venom.body, intensity: 0.7, range: 8, fade: 0.3 }, for: 0.2 },
 		{ shake: 0.28 }
 	),
@@ -396,58 +480,43 @@ export const effects: Effects = {
 		stop: 'fade',
 		fade: 0.3,
 		parts: [
-			// the torn ground it stands in
-			{
-				band: {
-					...own('furrow'),
-					ground: true,
-					from: RING - WIDE - 0.1,
-					to: RING + 0.1,
-					repeat: [9, 1],
-					color: '#ffffffe0',
-					fadeIn: 0.1,
-					fade: 0.4
-				}
-			},
-			// canes, three deep: they shoot up past their height, stand, and go back into the ground
-			...[
-				[RING, 2.1, -0.25, 0],
-				[RING - WIDE / 2, 2.8, 0.05, 0.06],
-				[RING - WIDE, 1.8, 0.4, 0.1]
-			].map(([radius, high, leans, at], i): FxPart => ({
-				for: (p) => (p.time as number) - at,
-				at,
-				band: hedge(radius, high, leans, {
-					turn: i * 0.7,
-					rise: [
-						[0, 0.05],
-						[0.035, high * 1.22],
-						[0.07, high * 0.94],
-						[0.1, high],
-						[0.94, high],
-						[1, 0.05]
+			// the broken ground it stands in
+			...broken((p) => (p.time as number) + 0.4, 0.03),
+			...Array.from({ length: LENGTHS }, (_, i) => tufts(i, 6, 1.5, uneven(i, 2.3, 3.5, 2), [[0, '#6a4c36', '#c09a68']])),
+			// (the venom has got up into some)
+			...[1, 4, 6, 9].map((i) => tufts(i, 1, 1.6, 2.2, '#8fb04a')),
+			// clods and torn off thorns that lie at its foot
+			...[own('shard'), own('splinter')].map((picture, i): FxPart => ({
+				offset: [0, 0.12, 0],
+				for: 0.1,
+				particles: {
+					...picture,
+					flipbook: { columns: 4, rows: 1, fps: 0, random: true },
+					shape: { type: 'ring', radius: RING + (i ? 0.25 : -WIDE - 0.05) },
+					direction: [
+						[-1, 0, -1],
+						[1, 0, 1]
 					],
-					color: i === 1 ? '#a87c4c' : WOOD,
-					far: i === 1 ? hot(YOUNG, 1.1) : YOUNG
-				})
-			})),
-			// the venom that shines in between
-			{
-				offset: [0, 0.05, 0],
-				band: {
-					...own('beams'),
-					from: RING - WIDE / 2,
-					to: RING - WIDE / 2,
-					rise: 1.1,
-					repeat: [9, 1],
-					spin: 0.1,
-					color: hot(venom.body, 1.2),
-					far: venom.light,
-					alpha: 0.75,
-					fadeIn: 0.3,
-					fade: 0.3
+					bursts: [{ at: 0, count: 20 }],
+					lifetime: [3.2, 3.9],
+					speed: [0.2, 1.6],
+					velocity: [
+						[0, 1],
+						[0.12, 0],
+						[1, 0]
+					],
+					angle: [0, 6.28],
+					size: [
+						[0, 0.24, 0.55],
+						[0.9, 0.24, 0.55],
+						[1, 0]
+					],
+					color: [[0, BARK[0], EARTH]],
+					alpha: 1,
+					blend: 'alpha',
+					lit: true
 				}
-			},
+			})),
 			{
 				offset: [0, 0.4, 0],
 				...motes(venom, 0, 0.26),
@@ -463,6 +532,66 @@ export const effects: Effects = {
 			}
 		]
 	},
+	// (the rules play these two by name, `heroes/ghesh.ts`) the thorns shut behind it
+	'hedge-takes': once(
+		...leaves(16, 4.5, 1.3, 0.45),
+		...bark(8, 4, 1),
+		{
+			for: 0.4,
+			band: {
+				...mine('brambles'),
+				from: [
+					[0, 1.9],
+					[1, 0.3]
+				],
+				to: [
+					[0, 1.5],
+					[1, 0.1]
+				],
+				rise: 2.3,
+				repeat: [4, 1],
+				spin: 5,
+				color: hot(venom.body, 1.2),
+				far: hot(venom.light, 1.3),
+				fade: 0.1
+			}
+		},
+		...raised(1.2, flare(venom, 2, 0.14))
+	),
+	// and open, farther on: whoever stands there has that long to see it
+	'hedge-gives': once(
+		{
+			for: 0.6,
+			band: {
+				...mine('brambles'),
+				from: [
+					[0, 0.3],
+					[0.25, 1.35],
+					[1, 1.7]
+				],
+				to: [
+					[0, 0.1],
+					[0.25, 1.9],
+					[1, 2.5]
+				],
+				rise: [
+					[0, 3.2],
+					[0.3, 2.4],
+					[1, 0.1]
+				],
+				repeat: [4, 1],
+				spin: -2,
+				color: hot(venom.body, 1.3),
+				far: hot(venom.light, 1.4),
+				fade: 0.1
+			}
+		},
+		...leaves(20, 6, 1.5, 0.45),
+		...bark(14, 7, 1.2),
+		...dusted(EARTH, 1.6, 6),
+		shock(venom, 1.9, 0.35, { broad: 0.3 }),
+		shakes(0.1, 0.2)
+	),
 	'thornmantle:withers': once({ offset: [0, 0.1, 0], ...cloud(EARTH, 16, 0.8, 0.6, 0.8, { shape: { type: 'ring', radius: RING - WIDE / 2 } }) }),
 	'thornmantle:torn': once(
 		...before(1, flare(venom, 1.8, 0.13), sparks(venom, { count: 12, speed: 7, size: 0.2, life: 0.4 })),
@@ -529,12 +658,18 @@ export const spells: Spells = {
 		cast: 'thornmantle:bursts',
 		zone: 'thornmantle:thicket',
 		over: 'thornmantle:withers',
-		hits: 'thornmantle:torn'
+		hits: 'thornmantle:torn',
+		// (stepping through it is another thing)
+		secret: 4.6,
+		// (the hedge is its own edge)
+		ownGround: true
 	}),
 	'rc.venom': wears(venom.body, 'thornmantle:venom'),
 	'rc.deadbranch': wears(WOOD, 'thornmantle:branch', 'thornmantle:wakes'),
 	'rc.ambush': wears(venom.body, 'thornmantle:ambush', 'thornmantle:strikes'),
 	'rc.shed': wears(WOOD, 'st:unseen'),
+	'rc.inhedge': wears(venom.body),
+	'rc.hedged': wears(venom.body, 'st:unseen'),
 	'rc.runs': wears(venom.body, 'thornmantle:runs'),
 	'rc.skin': wears(WOOD),
 	'rc.thorned': wears(venom.body, 'thornmantle:thorned')

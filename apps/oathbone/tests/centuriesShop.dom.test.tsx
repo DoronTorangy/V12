@@ -5,7 +5,7 @@ import { render } from 'solid-js/web'
 import { afterEach, describe, expect, it } from 'vitest'
 import { waysOf } from '../src/centuries/brain'
 import { items } from '../src/centuries/items'
-import { doesOf, givesOf, itemOf, priceFor } from '../src/centuries/look/item'
+import { doesOf, givesOf, itemOf, priceFor, whyFor } from '../src/centuries/look/item'
 import { Shop, shopIsOpen, toggleShop } from '../src/centuries/look/shop'
 import { game } from './centuriesMatch'
 
@@ -17,7 +17,7 @@ afterEach(() => {
 
 const ME = 'p1'
 /** The shop, open, of Ilka with so much gold, carrying these, at home or not */
-function shop(gold: number, carried: string[] = [], { home = true, alive = true } = {}) {
+function shop(gold: number, carried: string[] = [], { home = true, alive = true, hero = 'skyquiver' } = {}) {
 	const registry = { items: { find: (id: string) => items.find((item) => item.id === id) }, settings: { items: { groups: {} } } }
 	const client = testHudClient({ session: { playerId: ME, registry } as never })
 	const bag = Array.from({ length: 6 }, (_, i) =>
@@ -25,7 +25,7 @@ function shop(gold: number, carried: string[] = [], { home = true, alive = true 
 	)
 	client.hud.scale = () => 1
 	client.ui.setResources({ amounts: [{ id: 'gold', name: 'Gold', amount: gold }] } as never)
-	client.ui.setSlot('match', { heroes: [{ player: ME, hero: 'skyquiver' }] } as never)
+	client.ui.setSlot('match', { heroes: [{ player: ME, hero }] } as never)
 	if (alive) client.ui.setSlot('hero', { id: 7, items: bag, shop: home } as unknown as HeroPanelInfo)
 	if (home && alive) client.ui.setSlot('shop', { shop: 1, hero: 7 } as never)
 	const target = document.createElement('div')
@@ -147,6 +147,32 @@ describe('what is said of an item', () => {
 		for (const item of items) {
 			const given = Object.keys({ ...item.bonus?.stats, ...item.bonus?.percent }).length
 			if (givesOf(item).length < given) expect(Object.values(doesOf(item)).join(), `${item.name}: ${JSON.stringify(item.bonus)}`).not.toBe('')
+		}
+	})
+	it('tells a support her own numbers, and why', () => {
+		shop(500, [], { hero: 'glazemother' })
+		ware('rc.kingsplitter').click()
+		const told = one('.rc-item').textContent!.replace(/\s+/g, ' ')
+		expect(told).toContain('+25 +50 attack')
+		expect(told).toContain('Oma is a support, and makes half of what an item gives to attack.')
+		ware('rc.herdhorn').click()
+		expect(one('.rc-item-why').textContent).toContain('heals and shields 6% stronger')
+	})
+	it('gives no reason where there is nothing to explain', () => {
+		shop(500)
+		ware('rc.kingsplitter').click()
+		expect(document.querySelector('.rc-item-why')).toBeNull()
+		expect(whyFor(itemOf('rc.nailcoat'), 'glazemother')).toBeUndefined()
+		expect(whyFor(itemOf('rc.cinderrod'), 'glazemother')).toBeUndefined()
+		expect(whyFor(itemOf('rc.cinderrod'), 'tidesworn')).toContain('seven tenths')
+	})
+	it('shows every hero two ways, each of boots and five different great items', () => {
+		for (const [hero, ways] of waysOf) {
+			expect(ways.length, hero).toBe(2)
+			for (const way of ways) {
+				expect(new Set(way).size, hero).toBe(6)
+				expect(way.map((id) => itemOf(id).tier)).toEqual(Array(6).fill('legendary'))
+			}
 		}
 	})
 	it('counts parts as the game does', () => {

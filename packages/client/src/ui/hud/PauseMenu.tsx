@@ -200,10 +200,11 @@ export function SettingsList(props: { client?: HudClient; settings?: SettingsLik
 				...listed.map((page) => ({
 					id: page.id,
 					label: words.textOr(`setting.page.${page.id}`, page.label ?? page.id),
-					defs: page.settings.flatMap((id) => shown.find((def) => def.id === id) ?? [])
+					defs: page.settings.flatMap((id) => shown.find((def) => def.id === id) ?? []),
+					below: page.below
 				})),
-				{ id: 'more', label: words.text('ui.settings.more'), defs: rest }
-			].filter((page) => page.defs.length)
+				{ id: 'more', label: words.text('ui.settings.more'), defs: rest, below: undefined }
+			].filter((page) => page.defs.length || page.below)
 		})
 		return (
 			<div data-settings='pages'>
@@ -212,6 +213,7 @@ export function SettingsList(props: { client?: HudClient; settings?: SettingsLik
 					{(page) => (
 						<>
 							<For each={page().defs}>{(def) => <SettingRow settings={settings} def={def} steps />}</For>
+							{page().below?.(props.client)}
 							<Show when={page().id === 'more'}>
 								{test()}
 								{back()}

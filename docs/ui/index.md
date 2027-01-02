@@ -30,6 +30,7 @@ That themes the HUD, drops two of its parts and adds one of yours. Everything el
 | [Your own HUD](/customize/hud)                       | From a new skin to a HUD entirely your own, step by step                 |
 | [The command card](/ui/command-card)                 | Card size, slots, buttons of your own, hiding and renaming buttons       |
 | [Keys and hotkeys](/ui/keys)                         | Actions, the player's own bindings, keys of your game                    |
+| [Game controllers](/ui/gamepad)                      | Buttons, sticks, aiming, menus with a controller                         |
 | [Unit portraits](/ui/portraits)                      | The portrait box, live faces, talking portraits                          |
 | [The selection panel](/ui/selection)                 | What is selected, the hero panel, subgroups, selection rules             |
 | [Floating text and bars](/ui/floating-text)          | Damage numbers, plates over units, pings, elements pinned to the world   |

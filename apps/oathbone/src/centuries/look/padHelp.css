@@ -1,0 +1,21 @@
+.rc-pad-help {
+	display: grid;
+	grid-template-columns: 172px 1fr;
+	gap: 7px 16px;
+	align-items: center;
+	margin: 10px 0 0;
+	font-size: 14px;
+}
+
+.rc-pad-help dt {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	justify-content: flex-end;
+	font-weight: 700;
+}
+
+.rc-pad-help dd {
+	margin: 0;
+	opacity: 0.85;
+}

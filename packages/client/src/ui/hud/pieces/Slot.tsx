@@ -5,6 +5,7 @@ import { tip } from '#client/ui/kit/overlays'
 import { Picture } from './glyphs'
 import { keyCap } from './looks'
 import { Button } from '#client/ui/kit/components.tsx'
+import { KeyText } from '#client/ui/kit/keyText.tsx'
 import { useWords } from '#client/ui/words'
 
 /** How big a slot is: `lg` 47 px (an ability), `md` 52 px (a command), `sm` 38 px (an item, a spell), `xs` 26 px (a summon, a buff) @beta */
@@ -184,7 +185,7 @@ export function Slot(props: SlotProps): JSX.Element {
 				</Show>
 				<Show when={props.hotkey}>
 					<span class={cn(keyCap, props.size === 'xs' && 'top-px left-px text-[8px]')} data-key-letter>
-						{props.hotkey}
+						<KeyText text={props.hotkey!} />
 					</span>
 				</Show>
 				<Show when={props.corner}>

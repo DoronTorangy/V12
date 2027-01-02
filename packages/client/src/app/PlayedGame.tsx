@@ -91,6 +91,7 @@ export function Game(props: {
 		// says otherwise (`Rules.onError`). A picture that stands still is not an answer
 		errorPolicy: 'end',
 		...(props.keepsMusic && { keepsMusic: true }),
+		...(props.behind && { behind: true }),
 		onCrash: scene.onCrash,
 		...(props.onFailed && { onError: props.onFailed }),
 		onLoaded: (client) => {

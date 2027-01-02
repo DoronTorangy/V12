@@ -1,13 +1,16 @@
 /** Bram, the Herdfather: antlers of old bone, moss off the graves, and the herds that are dead, in a pale green light */
-import type { FxDef, FxPart } from '@v12-engine/client'
+import type { FxPart } from '@v12-engine/client'
 import {
 	after,
 	arrows,
-	BEFORE,
 	before,
+	BEFORE,
 	clouding,
+	cracked,
 	dusted,
+	fan,
 	flare,
+	glows,
 	halo,
 	hot,
 	impact,
@@ -20,9 +23,10 @@ import {
 	raised,
 	ribbon,
 	rising,
-	shock,
-	stamp
+	shared,
+	shock
 } from './parts'
+import { clods as torn, lasts, once, placed, shakes, shown, strewn, swing } from './jungleParts'
 import { CHEER, type Effects, spell, type Spells, ULTIMATE, wears } from './style'
 
 const bone: Palette = { deep: '#6a4a24', body: '#e0bc78', light: '#fff0c8', heart: '#ffffff' }
@@ -30,10 +34,7 @@ const moss: Palette = { deep: '#1e5a1c', body: '#62c83c', light: '#d4ff8c', hear
 /** What is left of the herds */
 const ghost: Palette = { deep: '#1c6a5a', body: '#4ae0b0', light: '#c4ffe6', heart: '#ffffff' }
 const DUST = '#b39a72'
-const TURF = ['#6b4a2a', '#5a8a2c']
-
-const once = (...parts: FxPart[]): FxDef => ({ parts })
-const lasts = (...parts: FxPart[]): FxDef => ({ loop: true, parts })
+const TURF = ['#6b4a2a', '#5a8a2c'] as const
 
 /** His antlers, in light: they come up from under somebody, past their size, and are gone */
 const antlers = (of: Palette, size: number, time: number, from: number, to: number): FxPart[] =>
@@ -75,32 +76,106 @@ const antlers = (of: Palette, size: number, time: number, from: number, to: numb
 		}
 	}))
 /** Clods thrown up by a hoof */
-const clods = (count: number, speed: number, size = 0.46): FxPart => ({
-	offset: [0, 0.15, 0],
+const clods = (count: number, speed: number, size = 0.46): FxPart => torn(TURF, count, speed, size)
+
+/** Dust and grass the maul drags along over the ground */
+const blown = (way: number): FxPart => ({
+	...clouding(DUST, 60, 0.6, 2.4, 0.5, {
+		shape: { type: 'box', size: [1.4, 0.05, 0.5] },
+		direction: [
+			[way * 0.5, 0.1, 0.2],
+			[way, 0.3, 0.6]
+		]
+	}),
+	offset: [0, 0.1, 1],
+	for: 0.1
+})
+/** What a ghost of the herds is made of, blown back off it */
+const streams = (wide: number, long: number): FxPart[] =>
+	(
+		[
+			[1, ghost.body, 1, 0.8],
+			[0.62, ghost.light, 0.72, 0.9]
+		] as const
+	).map(([share, color, far, alpha]) => ({
+		offset: [0, 0.9, 0],
+		band: {
+			shape: 'along',
+			facing: 'camera',
+			...own('tail'),
+			from: -long * far,
+			to: 1.3,
+			width: wide * share,
+			color: hot(color, 1.25),
+			alpha,
+			fadeIn: 0.12,
+			fade: 0.3
+		}
+	}))
+
+/** The light of the dead over a body: it takes the colour of the living off it */
+const ghostly = (size: number): FxPart => ({
+	offset: [0, 1, 0.2],
 	particles: {
-		...own('shard'),
-		fallback: 'dot',
-		flipbook: { columns: 4, rows: 1, fps: 0, random: true },
-		shape: { type: 'hemisphere', radius: 0.5 },
-		bursts: [{ at: 0, count }],
-		lifetime: [0.5, 0.9],
-		speed: [speed * 0.4, speed],
-		gravity: 12,
-		size: [
-			[0, size * 0.5, size],
-			[0.8, size * 0.5, size],
+		...shared('glow', 'soft'),
+		rate: 12,
+		lifetime: 0.3,
+		speed: 0,
+		size: [[0, size * 0.9, size]],
+		color: hot(ghost.body, 1.3),
+		alpha: [
+			[0, 0],
+			[0.5, 0.6],
 			[1, 0]
 		],
-		angle: [0, 6.28],
-		rotation: [-8, 8],
-		color: [[0, TURF[0], TURF[1]]],
 		blend: 'alpha',
-		lit: true
+		front: BEFORE * 1.3,
+		local: true
+	}
+})
+/** The note of a horn, thrown out of it */
+const notes = (count: number): FxPart => ({
+	offset: [0, 2.6, 0],
+	particles: {
+		...own('horn_note'),
+		flipbook: { columns: 2, rows: 1, upright: true, fps: 0, random: true },
+		shape: { type: 'ring', radius: 0.8 },
+		bursts: [{ at: 0, count }],
+		lifetime: [0.7, 1.1],
+		speed: [3, 6],
+		drag: 0.5,
+		size: [
+			[0, 0.25],
+			[0.3, 0.65],
+			[1, 0.5]
+		],
+		angle: [-0.3, 0.3],
+		color: [bone.light, bone.body],
+		alpha: [
+			[0, 1],
+			[0.6, 1],
+			[1, 0]
+		],
+		blend: 'alpha'
 	}
 })
 
 const RADIUS = 3
+/** How far behind it a bellwether is followed, and how long what it treads stays green: that far */
+const TRAIN = { long: 9, wide: 3, seconds: 9 / 4.9 }
 export const effects: Effects = {
+	// the maul, from one side and from the other: broad and slow, and the wind of it in the grass
+	'herdfather:blow': once(...swing(bone, 1.95, { arc: 2.7, tip: 0.1, roll: 0.3, broad: 0.55, time: 0.34, high: 1.35 }), blown(1)),
+	'herdfather:blow-back': once(...swing(bone, 1.95, { arc: 2.7, way: -1, tip: 0.06, roll: 0.3, broad: 0.55, time: 0.34, high: 1.35 }), blown(-1)),
+	// both hands, over the head and into the ground: moss light in it
+	'herdfather:blow-hard': once(
+		...swing(moss, 2.2, { arc: 1.7, tip: 0.35, broad: 0.8, time: 0.4, high: 1.7 }),
+		...placed(0, 0, 1.35, ...cracked(0.95, 1.6), shock(bone, 1.5, 0.35, { broad: 0.5 }), ...dusted(DUST, 1.1, 5), clods(10, 5, 0.34)),
+		shakes(0.08, 0.18)
+	),
+	'herdfather:blow-hits': once(...impact(bone, 0.95), ...dusted(DUST, 0.8, 4), clods(5, 4, 0.26)),
+	'herdfather:blow-hits-hard': once(...impact(bone, 1.45), ...antlers(moss, 2.1, 0.4, 0.5, 1.5), ...dusted(DUST, 1.3, 6), clods(12, 6, 0.4)),
+
 	// what he walks up, a step at a time
 	'herdfather:road': lasts(
 		...raised(0.35, ribbon(moss.body, 1, 0.5, 0.55), ribbon(moss.light, 0.35, 0.35, 0.8)),
@@ -155,7 +230,7 @@ export const effects: Effects = {
 		lit(bone.body, 1, 5, 0.25),
 		{ shake: 0.16 },
 		// (and down behind him)
-		...after(0.5, ...dusted(DUST, 1.9, 9), shock(bone, 1.9, 0.4, { broad: 0.7 }), clods(14, 6), { shake: 0.2 })
+		...after(0.5, ...dusted(DUST, 1.9, 9), ...cracked(1.5, 2), clods(14, 6), { shake: 0.2 })
 	),
 	'herdfather:overback': { length: 0.55, parts: raised(0.9, ribbon(bone.light, 1, 0.3, 0.75), clouding(DUST, 18, 0.8, 0.4, 0.7)) },
 
@@ -268,52 +343,114 @@ export const effects: Effects = {
 		]
 	},
 	'herdfather:gatherhorn': once(
-		...antlers(bone, 3.4, 1, 3.4, 4.9),
-		// the call, three times, as far as it is heard
-		...[0, 0.16, 0.32].flatMap((at, i) => after(at, shock(i % 2 ? moss : bone, 8, 0.65, { broad: 0.14 }))),
-		stamp(
-			'sigil_wind',
-			[
-				[0, bone.heart],
-				[0.3, hot(bone.light, 1.3)],
-				[1, hot(moss.body, 1.2)]
-			],
-			2.4,
-			1.1,
-			{ spin: 0.6 }
-		),
-		...raised(2.4, flare(bone, 2.2, 0.15)),
-		{
-			offset: [0, 2.6, 0],
-			particles: {
-				...own('horn_note'),
-				flipbook: { columns: 2, rows: 1, upright: true, fps: 0, random: true },
-				shape: { type: 'ring', radius: 0.8 },
-				bursts: [{ at: 0, count: 8 }],
-				lifetime: [0.7, 1.1],
-				speed: [3, 6],
-				drag: 0.5,
-				size: [
-					[0, 0.25],
-					[0.3, 0.65],
-					[1, 0.5]
-				],
-				angle: [-0.3, 0.3],
-				color: [bone.light, bone.body],
-				alpha: [
-					[0, 1],
-					[0.6, 1],
-					[1, 0]
-				],
-				blend: 'alpha'
-			}
-		},
-		lit(bone.body, 1, 8, 0.6)
+		...antlers(ghost, 2.6, 0.5, 1.6, 2.9),
+		strewn(mine('moss'), 40, 1.5, 0.9, { lit: true, shape: { type: 'box', size: [1.6, 0, 2.4] } }),
+		...raised(2.4, flare(bone, 2, 0.15)),
+		...dusted(DUST, 1.3, 5),
+		lit(ghost.body, 1, 7, 0.5)
 	),
-	'herdfather:mustered': lasts(arrows(true, hot(moss.light, 1.2), 5), ...halo(moss, 0.95, 1.5), ...raised(0.3, ribbon(moss.light, 0.7, 0.4, 0.6))),
-	// (the next blow is in them: small antlers over the head, and a light at the breast)
-	'herdfather:charging': lasts(over(mine('antlers'), hot(bone.light, 1.5), 1.05, 2.95), moting(bone, 7, 0.2, { radius: 0.5, high: 1.2, up: 1.2 })),
-	'herdfather:charged': once(...antlers(bone, 1.9, 0.35, 0.9, 1.5), ...impact(bone, 1)),
+	// the ram with the bell, and the green it treads, as far back as it is followed
+	'herdfather:bellwether': {
+		loop: true,
+		stop: 'fade',
+		fade: 0.4,
+		parts: [
+			{ model: { src: 'folk/thunderram.glb', clip: 'Walking_A', loop: true, turn: 0, scale: 1.7, fadeIn: 0.25, fade: 0.4 } },
+			...streams(2.4, 2.6),
+			ghostly(3.4),
+			{
+				offset: [0, 1.5, 1],
+				particles: {
+					...mine('antlers'),
+					rate: 16,
+					lifetime: 0.1,
+					speed: 0,
+					size: 2,
+					color: hot(ghost.light, 1.5),
+					alpha: 0.95,
+					blend: 'alpha',
+					front: BEFORE,
+					local: true
+				}
+			},
+			over(mine('sign_bell'), hot(bone.body, 1.7), 1.25, 3.4),
+			glows(ghost.body, 1, 5),
+			// (it rings: as the drums of the mountain do, in waves with a broken edge)
+			{
+				offset: [0, 1.3, 1.5],
+				particles: {
+					...mine('drumskin'),
+					rate: 1.3,
+					lifetime: 0.7,
+					speed: 0,
+					size: [
+						[0, 0.5],
+						[1, 4.2]
+					],
+					color: hot(bone.light, 1.5),
+					alpha: [
+						[0, 0.8],
+						[0.5, 0.35],
+						[1, 0]
+					],
+					blend: 'alpha',
+					front: BEFORE,
+					local: true
+				}
+			},
+			strewn(mine('moss'), 5, 2.5, TRAIN.seconds, { lit: true, shape: { type: 'box', size: [1, 0, 0] } }),
+			...[-1, 1].map((side) => ({
+				...strewn(mine('moss'), 4, 0.9, TRAIN.seconds, { lit: true, shape: { type: 'box', size: [0.5, 0, 0] } }),
+				offset: [side * (TRAIN.wide - 0.3), 0.07, 0] as [number, number, number]
+			})),
+			{
+				offset: [0, 0.2, 0],
+				particles: {
+					...shared('flare', 'flare'),
+					shape: { type: 'box', size: [TRAIN.wide * 1.8, 0.1, 0.4] },
+					direction: [0, 1, 0],
+					rate: 26,
+					lifetime: [0.9, TRAIN.seconds],
+					speed: [0.3, 0.9],
+					noise: 0.4,
+					size: [
+						[0, 0],
+						[0.2, 0.16, 0.3],
+						[1, 0]
+					],
+					color: [hot(moss.light, 1.5), hot(ghost.light, 1.4)],
+					blend: 'alpha'
+				}
+			}
+		]
+	},
+	'herdfather:butts': once(
+		...impact(ghost, 1.5),
+		shown(mine('antlers'), ghost.light, 2.6, 0.45, { high: 1.2 }),
+		...before(1.2, shown(mine('sign_bell'), bone.light, 1.1, 0.6, { high: 1.6 })),
+		...dusted(DUST, 1.4, 6),
+		clods(9, 5.5),
+		lit(ghost.body, 1, 6, 0.3),
+		shakes(0.14)
+	),
+	// (wind at the heels, and a bell over the head that says what nobody can do to them)
+	'herdfather:mustered': lasts(
+		arrows(true, hot(moss.light, 1.3), 6),
+		strewn(mine('moss'), 7, 0.75, 0.8, { lit: true }),
+		...raised(0.3, ribbon(moss.light, 0.8, 0.45, 0.7)),
+		over(mine('sign_bell'), hot(bone.light, 1.4), 0.62, 2.95)
+	),
+	// called back: the horn, and the way they come
+	'herdfather:turns': once(
+		...antlers(ghost, 3.4, 0.6, 3, 4.4),
+		...[0, 0.12].flatMap((at) =>
+			after(at, { ...fan(ghost, 6, 2.2, 0.5, { color: hot(ghost.body, 1.5), far: hot(ghost.light, 1.2), alpha: 0.7 }), offset: [0, 0.1, 0] })
+		),
+		...raised(2.6, flare(bone, 2.4, 0.15)),
+		notes(10),
+		lit(bone.body, 1, 8, 0.4),
+		shakes(0.2, 0.5)
+	),
 
 	'herdfather:drums': {
 		params: { time: 0.6 },
@@ -361,25 +498,8 @@ export const effects: Effects = {
 		fade: 0.3,
 		parts: [
 			{ model: { src: 'folk/thunderram.glb', clip: 'Running_A', loop: true, turn: 0, scale: 1.25, fadeIn: 0.2, fade: 0.35 } },
-			// (the light it is made of, blown back off it)
-			...[
-				[1, ghost.body, 2.9, 0.8],
-				[0.62, ghost.light, 2.1, 0.9]
-			].map(([share, color, long, alpha]): FxPart => ({
-				offset: [0, 0.9, 0],
-				band: {
-					shape: 'along',
-					facing: 'camera',
-					...own('tail'),
-					from: -(long as number) * 1.4,
-					to: 1.3,
-					width: 2.3 * (share as number),
-					color: hot(color as string, 1.25),
-					alpha: alpha as number,
-					fadeIn: 0.12,
-					fade: 0.3
-				}
-			})),
+			...streams(2.3, 4),
+			ghostly(2.6),
 			{
 				offset: [0, 1.35, 0.9],
 				particles: {
@@ -461,7 +581,20 @@ export const spells: Spells = {
 		},
 		{ quiet: true }
 	),
-	gatherhorn: spell(bone.body, CHEER, { stirs: 'herdfather:breath', cast: 'herdfather:gatherhorn', on: 'caster' }, { quiet: true }),
+	gatherhorn: spell(
+		bone.body,
+		CHEER,
+		{
+			stirs: 'herdfather:breath',
+			cast: 'herdfather:gatherhorn',
+			on: 'caster',
+			flies: 'herdfather:bellwether',
+			offBody: true,
+			flat: 0,
+			hits: 'herdfather:butts'
+		},
+		{ quiet: true }
+	),
 	stampede: spell(ghost.body, ULTIMATE, {
 		stirs: 'herdfather:drums',
 		cast: 'herdfather:stampede',
@@ -469,11 +602,13 @@ export const spells: Spells = {
 		flies: 'herdfather:ram',
 		offBody: true,
 		flat: 0,
-		hits: 'herdfather:runover'
+		hits: 'herdfather:runover',
+		// (the second press only calls them back)
+		secret: 1.9
 	}),
+	'rc.herdturns': spell(ghost.body, undefined, { strike: 'herdfather:turns' }),
 	'rc.longroad': wears(moss.body, 'herdfather:road'),
 	'rc.tossed': wears(bone.body, 'st:stunned'),
 	'rc.mustered': wears(moss.body, 'herdfather:mustered'),
-	'rc.charging': wears(bone.body, 'herdfather:charging', 'herdfather:charged'),
 	'rc.trampled': wears(ghost.body, 'herdfather:trampled')
 }

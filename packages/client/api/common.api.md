@@ -125,6 +125,7 @@ export class Actions<C = unknown> {
     add(id: string, added: BindingLike): void;
     bind(id: string, bindings: readonly BindingLike[]): void;
     bindings(id: string): readonly Binding[];
+    bindPad(id: string, bindings: readonly BindingLike[]): void;
     changed(id?: string): boolean;
     context?: C;
     def(id: string): ActionDef<C> | undefined;
@@ -136,6 +137,7 @@ export class Actions<C = unknown> {
     held(id: string): boolean;
     hold(by: string, id: string): void;
     is(id: string, event: Pressed): boolean;
+    isPadAction(id: string, code: string, held?: readonly string[]): boolean;
     kept(): KeptBindings;
     key(id: string): string;
     keyDown(event: KeyboardEvent, among?: (def: ActionDef<C>) => boolean): boolean;
@@ -147,6 +149,10 @@ export class Actions<C = unknown> {
     match(event: Pressed, pointer?: boolean): ActionDef<C>[];
     on(id: string, listener: (press: ActionPress) => boolean | void): () => void;
     onChange(listener: (kept: KeptBindings) => void): () => void;
+    padBindings(id: string): readonly Binding[];
+    padDown(code: string, held?: readonly string[], repeat?: boolean): boolean;
+    padPress(code: string, held?: readonly string[]): KeyBinding;
+    padUp(code: string): boolean;
     press(id: string, options?: {
         shift?: boolean;
     }): boolean;

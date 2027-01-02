@@ -18,6 +18,7 @@ import { describe, expect, it } from 'vitest'
 import { HEROES } from '../src/centuries/heroes'
 import { jungle } from '../src/centuries/heroes/jungle'
 import { YOUNG } from '../src/centuries/heroes/rend'
+import { sticks } from '../src/centuries/heroes/vesh'
 import { CAMPS } from '../src/centuries/jungle'
 import { laneMap } from '../src/centuries/maps/lane'
 import { begin, heroOfPlayer } from '../src/centuries/match'
@@ -128,10 +129,61 @@ describe('Bram', () => {
 		run(world, 2, () => world.missiles.length > 0)
 		expect(world.missiles).toHaveLength(7)
 		run(world, 2)
-		const once = (360 + statsOf(world, us).attackDamage * 0.4) / (1 + statsOf(world, them).armor / 100)
+		const once = (330 + statsOf(world, us).attackDamage * 0.35) / (1 + statsOf(world, them).armor / 100)
 		expect(before - them.health).toBeGreaterThan(once * 0.8)
 		expect(before - them.health).toBeLessThan(once * 1.2)
 		expect(aside.health).toBeLessThan(aside.maxHealth)
+		world.dispose()
+	})
+
+	it('calls his herd back while it runs, half as hard, over whoever it has passed', async () => {
+		const { world, us, them } = await match('herdfather')
+		meet(world, us, them, 6)
+		hold(world, them)
+		const before = them.health
+		cast(world, us, 'stampede', them)
+		run(world, 2, () => world.missiles.length > 0)
+		hold(world, us)
+		run(world, 0.8)
+		const first = before - them.health
+		expect(first).toBeGreaterThan(0)
+		cast(world, us, 'stampede', them)
+		world.step()
+		world.step()
+		expect(world.missiles.every(({ dx }) => dx < 0)).toBe(true)
+		run(world, 0.9)
+		const second = before - first - them.health
+		expect(second).toBeGreaterThan(first * 0.35)
+		expect(second).toBeLessThan(first * 0.7)
+		// (and home, where they are gone: no third time)
+		run(world, 0.5)
+		expect(world.missiles).toHaveLength(0)
+		world.dispose()
+	})
+
+	it('sends a bellwether ahead: behind it nothing slows his own, and it butts the first hero', async () => {
+		const { world, us, them } = await match('herdfather')
+		meet(world, us, them, 12)
+		hold(world, them)
+		const wave = minion(world, 56, 22)
+		const before = statsOf(world, us).moveSpeed
+		applyBuff(world, us, 'rc.slowed', 5, them)
+		cast(world, us, 'gatherhorn', them)
+		run(world, 1, () => hasBuff(us, 'rc.mustered'))
+		hold(world, us)
+		expect(hasBuff(us, 'rc.slowed')).toBe(false)
+		expect(statsOf(world, us).moveSpeed).toBeGreaterThan(before * 1.2)
+		applyBuff(world, us, 'rc.slowed', 5, them)
+		expect(hasBuff(us, 'rc.slowed')).toBe(false)
+		const [at, health] = [them.pos.x, them.health]
+		run(world, 3, () => them.health < health)
+		expect(them.health).toBeLessThan(health)
+		run(world, 0.4)
+		expect(them.pos.x).toBeGreaterThan(at + 1)
+		expect(wave.health).toBe(wave.maxHealth)
+		expect(world.missiles).toHaveLength(0)
+		run(world, 0.7)
+		expect(hasBuff(us, 'rc.mustered')).toBe(false)
 		world.dispose()
 	})
 })
@@ -165,6 +217,65 @@ describe('Ashka', () => {
 		cast(world, us, 'burntquills', them)
 		run(world, 1, () => hasBuff(them, 'rc.scorched'))
 		expect(hasBuff(them, 'rc.scorched')).toBe(true)
+		world.dispose()
+	})
+
+	it('pours fire where she points, as she walks, and turns it after them', async () => {
+		const { world, us, them } = await match('cinderhart', 'tidesworn')
+		meet(world, us, them, 3.5)
+		hold(world, them)
+		const behind = minion(world, 51.5, 22)
+		cast(world, us, 'heartfire', them)
+		run(world, 1, () => world.zones.length > 0)
+		const [full, at] = [them.health, us.pos.z]
+		walk(world, us, us.pos.x, 20)
+		run(world, 0.6)
+		expect(them.health).toBeLessThan(full)
+		expect(hasBuff(them, 'rc.alight')).toBe(true)
+		expect(hasBuff(behind, 'rc.alight')).toBe(false)
+		expect(us.pos.z).toBeLessThan(at - 0.5)
+		// (turned about: now it is the one behind her that burns)
+		const turned = { type: 'aim', player: US, ability: 'heartfire', point: { ...behind.pos } }
+		world.issue(turned as Parameters<World['issue']>[0])
+		run(world, 0.5)
+		expect(hasBuff(behind, 'rc.alight')).toBe(true)
+		run(world, 1)
+		expect([world.zones.length, hasBuff(us, 'rc.pouring')]).toEqual([0, false])
+		world.dispose()
+	})
+
+	it('has her fire stopped by whoever stuns her', async () => {
+		const { world, us, them } = await match('cinderhart', 'tidesworn')
+		meet(world, us, them, 3.5)
+		hold(world, them)
+		cast(world, us, 'heartfire', them)
+		run(world, 1, () => world.zones.length > 0)
+		applyBuff(world, us, 'rc.stunned', 1, them)
+		run(world, 0.1)
+		expect(world.zones).toHaveLength(0)
+		world.dispose()
+	})
+
+	it('leaves burning ground where she walks as a fire, and is at home on it', async () => {
+		const { world, us, them } = await match('cinderhart', 'tidesworn')
+		meet(world, us, them, 24)
+		cast(world, us, 'phoenixfire', us)
+		run(world, 1, () => hasBuff(us, 'rc.aflame'))
+		us.health = 500
+		walk(world, us, us.pos.x + 7)
+		run(world, 1.4)
+		const patches = world.zones.length
+		expect(patches).toBeGreaterThan(3)
+		// one of them where she set out: the other side's who steps on it burns
+		world.place(them, { x: 44.2, z: 22 })
+		hold(world, them)
+		run(world, 0.4)
+		expect(hasBuff(them, 'rc.alight')).toBe(true)
+		const before = us.health
+		walk(world, us, us.pos.x - 4)
+		run(world, 1)
+		expect(hasBuff(us, 'rc.ownfire')).toBe(true)
+		expect(us.health).toBeGreaterThan(before + 20)
 		world.dispose()
 	})
 
@@ -222,20 +333,90 @@ describe('Vesh', () => {
 		expect(among).toBeGreaterThan(alone * 1.4)
 	})
 
-	it('cannot be touched in her Red Thread, and goes for the hero and not the wave', async () => {
+	/** Her, and two of theirs so far apart: one she cuts first, and one beside */
+	const three = async (apart: number) => {
 		const { world, us, them } = await match('silkreaver')
 		meet(world, us, them, 4)
-		hold(world, them)
-		const wave = [minion(world, 56, 24), minion(world, 57, 20)]
-		const before = them.health
-		cast(world, us, 'redthread', us)
+		const other = world.spawn('tidesworn', THEM, { x: them.pos.x, z: 22 - apart })
+		for (const one of [them, other]) hold(world, one)
+		world.step()
+		return { world, us, them, other }
+	}
+
+	it('goes through whom she picks with her Red Thread, out of reach only as she cuts', async () => {
+		const { world, us, them, other } = await three(4)
+		const from = us.pos.x
+		cast(world, us, 'redthread', them)
 		run(world, 1, () => hasBuff(us, 'rc.threading'))
 		const own = us.health
-		cast(world, them, 'breaker', us)
-		run(world, 1.9)
-		expect(us.health).toBeGreaterThanOrEqual(own)
-		expect(before - them.health).toBeGreaterThan(200)
-		expect(wave.every((one) => one.health === one.maxHealth)).toBe(true)
+		world.damage(us, 100, them, { damageType: 'physical' })
+		expect(hasBuff(us, 'rc.threading')).toBe(true)
+		run(world, 0.35)
+		// (through them, and out on the other side)
+		expect(us.pos.x - from).toBeGreaterThan(4)
+		expect([hasBuff(them, 'rc.onthread'), hasBuff(other, 'rc.onthread')]).toEqual([true, false])
+		run(world, 0.3)
+		expect(hasBuff(us, 'rc.threading')).toBe(false)
+		cast(world, us, 'redthread', other)
+		run(world, 0.5)
+		expect([hasBuff(other, 'rc.onthread'), hasBuff(other, 'rc.threadline')]).toEqual([true, true])
+		expect(own).toBeGreaterThan(0)
+		world.dispose()
+	})
+
+	it('pulls the thread tight at the end, harder the farther apart they are, and not at all once she is dead', async () => {
+		const pulled = async (apart: number, falls = false) => {
+			const { world, us, them, other } = await three(4)
+			for (const one of [them, other, them]) {
+				cast(world, us, 'redthread', one)
+				run(world, 0.55)
+			}
+			hold(world, us)
+			world.place(us, { x: 50, z: 22 })
+			world.place(them, { x: 58, z: 22 + apart / 2 })
+			world.place(other, { x: 58, z: 22 - apart / 2 })
+			const before = other.health
+			if (falls) world.kill(us)
+			run(world, 1.5)
+			expect(hasBuff(other, 'rc.onthread')).toBe(false)
+			const lost = before - other.health
+			world.dispose()
+			return lost
+		}
+		const [near, apart, none] = [await pulled(2), await pulled(8), await pulled(8, true)]
+		expect(apart).toBeGreaterThan(near * 1.5)
+		expect(none).toBeLessThanOrEqual(0)
+	})
+
+	it('sticks her line to an enemy, or to a wall, and to nothing else', async () => {
+		const { world, us, them } = await match('silkreaver')
+		meet(world, us, them, 5)
+		for (const one of [us, them]) hold(world, one)
+		const slings = (x: number, z: number) => {
+			ready(us, 'webline')
+			us.mana = us.maxMana
+			world.place(us, { x: 50, z: 22 })
+			world.step()
+			cast(world, us, 'webline', { pos: { x, z } } as Entity)
+			run(world, 0.9)
+			return Math.sqrt((us.pos.x - 50) ** 2 + (us.pos.z - 22) ** 2)
+		}
+		world.place(them, { x: 70, z: 22 })
+		expect(slings(54, 22)).toBeLessThan(0.1)
+		let wall = 0
+		for (let z = 22; z < world.terrain.depth && !wall; z += 0.5) if (sticks(world, { x: 50, z })) wall = z
+		expect(wall).toBeGreaterThan(22)
+		world.place(us, { x: 50, z: wall - 5 })
+		world.step()
+		ready(us, 'webline')
+		cast(world, us, 'webline', { pos: { x: 50, z: wall } } as Entity)
+		run(world, 0.9)
+		expect(us.pos.z).toBeGreaterThan(wall - 2)
+		// (beside them is near enough)
+		world.place(them, { x: 54.5, z: 22 })
+		const before = them.health
+		slings(54, 23)
+		expect(them.health).toBeLessThan(before - 50)
 		world.dispose()
 	})
 })
@@ -349,6 +530,34 @@ describe('Ghesh', () => {
 		expect(them.maxHealth - them.health).toBeGreaterThan(out * 1.7)
 		world.dispose()
 	})
+
+	it('steps into its thorns and out where it points, unseen, and only from beside them', async () => {
+		const { world, us, them } = await match('thornmantle', 'tidesworn')
+		meet(world, us, them, 7)
+		for (const one of [us, them]) hold(world, one)
+		const { team } = world.player(THEM)
+		const ring = { x: us.pos.x + 3, z: 22 }
+		cast(world, us, 'thicket', { pos: ring } as Entity)
+		run(world, 1, () => world.zones.length > 0)
+		const again = (x: number, z: number) => {
+			world.issue({ type: 'cast', player: US, entities: [us.id], ability: 'thicket', point: { x, z } })
+			run(world, 0.15)
+		}
+		// from the one side to the other, and out beyond the thorns
+		again(ring.x + 6, 22)
+		expect(us.pos.x).toBeGreaterThan(ring.x + 4)
+		expect([world.isVisibleTo(us, team), hasBuff(us, 'rc.inhedge')]).toEqual([false, true])
+		// and back in, on the inner side
+		again(ring.x, 24)
+		expect(Math.sqrt((us.pos.x - ring.x) ** 2 + (us.pos.z - 22) ** 2)).toBeLessThan(3.3)
+		expect(us.pos.z).toBeGreaterThan(24)
+		// in the middle it is too far from them
+		world.place(us, ring)
+		world.step()
+		again(ring.x + 6, 22)
+		expect(Math.abs(us.pos.x - ring.x)).toBeLessThan(0.5)
+		world.dispose()
+	})
 })
 
 describe('Mother Rend', () => {
@@ -384,6 +593,44 @@ describe('Mother Rend', () => {
 		world.dispose()
 	})
 
+	it('runs on through the first she meets, and her ribs strike to both sides of it', async () => {
+		const strides = async (somebody: boolean) => {
+			const { world, us, them } = await match('motherrend', 'tidesworn')
+			meet(world, us, them, 3)
+			const beside = [2, -2].map((z) => world.spawn('tidesworn', THEM, { x: them.pos.x, z: 22 + z }))
+			for (const one of [us, them, ...beside]) hold(world, one)
+			if (!somebody) world.place(them, { x: 70, z: 22 })
+			world.step()
+			const was = us.pos.x
+			const before = beside.map(({ health }) => health)
+			cast(world, us, 'ribstride', { pos: { x: us.pos.x + 5, z: 22 } } as Entity)
+			run(world, 0.8)
+			const lost = beside.map(({ health }, i) => before[i] - health)
+			const went = us.pos.x - was
+			world.dispose()
+			return { lost, went }
+		}
+		const [through, past] = [await strides(true), await strides(false)]
+		expect(through.went).toBeGreaterThan(past.went + 1.5)
+		for (const lost of through.lost) expect(lost).toBeGreaterThan(50)
+		for (const lost of past.lost) expect(lost).toBeLessThanOrEqual(0)
+	})
+
+	it('sends all her young at the one she points at', async () => {
+		const { world, us, them } = await match('motherrend', 'tidesworn')
+		meet(world, us, them, 7)
+		for (const one of [us, them]) hold(world, one)
+		cast(world, us, 'thelitter', us)
+		run(world, 0.9)
+		expect(of(world, YOUNG)).toHaveLength(6)
+		const before = them.health
+		world.issue({ type: 'cast', player: US, entities: [us.id], ability: 'thelitter', target: them.id })
+		run(world, 0.8)
+		for (const one of of(world, YOUNG)) expect(Math.sqrt((one.pos.x - them.pos.x) ** 2 + (one.pos.z - them.pos.z) ** 2)).toBeLessThan(2.5)
+		expect(before - them.health).toBeGreaterThan(50)
+		world.dispose()
+	})
+
 	it('has a child find its way out of who carries one, dead or alive', async () => {
 		const { world, us, them } = await match('motherrend', 'tidesworn')
 		meet(world, us, them, 5)
@@ -410,7 +657,7 @@ describe('Mother Rend', () => {
 		const before = statsOf(world, them).incomingDamage
 		cast(world, us, 'heartscream', them)
 		run(world, 1, () => hasBuff(them, 'rc.rent'))
-		expect(statsOf(world, them).incomingDamage).toBeCloseTo(before + 0.19)
+		expect(statsOf(world, them).incomingDamage).toBeCloseTo(before + 0.16)
 		world.dispose()
 	})
 })

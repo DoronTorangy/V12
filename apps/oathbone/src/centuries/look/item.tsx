@@ -4,8 +4,10 @@
  */
 import { priceOf, type Registry } from '@v12-engine/engine'
 import { For, type JSX, Show } from 'solid-js'
-import { itemAbilities, items } from '../items'
+import { itemAbilities, items, wordsOf } from '../items'
+import { HELPER, shareOfStat, type Trade, tradeOf } from '../trades'
 import { itemIcon } from './icons'
+import { nameOf } from './told'
 import './item.css'
 
 export type Item = (typeof items)[number]
@@ -19,12 +21,15 @@ export const madeOf = (id: string): Item[] => items.filter((item) => item.from?.
 export const priceFor = (id: string, carried: readonly string[]) => priceOf(shelf, id, carried)
 const shelf = { currency: 'gold', item: itemOf, items: { find: (id: string) => byId.get(id) } } as unknown as Registry
 
-const percent = (share: number) => `${Math.round(share * 100)}%`
-type Line = [much: string, of: string]
+/** (a half of an odd one is told as it is: 7.5%) */
+const short = (much: number) => Math.round(much * 10) / 10
+const percent = (share: number) => `${short(share * 100)}%`
+/** What it gives, of what, and what it would be to who makes all of it, where the hero does not */
+type Line = [much: string, of: string, whole?: string]
 /** In the order they are read. (What is not here the item says in its own words: it does more than add a number) */
 const GIVES: Record<string, (much: number) => Line> = {
-	attackDamage: (much) => [`+${much}`, 'attack'],
-	abilityPower: (much) => [`+${much}`, 'magic power'],
+	attackDamage: (much) => [`+${short(much)}`, 'attack'],
+	abilityPower: (much) => [`+${short(much)}`, 'magic power'],
 	critChance: (much) => [percent(much), 'chance to hit twice as hard'],
 	lifeSteal: (much) => [percent(much), 'of your attacks heals you'],
 	health: (much) => [`+${much}`, 'health'],
@@ -33,7 +38,7 @@ const GIVES: Record<string, (much: number) => Line> = {
 	mana: (much) => [`+${much}`, 'mana'],
 	manaRegen: (much) => [`+${much}`, 'mana a second'],
 	// (haste is how much oftener, a player asks how much sooner)
-	abilityHaste: (much) => [percent(much / (100 + much)), 'sooner: abilities'],
+	abilityHaste: (much) => [`${Math.round((much / (100 + much)) * 100)}%`, 'sooner: abilities'],
 	moveSpeed: (much) => [`+${much}`, 'speed'],
 	tenacity: (much) => [percent(much), 'shorter: holds on you']
 }
@@ -41,17 +46,50 @@ const SHARES: Record<string, (much: number) => Line> = {
 	attackSpeed: (much) => [`+${percent(much)}`, 'attack speed'],
 	abilityPower: (much) => [`+${percent(much)}`, 'of all your magic power']
 }
-export function givesOf({ bonus }: Item): Line[] {
+/** What an item gives, to a hero where one is named */
+export function givesOf({ bonus }: Item, hero?: string): Line[] {
 	const lines = (of: typeof GIVES, much: object = {}) =>
-		Object.entries(of).flatMap(([id, line]) => (id in much ? [line((much as Record<string, number>)[id])] : []))
+		Object.entries(of).flatMap(([id, line]): Line[] => {
+			if (!(id in much)) return []
+			const whole = (much as Record<string, number>)[id]
+			const share = shareOfStat(hero, id)
+			const [told, what] = line(whole * share)
+			return [share === 1 ? [told, what] : [told, what, line(whole)[0]]]
+		})
 	return [...lines(GIVES, bonus?.stats), ...lines(SHARES, bonus?.percent)]
 }
 
+const CALLED: Record<Trade, string> = {
+	fighter: 'a fighter',
+	marksman: 'a marksman',
+	assassin: 'an assassin',
+	mage: 'a mage',
+	tank: 'a tank',
+	support: 'a support'
+}
+/** Why the numbers are another hero's own, in a line: who they are. Nothing where they are what the item says */
+export function whyFor(item: Item, hero?: string): string | undefined {
+	const trade = tradeOf(hero)
+	if (!hero || !trade) return undefined
+	const who = `${nameOf(hero)} is ${CALLED[trade]}`
+	if (trade === 'support' && item.tags?.includes('team')) {
+		const { healShieldPower = 0, abilityHaste = 0 } = HELPER.stats!
+		return `${who}: with this, heals and shields ${percent(healShieldPower)} stronger and abilities ${Math.round(abilityHaste)}% sooner`
+	}
+	if (!givesOf(item, hero).some(([, , whole]) => whole)) return undefined
+	return {
+		support: `${who}, and makes half of what an item gives to attack`,
+		mage: `${who}, and makes half of what an item gives to attack`,
+		tank: `${who}, and makes seven tenths of what an item gives to attack or to magic`
+	}[trade as 'support' | 'mage' | 'tank']
+}
+
 /** What it does beside that: always, and when its button is pressed (and then how long until again) */
-export function doesOf(item: Item): { always?: string; use?: string; again?: number } {
+export function doesOf(item: Item, hero?: string): { always?: string; use?: string; again?: number } {
 	// (an item says its numbers first, and what only it does after them)
-	const after = item.description?.slice((item.description.indexOf('. ') + 1 || Infinity) + 1) ?? ''
-	const says = after || (item.passive || item.ability || !givesOf(item).length ? item.description! : '')
+	const words = wordsOf(item.id, hero)
+	const after = words.slice((words.indexOf('. ') + 1 || Infinity) + 1)
+	const says = after || (item.passive || item.ability || !givesOf(item).length ? words : '')
 	if (!item.ability) return says ? { always: says } : {}
 	const again = Number(itemAbilities.find(({ id }) => id === item.ability)?.cooldown ?? 0)
 	const [always, use] = says.includes('Use: ') ? says.split('Use: ') : ['', says]
@@ -74,6 +112,8 @@ export interface ItemDetailsProps {
 	item: string
 	/** What the hero carries: taken off the price and marked in the recipe */
 	carried?: readonly string[]
+	/** Whose numbers: nobody's in particular when left out */
+	hero?: string
 	/** A click on a part or on what is made of it */
 	onPick?: (item: string) => void
 	/** What stands at its foot: a button to buy it */
@@ -83,7 +123,8 @@ export interface ItemDetailsProps {
 /** All of an item, from its picture to what becomes of it */
 export function ItemDetails(props: ItemDetailsProps): JSX.Element {
 	const item = () => itemOf(props.item)
-	const does = () => doesOf(item())
+	const does = () => doesOf(item(), props.hero)
+	const gives = () => givesOf(item(), props.hero)
 	const left = () => priceFor(props.item, props.carried ?? [])
 	/** Its parts, each marked where the hero has it: of two alike, as many as there are */
 	const parts = () => {
@@ -115,17 +156,22 @@ export function ItemDetails(props: ItemDetailsProps): JSX.Element {
 					<Gold much={goldOf(props.item)} />
 				</div>
 			</header>
-			<Show when={givesOf(item()).length}>
+			<Show when={gives().length}>
 				<ul class='rc-item-gives'>
-					<For each={givesOf(item())}>
-						{([much, of]) => (
-							<li>
-								<b>{much}</b> {of}
+					<For each={gives()}>
+						{([much, of, whole]) => (
+							<li classList={{ 'rc-less': !!whole }}>
+								<b>{much}</b>{' '}
+								<Show when={whole}>
+									<s aria-hidden='true'>{whole}</s>{' '}
+								</Show>
+								{of}
 							</li>
 						)}
 					</For>
 				</ul>
 			</Show>
+			<Show when={whyFor(item(), props.hero)}>{(why) => <p class='rc-item-why'>{why()}.</p>}</Show>
 			<Show when={does().always}>{(says) => <p class='rc-item-does'>{says()}</p>}</Show>
 			<Show when={does().use}>
 				{(says) => (

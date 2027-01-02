@@ -1,5 +1,25 @@
 /** Aldrec, the Unmourned: slow and heavy. The nearer he is to death, the wider and the harder he strikes */
-import { type AbilityDef, type BuffDef, defineHook, edgeDistance, type Entity, heroState, summoned, type UnitTypeDef } from '@v12-engine/engine'
+import {
+	type AbilityDef,
+	attackStarted,
+	type BuffDef,
+	castStarted,
+	defineComponent,
+	defineHook,
+	defineListener,
+	edgeDistance,
+	type EffectDef,
+	effectHeading,
+	type Entity,
+	type EntityId,
+	exactMath,
+	hasBuff,
+	heroState,
+	landEffects,
+	summoned,
+	type UnitTypeDef,
+	type World
+} from '@v12-engine/engine'
 import { along, foe, great, innate, self } from '../kit'
 import type { HeroPart } from './part'
 
@@ -10,6 +30,15 @@ const SWEEP = { length: 4.2, edge: 2.7, angle: 2.8 }
 const inner = { amount: [60, 95, 130, 165], scaling: { attackDamage: 0.6 } }
 const edge = { amount: [95, 145, 195, 245], scaling: { attackDamage: 0.95 } }
 export const GUARD = 'rc.drownedguard'
+/** On Your Knees: the hall before him, how long it is, how far it goes to either side, and how long it stands */
+export const HALL = { length: 9, half: 2.5, seconds: 3 } as const
+const bows = { amount: [200, 300, 400], scaling: { abilityPower: 0.7, attackDamage: 0.5 } }
+const BOWS: EffectDef[] = [
+	{ type: 'damage', ...bows },
+	{ type: 'buff', buff: 'rc.kneeling' }
+]
+/** On who raised a hand in the hall: whose hall it is, and of which rank, until they are down on their knees */
+const defied = defineComponent<{ to: EntityId; level: number }>({ id: 'rc.defied', index: true })
 
 /** The computer's way with an ability that reaches so far: at the nearest enemy, or the nearest hero, and not at all with nobody there */
 export const atNearest =
@@ -155,16 +184,28 @@ const abilities = [
 		]
 	}),
 	great(
-		self({
+		along({
 			id: 'knee',
 			name: 'On Your Knees',
-			description: 'Every enemy near takes {damage} and kneels for 1.25 seconds, then is 40% slower for 2 more',
+			description:
+				'His drowned hall stands up ahead of him for 3 seconds. Whoever attacks or casts in it is forced to kneel for 1.25 seconds, once, and takes {damage}. Whoever keeps still is only slower by 30%',
+			values: { damage: bows },
 			hotkey: 'R',
+			range: HALL.length,
 			castTime: 0.6,
-			ai: withNear(4.5),
+			aim: { shape: 'line', length: HALL.length, width: HALL.half },
+			ai: atNearest(HALL.length - 1),
 			effects: [
-				{ type: 'damage', amount: [200, 300, 400], scaling: { abilityPower: 0.7, attackDamage: 0.5 }, radius: 5, affects: 'enemies' },
-				{ type: 'buff', buff: 'rc.kneeling', radius: 5, affects: 'enemies' }
+				{
+					type: 'zone',
+					shape: 'rect',
+					length: HALL.length,
+					width: HALL.half,
+					duration: HALL.seconds,
+					affects: 'enemies',
+					// (who raises a hand in it is seen to in code)
+					effects: [{ type: 'buff', buff: 'rc.inhall', shape: 'rect', length: HALL.length, width: HALL.half, affects: 'enemies' }]
+				}
 			]
 		})
 	)
@@ -201,8 +242,34 @@ const buffs: BuffDef[] = [
 		stun: true,
 		onEnd: [{ type: 'buff', buff: 'rc.risen' }]
 	},
+	{
+		id: 'rc.inhall',
+		name: 'On Your Knees',
+		description: 'Attack or cast in here, and kneel',
+		harmful: true,
+		duration: 0.4,
+		stacking: 'refresh',
+		percent: { moveSpeed: -0.3 }
+	},
 	{ id: 'rc.risen', name: 'Getting up', harmful: true, duration: 2, stacking: 'refresh', percent: { moveSpeed: -0.4 } }
 ]
+
+/** The hall of an enemy somebody stands in */
+function hallOver(world: World, one: Entity) {
+	return world.zones.find(({ ability, caster, heading = 0, x, z }) => {
+		if (ability.id !== 'knee' || !world.areEnemies(caster.owner, one.owner)) return false
+		const [dx, dz] = [one.pos.x - x, one.pos.z - z]
+		const [sin, cos] = [exactMath.sin(heading), exactMath.cos(heading)]
+		return Math.abs(dx * sin + dz * cos) <= HALL.length / 2 + one.def.radius && Math.abs(dx * cos - dz * sin) <= HALL.half + one.def.radius
+	})
+}
+/** Somebody raises a hand: in a hall they are on their knees for it a moment later, unless they have been */
+function raises(world: World, one: Entity): void {
+	if (!world.zones.length || !one.alive || one.def.invulnerable || one.def.kind !== 'unit') return
+	if (hasBuff(one, 'rc.kneeling') || hasBuff(one, 'rc.risen')) return
+	const hall = hallOver(world, one)
+	if (hall) one.set(defied, { to: hall.caster.id, level: hall.level })
+}
 
 export const aldrec: HeroPart = {
 	unit,
@@ -226,7 +293,38 @@ export const aldrec: HeroPart = {
 		}
 	],
 	looksAs: { [GUARD]: 'fleshhook' },
+	components: [defied],
+	listeners: [
+		defineListener({ id: 'rc.aldrec.strikes', event: attackStarted, run: (world, { attacker }) => raises(world, attacker) }),
+		defineListener({ id: 'rc.aldrec.casts', event: castStarted, run: (world, { caster }) => raises(world, caster) })
+	],
+	systems: [
+		{
+			name: 'rc.aldrec.kneels',
+			update(world) {
+				for (const one of [...world.index.with(defied)]) {
+					const { to, level } = one.get(defied)!
+					one.remove(defied)
+					const aldrec = world.get(to)
+					if (!one.alive || !aldrec) continue
+					const ability = world.registry.ability('knee')
+					landEffects({ world, caster: aldrec, ability, level, target: one, point: { x: one.pos.x, z: one.pos.z } }, BOWS)
+				}
+			}
+		}
+	],
 	hooks: [
+		defineHook({
+			hook: 'beforeCast',
+			id: 'rc.aldrec.hall',
+			run(world, { ability, caster, level, point }) {
+				if (ability.id !== 'knee') return
+				// (the middle of it, wherever it was pointed)
+				const way = effectHeading({ world, caster, ability, level, point })
+				point.x = caster.pos.x + (exactMath.sin(way) * HALL.length) / 2
+				point.z = caster.pos.z + (exactMath.cos(way) * HALL.length) / 2
+			}
+		}),
 		defineHook({
 			hook: 'beforeAttack',
 			id: 'rc.aldrec.ballast',

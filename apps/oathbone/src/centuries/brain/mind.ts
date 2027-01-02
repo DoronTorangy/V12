@@ -11,7 +11,8 @@ import { copy, far, Lane, laneOfSeat, placeOfSeat, towards, within } from './lan
 import { planOf } from './plan'
 import { aimsAt, shareOf, type Sight } from './sight'
 import type { Skill } from './skill'
-import { burst, useSomething } from './spells'
+import { atTheWheel, burst, useSomething } from './spells'
+import { barrelOf } from '../heroes/harrow'
 import { heroOfPlayer } from '../match'
 import { HOME } from '../numbers'
 
@@ -96,8 +97,24 @@ export class Mind {
 	stay(): void {
 		if (this.hero.orders.length) this.issue({ type: 'stop', entities: [this.hero.id] })
 	}
-	cast(ability: string, point: Vec2, target?: number): void {
-		this.issue({ type: 'cast', entities: [this.hero.id], ability, point: copy(point), ...(target !== undefined && { target }) })
+	/** `to`: where a line drawn on the ground goes to, from the point */
+	cast(ability: string, point: Vec2, target?: number, to?: Vec2): void {
+		this.issue({
+			type: 'cast',
+			entities: [this.hero.id],
+			ability,
+			point: copy(point),
+			...(target !== undefined && { target }),
+			...(to && { to: copy(to) })
+		})
+	}
+	/** Turns what of its own flies and is steered */
+	steer(ability: string, point: Vec2): void {
+		this.issue({ type: 'steer', ability, point: copy(point) })
+	}
+	/** Turns what it holds and aims as it goes */
+	aim(ability: string, point: Vec2): void {
+		this.issue({ type: 'aim', ability, point: copy(point) })
 	}
 	useItem(item: number, point: Vec2, target?: number): void {
 		this.order({ type: 'cast', item, point: copy(point), ...(target !== undefined && { target }) })
@@ -192,6 +209,7 @@ export class Mind {
 		this.camped = []
 		this.lurks = false
 		this.odds = this.noticed.length || sight.foesNear(hero.pos, 12).length ? sight.oddsAt(hero.pos) : 1
+		if (atTheWheel(this)) return
 
 		const order = hero.orders[0]
 		if (order?.type === 'cast') {
@@ -346,7 +364,9 @@ export class Mind {
 		const waits = (combat?.cooldown ?? 0) > 0.3
 		const upon = this.noticed.find(({ pos }) => within(pos, hero.pos, Math.min(4, this.reach * 0.6)))
 		if (skill.kites && waits && this.reach > 4 && upon) return this.walk(towards(hero.pos, upon.pos, -2), 0.1)
-		this.strike(one)
+		// (who drags a barrel out of reach is hit through it)
+		const barrel = within(one.pos, hero.pos, this.reach + 0.5) ? undefined : barrelOf(this.world, one)
+		this.strike(barrel && within(barrel.pos, hero.pos, this.reach + 0.3) ? barrel : one)
 	}
 
 	/** What it can do to somebody without going after them: an ability, a blow when they are in reach */

@@ -10,7 +10,7 @@ import {
 	type PlayerCommand,
 	type Vec2
 } from '@v12-engine/engine'
-import { type Binding, type BindingLike, binding, bindingMatches } from '#client/client/actions'
+import { type Binding, type BindingLike, binding, bindingMatches, isPad } from '#client/client/actions'
 import { abilityNow, targetFacts } from '#client/client/facts'
 import type { EntityView } from '#client/client/GameState'
 import type { CommandButton } from '#client/client/ui'
@@ -39,11 +39,14 @@ export class CommandDispatcher {
 		const { modes, selector: selection, actions } = this.hands
 		if (key === 'Escape') return modes.cancel() || this.press('cancel', queue) || this.press('cancel-construction', queue)
 		const press = binding(key)
+		// (a controller's buttons are on the actions, apart from the keys)
+		const pad = isPad(press)
 		const on = (keys: readonly Binding[] | undefined) => !!keys?.some((bound) => bindingMatches(bound, press, true))
 		// with a hero, the game's shop key is its way into the shop it stands at
-		if (on(actions.bindings('hero.shop')) && selection.hero() && modes.mode.kind === 'normal') return this.hands.shop.toggle()
+		if (on(pad ? actions.padBindings('hero.shop') : actions.bindings('hero.shop')) && selection.hero() && modes.mode.kind === 'normal')
+			return this.hands.shop.toggle()
 		// (the card's cancel is pressed by what puts anything away, in its turn: `back`)
-		const button = this.hands.commandCard.buttons().find((b) => b.action !== 'back' && on(b.keys))
+		const button = this.hands.commandCard.buttons().find((b) => b.action !== 'back' && on(pad ? actions.padBindings(b.action ?? '') : b.keys))
 		if (!button) return false
 		// the button found is the one pressed: the card is not put together a second time for it
 		const pressed = this.pressButton(button, queue)

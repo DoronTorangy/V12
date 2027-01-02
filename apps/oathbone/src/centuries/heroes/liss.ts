@@ -6,6 +6,7 @@ import {
 	defineComponent,
 	defineHook,
 	type EffectDef,
+	effectHeading,
 	type Entity,
 	type EntityId,
 	exactMath,
@@ -14,22 +15,36 @@ import {
 	isRooted,
 	isStunned,
 	landEffects,
+	launchMissile,
 	removeBuff,
 	removeMissile,
 	startDash,
 	type UnitTypeDef,
 	type World
 } from '@v12-engine/engine'
-import { foe, great, innate, pile, self } from '../kit'
+import { along, foe, great, innate, pile, self } from '../kit'
 import { atNearest, withNear } from './aldrec'
 import type { HeroPart } from './part'
 
 /** How far she slips aside, round whoever she strikes */
 const STEP = 1.1
-/** Moon Tails: how far they reach, and from where on they hurt most */
-const TAILS = { reach: 3.4, outer: 2.1 }
-const near = { amount: [45, 75, 105, 135], scaling: { attackDamage: 0.5 } }
-const outer = { amount: [80, 125, 170, 215], scaling: { attackDamage: 0.8 } }
+/**
+ * Moon Tails: how far aside of where she looks the two set off, how far they fly straight, and how fast they turn from then on, always inward, until they
+ * have her before them. By `back` of a turn they are on their way home, and cut everybody anew
+ */
+const TAILS = { aside: 1.4, straight: 2, turns: 6, back: 1.9, most: 5.6, speed: 12 }
+const slice = { amount: [28, 44, 60, 76], scaling: { attackDamage: 0.28 } }
+const TAIL: EffectDef & { type: 'missile' } = {
+	type: 'missile',
+	speed: TAILS.speed,
+	distance: 40,
+	radius: 0.85,
+	returns: true,
+	hitsOnReturn: true,
+	effects: [{ type: 'damage', ...slice, damageType: 'physical' }]
+}
+/** Her two crescents in the air: which way each turns, and how far it has */
+const tails = defineComponent<{ id: number; side: 1 | -1; turned: number }[]>({ id: 'rc.tails', index: true })
 /** The Only Dance: what the two do to each other, and what everybody else does to them */
 const DANCE = { each: 1.2, others: 0.35 }
 const back = { amount: [60, 100, 140, 180], scaling: { attackDamage: 0.5 } }
@@ -105,29 +120,21 @@ const abilities = [
 		ai: withNear(3),
 		effects: [{ type: 'buff', buff: 'rc.drawnveil' }]
 	}),
-	self({
+	along({
 		id: 'moontails',
 		name: 'Moon Tails',
-		description: 'Her wings’ tails sweep round: {near} physical damage to enemies close to her, and {outer} to those in the outer ring',
-		values: { near, outer },
+		description:
+			'Two crescents fly out to her sides and curve back to where she is by then, so where she walks decides what they cut. Each does {slice} physical damage to whoever it meets, once on its way out and once on its way back',
+		values: { slice },
 		hotkey: 'E',
+		range: 4.8,
 		manaCost: [40, 45, 50, 55],
 		cooldown: [8, 7.5, 7, 6.5],
 		castTime: 0.25,
-		ai: withNear(TAILS.reach, 'all'),
-		effects: [
-			{
-				type: 'if',
-				radius: TAILS.reach,
-				affects: 'enemies',
-				target: ({ effect }, one) => {
-					const { x, z } = effect!.caster.pos
-					return (one.pos.x - x) ** 2 + (one.pos.z - z) ** 2 >= TAILS.outer ** 2
-				},
-				effects: [{ type: 'damage', ...outer, damageType: 'physical' }],
-				otherwise: [{ type: 'damage', ...near, damageType: 'physical' }]
-			}
-		]
+		aim: { shape: 'cone', length: 4.8, angle: 2.4 },
+		ai: atNearest(4.5, 'all'),
+		// (they are sent, and turned on their way, in code)
+		effects: []
 	}),
 	great(
 		foe({
@@ -201,13 +208,64 @@ function slip(world: World, liss: Entity, target: Entity): void {
 	}
 }
 
+/** Turns her crescents on their way: inward, until each has her before it, and from then on the engine brings it home */
+function curve(world: World, liss: Entity, dt: number): void {
+	const still = liss.get(tails)!.filter((tail) => {
+		const missile = world.missiles.find(({ id }) => id === tail.id)
+		if (!missile || missile.returning) return false
+		if (missile.travelled < TAILS.straight) return true
+		const step = TAILS.turns * dt
+		const [sin, cos] = [exactMath.sin(step * tail.side), exactMath.cos(step * tail.side)]
+		const { dx, dz } = missile
+		missile.dx = dx * cos + dz * sin
+		missile.dz = dz * cos - dx * sin
+		const was = tail.turned
+		tail.turned += step
+		if (was < TAILS.back && tail.turned >= TAILS.back) missile.hit = new Set()
+		// (how far it still has to turn, its own way round, until she is right before it)
+		const home = exactMath.atan2(liss.pos.x - missile.x, liss.pos.z - missile.z) - exactMath.atan2(missile.dx, missile.dz)
+		const rest = (((home * tail.side) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)
+		if (tail.turned < TAILS.back || (rest > step && rest < Math.PI * 2 - step && tail.turned < TAILS.most)) return true
+		missile.returning = true
+		missile.left = Infinity
+		return false
+	})
+	if (still.length) liss.set(tails, still)
+	else liss.remove(tails)
+}
+
 export const liss: HeroPart = {
 	unit,
 	build: 'attack',
 	abilities,
 	buffs,
-	components: [veil],
+	components: [veil, tails],
+	systems: [
+		{
+			name: 'rc.liss.tails',
+			update(world, dt) {
+				for (const liss of [...world.index.with(tails)]) curve(world, liss, dt)
+			}
+		}
+	],
 	hooks: [
+		defineHook({
+			hook: 'afterCast',
+			id: 'rc.liss.sends',
+			run(world, { caster, ability, level, point }) {
+				if (ability.id !== 'moontails') return
+				const way = effectHeading({ world, caster, ability, level, point })
+				const sent = ([1, -1] as const).flatMap((side) =>
+					// (each of its own, or what one has cut the other would leave be)
+					launchMissile({ world, caster, ability, level, point }, TAIL).map((tail) => {
+						tail.dx = exactMath.sin(way - side * TAILS.aside)
+						tail.dz = exactMath.cos(way - side * TAILS.aside)
+						return { id: tail.id, side, turned: 0 }
+					})
+				)
+				caster.set(tails, [...(caster.get(tails) ?? []), ...sent])
+			}
+		}),
 		defineHook({
 			hook: 'beforeAttack',
 			id: 'rc.liss.third',

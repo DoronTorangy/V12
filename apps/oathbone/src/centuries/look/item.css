@@ -56,12 +56,30 @@
 	display: grid;
 	gap: 0.1em;
 }
+/* (what goes on into a second line stays clear of the numbers) */
+.rc-item-gives li {
+	padding-inline-start: 2.95em;
+	text-indent: -2.95em;
+}
 .rc-item-gives b {
 	display: inline-block;
+	text-indent: 0;
 	min-width: 2.7em;
 	font-weight: 700;
 	color: #cfe0a4;
 	font-variant-numeric: tabular-nums lining-nums;
+}
+/* (less than the item gives to others, and what it would be beside it) */
+.rc-item-gives .rc-less b {
+	color: #e8b27c;
+}
+.rc-item-gives s {
+	color: #a5967b;
+	font-size: 0.9em;
+}
+.rc-item-why {
+	color: #e8b27c;
+	font-style: italic;
 }
 .rc-item-does {
 	padding-block-start: 0.6em;

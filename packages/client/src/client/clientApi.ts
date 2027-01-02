@@ -76,6 +76,7 @@ export interface GameClientApi extends Pick<
 	| 'onStop'
 	| 'outline'
 	| 'pace'
+	| 'pad'
 	| 'peekBars'
 	| 'picture'
 	| 'ping'

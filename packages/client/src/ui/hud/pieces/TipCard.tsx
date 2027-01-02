@@ -1,5 +1,6 @@
 import { For, type JSX, Show } from 'solid-js'
 import { Kbd } from '#client/ui/kit/components.tsx'
+import { KeyText } from '#client/ui/kit/keyText.tsx'
 import { cn } from '#client/ui/kit/cn'
 import { Glyph, Picture } from './glyphs'
 
@@ -67,7 +68,13 @@ export function TipCard(props: TipCardProps): JSX.Element {
 						</span>
 					</Show>
 				</span>
-				<Show when={props.hotkey}>{(key) => <Kbd tone='accent'>{key()}</Kbd>}</Show>
+				<Show when={props.hotkey}>
+					{(key) => (
+						<Kbd tone='accent'>
+							<KeyText text={key()} />
+						</Kbd>
+					)}
+				</Show>
 			</span>
 			<Show when={props.facts?.length}>
 				<span class='flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] font-bold tabular-nums' data-tip-facts>

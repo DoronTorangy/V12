@@ -25,6 +25,7 @@ import {
 import { type Binding, binding, sameBinding } from '#client/client/actions'
 import { placeOf } from '#client/client/card'
 import { abilityAction, spellAction } from '#client/client/gameActions'
+import { inputDevice } from '#client/client/pad/device'
 import { playerFacts, readyFacts } from '#client/client/facts'
 import type { EntityView } from '#client/client/GameState'
 import type { CommandButton } from '#client/client/ui'
@@ -144,7 +145,9 @@ export class CommandCard {
 				keys = written
 			}
 			button.keys = keys
-			button.hotkey = keys.length ? actions.show(keys[0]) : ''
+			// (with a controller in the player's hands, its button that does the same, and no key)
+			if (inputDevice() === 'gamepad') button.hotkey = button.action ? actions.key(button.action) : ''
+			else button.hotkey = keys.length ? actions.show(keys[0]) : ''
 		}
 		return buttons
 	}

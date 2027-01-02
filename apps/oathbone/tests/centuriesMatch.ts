@@ -1,5 +1,5 @@
 /** What the tests of the heroes of The Red Centuries share: two of them on the one lane, face to face */
-import { castRange, createWorldFromMap, type Entity, learn, setHeroLevel, type World } from '@v12-engine/engine'
+import { castRange, createWorldFromMap, type Entity, learn, setHeroLevel, type Vec2, type World } from '@v12-engine/engine'
 import { order, run } from '@v12-engine/engine/testing'
 import { expect, it } from 'vitest'
 import type { HeroPart } from '../src/centuries/heroes/part'
@@ -31,8 +31,15 @@ export const cast = (world: World, caster: Entity, ability: string, target: Enti
 	const def = world.registry.ability(ability)
 	if (def.target === 'none') order(world, [caster], { type: 'cast', ability })
 	else if (def.target === 'unit') order(world, [caster], { type: 'cast', ability, target: target.id })
-	else order(world, [caster], { type: 'cast', ability, point: { x: target.pos.x, z: target.pos.z } })
+	else if (def.target === 'vector') {
+		// from short of them, on through them
+		const { x, z } = target.pos
+		draw(world, caster, ability, { x: (caster.pos.x + x) / 2, z: (caster.pos.z + z) / 2 }, { x, z })
+	} else order(world, [caster], { type: 'cast', ability, point: { x: target.pos.x, z: target.pos.z } })
 }
+/** One drawn on the ground: from a point, the way of another */
+export const draw = (world: World, caster: Entity, ability: string, point: Vec2, to: Vec2, queue = false) =>
+	world.issue({ type: 'cast', player: caster.owner, entities: [caster.id], ability, point, to, queue })
 
 /** Every ability of these heroes does something to an enemy or for its own, and goes on cooldown. `but` names those that need more than one enemy near */
 export function everyAbilityWorks(heroes: readonly HeroPart[], but: readonly string[] = []): void {

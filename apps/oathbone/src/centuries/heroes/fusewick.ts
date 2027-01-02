@@ -2,12 +2,18 @@
 import {
 	applyBuff,
 	type BuffDef,
+	defineComponent,
 	defineHook,
 	type EffectDef,
+	endRecast,
+	exactMath,
 	type Entity,
-	launchMissile,
+	hasBuff,
 	madeBy,
+	type Missile,
 	removeBuff,
+	removeMissile,
+	runEffects,
 	type UnitTypeDef,
 	type Vec2,
 	type World
@@ -19,8 +25,8 @@ const KEG = 'rc.keg'
 const CHARGE = 'rc.charge'
 /** Of attacks and abilities, each of these drops a charge */
 const FOURTH = 4
-/** The crate: so many rockets besides the one where he aimed, one after another, all over so wide a place */
-const CRATE = { more: 11, every: 0.12, wide: 3.6 }
+/** The rocket: how fast, for how long, how quickly it turns; and the fireworks in it, one after another on along its way */
+const FINALE = { speed: 7.5, seconds: 4, turns: 2.4, bursts: 7, apart: 1.45, every: 0.11, wide: 1.8 } as const
 
 /** About where he stands, wherever he aimed: an open cone goes off from the caster, a circle lies where it was aimed */
 const ROUND_HIM = { shape: 'cone', length: 2.4, angle: 6.28, affects: 'enemies' } as const
@@ -56,15 +62,24 @@ const unit: UnitTypeDef = {
 	}
 }
 
-const rocket = (delay: number): EffectDef & { type: 'missile' } => ({
-	type: 'missile',
-	toPoint: true,
-	distance: 40,
-	radius: 1.7,
-	delay,
-	arc: { height: 5, time: 0.9 },
-	effects: [{ type: 'damage', amount: [60, 95, 130], scaling: { abilityPower: 0.2 } }]
+/** What one firework of the rocket does: the first is the largest */
+const firework = (i: number): EffectDef => ({
+	type: 'after',
+	delay: 0.02 + i * FINALE.every,
+	impact: i ? 'rc.finalenext' : 'rc.finalefirst',
+	effects: [
+		{
+			type: 'damage',
+			amount: i ? [55, 85, 115] : [130, 200, 270],
+			scaling: { abilityPower: i ? 0.18 : 0.45 },
+			radius: i ? FINALE.wide : FINALE.wide + 0.5,
+			affects: 'enemies'
+		}
+	]
 })
+const chain = Array.from({ length: FINALE.bursts }, (_, i) => firework(i))
+/** The fuse they go off along: nothing but something to see, turned the way the rocket flew */
+const trail: EffectDef = { type: 'zone', duration: 1.7, shape: 'line', length: FINALE.apart * (FINALE.bursts - 1), width: 0.4, effects: [] }
 /** What a squib that was the fourth leaves where it went off */
 const leaves: EffectDef = {
 	type: 'if',
@@ -142,15 +157,35 @@ const abilities = [
 		]
 	}),
 	great(
-		spot({
+		along({
 			id: 'grandfinale',
 			name: 'Grand Finale',
-			description: 'The whole crate at once: twelve rockets come down all over a place, {damage} to all round each',
+			description:
+				'One rocket, far too large. He stands still and steers it with the pointer for up to 4 seconds. At a hero, at the end, or when he presses again, it goes off: {damage}, and six more fireworks burst one after another on along the way it flew, {next} each. Stun him, and it goes out',
+			values: {
+				damage: { amount: [130, 200, 270], scaling: { abilityPower: 0.45 } },
+				next: { amount: [55, 85, 115], scaling: { abilityPower: 0.18 } }
+			},
 			hotkey: 'R',
-			range: 13,
+			range: FINALE.speed * FINALE.seconds,
 			castTime: 0.5,
-			// (the rest of the crate comes down where chance has it: `crate`)
-			effects: [rocket(0)]
+			effects: [
+				{ type: 'buff', buff: 'rc.steers', on: 'caster' },
+				{
+					type: 'missile',
+					speed: FINALE.speed,
+					distance: FINALE.speed * FINALE.seconds,
+					radius: 0.7,
+					pierce: false,
+					only: 'heroes',
+					affects: 'enemies',
+					steer: { rate: FINALE.turns },
+					// (where it bursts, and which way: `flies`)
+					effects: [{ type: 'buff', buff: 'rc.burstnow', on: 'caster' }],
+					onEnd: [{ type: 'buff', buff: 'rc.burstnow', on: 'caster' }]
+				}
+			],
+			recast: { window: FINALE.seconds + 0.2, target: 'none', cooldown: 'first', effects: [{ type: 'buff', buff: 'rc.burstnow', on: 'caster' }] }
 		})
 	),
 	// ---- what goes off by itself
@@ -180,6 +215,16 @@ const buffs: BuffDef[] = [
 		maxStacks: FOURTH - 1,
 		dispellable: false
 	},
+	{
+		id: 'rc.steers',
+		name: 'Grand Finale',
+		description: 'Stands still and steers his rocket',
+		duration: FINALE.seconds + 0.1,
+		root: true,
+		disarm: true,
+		dispellable: false
+	},
+	{ id: 'rc.burstnow', name: 'Grand Finale', description: 'It goes off', duration: 0.2, dispellable: false },
 	{ id: 'rc.squibfuse', name: 'Short Fuse', description: 'The squib in the air leaves a charge', duration: 3, dispellable: false }
 ]
 
@@ -198,15 +243,38 @@ function drop(world: World, wick: Entity, at: Vec2): void {
 	world.spawn(CHARGE, wick.owner, { x: at.x, z: at.z }).set(madeBy, { by: wick.id, ability: 'shortfuse', level: 1 })
 }
 
-/** All but the first rocket of the crate */
-function crate(world: World, caster: Entity, level: number, point: Vec2): void {
-	const ability = world.registry.ability('grandfinale')
-	for (let i = 1; i <= CRATE.more; i++) {
-		const [x, z] = [world.rng.range(-1, 1), world.rng.range(-1, 1)]
-		// (a square drawn in to a circle)
-		const far = CRATE.wide * (x * x + z * z > 1 ? 0.7 : 1)
-		launchMissile({ world, caster, ability, level, point: { x: point.x + x * far, z: point.z + z * far } }, rocket(i * CRATE.every))
+/** His rocket in the air, and as it was a moment ago: it is gone by the time it bursts */
+const finale = defineComponent<{ x: number; z: number; dx: number; dz: number; level: number }>({ id: 'rc.finale', index: true })
+/** The rocket he steers, if one flies */
+export const steered = (world: World, wick: Entity): Missile | undefined =>
+	world.missiles.find((one) => one.ability === 'grandfinale' && one.source === wick.id)
+
+function flies(world: World, wick: Entity): void {
+	const last = wick.get(finale)!
+	const now = steered(world, wick)
+	const bursts = hasBuff(wick, 'rc.burstnow')
+	if (now) Object.assign(last, { x: now.x, z: now.z, dx: now.dx, dz: now.dz })
+	// (hands that are held let it fall)
+	const falls = !wick.alive || wick.buffs.some(({ id }) => world.registry.buff(id).stun)
+	if (now && !bursts && !falls) {
+		// it is seen by, that far out
+		if (world.tick % 5 === 0) world.reveal(world.player(wick.owner).team, now, 4.5, 0.4, { quiet: true })
+		return
 	}
+	if (now) removeMissile(world, now)
+	wick.remove(finale)
+	for (const buff of ['rc.steers', 'rc.burstnow']) removeBuff(world, wick, buff)
+	const state = wick.abilities.find(({ id }) => id === 'grandfinale')
+	if (state) endRecast(state)
+	if (!bursts || falls) return
+	const ability = world.registry.ability('grandfinale')
+	// (its fuse, for all to see: it lies the way the rest will go off)
+	const at = { x: last.x, z: last.z }
+	runEffects({ world, caster: wick, ability, level: last.level, origin: at, point: at, heading: exactMath.atan2(last.dx, last.dz) }, [trail])
+	chain.forEach((burst, i) => {
+		const far = i * FINALE.apart
+		runEffects({ world, caster: wick, ability, level: last.level, point: { x: last.x + last.dx * far, z: last.z + last.dz * far } }, [burst])
+	})
 }
 
 const lit = (id: string, name: string, more: Partial<UnitTypeDef>): UnitTypeDef => ({
@@ -234,7 +302,23 @@ export const fusewick: HeroPart = {
 		lit(CHARGE, 'Charge', { radius: 0.2, lifetime: 1, invulnerable: true, burst: { ability: 'rc.chargeburst' } })
 	],
 	looksAs: { [KEG]: 'powderkeg', [CHARGE]: 'powderkeg' },
+	components: [finale],
+	systems: [
+		{
+			name: 'rc.fusewick.finale',
+			update(world) {
+				for (const wick of [...world.index.with(finale)]) flies(world, wick)
+			}
+		}
+	],
 	hooks: [
+		defineHook({
+			hook: 'canCast',
+			id: 'rc.fusewick.hands',
+			run(_world, event) {
+				if (event.ability.id !== 'grandfinale' && hasBuff(event.caster, 'rc.steers')) event.cancel('He has both hands on the rocket')
+			}
+		}),
 		defineHook({
 			hook: 'afterDamage',
 			id: 'rc.fusewick.attacks',
@@ -247,7 +331,12 @@ export const fusewick: HeroPart = {
 			id: 'rc.fusewick.casts',
 			run(world, { caster, ability, level, point }) {
 				if (caster.def.id !== unit.id) return
-				if (ability.id === 'grandfinale') crate(world, caster, level, point)
+				if (ability.id === 'grandfinale') {
+					// pressed again: counted already
+					if (ability.target === 'none') return
+					const rocket = steered(world, caster)
+					if (rocket) caster.set(finale, { x: rocket.x, z: rocket.z, dx: rocket.dx, dz: rocket.dz, level })
+				}
 				if (!unit.hero!.learns.includes(ability.id) || !counted(world, caster)) return
 				// a squib's is where it goes off; a hop's where he was, as those it is for were near him
 				if (ability.id === 'squib') applyBuff(world, caster, 'rc.squibfuse', undefined, caster)

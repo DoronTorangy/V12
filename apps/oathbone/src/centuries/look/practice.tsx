@@ -11,6 +11,7 @@ import { asCommand, clearCommand, dummyCommand, goCommand, guestCommand, wavesCo
 import { vows } from '../vows'
 import { ownHero } from './hand'
 import { centuriesIcons } from './icons'
+import { leavePanel, panelHeld } from './pad'
 import { face, mine, type Part, told } from './told'
 import './practice.css'
 
@@ -104,7 +105,17 @@ export function Practice({ client }: Part): JSX.Element {
 	return (
 		<Show when={now()}>
 			{(told) => (
-				<section class='rc-practice' aria-label='Practice' data-rc-practice>
+				<section
+					class='rc-practice'
+					aria-label='Practice'
+					data-rc-practice
+					data-pad-scope={panelHeld() ? '' : undefined}
+					onKeyDown={(event) => {
+						if (!panelHeld() || event.key !== 'Escape') return
+						event.preventDefault()
+						leavePanel()
+					}}
+				>
 					<header>
 						<button type='button' data-practice='fold' aria-expanded={open()} onClick={() => setOpen(!open())}>
 							Practice

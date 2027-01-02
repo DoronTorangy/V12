@@ -1,9 +1,8 @@
 /** Josk, the Hawkflint: brass and powder, straw and burrs, the blanket he was carried out in, and the glass he looks through */
 import type { FxPart, Gradient } from '@v12-engine/client'
-import { ahead, lasts, meanwhile, once, placed, shakes, torn } from './bottomParts'
+import { ahead, goesIn, lane, lasts, meanwhile, once, placed, shakes, through, torn } from './bottomParts'
 import { PALETTES } from './colors'
 import {
-	after,
 	ANY_WAY,
 	BEFORE,
 	before,
@@ -15,7 +14,6 @@ import {
 	flare,
 	gather,
 	hot,
-	impact,
 	kindled,
 	lit,
 	mine,
@@ -39,6 +37,9 @@ const POWDER: Gradient = [
 	[1, '#a89a88']
 ]
 const HIGH = 1.3
+/** How high his muzzle is as he aims, and how far a Long Shot flies (`heroes/josk.ts`) */
+const MUZZLE = 1.6
+const LONG = 14
 /** How near is close enough to be seen under the blanket (`heroes/josk.ts`) */
 const CLOSE = 2.5
 
@@ -148,29 +149,140 @@ const jaws = (time: number): FxPart => ({
 })
 
 export const effects: Effects = {
-	// Long Shot
-	'hawkflint:aims': once(
-		gather(brass, 1, 50, 0.16),
-		kindled(brass, 1.3),
-		// (the line he holds his breath along)
-		...meanwhile({
-			offset: [0, 0, 0.5],
+	// his plain shots: one clean line, and the fourth, off the marked stock, like a door slammed
+	'hawkflint:shot-leaves': once(
+		flare(brass, 1.7, 0.08),
+		{
+			for: 0.12,
+			band: { shape: 'along', facing: 'camera', ...mine('thrust'), from: [0, 0.6], to: [0.6, 2.4], width: [1, 0.2], color: cooling(brass) }
+		},
+		cloud(POWDER, 4, 0.5, 2, 0.8, { shape: 'point', direction: ahead(0.3, 0.4) })
+	),
+	'hawkflint:shot': lasts(...torn(brass, 5, 0.42), ribbon('#fff6dc', 0.12, 0.32)),
+	'hawkflint:shot-heavy': lasts(
+		...torn(brass, 8, 1.1),
+		ribbon('#ffffff', 0.24, 0.4),
+		{ ...clouding(POWDER, 44, 0.35, 0.3, 0.6) },
+		{
+			light: { color: brass.body, intensity: 0.5, range: 4, fade: 0.15 }
+		}
+	),
+	'hawkflint:shot-hits': goesIn(
+		...through(brass, 1.8, 0.5, 0.15),
+		flare(brass, 1.5, 0.09),
+		sparks(brass, { count: 9, speed: 10, size: 0.18, life: 0.3, way: ahead(0.6, 0.6) })
+	),
+	'hawkflint:shot-hits-heavy': goesIn(
+		...through(brass, 5, 1.5, 0.26),
+		flare(brass, 3.6, 0.14),
+		sparks(brass, { count: 26, speed: 15, size: 0.28, life: 0.5, way: ahead(0.5, 0.6) }),
+		...shards(['#d8b060', '#7a5a2c'], 6, 0.28, { high: 0, speed: 7 }),
+		lit(brass.body, 1, 5, 0.18),
+		shakes(0.14, 0.14)
+	),
+
+	// Long Shot: he looks along the barrel, and the line says how far
+	'hawkflint:aims': once(gather(brass, 0.8, 40, 0.14), kindled(brass, 1.1)),
+	'hawkflint:looks-along': once(
+		...meanwhile(
+			{
+				offset: [0, MUZZLE, 0.9],
+				band: {
+					shape: 'along',
+					facing: 'camera',
+					...mine('aim_line'),
+					from: 0,
+					to: [
+						[0, 2],
+						[0.5, LONG],
+						[1, LONG]
+					],
+					width: [0.5, 0.1],
+					ends: [0, 0.5],
+					color: hot(brass.heart, 1.7),
+					alpha: [0.2, 1]
+				}
+			},
+			// (the glass closes on it)
+			{
+				offset: [0, MUZZLE, 0.9],
+				band: {
+					...mine('scope'),
+					shape: 'round',
+					from: 0,
+					to: [1.5, 0.5],
+					tip: Math.PI / 2,
+					color: hot(brass.light, 1.5),
+					alpha: [0, 1]
+				}
+			}
+		)
+	),
+	'hawkflint:longshot': once(
+		...muzzle(brass, 1.7),
+		// the line it leaves in the air from the muzzle on, drawn as fast as it flies: it hangs there a moment, and goes from him outward
+		...(
+			[
+				[0.6, brass.body, 1.5, 0.75],
+				[0.2, '#ffffff', 1.6, 1]
+			] as const
+		).map(([wide, color, strong, alpha]): FxPart => ({
+			for: 0.95,
+			offset: [0, MUZZLE - 0.2, 0.9],
 			band: {
 				shape: 'along',
 				facing: 'camera',
-				...mine('aim_line'),
-				from: 0,
-				to: [1, 7],
-				width: [0.5, 0.16],
-				ends: [0, 0.6],
-				color: hot(brass.light, 1.5),
-				alpha: [0.2, 1]
+				...own('silk'),
+				from: [
+					[0, 0],
+					[0.55, 0],
+					[1, LONG * 0.75]
+				],
+				to: [
+					[0, 0.5],
+					[0.44, LONG],
+					[1, LONG]
+				],
+				width: [
+					[0, wide],
+					[0.4, wide],
+					[1, wide * 0.5]
+				],
+				every: 5,
+				ends: [0.05, 0.1],
+				color: hot(color, strong),
+				alpha: [
+					[0, alpha],
+					[0.5, alpha],
+					[1, 0]
+				]
 			}
-		})
+		})),
+		// (the ground under it: dust jumps off it)
+		{
+			for: 0.8,
+			...lane(LONG, 0.45, {
+				...own('tail'),
+				to: [
+					[0, 1],
+					[0.5, LONG],
+					[1, LONG]
+				],
+				color: hot(brass.light, 1.3),
+				alpha: [
+					[0, 0.45],
+					[0.5, 0.35],
+					[1, 0]
+				]
+			})
+		},
+		...[0.1, 0.2, 0.3].map((at, i): FxPart => ({ at, ...cloud('#c8b48a', 3, 0.5, 1.2, 0.7), offset: [0, 0.2, 2.5 + i * 3.6] })),
+		shock(brass, 1.6, 0.25, { solid: true }),
+		lit(brass.body, 1.6, 7, 0.2),
+		shakes(0.2, 0.18)
 	),
-	'hawkflint:longshot': once(...muzzle(brass, 1.3), shock(brass, 1.8, 0.3, { solid: true }), lit(brass.body, 1.3, 6, 0.2), shakes(0.12, 0.15)),
 	'hawkflint:bullet': lasts(
-		...torn(brass, 8, 0.95),
+		...torn(brass, 6, 1.15),
 		{
 			particles: {
 				...own('burst'),
@@ -178,53 +290,20 @@ export const effects: Effects = {
 				lifetime: 0.06,
 				speed: 0,
 				angle: ANY_WAY,
-				size: [[0, 0.9, 1.4]],
-				color: hot(brass.heart, 1.8),
+				size: [[0, 1.1, 1.6]],
+				color: hot(brass.heart, 1.9),
 				alpha: 1,
 				blend: 'alpha',
 				local: true
 			}
 		},
-		ribbon(brass.light, 0.3, 0.5, 0.8),
-		ribbon('#ffffff', 0.1, 0.6),
-		// (as wide as it hits, along the ground)
-		{
-			offset: [0, 0.05 - HIGH, 0],
-			band: {
-				shape: 'along',
-				...own('tail'),
-				ground: true,
-				from: -6,
-				to: 0.5,
-				width: 0.9,
-				color: hot(brass.light, 1.4),
-				alpha: 0.8,
-				fadeIn: 0.04,
-				fade: 0.25
-			}
-		},
-		{ ...clouding(POWDER, 30, 0.45, 0.4, 0.6) },
 		{ light: { color: brass.body, intensity: 0.5, range: 4, fade: 0.15 } }
 	),
 	'hawkflint:shot-through': once(
-		...impact(brass, 1.2),
-		...before(1.1, {
-			for: 0.3,
-			band: {
-				shape: 'along',
-				facing: 'camera',
-				...mine('thrust'),
-				from: [-1.2, 0.8],
-				to: [
-					[0, 0.8],
-					[0.3, 3],
-					[1, 3.4]
-				],
-				width: [1.5, 0.3],
-				color: cooling(brass)
-			}
-		}),
-		shakes(0.08, 0.12)
+		...placed(0, 1.2, 0, ...through(brass, 5.5, 1.9, 0.3)),
+		...before(1.2, flare(brass, 3.4, 0.14), sparks(brass, { count: 24, speed: 15, size: 0.28, life: 0.5, way: ahead(0.5, 0.6) })),
+		...placed(0, 1.1, 0, ...shards(['#d8b060', '#7a5a2c'], 6, 0.3, { speed: 7 })),
+		shakes(0.14, 0.15)
 	),
 
 	// The Blanket
@@ -460,30 +539,9 @@ export const effects: Effects = {
 		parts: muzzleAtHand()
 	},
 	'hawkflint:breathed-out': once(
-		...impact(glass, 2.1),
-		...before(
-			1.1,
-			flare(glass, 5, 0.17),
-			{
-				for: 0.45,
-				band: {
-					shape: 'along',
-					facing: 'camera',
-					...mine('thrust'),
-					from: [-3, 1.5],
-					to: [
-						[0, 1],
-						[0.25, 6],
-						[1, 6.6]
-					],
-					width: [3.4, 0.6],
-					color: cooling(glass)
-				}
-			},
-			sparks(glass, { count: 40, speed: 17, size: 0.3, life: 0.6, way: ahead(0.5) })
-		),
+		...placed(0, 1.2, 0, ...through(glass, 9, 3, 0.4)),
+		...before(1.1, flare(glass, 5, 0.17), sparks(glass, { count: 40, speed: 17, size: 0.3, life: 0.6, way: ahead(0.5) })),
 		shock(glass, 3.2, 0.45),
-		...after(0.08, shock(brass, 2.4, 0.5, { solid: true, broad: 0.3 })),
 		...cracked(1.6, 4, glass),
 		shaft(glass, 1.4, 7, 0.45),
 		cloud(POWDER, 8, 1.3, 4.5, 1),
@@ -545,9 +603,11 @@ export const spells: Spells = {
 	'rc.notch': { ...wears(brass.body), counter: { max: 3 } },
 	longshot: spell(brass.body, undefined, {
 		winds: 'hawkflint:aims',
+		stirs: 'hawkflint:looks-along',
 		cast: 'hawkflint:longshot',
 		on: 'caster',
 		flies: 'hawkflint:bullet',
+		offBody: true,
 		flat: HIGH,
 		hits: 'hawkflint:shot-through'
 	}),
@@ -555,6 +615,12 @@ export const spells: Spells = {
 	'rc.blanket': wears(brass.body, 'hawkflint:blanket', 'hawkflint:throws-off'),
 	burrtrap: spell(brass.body, undefined, { cast: 'hawkflint:sets', hits: 'hawkflint:snaps', quiet: true }),
 	'rc.burred': wears(brass.body, 'hawkflint:burred'),
-	onebreath: spell(glass.body, ULTIMATE, { flies: 'hawkflint:one-breath', flat: HIGH, line: 'hawkflint:goes-off', hits: 'hawkflint:breathed-out' }),
+	onebreath: spell(glass.body, ULTIMATE, {
+		flies: 'hawkflint:one-breath',
+		offBody: true,
+		flat: HIGH,
+		line: 'hawkflint:goes-off',
+		hits: 'hawkflint:breathed-out'
+	}),
 	'rc.aimedat': wears(glass.body, 'hawkflint:aimed-at', undefined, { bond: 'hawkflint:breath' })
 }

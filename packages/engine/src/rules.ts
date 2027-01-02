@@ -378,6 +378,11 @@ export interface CombatSettings {
 	 * and 4 more, when left out
 	 */
 	helpRange(world: World, helper: Entity, victim: Entity): number
+	/**
+	 * Whether a unit told to stop (the `stop` command) stands there and fights nobody, not even whoever hits it, until its
+	 * next order, as a hero of an arena game does. Never, when left out: it fights what comes near again at once
+	 */
+	stopStands(world: World, entity: Entity): boolean
 }
 
 /**
@@ -508,7 +513,8 @@ export const defaultSettings: Readonly<RuleSettings> = Object.freeze({
 		giveUpChase: () => 1,
 		queueDistance: defaultQueueDistance,
 		recoveryCancels: () => false,
-		helpRange: (world: World, helper: Entity) => world.settings.combat.acquisitionRange(world, helper) + 4
+		helpRange: (world: World, helper: Entity) => world.settings.combat.acquisitionRange(world, helper) + 4,
+		stopStands: () => false
 	},
 	movement: {
 		makesWay: (world: World, _mover: Entity, other: Entity) =>

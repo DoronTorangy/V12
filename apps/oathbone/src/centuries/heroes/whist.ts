@@ -1,6 +1,7 @@
 /** Whist, the Liarmouth: deceives. What the enemy sees of it is often not so, and what it sees of them is */
 import {
 	type AbilityAiView,
+	applyBuff,
 	at,
 	type BuffDef,
 	defineComponent,
@@ -30,6 +31,10 @@ const LIES = 3
 const borrowedFrom = defineComponent<number>({ id: 'rc.face' })
 const BORROWED = 'rc.borrowed'
 const BARE = 'rc.laidbare'
+const KNOWN = 'rc.known'
+/** Its shadow beside one of theirs: how long it stands there, and how far from them */
+const SHADOW = 'rc.whistshadow'
+export const WHISPERS = { time: 2, beside: 1.6, reach: 9 } as const
 const MORE: GreatRanks = [90, 160, 230]
 const moreScaling = 0.5
 
@@ -79,16 +84,19 @@ const abilities = [
 	along({
 		id: 'hush',
 		name: 'Hush',
-		description: 'A whisper along a line: the first enemy hero it meets takes {damage} and cannot cast for a moment',
+		description:
+			'A whisper along a line: the first enemy hero it meets takes {damage} and cannot cast for a moment. While its shadow stands beside one of them, the whisper comes from there',
 		hotkey: 'Q',
-		range: 9,
+		range: WHISPERS.reach,
 		manaCost: [55, 60, 65, 70],
 		cooldown: [11, 10, 9, 8],
 		effects: [
 			{
 				type: 'missile',
 				speed: 18,
-				distance: 9,
+				distance: WHISPERS.reach,
+				// (out of the shadow's mouth, while there is one)
+				origin: { proxy: SHADOW, pick: 'newest', caster: 'otherwise' },
 				radius: 0.5,
 				pierce: false,
 				// (by tag: a missile is stopped by whatever it may hit, and `only` does not say what that is)
@@ -134,14 +142,18 @@ const abilities = [
 		self({
 			id: 'whatyoureallyare',
 			name: 'What You Really Are',
-			description: 'All enemy heroes on the whole map are seen for 5 seconds, and the next hit on each of them hurts {more} more',
+			description:
+				'All enemy heroes on the whole map are seen for 5 seconds, and the next hit on each of them hurts {more} more. Press again on one of them: its shadow stands beside them for 2 seconds, and Hush comes from there',
 			values: { more: { amount: MORE, scaling: { abilityPower: moreScaling } } },
 			hotkey: 'R',
 			castTime: 0.4,
 			effects: [
-				{ type: 'buff', buff: 'rc.known', radius: 1000, affects: 'enemies', only: 'heroes' },
+				{ type: 'buff', buff: KNOWN, radius: 1000, affects: 'enemies', only: 'heroes' },
 				{ type: 'buff', buff: BARE, radius: 1000, affects: 'enemies', only: 'heroes' }
-			]
+			],
+			// (whom the second press may be on; the shadow itself: `stands`)
+			targets: { enemies: true, heroes: true, kinds: ['unit'] },
+			recast: { window: 5, target: 'unit', range: 1000, effects: [], cooldown: 'first' }
 		})
 	)
 ]
@@ -168,7 +180,7 @@ const buffs: BuffDef[] = [
 		}
 	},
 	{
-		id: 'rc.known',
+		id: KNOWN,
 		name: 'What You Really Are',
 		description: 'Seen, wherever they go',
 		harmful: true,
@@ -177,6 +189,7 @@ const buffs: BuffDef[] = [
 		onApply: shown,
 		onTick: { every: 0.1, run: shown }
 	},
+	{ id: 'rc.whispers', name: 'Shadow', description: 'Speaks for Whist', dispellable: false },
 	{ id: BARE, name: 'Laid bare', description: 'The next hit hurts more', harmful: true, duration: 5, stacking: 'refresh' }
 ]
 
@@ -208,13 +221,65 @@ function lie(world: World, whist: Entity): void {
 	whist.set(wrongWay, { from, to: to ? { x: to.x, z: to.z } : from, start: world.time, until: world.time + LIES })
 }
 
+/** Its shadow, while one stands somewhere */
+export function shadowOf(world: World, whist: Entity): Entity | undefined {
+	for (const one of world.units.values()) if (one.def.id === SHADOW && one.alive && one.owner === whist.owner) return one
+	return undefined
+}
+
+/** The shadow steps out beside one of them, on the side away from Whist: they have it at their back */
+function stands(world: World, whist: Entity, { pos }: Entity): void {
+	const [x, z] = [pos.x - whist.pos.x, pos.z - whist.pos.z]
+	const gap = exactMath.hypot(x, z)
+	const [dx, dz] = gap > 0.1 ? [x / gap, z / gap] : [0, 1]
+	const spot = world.nav.closestPoint({ x: pos.x + dx * WHISPERS.beside, z: pos.z + dz * WHISPERS.beside }, 2) ?? pos
+	const shadow = world.spawn(
+		SHADOW,
+		whist.owner,
+		{ x: spot.x, z: spot.z },
+		{ facing: exactMath.atan2(pos.x - spot.x, pos.z - spot.z), looksLike: whist, lifetime: WHISPERS.time }
+	)
+	applyBuff(world, shadow, 'rc.whispers', Infinity, whist)
+}
+
 export const whist: HeroPart = {
 	unit,
 	build: 'magic',
 	abilities,
 	buffs,
 	components: [seen, wrongWay, borrowedFrom, disguise],
+	units: [
+		{
+			id: SHADOW,
+			name: unit.name,
+			kind: 'unit',
+			radius: 0.3,
+			tags: ['thing'],
+			stats: { health: 1 },
+			sight: 6,
+			invulnerable: true,
+			ignored: true,
+			supply: 0,
+			corpse: false
+		}
+	],
+	looksAs: { [SHADOW]: unit.id },
 	hooks: [
+		// pressed again, it goes only to who is known for what they are
+		defineHook({
+			hook: 'canTarget',
+			id: 'rc.whist.known',
+			run(_world, event) {
+				if (event.ability.id === 'whatyoureallyare' && !hasBuff(event.target, KNOWN)) event.cancel('Nobody knows who they are')
+			}
+		}),
+		defineHook({
+			hook: 'afterCast',
+			id: 'rc.whist.shadow',
+			run(world, { caster, ability, target }) {
+				if (ability.id === 'whatyoureallyare' && target && target !== caster && ability.target === 'unit') stands(world, caster, target)
+			}
+		}),
 		defineHook({
 			hook: 'afterCast',
 			id: 'rc.whist.face',

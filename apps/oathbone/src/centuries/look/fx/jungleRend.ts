@@ -11,16 +11,16 @@ import {
 	hot,
 	lit,
 	mine,
-	over,
 	own,
 	type Palette,
 	raised,
+	ribbon,
 	shared,
-	shock,
 	slashed,
 	sparks,
 	splash
 } from './parts'
+import { clods, shakes, shown, swing, uneven } from './jungleParts'
 import { type Effects, spell, type Spells, ULTIMATE, wears } from './style'
 
 const gore: Palette = { deep: '#5a0c10', body: '#d42c28', light: '#ff9a78', heart: '#fff0dc' }
@@ -36,36 +36,6 @@ const once = (...parts: FxPart[]): FxDef => ({ parts })
 const lasts = (...parts: FxPart[]): FxDef => ({ loop: true, parts })
 const winding = (...parts: FxPart[]): FxDef => ({ params: { time: 0.35 }, parts })
 
-/** A pool of blood that spreads and sinks in */
-const pool = (radius: number, time: number, alpha = 0.8): FxPart => ({
-	for: time,
-	band: {
-		shape: 'along',
-		...own('pool'),
-		ground: true,
-		from: [
-			[0, -radius * 0.3],
-			[0.2, -radius],
-			[1, -radius]
-		],
-		to: [
-			[0, radius * 0.3],
-			[0.2, radius],
-			[1, radius]
-		],
-		width: [
-			[0, radius * 0.6],
-			[0.2, radius * 2],
-			[1, radius * 2]
-		],
-		color: [gore.body, gore.deep],
-		alpha: [
-			[0, alpha],
-			[0.6, alpha],
-			[1, 0]
-		]
-	}
-})
 /** Small clawed hands that reach up in a ring, and are drawn down again */
 const reaching = (radius: number, high: number, time: number, more: Partial<FxBand> = {}): FxPart => ({
 	for: time,
@@ -87,6 +57,107 @@ const reaching = (radius: number, high: number, time: number, more: Partial<FxBa
 		...more
 	}
 })
+/** Ground torn open and wet, `radius` wide and ragged: blots of it over one another, and sinew that runs out of it over the grass. It sinks away from its edge */
+const torn = (radius: number, time: number, count = 9): FxPart[] => {
+	const blot = (wide: number, size: number, many: number, color: string, alpha: number, high: number): FxPart => ({
+		offset: [0, high, 0],
+		particles: {
+			...own('ink'),
+			flipbook: { columns: 2, rows: 2, fps: 0, random: true },
+			shape: { type: 'cylinder', radius: wide, height: 0.02 },
+			bursts: [{ at: 0, count: many }],
+			lifetime: [time * 0.8, time],
+			speed: 0,
+			billboard: 'flat',
+			angle: [0, 6.28],
+			size: [
+				[0, size * 0.2, size * 0.3],
+				[0.12, size * 0.7, size * 1.25],
+				[0.65, size * 0.72, size * 1.3],
+				[1, size * 0.3, size * 0.6]
+			],
+			color,
+			alpha: [
+				[0, 0],
+				[0.06, alpha],
+				[0.7, alpha],
+				[1, 0]
+			],
+			blend: 'alpha',
+			lit: true
+		}
+	})
+	return [
+		{
+			decal: {
+				...own('cracks'),
+				size: [radius * 1.7, radius * 2.3],
+				count: 2,
+				spread: radius * 0.25,
+				color: '#2a0808e0',
+				time: time * 1.4,
+				fade: time * 0.7
+			}
+		},
+		blot(radius * 0.62, radius * 1.05, count, '#3a0a0c', 0.95, 0.05),
+		blot(radius * 0.45, radius * 0.7, count, '#8a1618', 0.9, 0.08),
+		// the wet inside of it, in two pieces that do not lie on one another
+		...[0, 1].map((i): FxPart => ({
+			offset: [uneven(i, -0.35, 0.35, 2) * radius, 0.09 + i * 0.01, uneven(i, -0.35, 0.35, 3) * radius],
+			particles: {
+				...mine('torn'),
+				bursts: [{ at: 0, count: 1 }],
+				lifetime: time * 0.95,
+				speed: 0,
+				billboard: 'flat',
+				angle: [0, 6.28],
+				size: [
+					[0, radius * 0.4],
+					[0.1, radius * (2.1 - i * 0.5)],
+					[0.7, radius * (2.1 - i * 0.5)],
+					[1, radius * 1.1]
+				],
+				color: i ? '#a83c34' : '#7c2a26',
+				alpha: [
+					[0, 0],
+					[0.05, 1],
+					[0.7, 1],
+					[1, 0]
+				],
+				erode: true,
+				blend: 'alpha',
+				lit: true
+			}
+		})),
+		// sinew
+		...[0, 1].map((i): FxPart => ({
+			offset: [uneven(i, -0.3, 0.3) * radius, 0.1 + i * 0.02, uneven(i, -0.3, 0.3, 1) * radius],
+			particles: {
+				...own('molten'),
+				bursts: [{ at: 0, count: 1 }],
+				lifetime: time * 0.95,
+				speed: 0,
+				billboard: 'flat',
+				angle: [i * 1.3, i * 1.3 + 0.6],
+				size: [
+					[0, radius * 0.5],
+					[0.16, radius * (3 - i * 0.6)],
+					[0.7, radius * (3.1 - i * 0.6)],
+					[1, radius * 1.2]
+				],
+				color: i ? '#a8382e' : '#6a1014',
+				alpha: [
+					[0, 0],
+					[0.08, 1],
+					[0.7, 0.9],
+					[1, 0]
+				],
+				blend: 'alpha',
+				lit: true
+			}
+		}))
+	]
+}
 /** The child itself, curled up, in front of whoever carries it */
 const child = (
 	size: number,
@@ -105,9 +176,100 @@ const child = (
 
 const SCREAM = 5.5
 const WIDE = 1.4
-const STRIDE = 5
+const STRIDE = 4.5
+
+/** Three of her claws side by side, through the air: bone at the edge, and red behind them */
+const TALON: Palette = { deep: '#5a0c10', body: '#d42c28', light: '#ffe6c4', heart: '#fff6e4' }
+const rake = (way: number, reach: number, time: number, tip = 0.15): FxPart[] =>
+	[0, 1, 2].flatMap((i) =>
+		after(i * 0.025, ...swing(TALON, reach - i * 0.3, { arc: 2 - i * 0.2, way, roll: 0.35, tip, broad: 0.2, high: 1.75 - i * 0.38, time }))
+	)
 
 export const effects: Effects = {
+	// three rakes at once, from the one side and from the other
+	'motherrend:blow': once(...rake(1, 2.1, 0.32)),
+	'motherrend:blow-back': once(...rake(-1, 2.1, 0.32)),
+	// the third with both hands, and her ribs bite with them
+	'motherrend:blow-hard': once(...rake(1, 2.3, 0.38, 0.35), ...rake(-1, 2.3, 0.38, 0.35), ...dusted(DUST, 1, 4)),
+	'motherrend:blow-hits': once(shown(mine('claws'), gore.body, 1.7, 0.3, { angle: 0.5, strong: 1.7 }), ...before(1, splash(blood, 2, 1.1, 0.2, 0.4))),
+	'motherrend:blow-hits-hard': once(
+		shown(mine('claws'), BONE, 2.5, 0.3, { angle: 0.7, strong: 1.35 }),
+		...after(0.07, shown(mine('claws'), gore.body, 2.4, 0.34, { angle: -0.6, strong: 1.8 }), ...before(1, splash(blood, 4, 1.7, 0.28, 0.5))),
+		...torn(0.7, 1.6, 3),
+		shakes(0.07, 0.18)
+	),
+
+	// (the rules play it once for each side, `heroes/rend.ts`) her ribs fly open and strike, out to where they end
+	'rend-rib': {
+		length: 0.9,
+		parts: [
+			{
+				offset: [0, 0.1, 0],
+				for: 0.85,
+				band: {
+					shape: 'along',
+					toward: true,
+					ground: true,
+					...mine('ribs'),
+					width: 3.1,
+					color: [hot(BONE, 1.4), '#b89a80'],
+					alpha: [
+						[0, 1],
+						[0.6, 1],
+						[1, 0]
+					],
+					ends: [0.02, 0.08]
+				}
+			},
+			{
+				offset: [0, 1, 0],
+				for: 0.32,
+				band: {
+					shape: 'along',
+					toward: true,
+					facing: 'camera',
+					...mine('ribs'),
+					width: [
+						[0, 1],
+						[0.3, 2.4],
+						[1, 2]
+					],
+					color: hot(BONE, 1.35),
+					alpha: [
+						[0, 1],
+						[0.6, 0.95],
+						[1, 0]
+					]
+				}
+			},
+			...before(1, splash(blood, 3, 1.5, 0.26, 0.5)),
+			shakes(0.1, 0.2)
+		]
+	},
+	// all of them, at that one: she marks whom
+	'motherrend:atthatone': once(
+		shown(mine('claws'), gore.body, 3.8, 0.45, { angle: 0.5, strong: 1.8, high: 1.4 }),
+		...after(0.08, shown(mine('claws'), BONE, 3.4, 0.4, { angle: -0.7, strong: 1.35, high: 1.4 })),
+		// (hands come up round them, and hold them for those who come)
+		reaching(1.5, 2.2, 1.3, { color: hot(gore.body, 1.2) }),
+		{ ...reaching(0.95, 1.5, 1.1, { turn: 0.6 }), at: 0.06 },
+		...torn(1.3, 1.6, 5),
+		...raised(1.5, flare(gore, 2.6, 0.14)),
+		lit(gore.body, 1, 5, 0.35)
+	),
+	'motherrend:leaps': {
+		length: 0.5,
+		parts: [
+			...raised(0.6, ribbon(amber.body, 0.75, 0.28, 0.85), ribbon(gore.body, 0.3, 0.34, 0.9)),
+			{ ...clouding(DUST, 12, 0.5, 0.4, 0.4, { shape: { type: 'cylinder', radius: 0.3, height: 0.1 } }) }
+		]
+	},
+	'motherrend:bites': once(
+		shown(mine('claws'), BONE, 1.5, 0.26, { angle: 0.6, strong: 1.35, high: 0.9 }),
+		...before(0.8, splash(blood, 2, 1, 0.2, 0.4)),
+		...dusted(DUST, 0.7, 3)
+	),
+
 	'motherrend:bends': winding({
 		for: (p) => p.time as number,
 		...clouding(DUST, 30, 0.7, 1, 0.5, { shape: { type: 'cylinder', radius: 0.8, height: 0.1 } })
@@ -203,7 +365,7 @@ export const effects: Effects = {
 	}),
 	'motherrend:planted': once(
 		...before(1.4, flare(amber, 2, 0.14), sparks(amber, { count: 12, speed: 6, size: 0.2, life: 0.4 }), splash(blood, 3, 1.5, 0.26, 0.5)),
-		pool(1.3, 1.4, 0.6)
+		...torn(1, 1.4, 4)
 	),
 	// it grows in them, and its heart is seen to beat
 	'motherrend:carrying': lasts(
@@ -211,16 +373,16 @@ export const effects: Effects = {
 			offset: [0, 1.25, 0],
 			particles: {
 				...shared('glow', 'soft'),
-				rate: 2.4,
+				rate: 4.8,
 				bursts: [{ at: 0, count: 1 }],
 				lifetime: 0.5,
 				speed: 0,
 				size: [
-					[0, 1.3],
-					[0.25, 2.3],
-					[1, 1.5]
+					[0, 1.5],
+					[0.25, 2.1],
+					[1, 1.6]
 				],
-				color: amber.body,
+				color: hot(amber.body, 1.5),
 				alpha: [
 					[0, 0],
 					[0.25, 0.85],
@@ -233,14 +395,17 @@ export const effects: Effects = {
 		},
 		{
 			offset: [0, 1.25, 0],
+			// (dark against its own light, as through skin)
 			particles: child(1, {
+				color: '#4a1006',
+				front: BEFORE * 1.7,
 				bursts: [{ at: 0, count: 1 }],
 				rate: 2.4,
 				lifetime: 0.52,
 				size: [
-					[0, 1],
-					[0.25, 1.2],
-					[1, 1]
+					[0, 0.95],
+					[0.25, 1.15],
+					[1, 0.95]
 				],
 				alpha: [
 					[0, 0],
@@ -306,8 +471,7 @@ export const effects: Effects = {
 			splash(blood, 5, 2.4, 0.34, 0.7),
 			sparks(amber, { count: 14, speed: 8, size: 0.2 })
 		),
-		pool(1.9, 2),
-		shock(gore, 1.9, 0.4),
+		...torn(1.5, 2, 5),
 		lit(amber.body, 0.9, 5, 0.3),
 		{ shake: 0.1 }
 	),
@@ -407,8 +571,8 @@ export const effects: Effects = {
 		{ flash: { color: '#ff9a78', time: 0.12 } }
 	),
 	// torn open: the wound is over them, and they bleed light
+	// (their wounds stay open: nothing over their heads, nothing under them)
 	'motherrend:rent': lasts(
-		over(mine('sign_wound'), hot(gore.body, 1.6), 0.85),
 		{
 			offset: [0, 1.1, 0],
 			particles: {
@@ -434,71 +598,109 @@ export const effects: Effects = {
 				local: true
 			}
 		},
-		{ band: { ...mine('aim_line'), ground: true, from: 0.7, to: 0.98, color: hot(gore.body, 1.3), alpha: 0.5, fadeIn: 0.15, fade: 0.3 } }
+		// (and what runs out of them)
+		{
+			offset: [0, 1.2, 0],
+			particles: {
+				...own('drop'),
+				shape: { type: 'cylinder', radius: 0.4, height: 0.6 },
+				direction: [0, -1, 0],
+				rate: 5,
+				lifetime: [0.35, 0.6],
+				speed: [0.2, 0.8],
+				gravity: 7,
+				size: [
+					[0, 0.12, 0.2],
+					[0.8, 0.12, 0.2],
+					[1, 0]
+				],
+				color: blood.body,
+				alpha: 1,
+				blend: 'alpha',
+				front: BEFORE
+			}
+		}
 	),
 
+	// the ground tears before anything comes out of it
 	'motherrend:calls': winding(
 		{
 			for: (p) => p.time as number,
-			band: {
-				shape: 'along',
-				...own('pool'),
-				ground: true,
-				from: [-0.4, -3],
-				to: [0.4, 3],
-				width: [0.8, 6],
+			offset: [0, 0.07, 0],
+			particles: {
+				...own('molten'),
+				bursts: [{ at: 0, count: 1 }],
+				lifetime: 0.6,
+				speed: 0,
+				billboard: 'flat',
+				angle: [0, 6.28],
+				size: [
+					[0, 0.6],
+					[1, 6.6]
+				],
 				color: gore.deep,
 				alpha: [
 					[0, 0],
-					[0.3, 0.7],
-					[1, 0.8]
-				]
+					[0.3, 1],
+					[1, 1]
+				],
+				blend: 'alpha'
 			}
 		},
-		{
+		{ for: (p) => p.time as number, ...clouding(DUST, 34, 0.5, 0.7, 0.5, { shape: { type: 'cylinder', radius: 2, height: 0.1 } }) },
+		// (and hands try it from below, here and there)
+		...[0, 1, 2].map((i): FxPart => ({
 			for: (p) => p.time as number,
-			band: { ...mine('hands'), from: 3, to: 2.6, rise: [0, 0.9], repeat: [8, 1], color: gore.deep, far: FLESH }
-		}
+			offset: [Math.cos(i * 2.3) * 1.9, 0, Math.sin(i * 2.3) * 1.9],
+			band: { ...mine('hands'), from: 0.35, to: 0.3, rise: [0, 1], repeat: [1, 1], color: gore.deep, far: FLESH }
+		}))
 	),
 	'motherrend:litter': once(
-		pool(3.4, 2.6, 0.85),
-		reaching(3.1, 1.9, 1.5),
-		{ ...reaching(1.9, 2.4, 1.3, { turn: 0.5 }), at: 0.08 },
-		// one burst for each of the six
+		...torn(3, 3.2),
+		// each of the six out of a hole of its own, one after another: hands at the rim, a wet burst, and it is up
 		...Array.from({ length: 6 }, (_, i): FxPart[] => {
-			const turn = (i / 6) * Math.PI * 2
+			const turn = ((i + uneven(i, -0.25, 0.25)) / 6) * Math.PI * 2
+			const far = uneven(i, 1.3, 2.3, 1)
+			const [x, z] = [Math.cos(turn) * far, Math.sin(turn) * far]
+			const high = uneven(i, 1.3, 2.2, 2)
 			return after(
-				0.05 + (i % 3) * 0.07,
-				{ offset: [Math.cos(turn) * 1.8, 0.5, Math.sin(turn) * 1.8], ...splash(blood, 3, 1.5, 0.3, 0.6) },
-				{
-					offset: [Math.cos(turn) * 1.8, 0.9, Math.sin(turn) * 1.8],
-					for: 0.45,
-					particles: child(1, {
-						lifetime: 0.45,
-						size: [
-							[0, 0.8],
-							[0.35, 1.9],
-							[1, 2.1]
-						],
-						color: [hot(amber.heart, 1.4), hot(amber.body, 1.5)],
-						alpha: [
-							[0, 1],
-							[0.4, 0.9],
-							[1, 0]
-						]
-					})
-				}
+				uneven(i, 0, 0.28, 3),
+				{ offset: [x, 0.5, z], ...splash(blood, 2, uneven(i, 1.1, 1.8, 4), 0.25, 0.6) },
+				{ ...reaching(uneven(i, 0.45, 0.75, 5), high, uneven(i, 1.1, 1.9, 6), { repeat: [1, 1], turn: i, spin: 0.15 }), offset: [x, 0, z] },
+				{ ...clods(['#4a2420', '#7a5040'], 5, 6, 0.4), offset: [x, 0.2, z] }
 			)
 		}).flat(),
-		shock(gore, 4, 0.5),
-		...raised(1.9, flare(amber, 4, 0.16)),
-		cloud(DUST, 10, 1, 3, 0.8),
+		// sinew that whips up at the edge, and falls back
+		...Array.from({ length: 5 }, (_, i): FxPart => {
+			const turn = (i / 5) * Math.PI * 2 + uneven(i, 0, 0.8)
+			const far = uneven(i, 2.3, 3, 1)
+			return {
+				...reaching(0.3, uneven(i, 0.7, 1.2, 2), uneven(i, 1.5, 2.4, 3), { repeat: [1, 1], color: gore.deep }),
+				offset: [Math.cos(turn) * far, 0, Math.sin(turn) * far]
+			}
+		}),
+		...raised(1.9, flare(amber, 3, 0.14)),
+		cloud(DUST, 9, 1, 3, 0.8),
 		lit(amber.body, 1.5, 9, 0.7),
 		{ shake: 0.3 }
 	),
-	// (six wear it at once: a ring and no more)
+	// (six wear it at once: a warmth that comes off them, and no more)
 	'motherrend:mothered': lasts({
-		band: { ...mine('aim_line'), ground: true, from: 0.55, to: 0.85, color: hot(amber.body, 1.4), alpha: 0.5, fadeIn: 0.2, fade: 0.3 }
+		offset: [0, 0.3, 0],
+		particles: {
+			...shared('ember', 'spark'),
+			shape: { type: 'cylinder', radius: 0.45, height: 0.5 },
+			rate: 6,
+			lifetime: [0.5, 0.9],
+			speed: [0.5, 1.4],
+			size: [
+				[0, 0.26],
+				[1, 0]
+			],
+			color: hot(amber.body, 1.6),
+			blend: 'alpha',
+			front: 0.8
+		}
 	})
 }
 
@@ -514,7 +716,18 @@ export const spells: Spells = {
 	}),
 	withchild: spell(amber.body, 'Birth', { winds: 'motherrend:plants', cast: 'motherrend:planted', on: 'target' }),
 	heartscream: spell(gore.body, 'Scream', { stirs: 'motherrend:breathes', cast: 'motherrend:scream', on: 'caster', hits: 'motherrend:screamed' }),
-	thelitter: spell(gore.body, ULTIMATE, { stirs: 'motherrend:calls', cast: 'motherrend:litter', on: 'caster', quiet: true }),
+	thelitter: spell(gore.body, ULTIMATE, {
+		stirs: 'motherrend:calls',
+		cast: 'motherrend:litter',
+		on: 'caster',
+		quiet: true,
+		// (sent at somebody, they leap: nobody is born again)
+		secret: 15.5,
+		rushes: 'motherrend:leaps',
+		lands: 'motherrend:bites'
+	}),
+	'rc.atthatone': spell(gore.body, undefined, { strike: 'motherrend:atthatone', on: 'target' }),
+	'rc.ribsopen': wears(BONE),
 	'rc.carrying': wears(amber.body, 'motherrend:carrying', 'motherrend:born'),
 	'rc.rent': wears(gore.body, 'motherrend:rent'),
 	'rc.mothered': wears(amber.body, 'motherrend:mothered')

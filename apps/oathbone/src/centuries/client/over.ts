@@ -112,6 +112,8 @@ function ends(client: HudClient, outcome: Result['outcome'], { goTo, me, cores }
 		if (performance.now() - began > TIMES.word + TIMES.hurry) leave()
 	}
 	layer.addEventListener('pointerdown', hurry)
+	// (or any button of a controller)
+	layer.dataset.padScope = ''
 	addEventListener('keydown', hurry, true)
 	return () => {
 		for (const timer of timers) clearTimeout(timer)

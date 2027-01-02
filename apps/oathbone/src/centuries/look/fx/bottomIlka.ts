@@ -1,9 +1,9 @@
 /** Ilka, the Skyquiver: white feathers, a wind that is seen by what it carries, and the sun's own gold on her great one */
-import type { FxBand, FxCurve, FxPart } from '@v12-engine/client'
-import { ahead, lasts, meanwhile, once, onWeapon, placed, shakes, torn } from './bottomParts'
+import type { FxBand, FxCurve, FxPart, ParticleDef } from '@v12-engine/client'
+import { COLUMN, RAIN } from '../../heroes/ilka'
+import { ahead, goesIn, lane, lasts, meanwhile, once, onWeapon, placed, planted, shakes, through, torn } from './bottomParts'
 import { gold, PALETTES } from './colors'
 import {
-	after,
 	ANY_WAY,
 	arrows,
 	BEFORE,
@@ -23,17 +23,14 @@ import {
 	kindled,
 	lit,
 	mine,
-	moting,
 	own,
-	pooled,
 	raised,
 	reach,
 	ribbon,
 	shaft,
 	shared,
 	shock,
-	sparks,
-	stamp
+	sparks
 } from './parts'
 import { type Effects, spell, type Spells, ULTIMATE, wears } from './style'
 
@@ -41,8 +38,7 @@ const sky = PALETTES.skyquiver
 const PLUMES = ['#ffffff', '#cfe6fa', '#8fc4e8']
 const DUST = '#d8cbb0'
 /** How far each reaches (`heroes/ilka.ts`) */
-const LIFTS = 1.9
-const FIELD = 4.2
+const LIFTS = COLUMN.radius
 const FANNED = { length: 9, angle: 0.95 }
 
 /** Feathers that go round somebody: so many, so far out */
@@ -165,7 +161,80 @@ const wings = (time?: number): FxPart[] =>
 		}
 	}))
 
+/** Along the strip as the rain goes (the rules' own pace), so high; `off`: so far before or behind the middle of it */
+const walks =
+	(high: number, off = 0) =>
+	(age: number): readonly [number, number, number] => [0, high, Math.min(Math.max(age - RAIN.first, 0) * RAIN.speed, RAIN.length) + off]
+
+/** The edges of the strip, told by quills of hers that stand there from its first moment on, no two alike */
+const EDGE: FxPart[] = Array.from({ length: 20 }, (_, i): FxPart => {
+	const [side, row] = [i % 2 ? 1 : -1, i >> 1]
+	return {
+		at: row * 0.025,
+		...planted(side * RAIN.width, 0.3 + row * 1.72, 1.15 + ((i * 7) % 5) * 0.12, 0.15 + ((i * 3) % 4) * 0.1, {
+			color: row % 3 ? hot('#ffffff', 1.35) : hot(gold.light, 1.5),
+			fade: 0.5
+		})
+	}
+})
+/** Arrows left standing where it rained: to the side, ahead, how high, how far they lean */
+const FALLEN = Array.from({ length: 24 }, (_, i) => {
+	const x = (((i * 0.618) % 1) * 2 - 1) * RAIN.width * 0.85
+	return [x, 0.4 + i * 0.65, 1 + ((i * 5) % 7) * 0.09, -0.35 - ((i * 3) % 5) * 0.12] as const
+})
+const fallen = (x: number, z: number, high: number, lean: number): FxPart =>
+	planted(x, z, high, lean, { ...own('tail'), width: 0.2, color: '#8a6a3c', far: hot('#fff0c8', 1.5), fade: 0.9 })
+const BEDS = [0.9, 3.4, 6, 8.5, 11.2, 13.8, 15.6].map((far, i) => [far, i % 2 ? 0.25 : -0.25, i * 2.1] as const)
+/** One kind of arrow in the rain */
+const falling = (more: Partial<ParticleDef>): FxPart => ({
+	path: walks(7.4, -1.9),
+	particles: {
+		...own('volley'),
+		fallback: 'spark',
+		shape: { type: 'box', size: [RAIN.width * 1.9, 0.9, RAIN.deep * 0.9] },
+		direction: [0, -1, 0.26],
+		lifetime: 0.35,
+		speed: [19, 23],
+		billboard: 'stretched',
+		blend: 'alpha',
+		...more
+	}
+})
+
 export const effects: Effects = {
+	// her plain arrows: a white line through the air, and every third the wind itself goes with it
+	'skyquiver:shot-leaves': once(flare(sky, 1.2, 0.09), {
+		for: 0.16,
+		band: { ...own('shockwave'), from: 0.1, to: [0.2, 1.1], tip: Math.PI / 2, color: hot(sky.light, 1.5), alpha: [0.9, 0] }
+	}),
+	'skyquiver:shot': lasts(...torn(sky, 3.2, 0.6), ribbon('#ffffff', 0.16, 0.24)),
+	'skyquiver:shot-heavy': lasts(...torn(sky, 5, 1.2), ribbon('#ffffff', 0.26, 0.34), swept(16, 0.2, 0.3, 0.6), {
+		band: {
+			...own('wind'),
+			from: 0.25,
+			to: 0.75,
+			rise: 0.3,
+			tip: Math.PI / 2,
+			repeat: [2, 1],
+			spin: 16,
+			color: hot(sky.light, 1.5),
+			alpha: 0.9,
+			fadeIn: 0.05,
+			fade: 0.12
+		}
+	}),
+	'skyquiver:shot-hits': goesIn(...through(sky, 2, 0.7, 0.16), flare(sky, 1.7, 0.1), ...feathers(PLUMES, 3, 0.7, { high: 0, speed: 3.2, life: 0.9 })),
+	'skyquiver:shot-hits-heavy': goesIn(
+		...through(sky, 3.4, 1.2, 0.2),
+		flare(sky, 2.9, 0.13),
+		{
+			for: 0.22,
+			band: { ...own('shockwave'), from: [0.2, 0.9], to: [0.5, 1.9], tip: Math.PI / 2, color: hot(sky.light, 1.5), alpha: [1, 0] }
+		},
+		sparks(sky, { count: 10, speed: 9, size: 0.2, life: 0.35, way: ahead(0.7) }),
+		...feathers(PLUMES, 7, 0.85, { high: 0, speed: 4.4, life: 1.2 })
+	),
+
 	// Still Air: nothing round her moves but this
 	'skyquiver:still': lasts(
 		{
@@ -335,6 +404,64 @@ export const effects: Effects = {
 		shakes(0.14, 0.25)
 	),
 
+	// what is left of it: thinner, so that whoever stands in it is seen, and an arrow on the ground says which way it helps
+	'skyquiver:column': lasts(
+		{
+			band: {
+				...own('wind'),
+				ground: true,
+				from: 0.4,
+				to: LIFTS,
+				repeat: [3, 1],
+				spin: 5,
+				color: hot('#ffffff', 1.25),
+				alpha: 0.75,
+				fadeIn: 0.3,
+				fade: 0.4
+			}
+		},
+		...(['stormveil', 'wind'] as const).map((picture, i): FxPart => ({
+			band: {
+				...own(picture),
+				from: LIFTS * 0.9,
+				to: LIFTS * 1.15,
+				rise: 3.4,
+				bulge: -0.5,
+				repeat: [2, 1 + i],
+				spin: i ? 7 : 5,
+				color: hot('#ffffff', 1.3),
+				far: hot(sky.body, 1.4),
+				alpha: i ? 0.8 : 0.4,
+				...(!i && { erode: 0.3 }),
+				fadeIn: 0.3,
+				fade: 0.4
+			}
+		})),
+		swept(15, LIFTS * 0.7, 0.34, 5),
+		...circling(3, LIFTS * 0.95, 1.5, 0.8, 0.8)
+	),
+	'skyquiver:column-drops': once(shock(sky, LIFTS, 0.35), ...feathers(PLUMES, 9, 0.9, { high: 1.8, wide: 1.4, speed: 1.6, life: 1.6 })),
+	// the wind is with her: it streams past her, the way she looks
+	'skyquiver:tailwind': lasts(
+		...[-0.55, 0.55].map((side): FxPart => ({
+			offset: [side, 1.3, 0],
+			band: {
+				shape: 'along',
+				facing: 'camera',
+				...own('wind'),
+				from: -1.4,
+				to: 1.8,
+				width: 0.6,
+				scroll: [-2.5, 0],
+				ends: [0.5, 0.5],
+				color: hot(sky.light, 1.4),
+				alpha: 0.8,
+				fadeIn: 0.1,
+				fade: 0.2
+			}
+		}))
+	),
+
 	// Falcon Step
 	'skyquiver:glides': {
 		parts: [
@@ -435,120 +562,126 @@ export const effects: Effects = {
 		...feathers(PLUMES, 12, 1.01, { high: 1.6, speed: 5, life: 1.8 }),
 		lit(gold.body, 1.5, 7, 0.4)
 	),
-	// (the answer is on its way: the light of it comes first)
-	'skyquiver:answers': once(
-		...meanwhile(
-			pooled(hot(gold.body, 1.2), FIELD * 0.95, { alpha: [0, 0.45] }),
-			{
-				band: {
-					shape: 'along',
-					...own('sigil_wind'),
-					ground: true,
-					from: [-FIELD * 1.3, -FIELD],
-					to: [FIELD * 1.3, FIELD],
-					width: [FIELD * 2.6, FIELD * 2],
-					spin: [2, 0.2],
-					color: hot(gold.light, 1.4),
-					alpha: [0, 1]
-				}
-			},
-			{
-				band: {
-					...own('beams'),
-					from: FIELD,
-					to: FIELD * 0.9,
-					rise: [0.2, 5],
-					repeat: [7, 1],
-					spin: 0.5,
-					color: hot(gold.light, 1.2),
-					alpha: [0, 0.6]
-				}
-			}
-		)
-	),
+	// the rain: a piece of it `deep` long that walks down the strip. Before it, the grass lies flat and the shadows of the arrows run over it; her quills
+	// stand along the edges; behind it, what came down sticks in the ground for a while
 	'skyquiver:arrowfall': lasts(
-		{
-			band: {
-				shape: 'along',
-				...own('sigil_wind'),
-				ground: true,
-				from: -FIELD,
-				to: FIELD,
-				width: FIELD * 2,
-				spin: 0.16,
-				color: hot(gold.light, 1.1),
-				alpha: 0.5,
-				fade: 0.6
-			}
-		},
-		{ band: { ...own('shockwave'), ground: true, from: FIELD * 0.88, to: FIELD, repeat: [7, 1], spin: 0.3, color: hot(gold.light, 1.5), fade: 0.5 } },
-		...[0.15, 1.3, 2.6].map((at, i): FxPart => ({
-			at,
-			model: { src: 'folk/arrow_bed.glb', turn: i * 2.1, scale: 0.68 + i * 0.1, fadeIn: 0.05, fade: 0.8 }
-		})),
-		// the arrows, in a slant, each with the light it fell out of
-		{
-			offset: [-1.1, 7, -0.35],
+		lane(RAIN.length, RAIN.width * 1.25, {
+			...shared('glow', 'soft'),
+			color: '#0a1405',
+			alpha: 0.5,
+			fadeIn: 0.15,
+			fade: 0.5
+		}),
+		lane(RAIN.length, RAIN.width, {
+			...own('wind'),
+			every: 5,
+			scroll: [-0.9, 0],
+			color: '#0e1a08',
+			alpha: 0.75,
+			ends: [0.04, 0.08],
+			fadeIn: 0.15,
+			fade: 0.5
+		}),
+		lane(RAIN.length, RAIN.width * 0.85, {
+			...own('wind'),
+			every: 3.4,
+			scroll: [-1.5, 0],
+			color: hot('#e8f4c0', 1.2),
+			alpha: 0.5,
+			ends: [0.06, 0.1],
+			fadeIn: 0.2,
+			fade: 0.4
+		}),
+		// (in five squares: where a particle starts is not turned the way the effect is)
+		...[0, 1, 2, 3, 4].map((i): FxPart => ({
+			offset: [0, 0.06, 1.8 + i * 3.1],
 			particles: {
 				...own('volley'),
-				fallback: 'spark',
-				shape: { type: 'cylinder', radius: FIELD * 0.9, height: 0.5 },
-				direction: [0.16, -1, 0.05],
-				rate: 62,
-				lifetime: 0.35,
-				speed: [19.5, 20.5],
-				billboard: 'stretched',
-				stretch: 1.9,
-				size: [[0, 1.9, 2.5]],
-				color: hot('#ffe9b0', 1.5),
-				alpha: 1,
+				fallback: 'soft',
+				shape: { type: 'box', size: [RAIN.width * 1.5, 0.01, RAIN.width * 1.5] },
+				direction: [0, 0, 1],
+				billboard: 'flat',
+				angle: Math.PI,
+				rate: 9,
+				lifetime: [0.45, 0.8],
+				speed: [3.5, 5.5],
+				size: [[0, 1.5, 2.6]],
+				color: '#060c03',
+				alpha: [
+					[0, 0],
+					[0.35, 0.85],
+					[0.8, 0.8],
+					[1, 0]
+				],
 				blend: 'alpha'
 			}
-		},
+		})),
+		...EDGE,
+		...FALLEN.map(([x, z, high, lean]): FxPart => ({ at: RAIN.first + z / RAIN.speed, for: 1.7, ...fallen(x, z, high, lean) })),
+		// (the light it falls out of)
 		{
-			offset: [-1.1, 7, -0.35],
-			particles: {
-				...shared('ember', 'spark'),
-				shape: { type: 'cylinder', radius: FIELD * 0.9, height: 0.5 },
-				direction: [0.16, -1, 0.05],
-				rate: 40,
-				lifetime: 0.35,
-				speed: [19, 20],
-				billboard: 'stretched',
-				stretch: [9, 14],
-				size: 0.2,
-				color: [hot(gold.heart, 1.6), hot(gold.light, 1.5)],
-				alpha: 1,
-				blend: 'alpha'
+			path: walks(0),
+			band: {
+				shape: 'along',
+				...shared('glow', 'soft'),
+				ground: true,
+				from: -RAIN.deep * 0.7,
+				to: RAIN.deep * 0.7,
+				width: RAIN.width * 2.6,
+				color: hot(gold.light, 1.3),
+				alpha: 0.45,
+				fadeIn: 0.15,
+				fade: 0.35
 			}
 		},
+		// the arrows, leaning the way it walks: many thin ones far up in it, fewer that can be told apart, and now and then one close by
+		falling({
+			rate: 90,
+			size: [[0, 0.15, 0.26]],
+			stretch: [10, 24],
+			alpha: 0.8,
+			color: ['#d8c088', hot(gold.light, 1.2)],
+			...shared('ember', 'spark')
+		}),
+		falling({ rate: 62, size: [[0, 0.9, 1.7]], stretch: [2, 3.2], alpha: [0.55, 0.9], color: ['#c8b078', hot('#ffe9b0', 1.3)] }),
+		falling({ rate: 12, size: [[0, 1.7, 2.3]], stretch: [2.2, 2.8], alpha: 1, color: hot('#fff2c8', 1.7) }),
 		// (where they go in)
 		{
-			offset: [0, 0.25, 0],
+			path: walks(0.25),
 			particles: {
 				...own('burst'),
-				shape: { type: 'cylinder', radius: FIELD * 0.95, height: 0.1 },
-				rate: 48,
+				shape: { type: 'box', size: [RAIN.width * 2, 0.1, RAIN.deep] },
+				rate: 40,
 				lifetime: 0.11,
 				speed: 0,
 				angle: ANY_WAY,
-				size: [
-					[0, 0.5, 1],
-					[1, 0.4, 0.8]
-				],
+				size: [[0, 0.3, 0.9]],
 				color: hot(gold.light, 1.8),
 				alpha: 1,
 				blend: 'alpha'
 			}
 		},
-		clouding(DUST, 22, 0.7, 1.3, 0.55, { shape: { type: 'cylinder', radius: FIELD * 0.9, height: 0.1 }, direction: [0, 1, 0] }),
-		moting(gold, 10, 0.3, { radius: FIELD * 0.9, high: 0.5, up: 2 }),
-		{ offset: [0, 3, 0], light: { color: gold.body, intensity: 0.7, range: 8, fade: 0.5, flicker: 0.15 } }
+		{
+			path: walks(0.2),
+			...clouding(DUST, 26, 0.7, 1.4, 0.55, { shape: { type: 'box', size: [RAIN.width * 2, 0.1, RAIN.deep] }, direction: [0, 1, 0] })
+		},
+		{ path: walks(3), light: { color: gold.body, intensity: 0.8, range: 8, fade: 0.4, flicker: 0.15 } },
+		...BEDS.map(([far, side, turn]): FxPart => ({
+			at: RAIN.first + far / RAIN.speed,
+			for: 2,
+			offset: [side, 0, far],
+			model: { src: 'folk/arrow_bed.glb', turn, scale: 0.46, fadeIn: 0.04, fade: 0.9 }
+		}))
 	),
+	// (what fell last stands a while longer)
 	'skyquiver:arrowfall-ends': once(
-		stamp('sigil_wind', cooling(gold), FIELD, 0.6, { spin: 0.3 }),
-		...after(0.05, shock(gold, FIELD, 0.5)),
-		...feathers(PLUMES, 12, 0.92, { high: 1, wide: 2.6, speed: 2, life: 1.8 })
+		...FALLEN.filter(([, z]) => z > 8).map(([x, z, high, lean]): FxPart => ({ for: 0.5 + (z - 8) * 0.1, ...fallen(x, z, high, lean) })),
+		...BEDS.filter(([far]) => far > 8).map(([far, side, turn]): FxPart => ({
+			for: 0.5 + (far - 8) * 0.1,
+			offset: [side, 0, far],
+			model: { src: 'folk/arrow_bed.glb', turn, scale: 0.46, fade: 0.8 }
+		})),
+		...[4, 9, 14].flatMap((far) => placed(0, 0, far, ...feathers(PLUMES, 3, 0.9, { high: 0.8, wide: 1.4, speed: 2, life: 1.6 })))
 	),
 	'skyquiver:rained-on': once(
 		...before(1.1, sparks(gold, { count: 8, speed: 6, size: 0.18, life: 0.35 }), flare(gold, 1.3, 0.1), {
@@ -578,7 +711,15 @@ export const spells: Spells = {
 		flat: 1.2,
 		hits: 'skyquiver:pierced'
 	}),
-	updraft: spell(sky.body, 'Ranged_Bow_Release', { winds: 'skyquiver:draws', waits: 'skyquiver:wind-turns', strike: 'skyquiver:updraft' }),
+	updraft: spell(sky.body, 'Ranged_Bow_Release', {
+		winds: 'skyquiver:draws',
+		waits: 'skyquiver:wind-turns',
+		strike: 'skyquiver:updraft',
+		zone: 'skyquiver:column',
+		over: 'skyquiver:column-drops'
+	}),
+	'rc.tailwind': wears(sky.body, 'skyquiver:tailwind'),
+	'rc.underrain': wears(gold.body),
 	falconstep: spell(sky.body, undefined, { rushes: 'skyquiver:glides', lands: 'skyquiver:alights', quiet: true }),
 	'rc.falcon': wears(sky.body, 'skyquiver:falcon'),
 	arrowfall: spell(gold.body, ULTIMATE, {
@@ -587,9 +728,9 @@ export const spells: Spells = {
 		stirs: 'skyquiver:wind-lifts',
 		cast: 'skyquiver:at-the-sun',
 		on: 'caster',
-		waits: 'skyquiver:answers',
 		zone: 'skyquiver:arrowfall',
 		over: 'skyquiver:arrowfall-ends',
-		hits: 'skyquiver:rained-on'
+		hits: 'skyquiver:rained-on',
+		ownGround: true
 	})
 }

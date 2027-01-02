@@ -6,7 +6,9 @@ import { items } from '../src/centuries/items'
 import { heroOfPlayer } from '../src/centuries/match'
 import { SIDES } from '../src/centuries/numbers'
 import { SHOP } from '../src/centuries/units'
-import { cast, match, meet, US } from './centuriesMatch'
+import { HERO_IDS } from '../src/centuries/heroes/index'
+import { TRADES } from '../src/centuries/trades'
+import { cast, match, meet, THEM, US } from './centuriesMatch'
 
 /** Buys things at home, whatever they cost */
 function give(world: World, hero: Entity, ...ids: string[]): void {
@@ -123,6 +125,202 @@ describe('The items', () => {
 		world.dispose()
 	})
 
+	it('burn whom an ability hits for three seconds, and no longer', async () => {
+		const { world, us, them } = await match('krakenbride', 'tidesworn')
+		give(world, us, 'rc.pyrelens')
+		meet(world, us, them, 6)
+		order(world, [them], { type: 'hold' })
+		world.damage(them, 50, us, { damageType: 'magic', ability: 'blackwater' })
+		expect(hasBuff(them, 'rc.pyre.burn')).toBe(true)
+		run(world, 2.5)
+		expect(hasBuff(them, 'rc.pyre.burn')).toBe(true)
+		// (its own burning is no ability, and lights nothing)
+		run(world, 1)
+		expect(hasBuff(them, 'rc.pyre.burn')).toBe(false)
+		world.dispose()
+	})
+
+	it('echo an ability and not an item’s prick, and not again for ten seconds', async () => {
+		const { world, us, them } = await match('krakenbride', 'tidesworn')
+		give(world, us, 'rc.echoskull')
+		meet(world, us, them, 6)
+		const spell = (ability: string) => {
+			const before = them.health
+			world.damage(them, 60, us, { damageType: 'true', ability })
+			return before - them.health
+		}
+		expect(spell('rc.pyre')).toBeCloseTo(60)
+		expect(spell('blackwater')).toBeGreaterThan(70)
+		expect(spell('blackwater')).toBeCloseTo(60)
+		world.dispose()
+	})
+
+	it('soak in black water: a third of the magic resist gone, for everybody', async () => {
+		const { world, us, them } = await match('krakenbride', 'tidesworn')
+		give(world, us, 'rc.blackwaterphial')
+		const resist = statsOf(world, them).magicResist
+		world.damage(them, 10, us, { damageType: 'magic', ability: 'blackwater' })
+		expect(statsOf(world, them).magicResist).toBeCloseTo(resist * 0.67)
+		world.dispose()
+	})
+
+	it('split a hard blow on through whoever stands behind', async () => {
+		const { world, us, them } = await match('skyquiver', 'tidesworn')
+		give(world, us, 'rc.kingsplitter')
+		meet(world, us, them, 4)
+		const behind = world.spawn('palewing', THEM, { x: them.pos.x + 2, z: 22 })
+		const beside = world.spawn('palewing', THEM, { x: them.pos.x, z: 26 })
+		world.step()
+		const before = [behind.health, beside.health]
+		world.damage(them, 200, us, { damageType: 'physical', attack: true })
+		expect([behind.health, beside.health]).toEqual(before)
+		world.damage(them, 200, us, { damageType: 'physical', attack: true, crit: true })
+		expect(behind.health).toBeLessThan(before[0] - 20)
+		expect(beside.health).toBe(before[1])
+		world.dispose()
+	})
+
+	it('drive five nails in, and pin with the fifth', async () => {
+		const { world, us, them } = await match('skyquiver', 'tidesworn')
+		give(world, us, 'rc.siegenail')
+		meet(world, us, them, 5)
+		order(world, [them], { type: 'hold' })
+		const armor = statsOf(world, them).armor
+		order(world, [us], { type: 'attack', target: them.id })
+		run(world, 10, () => hasBuff(them, 'rc.pinned'))
+		expect(hasBuff(them, 'rc.pinned')).toBe(true)
+		expect(them.buffs.find(({ id }) => id === 'rc.nailed')!.stacks).toBe(5)
+		expect(statsOf(world, them).armor).toBeCloseTo(armor * 0.85, 1)
+		world.dispose()
+	})
+
+	it('raise a wave where somebody fell', async () => {
+		const { world, us, them } = await match('krakenbride', 'tidesworn')
+		give(world, us, 'rc.drownedcrown')
+		meet(world, us, them, 6)
+		const falls = world.spawn('shoalguard', THEM, { x: them.pos.x + 1.5, z: 22 })
+		world.step()
+		const before = them.health
+		world.damage(falls, 9999, us, { damageType: 'true', ability: 'blackwater' })
+		run(world, 0.6)
+		expect(them.health).toBeLessThan(before - 50)
+		world.dispose()
+	})
+
+	it('toll when a hero hurts who wears the bell, and then rest', async () => {
+		const { world, us, them } = await match('tidesworn', 'skyquiver')
+		give(world, us, 'rc.gravebell')
+		meet(world, us, them, 3)
+		const speed = statsOf(world, them).attackSpeed
+		strike(world, them, us, 10)
+		expect(statsOf(world, them).attackSpeed).toBeLessThan(speed * 0.85)
+		run(world, 2.7)
+		strike(world, them, us, 10)
+		expect(hasBuff(them, 'rc.tolled')).toBe(false)
+		world.dispose()
+	})
+
+	it('drag in who is still near as the chain ends, and nobody who got away', async () => {
+		for (const [apart, dragged] of [
+			[6, true],
+			[12, false]
+		] as const) {
+			const { world, us, them } = await match('tidesworn', 'skyquiver')
+			give(world, us, 'rc.chainwinder')
+			meet(world, us, them, 6)
+			for (const one of [us, them]) order(world, [one], { type: 'hold' })
+			run(world, 0.5)
+			use(world, us, 'rc.chainwinder', { target: them.id })
+			run(world, 1, () => hasBuff(them, 'rc.chained'))
+			expect(hasBuff(them, 'rc.chained')).toBe(true)
+			world.place(them, { x: us.pos.x + apart, z: 22 })
+			for (const one of [us, them]) order(world, [one], { type: 'hold' })
+			run(world, 3.6)
+			expect(them.pos.x - us.pos.x < 3, `from ${apart}`).toBe(dragged)
+			world.dispose()
+		}
+	})
+
+	it('pull a needle’s thread from the one who is helped to another', async () => {
+		const { world, us } = await match('palewing', 'tidesworn')
+		give(world, us, 'rc.mercyneedle')
+		const [first, second] = [world.spawn('skyquiver', US, { x: 50, z: 24 }), world.spawn('tidesworn', US, { x: 53, z: 24 })]
+		world.place(us, { x: 48, z: 22 })
+		world.step()
+		for (const one of [first, second]) one.health = one.maxHealth / 3
+		const before = second.health
+		world.heal(first, 100, us)
+		world.step()
+		expect(second.health - before).toBeGreaterThan(45)
+		const again = second.health
+		world.heal(first, 100, us)
+		world.step()
+		expect(second.health - again).toBeLessThan(5)
+		// a shield pulls one as well
+		run(world, 3.1)
+		const third = second.health
+		applyBuff(world, first, 'rc.stitched', undefined, us)
+		world.step()
+		expect(second.health - third).toBeGreaterThan(60)
+		world.dispose()
+	})
+
+	it('swing who ties themselves to a friend’s side', async () => {
+		const { world, us } = await match('glazemother', 'tidesworn')
+		give(world, us, 'rc.oathlink')
+		const friend = world.spawn('skyquiver', US, { x: 57, z: 22 })
+		world.place(us, { x: 50, z: 22 })
+		world.step()
+		use(world, us, 'rc.oathlink', { target: friend.id })
+		run(world, 0.8)
+		expect(hasBuff(friend, 'rc.linked')).toBe(true)
+		expect(friend.pos.x - us.pos.x).toBeLessThan(2)
+		world.dispose()
+	})
+
+	it('have the horn’s herd ram once each', async () => {
+		const { world, us, them } = await match('tidesworn', 'skyquiver')
+		give(world, us, 'rc.herdhorn')
+		meet(world, us, them, 1.8)
+		order(world, [them], { type: 'hold' })
+		use(world, us, 'rc.herdhorn')
+		run(world, 0.2)
+		expect(hasBuff(us, 'rc.herded') && hasBuff(us, 'rc.ramming')).toBe(true)
+		order(world, [us], { type: 'attack', target: them.id })
+		run(world, 3, () => hasBuff(them, 'rc.rammed'))
+		expect(hasBuff(them, 'rc.rammed')).toBe(true)
+		expect(hasBuff(us, 'rc.ramming')).toBe(false)
+		world.dispose()
+	})
+
+	it('make the dark ready again for who brings a hero down', async () => {
+		const { world, us, them } = await match('silkreaver', 'skyquiver')
+		give(world, us, 'rc.nightglass')
+		meet(world, us, them, 20)
+		use(world, us, 'rc.nightglass')
+		run(world, 0.3)
+		const glass = us.get(inventorySlots)!.find((slot) => slot?.item === 'rc.nightglass')!
+		expect(glass.state!.cooldown).toBeGreaterThan(20)
+		world.damage(them, 99999, us, { damageType: 'true', attack: true })
+		world.step()
+		expect(glass.state!.cooldown).toBe(0)
+		world.dispose()
+	})
+
+	it('have a crow show a hero, and oil bite who is nearly down', async () => {
+		const { world, us, them } = await match('skyquiver', 'tidesworn')
+		meet(world, us, them, 8)
+		applyBuff(world, them, 'rc.crowed', undefined, us)
+		world.place(them, { x: 100, z: 22 })
+		run(world, 0.5)
+		expect(world.isVisibleTo(them, SIDES.sworn.team)).toBe(true)
+		applyBuff(world, us, 'rc.whetted', undefined, us)
+		expect(strike(world, us, them, 50)).toBeCloseTo(50)
+		them.health = them.maxHealth * 0.4
+		expect(strike(world, us, them, 50)).toBeCloseTo(60)
+		world.dispose()
+	})
+
 	it('wear down: saws by what is left, wounds that heal less, a crown that adds to all', async () => {
 		const { world, us, them } = await match('skyquiver', 'tidesworn')
 		const power = () => statsOf(world, us).abilityPower
@@ -167,5 +365,61 @@ describe('The items', () => {
 			expect(hasBuff(heroOfPlayer(world, US)!, 'rc.oathwine')).toBe(level >= 10)
 			world.dispose()
 		}
+	})
+})
+
+describe('Who a hero is', () => {
+	it('is said of every one', () => {
+		expect(Object.keys(TRADES).sort()).toEqual([...HERO_IDS].sort())
+	})
+
+	it('decides what they make of an item, and keeps what keeps them alive whole', async () => {
+		const gains = async (hero: string, ...carried: string[]) => {
+			const { world, us } = await match(hero, hero === 'tidesworn' ? 'skyquiver' : 'tidesworn')
+			const before = statsOf(world, us)
+			give(world, us, ...carried)
+			const after = statsOf(world, us)
+			world.dispose()
+			return Object.fromEntries(
+				['attackDamage', 'critChance', 'abilityPower', 'armor', 'health', 'healShieldPower'].map((stat) => [stat, after[stat] - before[stat]])
+			)
+		}
+		const all = ['rc.kingsplitter', 'rc.cinderrod', 'rc.gravebell']
+		const [shot, mends, casts, stands] = [
+			await gains('skyquiver', ...all),
+			await gains('glazemother', ...all),
+			await gains('krakenbride', ...all),
+			await gains('tidesworn', ...all)
+		]
+		expect([shot.attackDamage, mends.attackDamage, casts.attackDamage, stands.attackDamage].map(Math.round)).toEqual([50, 25, 25, 35])
+		expect([shot.critChance, mends.critChance]).toEqual([expect.closeTo(0.2), expect.closeTo(0.1)])
+		expect([shot.abilityPower, mends.abilityPower, casts.abilityPower, stands.abilityPower]).toEqual([25, 25, 25, expect.closeTo(17.5)])
+		for (const one of [shot, mends, casts, stands]) expect([one.armor, one.health]).toEqual([expect.closeTo(40), expect.closeTo(350)])
+		const team = ['rc.oathlink', 'rc.herdhorn']
+		expect([(await gains('glazemother', ...team)).healShieldPower, (await gains('skyquiver', ...team)).healShieldPower]).toEqual([
+			expect.closeTo(0.12),
+			0
+		])
+	})
+
+	it('keeps a support with a whole rack of blades well behind a marksman with the same', async () => {
+		const second = async (hero: string) => {
+			const { world, us, them } = await match(hero, 'tidesworn')
+			give(world, us, 'rc.kingsplitter', 'rc.ninefoldstring', 'rc.marrowsaw', 'rc.throatcutter', 'rc.siegenail')
+			meet(world, us, them, 1.8)
+			order(world, [them], { type: 'hold' })
+			order(world, [us], { type: 'attack', target: them.id })
+			let dealt = 0
+			run(world, 10, () => {
+				dealt += them.maxHealth - them.health
+				them.health = them.maxHealth
+				us.health = us.maxHealth
+				return false
+			})
+			world.dispose()
+			return dealt / 10
+		}
+		const marksman = await second('skyquiver')
+		for (const hero of ['glazemother', 'palewing', 'drumcaller']) expect((await second(hero)) / marksman, hero).toBeLessThan(0.45)
 	})
 })

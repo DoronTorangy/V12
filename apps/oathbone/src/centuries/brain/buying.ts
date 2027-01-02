@@ -1,36 +1,57 @@
 /** What the computers buy, and when they have the gold for it. The shop shows a player the same ways (`waysOf`) */
 import { type Entity, inventorySlots, priceOf, shopNear, type World } from '@v12-engine/engine'
-import { HEROES, PLACES } from '../heroes/index'
-import type { HeroPart } from '../heroes/part'
+import { HEROES } from '../heroes/index'
 import { TRADER } from '../traders'
+import { type Trade, tradeOf } from '../trades'
 
-/** What each kind of hero buys, in order, and two ways about it: by the hero's place among its kind */
-const BUILDS: Record<HeroPart['build'] | 'team', readonly (readonly string[])[]> = {
-	attack: [
-		['rc.hangmanstring', 'rc.ninefoldstring', 'rc.kingsplitter', 'rc.marrowsaw', 'rc.gallowsrope', 'rc.siegenail'],
-		['rc.hangmansand', 'rc.throatcutter', 'rc.kingsplitter', 'rc.nightglass', 'rc.gallowsrope', 'rc.marrowsaw']
-	],
-	magic: [
-		['rc.hangmansand', 'rc.echoskull', 'rc.pyrelens', 'rc.drownedcrown', 'rc.blackwaterphial', 'rc.stoppedhourglass'],
-		['rc.hangmansand', 'rc.blackwaterphial', 'rc.echoskull', 'rc.drownedcrown', 'rc.stoppedhourglass', 'rc.pyrelens']
-	],
-	sturdy: [
-		['rc.shodboots', 'rc.gravebell', 'rc.mothshroud', 'rc.thornhide', 'rc.chainwinder', 'rc.skipstone'],
-		['rc.herderboots', 'rc.skipstone', 'rc.thornhide', 'rc.mothshroud', 'rc.gravebell', 'rc.siegenail']
-	],
-	team: [
-		['rc.herderboots', 'rc.mercyneedle', 'rc.drownedlantern', 'rc.stitchedshroud', 'rc.oathlink', 'rc.herdhorn'],
-		['rc.shodboots', 'rc.oathlink', 'rc.herdhorn', 'rc.stitchedshroud', 'rc.drownedlantern', 'rc.mercyneedle']
-	]
+/** What is bought, in order: boots and five great items */
+const WAYS = {
+	shooting: ['rc.hangmanstring', 'rc.ninefoldstring', 'rc.kingsplitter', 'rc.marrowsaw', 'rc.gallowsrope', 'rc.siegenail'],
+	felling: ['rc.hangmansand', 'rc.throatcutter', 'rc.kingsplitter', 'rc.nightglass', 'rc.gallowsrope', 'rc.marrowsaw'],
+	// (into the middle of them, and out again alive)
+	wading: ['rc.shodboots', 'rc.gallowsrope', 'rc.siegenail', 'rc.skipstone', 'rc.marrowsaw', 'rc.gravebell'],
+	hunting: ['rc.herderboots', 'rc.nightglass', 'rc.throatcutter', 'rc.skipstone', 'rc.kingsplitter', 'rc.mothshroud'],
+	burning: ['rc.hangmansand', 'rc.echoskull', 'rc.pyrelens', 'rc.drownedcrown', 'rc.blackwaterphial', 'rc.stoppedhourglass'],
+	soaking: ['rc.hangmansand', 'rc.blackwaterphial', 'rc.echoskull', 'rc.drownedcrown', 'rc.stoppedhourglass', 'rc.pyrelens'],
+	standing: ['rc.shodboots', 'rc.gravebell', 'rc.mothshroud', 'rc.thornhide', 'rc.chainwinder', 'rc.skipstone'],
+	catching: ['rc.herderboots', 'rc.skipstone', 'rc.thornhide', 'rc.chainwinder', 'rc.gravebell', 'rc.mothshroud'],
+	mending: ['rc.herderboots', 'rc.mercyneedle', 'rc.stitchedshroud', 'rc.drownedlantern', 'rc.oathlink', 'rc.herdhorn'],
+	leading: ['rc.shodboots', 'rc.oathlink', 'rc.herdhorn', 'rc.stitchedshroud', 'rc.drownedlantern', 'rc.mercyneedle'],
+	// (who neither heals nor shields, and is worth what they start)
+	starting: ['rc.shodboots', 'rc.herdhorn', 'rc.chainwinder', 'rc.oathlink', 'rc.stitchedshroud', 'rc.drownedlantern']
+} as const satisfies Record<string, readonly string[]>
+type Way = keyof typeof WAYS
+
+/** What each trade buys, and another way about it */
+const BY_TRADE: Record<Trade, readonly [Way, Way]> = {
+	fighter: ['shooting', 'wading'],
+	marksman: ['shooting', 'felling'],
+	assassin: ['felling', 'hunting'],
+	mage: ['soaking', 'burning'],
+	tank: ['standing', 'catching'],
+	support: ['mending', 'leading']
 }
-const helpers = new Set(PLACES.support)
-/** The ways of a hero's kind, by the hero: the first is the hero's own. The shop shows them to a player */
-export const waysOf = new Map(
-	HEROES.map((part, i) => {
-		const ways = BUILDS[helpers.has(part) ? 'team' : part.build]
-		const own = ways[i % ways.length]
-		return [part.unit.id, [own, ...ways.filter((way) => way !== own)]] as const
-	})
+/** Those who are better off another way than their trade */
+const OWN: Record<string, readonly [Way, Way]> = {
+	// (Aldrec strikes seldom and hard, and Harrow, Cobb and Grin live by their abilities)
+	aldrec: ['felling', 'wading'],
+	whalebane: ['felling', 'shooting'],
+	slagbarrel: ['felling', 'shooting'],
+	spitejaw: ['felling', 'shooting'],
+	thornmantle: ['shooting', 'hunting'],
+	stormshepherd: ['burning', 'soaking'],
+	fusewick: ['burning', 'soaking'],
+	skarneth: ['burning', 'soaking'],
+	// (who catches and who starts a fight)
+	herdfather: ['catching', 'standing'],
+	glazewarden: ['catching', 'standing'],
+	deepcaller: ['starting', 'leading'],
+	drumcaller: ['leading', 'mending'],
+	liarmouth: ['starting', 'leading']
+}
+/** The ways of each hero: the first is the hero's own. The shop shows them to a player */
+export const waysOf = new Map<string, readonly (readonly string[])[]>(
+	HEROES.map(({ unit: { id } }) => [id, (OWN[id] ?? BY_TRADE[tradeOf(id) ?? 'fighter']).map((way) => WAYS[way])])
 )
 
 /** Bread for the lane: so many at the start, and until this minute */
@@ -43,7 +64,7 @@ export function nextBuy(world: World, hero: Entity, gold: number): { item: strin
 	const { registry } = world
 	const carried = carriedBy(hero)
 	const room = carried.length < 6
-	const want = (waysOf.get(hero.def.id)?.[0] ?? BUILDS.attack[0]).find((item) => !carried.includes(item))
+	const want = (waysOf.get(hero.def.id)?.[0] ?? WAYS.shooting).find((item) => !carried.includes(item))
 	if (want) {
 		const whole = priceOf(registry, want, carried).price
 		if (whole <= gold) return { item: want, price: whole }

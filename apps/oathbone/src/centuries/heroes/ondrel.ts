@@ -2,17 +2,20 @@
 import {
 	type AbilityAiView,
 	applyBuff,
+	at,
 	type BuffDef,
 	dashing,
 	defineComponent,
 	type Entity,
+	exactMath,
 	isUnstoppable,
 	isUntargetable,
 	moving,
 	revealUnit,
 	runEffects,
 	type UnitTypeDef,
-	type World
+	type World,
+	type Zone
 } from '@v12-engine/engine'
 import { along, great, innate, self, spot } from '../kit'
 import type { HeroPart } from './part'
@@ -23,6 +26,10 @@ const SWINGS = { every: 8, reach: 7, seen: 2.5 }
 
 /** The whirlpool somebody was held by already: each holds them once */
 const sluiced = defineComponent<{ zone: number }>({ id: 'rc.sluiced' })
+/** What his strip does to an enemy getting into it */
+const SWEPT = { amount: [60, 95, 130, 165], scaling: { abilityPower: 0.5 } }
+/** The strip he draws: how long, how far to either side of its middle, for how long, and how fast it runs at each rank */
+export const UNDERTOW = { length: 8, width: 1.3, time: 3, speed: [2.2, 2.5, 2.8, 3.1] }
 /** How fast the water takes them, and how near the middle is the middle */
 const WATER = { radius: 5, speed: 2.4, middle: 1.1, holds: 1.5 }
 
@@ -107,19 +114,26 @@ const abilities = [
 	spot({
 		id: 'undertow',
 		name: 'Undertow',
-		description: 'The deep opens under a place: {damage} to all within, and none of them can walk for a moment',
+		description:
+			'Draws a strip of the deep from where he points, the way he draws it. For 3 seconds it flows that way and carries everybody in it along, his own side too: whoever swims against it still loses ground. Enemies take {damage} as they get into it',
 		hotkey: 'W',
+		target: 'vector',
 		range: 7.5,
 		manaCost: [70, 75, 80, 85],
 		cooldown: [14, 13, 12, 11],
+		aim: { shape: 'line', length: UNDERTOW.length, width: UNDERTOW.width },
+		values: { damage: SWEPT },
 		effects: [
 			{
-				type: 'after',
-				delay: 0.5,
-				effects: [
-					{ type: 'damage', amount: [60, 95, 130, 165], scaling: { abilityPower: 0.5 }, radius: 2.2, affects: 'enemies' },
-					{ type: 'buff', buff: 'rc.rooted', duration: [1, 1.15, 1.3, 1.5], radius: 2.2, affects: 'enemies', layers: ['ground'] }
-				]
+				// (the carrying: the system below)
+				type: 'zone',
+				duration: UNDERTOW.time,
+				shape: 'line',
+				length: UNDERTOW.length,
+				width: UNDERTOW.width,
+				affects: 'all',
+				effects: [],
+				onEnter: [{ type: 'damage', ...SWEPT, where: { is: 'enemy' } }]
 			}
 		]
 	}),
@@ -208,6 +222,33 @@ function swing(world: World, ondrel: Entity): void {
 	}
 }
 
+/** Whether the water can take somebody along: who walks, and is not in the middle of a leap, under a bell, or held up by nothing */
+const floats = (world: World, one: Entity): boolean =>
+	one.alive && !one.hidden && one.isUnit && !!one.get(moving) && !one.get(dashing) && !isUntargetable(world, one) && !isUnstoppable(world, one)
+
+/** So far along with the water, where there is room */
+function carry(world: World, one: Entity, dx: number, dz: number): void {
+	const to = world.nav.closestPoint({ x: one.pos.x + dx, z: one.pos.z + dz }, 1)
+	if (!to) return
+	world.place(one, to)
+	// being put elsewhere ends a walk: where they were going, they go on trying to go
+	const [order] = one.orders
+	if (order?.type === 'move' || order?.type === 'attackMove') order.started = false
+}
+
+/** The strip takes everybody in it along the way it was drawn, whosever they are, and lets go of them at its end */
+function flows(world: World, zone: Zone, dt: number): void {
+	const from = zone.from ?? zone
+	const [dx, dz] = [exactMath.sin(zone.heading ?? 0), exactMath.cos(zone.heading ?? 0)]
+	const half = UNDERTOW.length / 2
+	const step = at(UNDERTOW.speed, zone.level) * dt
+	for (const one of world.spatial.query(from.x + dx * half, from.z + dz * half, half + UNDERTOW.width, [])) {
+		const [x, z] = [one.pos.x - from.x, one.pos.z - from.z]
+		const [along, aside] = [x * dx + z * dz, Math.abs(x * dz - z * dx)]
+		if (along >= 0 && along < UNDERTOW.length && aside <= UNDERTOW.width && floats(world, one)) carry(world, one, dx * step, dz * step)
+	}
+}
+
 export const ondrel: HeroPart = {
 	unit,
 	build: 'magic',
@@ -232,20 +273,15 @@ export const ondrel: HeroPart = {
 			update(world, dt) {
 				if (!world.zones.length) return
 				for (const zone of world.zones) {
+					if (zone.ability.id === 'undertow') flows(world, zone, dt)
 					if (zone.ability.id !== 'openthesluice') continue
 					for (const one of world.spatial.query(zone.x, zone.z, WATER.radius, [])) {
-						if (!one.alive || one.hidden || !one.isUnit || !one.get(moving) || one.get(dashing)) continue
-						if (!world.areEnemies(zone.caster.owner, one.owner) || isUntargetable(world, one) || isUnstoppable(world, one)) continue
+						if (!world.areEnemies(zone.caster.owner, one.owner) || !floats(world, one)) continue
 						const [dx, dz] = [zone.x - one.pos.x, zone.z - one.pos.z]
 						const far = Math.sqrt(dx * dx + dz * dz)
 						if (far > WATER.middle) {
 							const step = Math.min(WATER.speed * dt, far) / far
-							const to = world.nav.closestPoint({ x: one.pos.x + dx * step, z: one.pos.z + dz * step }, 1)
-							if (!to) continue
-							world.place(one, to)
-							// being put elsewhere ends a walk: where they were going, they go on trying to go
-							const [order] = one.orders
-							if (order?.type === 'move' || order?.type === 'attackMove') order.started = false
+							carry(world, one, dx * step, dz * step)
 						} else if (one.get(sluiced)?.zone !== zone.id) {
 							one.set(sluiced, { zone: zone.id })
 							applyBuff(world, one, 'rc.rooted', WATER.holds, zone.caster, zone.level, zone.ability.id)

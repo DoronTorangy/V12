@@ -5,6 +5,8 @@ import {
 	dashing,
 	defineComponent,
 	defineHook,
+	defineTargeting,
+	engineMessage,
 	type Entity,
 	hasBuff,
 	heroOf,
@@ -13,6 +15,7 @@ import {
 	refreshVitals,
 	removeBuff,
 	type UnitTypeDef,
+	type Vec2,
 	type World
 } from '@v12-engine/engine'
 import { along, great, innate, self, spot } from '../kit'
@@ -30,6 +33,15 @@ const BARE = 100
 const HUSK_LASTS = 4
 /** Seconds after it has moved in which its strike still comes out of the tree */
 const SPRUNG = 2.5
+
+/** The ring of thorns: how far out it stands, how thick it is, how near to it it can be stepped into, how often, and how far beside it one comes out */
+const HEDGE = { radius: 4, wide: 0.8, near: 1.7, times: 3, seconds: 4, beside: 0.5 }
+
+declare module '@v12-engine/engine' {
+	interface AbilityTargetings {
+		'rc.hedge': true
+	}
+}
 
 const unit: UnitTypeDef = {
 	id: 'thornmantle',
@@ -144,17 +156,17 @@ const abilities = [
 			id: 'thicket',
 			name: 'Thicket',
 			description:
-				'A ring of thorns grows around a place for 4 seconds. Each time an enemy walks through it, in or out, they take {damage} and are slowed',
+				'A ring of thorns grows around a place for 4 seconds. Each time an enemy walks through it, in or out, they take {damage} and are slowed. Press again beside the thorns, up to three times: it steps into them and out again where it points, inside or outside, unseen for a second',
 			values: { damage: { amount: [130, 200, 270], scaling: { attackDamage: 0.5, abilityPower: 0.4 } } },
 			hotkey: 'R',
 			range: 7.5,
 			castTime: 0.4,
-			aim: { shape: 'ring', radius: 4, width: 0.8 },
+			aim: { shape: 'ring', radius: HEDGE.radius, width: HEDGE.wide },
 			effects: [
 				{
 					type: 'zone',
-					radius: 4,
-					duration: 4,
+					radius: HEDGE.radius,
+					duration: HEDGE.seconds,
 					affects: 'enemies',
 					effects: [],
 					edge: [
@@ -162,7 +174,9 @@ const abilities = [
 						{ type: 'buff', buff: 'rc.thorned' }
 					]
 				}
-			]
+			],
+			// (where it comes out is in code: `steps`)
+			recast: { window: HEDGE.seconds, count: HEDGE.times, target: 'rc.hedge', range: 60, cooldown: 'first', effects: [] }
 		})
 	)
 ]
@@ -229,6 +243,25 @@ const buffs: BuffDef[] = [
 		]
 	},
 	{ id: 'rc.shed', name: 'Shed Husk', description: 'Unseen', duration: 1.5, invisible: true, phasing: true, breaksOn: ['attack', 'cast'] },
+	{
+		id: 'rc.inhedge',
+		name: 'Thicket',
+		description: 'In the thorns: nobody can touch it',
+		duration: 0.35,
+		untargetable: true,
+		phasing: true,
+		dispellable: false
+	},
+	{
+		id: 'rc.hedged',
+		name: 'Thicket',
+		description: 'Unseen',
+		duration: 1,
+		stacking: 'refresh',
+		invisible: true,
+		phasing: true,
+		breaksOn: ['attack', 'cast']
+	},
 	{ id: 'rc.runs', name: 'Running', duration: 2.5, percent: { moveSpeed: [0.3, 0.35, 0.4, 0.45] } },
 	{
 		id: 'rc.skin',
@@ -237,6 +270,33 @@ const buffs: BuffDef[] = [
 	},
 	{ id: 'rc.thorned', name: 'Thorns', harmful: true, duration: 1.5, stacking: 'refresh', percent: { moveSpeed: [-0.4, -0.5, -0.6] } }
 ]
+
+/** The thorns it has standing, while they do */
+export const hedgeOf = (world: World, ghesh: Entity): Vec2 | undefined =>
+	world.zones.find((one) => one.caster === ghesh && one.ability.id === 'thicket')
+
+const MIDDLE = HEDGE.radius - HEDGE.wide / 2
+const off = (a: Vec2, b: Vec2) => Math.sqrt((a.x - b.x) ** 2 + (a.z - b.z) ** 2)
+/** Whether it stands near enough to its thorns to step into them */
+export const beside = (ghesh: Entity, hedge: Vec2): boolean => Math.abs(off(ghesh.pos, hedge) - MIDDLE) <= HEDGE.near + HEDGE.wide / 2
+
+/** Into the thorns here, and out of them at the part nearest to where it points, on that side of them */
+function steps(world: World, ghesh: Entity, hedge: Vec2, to: Vec2): void {
+	const gap = off(to, hedge)
+	const [x, z] = gap > 0.1 ? [(to.x - hedge.x) / gap, (to.z - hedge.z) / gap] : [0, 1]
+	const out = HEDGE.radius + (gap < MIDDLE ? -HEDGE.wide - HEDGE.beside : HEDGE.beside)
+	const spot = world.nav.closestPoint({ x: hedge.x + x * out, z: hedge.z + z * out }, 2)
+	if (!spot) return
+	const was = off(ghesh.pos, hedge) || 1
+	const went = { x: hedge.x + ((ghesh.pos.x - hedge.x) / was) * MIDDLE, z: hedge.z + ((ghesh.pos.z - hedge.z) / was) * MIDDLE }
+	world.fx('hedge-takes', { at: went })
+	world.fx('hedge-gives', { at: { x: hedge.x + x * MIDDLE, z: hedge.z + z * MIDDLE } })
+	world.place(ghesh, spot)
+	ghesh.prevPos.x = spot.x
+	ghesh.prevPos.z = spot.z
+	applyBuff(world, ghesh, 'rc.inhedge', undefined, ghesh)
+	applyBuff(world, ghesh, 'rc.hedged', undefined, ghesh)
+}
 
 /** The tree is gone, and what it had in hand for the first strike is soon gone too */
 function uproot(world: World, ghesh: Entity): void {
@@ -269,7 +329,27 @@ export const ghesh: HeroPart = {
 		{ ...thing, id: HUSK, name: 'Ghesh', radius: unit.radius, stats: { health: BARE, armor: 20 }, sight: 4 }
 	],
 	looksAs: { [HUSK]: unit.id },
+	targetings: [
+		defineTargeting({
+			id: 'rc.hedge',
+			like: 'direction',
+			check(world, caster) {
+				const hedge = hedgeOf(world, caster)
+				return hedge && beside(caster, hedge) ? undefined : engineMessage('cannotDoThat')
+			},
+			indicator: ({ pointer }) => (pointer ? [{ shape: 'circle', radius: 0.9, at: pointer }] : undefined)
+		})
+	],
 	hooks: [
+		defineHook({
+			hook: 'afterCast',
+			id: 'rc.ghesh.steps',
+			run(world, { caster, ability, point }) {
+				if (ability.id !== 'thicket' || ability.target !== 'rc.hedge') return
+				const hedge = hedgeOf(world, caster)
+				if (hedge) steps(world, caster, hedge, point)
+			}
+		}),
 		defineHook({
 			hook: 'afterCast',
 			id: 'rc.ghesh.sheds',

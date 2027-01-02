@@ -31,6 +31,7 @@ import {
 	stained,
 	tail
 } from './parts'
+import { lasts, once, shakes, strewn, swing, uneven } from './jungleParts'
 import { type Effects, SPIN, spell, type Spells, SLICE, ULTIMATE, wears } from './style'
 
 const fire: Palette = { deep: '#a01c08', body: '#ff6414', light: '#ffc04a', heart: '#fff3c8' }
@@ -41,8 +42,6 @@ const GLOW = '#ff9228'
 const SOOT = '#4a3c38'
 const QUILLS = ['#ff8a2a', '#ffd45a', '#d8381c']
 
-const once = (...parts: FxPart[]): FxDef => ({ parts })
-const lasts = (...parts: FxPart[]): FxDef => ({ loop: true, parts })
 const winding = (...parts: FxPart[]): FxDef => ({ params: { time: 0.3 }, parts })
 
 /**
@@ -213,10 +212,73 @@ const column = (high: number, time: number): FxPart => ({
 })
 
 const LANDS = 2.3
+/** How wide a patch of what she leaves behind her is */
+const TREAD = 1.2
+/** What she pours (`heroes/ashka.ts`): as far, as wide */
+const POUR = { long: 4.8, angle: 0.9 }
+/** Burning bits flung off a blade, the way it goes */
+const flung = (way: number, count: number): FxPart => ({
+	...flames(fire, 0.3, count, 0.85, 0.45, {
+		shape: { type: 'box', size: [1.6, 0.3, 0.6] },
+		direction: [
+			[way * 0.4, 0.2, 0.1],
+			[way, 0.5, 0.7]
+		],
+		speed: [1.5, 4]
+	}),
+	offset: [0, 1, 1.3]
+})
 /** States are drawn up to so many times as large as they say (`style.ts`): her true reach of 3.2 is this */
 const BURNS = 3.2 / 1.6
 
 export const effects: Effects = {
+	// her blade leaves fire where it went, red one way and gold the other
+	'cinderhart:blow': once(...swing(fire, 1.95, { arc: 2.7, roll: 0.35, broad: 0.7, high: 1.3, time: 0.4 }), flung(1, 9), embers(fire, 7, 5)),
+	'cinderhart:blow-back': once(
+		...swing(phoenix, 1.95, { arc: 2.7, way: -1, roll: 0.2, broad: 0.7, high: 1.2, time: 0.4 }),
+		flung(-1, 9),
+		embers(fire, 7, 5)
+	),
+	// the third with a wing in it
+	'cinderhart:blow-hard': once(
+		...swing(phoenix, 2.2, { arc: 2.9, tip: 0.3, broad: 0.8, high: 1.5, time: 0.45 }),
+		{
+			offset: [0, 1.1, 0],
+			for: 0.34,
+			band: {
+				...own('firewing'),
+				from: [
+					[0, 0.3],
+					[1, 1]
+				],
+				to: [
+					[0, 1.2],
+					[0.3, 2.3],
+					[1, 2.7]
+				],
+				arc: 1.5,
+				repeat: [2, 1],
+				color: hot(fire.light, 1.5),
+				far: hot(fire.body, 1.5),
+				erode: [
+					[0, 0],
+					[0.35, 0.1],
+					[1, 1]
+				]
+			}
+		},
+		flung(1, 14),
+		shakes(0.07, 0.15)
+	),
+	'cinderhart:blow-hits': once(...before(1.1, flare(fire, 1.6, 0.12), embers(fire, 11, 6, 0.3)), flames(fire, 0.4, 5, 0.9, 0.4, { front: BEFORE })),
+	'cinderhart:blow-hits-hard': once(
+		...before(1.1, flare(phoenix, 2.6, 0.14), embers(fire, 22, 8, 0.3)),
+		flames(phoenix, 0.5, 11, 1.4, 0.55, { front: BEFORE }),
+		...feathers(QUILLS, 7, 0.36, { high: 1.2, speed: 4, life: 1 }),
+		stained('#1c0c0690', 0.9, 2.5),
+		lit(fire.body, 0.9, 5, 0.25)
+	),
+
 	// out of fights: heat goes into her
 	'cinderhart:banking': lasts({
 		offset: [0, 1.2, 0],
@@ -265,8 +327,7 @@ export const effects: Effects = {
 			offset: [0, 0.85, 0],
 			orbit: { radius: 0.95, turns: 0.45, phase: i / 3 },
 			trail: { color: fade(fire.light, 0.9), width: 0.22, time: 0.4, soft: true, blend: 'alpha', taper: true }
-		})),
-		{ band: { ...mine('aim_fill'), ground: true, from: 0, to: 0.85, color: hot(fire.body, 1.3), alpha: 0.28, fadeIn: 0.2, fade: 0.3 } }
+		}))
 	),
 	'cinderhart:spends': once(
 		...before(1.1, flare(fire, 2, 0.14), embers(fire, 14, 6, 0.3)),
@@ -275,32 +336,178 @@ export const effects: Effects = {
 	),
 
 	'cinderhart:ember': winding(gather(fire, 1.4, 60), kindled(fire, 1.7)),
-	'cinderhart:draws': winding({
-		for: (p) => p.time as number,
-		band: {
-			...own('shockwave'),
-			ground: true,
-			from: [2.9, 0.2],
-			to: [3.2, 0.5],
-			repeat: [5, 1],
-			color: hot(fire.body, 1.3),
-			alpha: [
-				[0, 0],
-				[0.4, 0.8],
-				[1, 1]
-			]
-		}
-	}),
+	// the ember opens: a breath of heat ahead of the fire
 	'cinderhart:heartfire': once(
-		...before(1.6, flare(fire, 4, 0.16)),
-		...spreads(fire, 3.2),
-		fireRing(fire, 3.2, 1.7, 0.6),
-		...after(0.07, fireRing(phoenix, 2.2, 1.3, 0.45)),
-		...cracked(1.9, 1.6, fire),
-		flames(fire, 2.4, 20, 1.3, 0.7),
-		embers(fire, 30, 8, 1),
-		lit(fire.body, 1.6, 8, 0.45),
-		{ shake: 0.18 }
+		...raised(1.6, ...[flare(phoenix, 3, 0.16)].map((part) => ({ ...part, offset: [0, 0, 0.7] as [number, number, number] }))),
+		embers(fire, 16, 7),
+		lit(fire.body, 1.4, 7, 0.35),
+		shakes(0.1, 0.2)
+	),
+	// and pours, for as long as she holds it open: out of her breast to as far as it burns, lying where it was poured as she turns
+	'cinderhart:pour': {
+		loop: true,
+		stop: 'fade',
+		fade: 0.25,
+		parts: [
+			{
+				band: licking(fire, POUR.long, {
+					from: 0.5,
+					arc: POUR.angle,
+					ends: 0.12,
+					repeat: [3, 1],
+					color: hot(fire.light, 1.7),
+					far: hot(fire.body, 2),
+					fadeIn: 0.1,
+					fade: 0.25
+				})
+			},
+			{
+				offset: [0, 0.5, 0],
+				band: {
+					...mine('blastfan'),
+					from: 0.5,
+					to: [
+						[0, 1],
+						[0.12, POUR.long * 0.96],
+						[1, POUR.long * 0.96]
+					],
+					arc: POUR.angle * 0.8,
+					ends: 0.3,
+					tip: -0.06,
+					scroll: [0, -2],
+					color: hot(phoenix.light, 1.7),
+					far: hot(GLOW, 1.7),
+					alpha: 0.7,
+					fadeIn: 0.08,
+					fade: 0.2
+				}
+			},
+			{
+				offset: [0, 1.5, 0.75],
+				particles: {
+					...own('burst'),
+					rate: 24,
+					lifetime: 0.12,
+					speed: 0,
+					size: [[0, 1.3, 1.9]],
+					angle: [0, 6.28],
+					color: hot(phoenix.heart, 1.8),
+					blend: 'alpha',
+					front: BEFORE,
+					local: true
+				}
+			},
+			{ offset: [0, 1, 2.4], light: { color: fire.body, intensity: 0.9, range: 6, fade: 0.3, flicker: 0.3 } }
+		]
+	},
+	'cinderhart:pour-body': {
+		loop: true,
+		stop: 'finish',
+		parts: [
+			// (the body of it: small and white at her breast, large and red at the end)
+			...(
+				[
+					[80, 2.1, fire, 9.6],
+					[40, 1.15, phoenix, 10.4]
+				] as const
+			).map(([rate, size, of, speed]): FxPart => ({
+				...flames(of, 0.1, 0, size, 0.5, {
+					bursts: undefined,
+					shape: 'point',
+					rate,
+					lifetime: [0.38, 0.5],
+					direction: [
+						[-0.48, -0.22, 0.9],
+						[0.48, 0.02, 1]
+					],
+					speed: [speed * 0.85, speed],
+					size: [
+						[0, size * 0.35],
+						[0.5, size],
+						[1, size * 1.5]
+					],
+					color: [
+						[0, hot(of.heart, 1.6)],
+						[0.2, hot(of.light, 1.7)],
+						[0.55, hot(GLOW, 1.7)],
+						[1, hot(of.body, 1.15)]
+					],
+					alpha: [
+						[0, 1],
+						[0.7, 0.95],
+						[1, 0]
+					]
+				}),
+				offset: [0, 1.35, 0.7]
+			}))
+		]
+	},
+	// where she walks as a fire
+	'cinderhart:trail': {
+		loop: true,
+		stop: 'fade',
+		fade: 0.6,
+		parts: [
+			// (grass burnt black, in blots that run into the next patch's; what still glows in it dies down)
+			{
+				offset: [0, 0.05, 0],
+				particles: {
+					...own('billow'),
+					flipbook: { columns: 2, rows: 2, fps: 0, random: true },
+					shape: { type: 'cylinder', radius: TREAD * 0.6, height: 0.02 },
+					bursts: [{ at: 0, count: 7 }],
+					lifetime: [4, 4.6],
+					speed: 0,
+					billboard: 'flat',
+					angle: [0, 6.28],
+					size: [
+						[0, TREAD * 0.5],
+						[0.06, TREAD * 0.9, TREAD * 1.7],
+						[1, TREAD, TREAD * 1.8]
+					],
+					color: '#140a06',
+					alpha: [
+						[0, 0],
+						[0.05, 0.95],
+						[0.75, 0.85],
+						[1, 0]
+					],
+					blend: 'alpha'
+				}
+			},
+			{
+				offset: [0, 0.1, 0],
+				particles: {
+					...shared('ember', 'spark'),
+					shape: { type: 'cylinder', radius: TREAD * 1.05, height: 0.02 },
+					rate: 9,
+					bursts: [{ at: 0, count: 8 }],
+					lifetime: [0.8, 1.8],
+					speed: 0,
+					size: [
+						[0, 0],
+						[0.3, 0.14, 0.32],
+						[0.6, 0.08, 0.2],
+						[0.8, 0.12, 0.26],
+						[1, 0]
+					],
+					color: [hot(fire.light, 1.5), hot(fire.body, 1.6)],
+					alpha: 1,
+					blend: 'alpha'
+				}
+			},
+			// low tongues all over it, and a tall one here and there
+			flames(fire, TREAD, 0, 1.05, 0.6, { bursts: undefined, rate: 20, front: 0.3 }),
+			flames(phoenix, TREAD * 0.7, 0, 2, 0.75, { bursts: undefined, rate: 5, front: 0.3 }),
+			moting(fire, 4, 0.17, { radius: TREAD * 0.8, high: 0.3, up: 1.9 })
+		]
+	},
+	// back on it: it runs up her, and feathers of it come off her heels
+	'cinderhart:ownfire': lasts(
+		ablaze(phoenix, 14, 1.2, 0.9),
+		...raised(0.4, ribbon(phoenix.light, 1, 0.4, 0.85)),
+		strewn(mine('quill'), 7, 0.7, 0.8, { color: hot(phoenix.light, 1.5) }),
+		moting(phoenix, 10, 0.24, { radius: 0.6, high: 0.8, up: 2.2 })
 	),
 	// (played for each bite of the fire too: a lick of it, and no more)
 	'cinderhart:burnt': once(
@@ -399,8 +606,8 @@ export const effects: Effects = {
 	'cinderhart:alight': lasts(
 		// (as it catches)
 		...before(1.1, flare(fire, 1.7, 0.13)),
-		{ band: { ...burningUp(fire), from: 0.72, to: 0.6, rise: 0.95, repeat: [2, 1], spin: 0.3, alpha: 0.9, fadeIn: 0.12, fade: 0.3 } },
-		ablaze(fire, 17, 1.15)
+		flames(fire, 0.75, 0, 1, 0.5, { bursts: undefined, rate: 14, color: hot(fire.body, 1.6) }),
+		ablaze(fire, 24, 1.35)
 	),
 	// slowed: burnt feathers stuck in them, weighing them down
 	'cinderhart:scorched': lasts(
@@ -490,8 +697,42 @@ export const effects: Effects = {
 		...raised(1.6, flare(phoenix, 6, 0.18)),
 		...bird(phoenix, 7.5, 1.15, 4.2, { climbs: 1.6 }),
 		column(7, 0.8),
-		...spreads(phoenix, 3.2, 0.7),
-		fireRing(phoenix, 3.2, 3, 0.85),
+		// (gusts of fire thrown out every way, each as far as it gets)
+		...Array.from({ length: 9 }, (_, i): FxPart => {
+			const far = uneven(i, 2.3, 3.9)
+			return {
+				at: uneven(i, 0, 0.1, 1),
+				for: uneven(i, 0.55, 0.9, 2),
+				band: {
+					...burningUp(i % 3 ? phoenix : fire),
+					from: [
+						[0, 0.4],
+						[0.3, far * 0.75],
+						[1, far * 0.95]
+					],
+					to: [
+						[0, 0.7],
+						[0.3, far],
+						[1, far * 1.15]
+					],
+					rise: [
+						[0, 0.6],
+						[0.25, uneven(i, 1.4, 3, 3)],
+						[1, 0.5]
+					],
+					turn: (i / 9) * Math.PI * 2 + uneven(i, -0.25, 0.25, 4),
+					arc: uneven(i, 0.45, 0.85, 5),
+					ends: 0.3,
+					repeat: [1, 1],
+					erode: [
+						[0, 0],
+						[0.4, 0.1],
+						[1, 1]
+					]
+				}
+			}
+		}),
+		flames(fire, 2.6, 18, 1.3, 0.8),
 		...cracked(2.4, 2.4, fire),
 		flames(phoenix, 2.2, 26, 1.8, 0.9),
 		embers(phoenix, 46, 11, 1.2),
@@ -504,10 +745,49 @@ export const effects: Effects = {
 		stop: 'fade',
 		fade: 0.5,
 		parts: [
-			// (how far she burns, low over the ground)
-			{ band: { ...burningUp(fire), from: BURNS * 0.97, to: BURNS, rise: 0.38, repeat: [12, 1], spin: 0.5, fadeIn: 0.3, fade: 0.5 } },
-			{ band: licking(fire, BURNS, { from: BURNS * 0.72, alpha: 0.7, spin: 0.2, fadeIn: 0.3, fade: 0.5 }) },
-			{ band: smoulders(fire, BURNS * 0.95, { color: hot(GLOW, 1.4), alpha: 0.6, fadeIn: 0.3, fade: 0.5 }) },
+			// (how far she burns: gusts of it that run round her at their own pace, torn off before they meet)
+			...[0, 1, 2, 3].map((i): FxPart => ({
+				band: {
+					...burningUp(i % 2 ? phoenix : fire),
+					from: BURNS * uneven(i, 0.72, 0.9),
+					to: BURNS * uneven(i, 0.95, 1.06, 1),
+					rise: uneven(i, 0.5, 1.15, 2),
+					arc: uneven(i, 0.7, 1.15, 3),
+					ends: [0.7, 0.12],
+					repeat: [2, 1],
+					turn: i * 1.57 + uneven(i, -0.3, 0.3, 4),
+					spin: 1.5 + uneven(i, -0.25, 0.25, 5),
+					fadeIn: 0.3,
+					fade: 0.5
+				}
+			})),
+			flames(fire, BURNS * 0.9, 0, 0.9, 0.5, { bursts: undefined, rate: 14, front: 0.3 }),
+			// her own feathers, carried round in it alight
+			...[0, 1, 2, 3, 4].map((i): FxPart => ({
+				offset: [0, uneven(i, 0.5, 1.9, 8), 0],
+				orbit: { radius: BURNS * uneven(i, 0.65, 1, 9), turns: uneven(i, 0.35, 0.6, 10), phase: i / 5 + uneven(i, -0.06, 0.06, 11) },
+				particles: {
+					...mine('quill'),
+					rate: 9,
+					lifetime: [0.3, 0.55],
+					speed: [0.2, 0.9],
+					angle: [0, 6.28],
+					rotation: [-3, 3],
+					size: [
+						[0, 0.75],
+						[1, 0.3]
+					],
+					color: [hot(phoenix.light, 1.6), hot(fire.body, 1.6)],
+					alpha: [
+						[0, 0],
+						[0.15, 1],
+						[0.6, 0.9],
+						[1, 0]
+					],
+					erode: true,
+					blend: 'alpha'
+				}
+			})),
 			// the wings she keeps
 			{
 				offset: [0, 2, 0],
@@ -584,9 +864,10 @@ export const spells: Spells = {
 	bankedcoals: spell(fire.body, undefined, { hits: 'cinderhart:spends' }, { quiet: true }),
 	heartfire: spell(fire.body, SPIN, {
 		winds: 'cinderhart:ember',
-		stirs: 'cinderhart:draws',
 		cast: 'cinderhart:heartfire',
 		on: 'caster',
+		zone: 'cinderhart:pour',
+		turns: 'cinderhart:pour-body',
 		hits: 'cinderhart:burnt'
 	}),
 	burntquills: spell(fire.body, SLICE, {
@@ -609,8 +890,13 @@ export const spells: Spells = {
 		hands: 'cinderhart:hands',
 		stirs: 'cinderhart:drawn',
 		cast: 'cinderhart:phoenixfire',
-		on: 'caster'
+		on: 'caster',
+		zone: 'cinderhart:trail',
+		quiet: true
 	}),
+	// (seen by the fire itself)
+	'rc.pouring': wears(fire.body),
+	'rc.ownfire': wears(phoenix.body, 'cinderhart:ownfire'),
 	'rc.banking': wears(fire.body, 'cinderhart:banking'),
 	'rc.coals': wears(fire.body, 'cinderhart:coals'),
 	'rc.alight': wears(fire.body, 'cinderhart:alight'),

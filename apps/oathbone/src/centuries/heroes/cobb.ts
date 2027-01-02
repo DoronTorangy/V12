@@ -24,14 +24,18 @@ import type { HeroPart } from './part'
 /** When he last shot: with one barrel full and nobody to shoot at he loads the other */
 const shot = defineComponent<{ at: number }>({ id: 'rc.cobb.shot' })
 const BARRELS = 2
+/** On the run he loads a shell every so many seconds, as long as he keeps going, and more of them than the barrels were made for */
+export const RUN = { seconds: 3, every: 0.6, most: 4 } as const
+/** Where he was when he last got a shell in on the run, and when the next is due */
+const running = defineComponent<{ x: number; z: number; next: number }>({ id: 'rc.cobb.running' })
 /** Seconds to load both with an attack a second: who attacks faster loads faster */
-const LOAD = 1.5
+const LOAD = 1.3
 const IDLE = 3
 /** The part of a shot that goes straight, that of each of the rest, and how far off the middle those fly, in radians */
-const STRAIGHT = 0.5
-const PIECE = 0.2
+const STRAIGHT = 0.6
+const PIECE = 0.24
 const SPRAY = [-0.44, -0.19, 0.19, 0.44]
-const FLIES = 6.4
+const FLIES = 6.8
 const RECOIL = 2
 
 const unit: UnitTypeDef = {
@@ -48,7 +52,7 @@ const unit: UnitTypeDef = {
 		manaRegen: 1.5,
 		attackDamage: 64,
 		attackSpeed: 0.95,
-		attackRange: 4.6,
+		attackRange: 5,
 		armor: 32,
 		magicResist: 32,
 		moveSpeed: 4.35
@@ -66,25 +70,19 @@ const unit: UnitTypeDef = {
 	}
 }
 
-const loads = [
-	{ type: 'removeBuff', buff: 'rc.loading', on: 'caster' },
-	{ type: 'buff', buff: 'rc.barrels', on: 'caster', stack: true },
-	{ type: 'resetAttack' }
-] as const
-
 const abilities = [
 	innate({
 		id: 'twobarrels',
 		name: 'Two Barrels',
 		description:
-			'Two shots, then he has to load. Every shot is a spray of five: half of his attack goes straight and a fifth flies with each of the others, to whoever they meet. The closer, the more of it hits',
+			'Two shots, then he has to load. Every shot is a spray of five: three fifths of his attack go straight and a quarter flies with each of the others, to whoever they meet. The closer, the more of it hits',
 		effects: []
 	}),
 	along({
 		id: 'bothatonce',
 		name: 'Both At Once',
 		description:
-			'Fires both ahead: {damage} physical damage, half as much again up close. Enemies are pushed back, and so is he. He has to load after it',
+			'Fires both ahead: {damage} physical damage, half as much again up close. Enemies are pushed back, and so is he. It takes two shells',
 		hotkey: 'Q',
 		range: 4.5,
 		manaCost: [55, 60, 65, 70],
@@ -140,21 +138,18 @@ const abilities = [
 			}
 		]
 	}),
-	along({
+	self({
 		id: 'loadontherun',
 		name: 'Load on the Run',
-		description: 'A dash of {distance} cells, and both barrels are full',
+		description:
+			'For 3 seconds he runs a quarter, 30%, 35% or 40% faster. One shell goes in at once, and another every 0.6 seconds as long as he keeps moving, up to four',
 		hotkey: 'E',
-		range: 3,
 		manaCost: 40,
 		cooldown: [14, 12, 10, 8],
 		castTime: 0,
 		// when there is something to load
-		ai: ({ enemies }, caster) => {
-			const [near] = enemies
-			return near && caster.buffs?.includes('rc.loading') ? { point: { x: near.x, z: near.z } } : null
-		},
-		effects: [{ type: 'dash', distance: 3, speed: 15 }, ...loads]
+		ai: ({ enemies }, caster) => (enemies.length && caster.buffs?.includes('rc.loading') ? { point: { x: caster.x, z: caster.z } } : null),
+		effects: [{ type: 'buff', buff: 'rc.loadrun', on: 'caster' }]
 	}),
 	great(
 		self({
@@ -164,13 +159,13 @@ const abilities = [
 				'Ties the keg to his barrels. For 7 seconds he never loads, every shot goes through everybody, and he has 15, 30 or 45 attack more',
 			hotkey: 'R',
 			castTime: 0.3,
-			effects: [{ type: 'buff', buff: 'rc.keg', on: 'caster' }, ...loads]
+			effects: [{ type: 'buff', buff: 'rc.keg', on: 'caster' }, { type: 'removeBuff', buff: 'rc.loading', on: 'caster' }, { type: 'resetAttack' }]
 		})
 	)
 ]
 
 const buffs: BuffDef[] = [
-	{ id: 'rc.barrels', name: 'Two Barrels', description: 'Shots before he has to load', maxStacks: BARRELS, dispellable: false },
+	{ id: 'rc.barrels', name: 'Two Barrels', description: 'Shots before he has to load', maxStacks: RUN.most, dispellable: false },
 	{
 		id: 'rc.loading',
 		name: 'Loading',
@@ -185,7 +180,18 @@ const buffs: BuffDef[] = [
 		description: 'Never loads, and shoots through everybody',
 		duration: 7,
 		stats: { attackDamage: [15, 30, 45] }
-	}
+	},
+	{
+		id: 'rc.loadrun',
+		name: 'Load on the Run',
+		description: 'Faster, and a shell goes in every 0.6 seconds while he moves',
+		duration: RUN.seconds,
+		stacking: 'refresh',
+		percent: { moveSpeed: [0.25, 0.3, 0.35, 0.4] },
+		onApply: (world, cobb) => void cobb.set(running, { x: cobb.pos.x, z: cobb.pos.z, next: world.time + RUN.every })
+	},
+	// (for the eye: one goes in)
+	{ id: 'rc.shellin', name: 'Load on the Run', duration: 0.25, stacking: 'refresh' }
 ]
 
 export const barrelsOf = (cobb: Entity): number => cobb.buffs.find(({ id }) => id === 'rc.barrels')?.stacks ?? 0
@@ -206,12 +212,25 @@ function spend(world: World, cobb: Entity, count: number): void {
 	}
 }
 
+/** One shell in, on the run. With that he can shoot, whatever he was loading */
+function shellIn(world: World, cobb: Entity): void {
+	const had = hasBuff(cobb, 'rc.loading') ? 0 : barrelsOf(cobb)
+	if (had >= RUN.most) return
+	if (hasBuff(cobb, 'rc.loading')) {
+		removeBuff(world, cobb, 'rc.loading')
+		const combat = cobb.get(fighting)
+		if (combat) combat.cooldown = 0
+	}
+	pile(world, cobb, 'rc.barrels', had + 1)
+	applyBuff(world, cobb, 'rc.shellin', undefined, cobb)
+}
+
 export const cobb: HeroPart = {
 	unit,
 	build: 'attack',
 	abilities,
 	buffs,
-	components: [shot],
+	components: [shot, running],
 	hooks: [
 		defineHook({
 			hook: 'beforeAttack',
@@ -236,7 +255,8 @@ export const cobb: HeroPart = {
 						{
 							world,
 							caster: attacker,
-							ability: world.registry.ability('twobarrels'),
+							// (the keg's are its own, to look at and in who was killed by what)
+							ability: world.registry.ability(pierce ? 'wholekeg' : 'twobarrels'),
 							level: 1,
 							point: { x: attacker.pos.x + exactMath.sin(heading + off), z: attacker.pos.z + exactMath.cos(heading + off) }
 						},
@@ -253,6 +273,8 @@ export const cobb: HeroPart = {
 			hook: 'afterCast',
 			id: 'rc.cobb.recoil',
 			run(world, { caster, ability, level, point }) {
+				if (ability.id === 'wholekeg' && barrelsOf(caster) < BARRELS) pile(world, caster, 'rc.barrels', BARRELS)
+				if (ability.id === 'loadontherun') shellIn(world, caster)
 				if (ability.id !== 'bothatonce') return
 				spend(world, caster, BARRELS)
 				if (!caster.alive || caster.get(dashing) || isGrounded(world, caster)) return
@@ -266,11 +288,24 @@ export const cobb: HeroPart = {
 	],
 	systems: [
 		{
+			name: 'rc.cobb.run',
+			every: 3,
+			update(world) {
+				for (const one of world.units.values()) {
+					if (one.def.id !== unit.id || !one.alive || !hasBuff(one, 'rc.loadrun')) continue
+					const run = one.get(running)
+					if (!run || world.time < run.next || (run.x - one.pos.x) ** 2 + (run.z - one.pos.z) ** 2 < 0.6) continue
+					one.set(running, { x: one.pos.x, z: one.pos.z, next: world.time + RUN.every })
+					shellIn(world, one)
+				}
+			}
+		},
+		{
 			name: 'rc.cobb.loads',
 			every: 5,
 			update(world) {
 				for (const one of world.units.values()) {
-					if (one.def.id !== unit.id || !one.alive || hasBuff(one, 'rc.loading') || barrelsOf(one) === BARRELS) continue
+					if (one.def.id !== unit.id || !one.alive || hasBuff(one, 'rc.loading') || barrelsOf(one) >= BARRELS) continue
 					if (!hasBuff(one, 'rc.barrels') || world.time - (one.get(shot)?.at ?? -IDLE) >= IDLE) pile(world, one, 'rc.barrels', BARRELS)
 				}
 			}

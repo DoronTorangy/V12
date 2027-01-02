@@ -5,12 +5,16 @@
 import { aimOf, anyEffect, declaredAt, type AbilityDef, type AimShape, type AreaState, effectAt, type SessionEvent } from '@v12-engine/engine'
 import type { AbilityLook, EntityView, FxHandle, LiteRendererFactory } from '@v12-engine/client'
 import { isHeroId } from '../../heroes/index'
+import { landsAt } from './aim'
+import { BLOWS } from './blows'
 import { GroundMark } from './ground'
 import { optionsOf, putBy, sizeOf } from './style'
 
 /** A blow that is coming from the other side, and one of one's own side */
 const DANGER = '#ff5638'
 const OURS = '#a6e4ff'
+/** One's own side's is a breath of light, with no edge: what the ability looks like says the rest, and nobody has to get out of it */
+const OWN = { line: 0, fill: 0.05, filling: 0.07 }
 /** The same one is not struck twice by the same ability in so many seconds, to look at: what burns hurts many times over */
 const AGAIN = 0.3
 
@@ -41,6 +45,10 @@ export const happens =
 		const lying = new Map<string, { mark: GroundMark; told: boolean }>()
 		const going = new Map<number, FxHandle>()
 		const struck = new Map<string, number>()
+		/** How many blows each who strikes by hand has struck since their last heavy one */
+		const blows = new Map<number, number>()
+		/** How many swings each has begun whose weapon leaves something on its way (`Blow.trails`) */
+		const swung = new Map<number, number>()
 		let time = 0
 
 		const held = (entity: EntityView) =>
@@ -59,27 +67,29 @@ export const happens =
 			const def = state.registry.ability(event.ability)
 			drop(event.id)
 			if (def.target === 'unit' || optionsOf(looks()[event.ability]).quiet) return
+			// (who cast it knows where: only who has to get out of it is told)
+			if (!state.isEnemy(caster)) return
 			const area = covers(def, event.level)
 			if (!area) return
-			const enemy = state.isEnemy(caster)
 			const mark = new GroundMark(fx, terrain, area, {
-				color: enemy ? DANGER : OURS,
-				line: enemy ? 1 : 0.5,
-				fill: enemy ? 0.45 : 0.15,
-				filling: enemy ? 0.6 : 0.2,
+				color: DANGER,
+				line: 1,
+				fill: 0.45,
+				filling: 0.6,
 				time: event.duration
 			})
 			// (around the caster itself where it is aimed at nothing)
 			const from = { x: caster.pos.x, z: caster.pos.z }
 			if (def.target === 'none') mark.place(from, caster.facing)
-			else mark.aim(from, event)
+			else mark.aim(from, landsAt(event.ability, from, event))
 			coming.set(event.id, { mark, left: event.duration + 0.25 })
 		}
 		const areas = () => {
 			for (const one of lying.values()) one.told = false
 			for (const area of state.areas) {
 				const look = looks()[area.ability]
-				if (optionsOf(look).quiet) continue
+				const { quiet, ownGround } = optionsOf(look)
+				if (quiet || (ownGround && area.ours)) continue
 				const key = `${area.kind} ${area.id ?? ''} ${area.ability} ${area.follows === undefined ? `${area.x} ${area.z}` : area.follows}`
 				let one = lying.get(key)
 				if (!one) {
@@ -87,8 +97,8 @@ export const happens =
 					const waits = area.kind === 'delayed'
 					const color = ours ? OURS : DANGER
 					const look = waits
-						? { color, line: ours ? 0.6 : 1, fill: ours ? 0.15 : 0.45, filling: ours ? 0.2 : 0.6, time: area.left }
-						: { color, line: ours ? 0.4 : 0.8, fill: ours ? 0.1 : 0.22 }
+						? { color, line: ours ? OWN.line : 1, fill: ours ? OWN.fill : 0.45, filling: ours ? OWN.filling : 0.6, time: area.left }
+						: { color, line: ours ? OWN.line : 0.8, fill: ownGround ? 0 : ours ? OWN.fill : 0.22 }
 					lying.set(key, (one = { mark: new GroundMark(fx, terrain, shapeOf(area), look), told: true }))
 				}
 				one.told = true
@@ -105,9 +115,37 @@ export const happens =
 			const from = source === undefined ? undefined : state.get(source)
 			return from ? Math.atan2(target.pos.x - from.pos.x, target.pos.z - from.pos.z) : 0
 		}
+		/** A plain blow of a hero who strikes by hand: the weapon's way through the air before them, and what it does to whoever is struck */
+		const blow = (source: EntityView, target: EntityView, crit: boolean) => {
+			const own = BLOWS[source.def.id]
+			if (!own) return
+			const count = (blows.get(source.id) ?? 0) + 1
+			const heavy = own.trails ? (swung.get(source.id) ?? 0) % own.trails.length === 0 : own.when ? own.when(source, target) : count >= 3
+			blows.set(source.id, heavy ? 0 : count)
+			const rotation = way(target, source.id)
+			const grown = own.grows?.(source) ?? 1
+			const swings = heavy ? own.swingsHard : own.swings[count % own.swings.length]
+			if (swings && kit.drawn(source.id)?.visible) fx.play(swings, { on: source.id, rotation, scale: sizeOf(kit, source.id) * grown, follow: false })
+			fx.play(heavy || crit ? own.hitsHard : own.hits, { on: target.id, rotation, scale: sizeOf(kit, target.id) })
+		}
+		/** A swing begins: what the weapon leaves behind itself, told when the blow lands */
+		const swings = (event: Extract<SessionEvent, { type: 'attack' }>) => {
+			const source = state.get(event.id)
+			const trails = source && BLOWS[source.def.id]?.trails
+			if (!trails) return
+			const count = (swung.get(source.id) ?? 0) + 1
+			swung.set(source.id, count)
+			if (!kit.drawn(source.id)?.visible) return
+			const hit = source.attackTiming(event.weapon ?? 0)?.swing ?? 0.3
+			const aim = event.target === undefined ? undefined : state.get(event.target)
+			const rotation = aim ? way(aim, source.id) : source.facing
+			fx.play(trails[(count - 1) % trails.length], { on: source.id, rotation, scale: sizeOf(kit, source.id), marks: { hit } })
+		}
 		const hurt = (event: Extract<SessionEvent, { type: 'damage' }>) => {
 			const target = state.get(event.id)
 			if (!target) return
+			const striker = event.attack && event.source !== undefined ? state.get(event.source) : undefined
+			if (striker) blow(striker, target, !!event.crit)
 			const hits = event.ability && !event.attack ? optionsOf(looks()[event.ability]).hits : undefined
 			if (hits) {
 				const key = `${event.id} ${event.ability}`
@@ -125,6 +163,8 @@ export const happens =
 					return event.id !== undefined && drop(event.id)
 				case 'castCancelled':
 					return drop(event.id)
+				case 'attack':
+					return swings(event)
 				case 'damage':
 					return hurt(event)
 				case 'buff': {

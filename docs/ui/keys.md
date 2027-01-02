@@ -62,6 +62,7 @@ A binding is a key's place on the keyboard (`KeyboardEvent.code`: `KeyQ` is righ
 | `group`   | heading it is listed under                                                                |
 | `default` | keys it comes with                                                                        |
 | `run`     | `(client, press) => …`; returning `false` passes the key to the next action               |
+| `pad`     | buttons of a [controller](/ui/gamepad) it comes with: `['Pad:LB+Pad:A']`                   |
 | `hint`    | more words for the Keys screen                                                            |
 | `held`    | it lasts while the key is down (`run` again on release, `press.down`); a mouse button pressed while Alt or ⌘ is down as one (`bars.peek`) is the button alone, unless something is on it with that key |
 | `pointer` | it goes on a mouse button, not a key                                                      |

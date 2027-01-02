@@ -1,5 +1,6 @@
 /** Bram, the Herdfather: he starts fights. The farther he has walked, the harder he arrives */
 import {
+	applyBuff,
 	type BuffDef,
 	defineComponent,
 	defineHook,
@@ -7,10 +8,11 @@ import {
 	hasBuff,
 	heroState,
 	launchMissile,
+	type Missile,
 	removeBuff,
 	type UnitTypeDef
 } from '@v12-engine/engine'
-import { foe, great, innate, pile, self, spot } from '../kit'
+import { along, foe, great, innate, pile, self, spot } from '../kit'
 import type { HeroPart } from './part'
 
 /** Where he was when he was last looked at, how far he has walked without a stop, and since when he stands */
@@ -26,6 +28,9 @@ const RESTS = 1
 /** The herd: so many abreast, so far from one another */
 const RAMS = 7
 const GAP = 1.4
+const RUN = { speed: 13, distance: 15 } as const
+/** The bellwether: how fast it walks and for how long, and how far behind it and to either side of its way one is in its train */
+const BELL = { speed: 4.9, seconds: 4, train: 9, aside: 3 } as const
 
 const unit: UnitTypeDef = {
 	id: 'herdfather',
@@ -57,13 +62,38 @@ const unit: UnitTypeDef = {
 
 const ram: EffectOf<'missile'> = {
 	type: 'missile',
-	speed: 13,
-	distance: 15,
+	...RUN,
 	radius: 0.8,
 	effects: [
-		{ type: 'damage', amount: [160, 260, 360], scaling: { abilityPower: 0.6, attackDamage: 0.4 }, damageType: 'physical' },
+		{ type: 'damage', amount: [150, 240, 330], scaling: { abilityPower: 0.55, attackDamage: 0.35 }, damageType: 'physical' },
 		{ type: 'buff', buff: 'rc.trampled' }
 	]
+}
+/** The same one on its way back */
+const ramBack: EffectOf<'missile'> = {
+	...ram,
+	effects: [
+		{ type: 'damage', amount: [75, 120, 165], scaling: { abilityPower: 0.3, attackDamage: 0.2 }, damageType: 'physical' },
+		{ type: 'buff', buff: 'rc.trampled', duration: 0.6 }
+	]
+}
+const bell: EffectOf<'missile'> = {
+	type: 'missile',
+	speed: BELL.speed,
+	distance: BELL.speed * BELL.seconds,
+	radius: 0.8,
+	tags: ['hero'],
+	pierce: false,
+	effects: [
+		{ type: 'damage', amount: [60, 95, 130, 165], scaling: { attackDamage: 0.3, abilityPower: 0.4 }, damageType: 'physical' },
+		{ type: 'knockback', distance: 2.2, speed: 10 }
+	]
+}
+/** Whether one is behind a bellwether, near enough to hear it */
+const follows = (ram: Missile, { x, z }: { x: number; z: number }) => {
+	const [dx, dz] = [x - ram.x, z - ram.z]
+	const ahead = dx * ram.dx + dz * ram.dz
+	return ahead < 0.6 && ahead > -BELL.train && Math.abs(dx * ram.dz - dz * ram.dx) < BELL.aside
 }
 
 const abilities = [
@@ -115,31 +145,32 @@ const abilities = [
 			}
 		]
 	}),
-	self({
+	along({
 		id: 'gatherhorn',
-		name: 'Gatherhorn',
-		description: 'He and his own near him are faster for 5 seconds, and the next blow of each is harder',
+		name: 'Bellwether',
+		description:
+			'The ghost of a ram with a bell walks ahead for 4 seconds. He and his own behind it are faster and nothing slows them. It butts the first enemy hero in its way: {damage} physical damage and a shove, and then it is gone',
 		hotkey: 'E',
+		range: 9,
+		aim: { shape: 'line', length: 9, width: 0.8 },
 		manaCost: 60,
 		cooldown: [18, 16.5, 15, 13.5],
-		effects: [
-			{ type: 'buff', buff: 'rc.mustered', radius: 8, affects: 'allies' },
-			{ type: 'buff', buff: 'rc.charging', radius: 8, affects: 'allies' }
-		]
+		effects: [bell]
 	}),
 	great(
 		spot({
 			id: 'stampede',
 			name: 'Stampede',
 			description:
-				'All the herds there ever were: seven spirit rams side by side across the field. {damage} physical damage to whoever is in their way, and they are knocked down',
+				'All the herds there ever were: seven spirit rams side by side across the field. {damage} physical damage to whoever is in their way, and they are knocked down. Press again while they run: they wheel round and come back, half as hard',
 			hotkey: 'R',
 			target: 'direction',
 			range: 13,
 			castTime: 0.6,
-			aim: { shape: 'line', length: 15, width: ((RAMS - 1) * GAP) / 2 + 0.8 },
+			aim: { shape: 'line', length: RUN.distance, width: ((RAMS - 1) * GAP) / 2 + 0.8 },
 			// (the one in the middle: the others set off beside it, below)
-			effects: [ram]
+			effects: [ram],
+			recast: { window: RUN.distance / RUN.speed, target: 'none', effects: [{ type: 'after', delay: 0.05, impact: 'rc.herdturns', effects: [] }] }
 		})
 	)
 ]
@@ -155,24 +186,21 @@ const buffs: BuffDef[] = [
 		percent: { moveSpeed: 0.025 }
 	},
 	{ id: 'rc.tossed', name: 'Tossed', harmful: true, duration: 1, stacking: 'refresh', stun: true },
-	{ id: 'rc.mustered', name: 'Gatherhorn', duration: 5, stacking: 'refresh', percent: { moveSpeed: [0.16, 0.2, 0.24, 0.28] } },
 	{
-		id: 'rc.charging',
-		name: 'Running start',
-		description: 'The next blow is harder',
-		duration: 5,
+		id: 'rc.mustered',
+		name: 'Bellwether',
+		description: 'Faster behind the bell, and nothing slows',
+		duration: 0.5,
 		stacking: 'refresh',
-		passive: [
-			{
-				type: 'onHit',
-				whileBuff: 'rc.charging',
-				consumes: true,
-				effects: [{ type: 'damage', amount: [25, 40, 55, 70], scaling: { attackDamage: 0.2 }, damageType: 'physical' }]
-			}
-		]
+		dispellable: false,
+		percent: { moveSpeed: [0.18, 0.22, 0.26, 0.3] }
 	},
 	{ id: 'rc.trampled', name: 'Trampled', harmful: true, duration: 1.1, stacking: 'refresh', stun: true, down: true }
 ]
+
+/** What slows and does nothing worse */
+const onlySlows = ({ harmful, stun, root, control, percent }: BuffDef) => !!harmful && !stun && !root && !control && slowsBy(percent?.moveSpeed) < 0
+const slowsBy = (much: unknown): number => (Array.isArray(much) ? much[0] : typeof much === 'number' ? much : 0)
 
 export const bram: HeroPart = {
 	unit,
@@ -200,14 +228,47 @@ export const bram: HeroPart = {
 					else if (over && hasBuff(one, 'rc.longroad')) removeBuff(world, one, 'rc.longroad')
 				}
 			}
+		},
+		{
+			// who goes in the bellwether's train
+			name: 'rc.bram.bell',
+			every: 6,
+			update(world) {
+				for (const ram of world.missiles) {
+					const caster = ram.effect === bell ? world.get(ram.source) : undefined
+					if (!caster) continue
+					const ones = world.spatial.query(ram.x, ram.z, BELL.train + 1, []).filter((one) => one.alive && !one.hidden && one.def.kind === 'unit')
+					for (const one of ones.sort((a, b) => a.id - b.id)) {
+						if (one.def.ignored || !world.areAllies(caster.owner, one.owner) || !follows(ram, one.pos)) continue
+						for (const { id } of [...one.buffs]) if (onlySlows(world.registry.buff(id))) removeBuff(world, one, id)
+						applyBuff(world, one, 'rc.mustered', undefined, caster, ram.level)
+					}
+				}
+			}
 		}
 	],
 	hooks: [
+		defineHook({
+			hook: 'beforeBuff',
+			id: 'rc.bram.train',
+			run(_world, event) {
+				if (onlySlows(event.buff) && hasBuff(event.target, 'rc.mustered')) event.cancel()
+			}
+		}),
 		defineHook({
 			hook: 'afterCast',
 			id: 'rc.bram.herd',
 			run(world, { caster, ability, level }) {
 				if (ability.id !== 'stampede') return
+				// pressed again: all that still run turn round, and run as far as they have come
+				if (ability.target === 'none') {
+					const hit = new Set<number>()
+					for (const one of world.missiles) {
+						if (one.source !== caster.id || one.effect !== ram) continue
+						Object.assign(one, { effect: ramBack, dx: -one.dx, dz: -one.dz, left: one.travelled, hit })
+					}
+					return
+				}
 				const middle = [...world.missiles].reverse().find((one) => one.source === caster.id && one.effect === ram)
 				if (!middle) return
 				const { dx, dz } = middle

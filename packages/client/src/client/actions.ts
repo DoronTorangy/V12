@@ -1,4 +1,5 @@
 import { type Accessor, createSignal } from 'solid-js'
+import { inputDevice, isPadCode, padButtonName, padButtonOf } from './pad/device'
 
 /*
  * Actions: what the player's keys and pointer buttons do, by name. An action has the keys it comes with (`default`),
@@ -7,7 +8,8 @@ import { type Accessor, createSignal } from 'solid-js'
  * player's keyboard makes there.
  *
  * Nothing here knows of a game: `Actions` is made from a list of definitions, fed the events by whoever listens, and
- * asked. The client's own are in `gameActions.ts`; a map editor's are its own list.
+ * asked. A controller's buttons are keys like the others (`Pad:X`), kept and asked apart: an action has those it comes with
+ * (`pad`) beside its keys, and the player changes either without the other. The client's own are in `gameActions.ts`; a map editor's are its own list.
  */
 
 /**
@@ -24,6 +26,8 @@ export interface Chord {
 	shift?: boolean
 	/** Whether Meta (Command, the Windows key) must be held */
 	meta?: boolean
+	/** The button of a controller that must be held, as a code (`Pad:LB`): for a binding of a controller's alone */
+	pad?: string
 }
 
 /**
@@ -32,7 +36,7 @@ export interface Chord {
  * @beta
  */
 export interface KeyBinding extends Chord {
-	/** The key's `KeyboardEvent.code`, naming its place on the keyboard */
+	/** The key's `KeyboardEvent.code`, naming its place on the keyboard; or a button of a controller (`Pad:X`, see `PAD_BUTTONS`) */
 	code: string
 }
 
@@ -55,13 +59,24 @@ export type Binding = KeyBinding | PointerBinding
 
 /**
  * A binding as it is written: itself, or in words, `'Ctrl+Shift+KeyQ'`, `'F8'`, `'Alt+MouseLeft'`. A letter, a digit or
- * a sign alone is the key that makes it on a QWERTY keyboard (`'Q'` is `KeyQ`, `'Esc'` is `Escape`)
+ * a sign alone is the key that makes it on a QWERTY keyboard (`'Q'` is `KeyQ`, `'Esc'` is `Escape`). A controller's
+ * button is `'Pad:X'`, with another held `'Pad:LB+Pad:X'`
  *
  * @beta
  */
 export type BindingLike = Binding | string
 
 export const isPointer = (binding: Binding): binding is PointerBinding => 'button' in binding
+
+/**
+ * Whether a binding is a button of a controller
+ *
+ * @beta
+ */
+export const isPad = (from: BindingLike): boolean => {
+	const made = binding(from)
+	return !isPointer(made) && isPadCode(made.code)
+}
 
 const MOUSE = ['MouseLeft', 'MouseMiddle', 'MouseRight', 'Mouse4', 'Mouse5']
 
@@ -114,6 +129,7 @@ export function binding(from: BindingLike): Binding {
 		else if (held === 'alt' || held === 'option') chord.alt = true
 		else if (held === 'shift') chord.shift = true
 		else if (held === 'meta' || held === 'cmd' || held === 'win') chord.meta = true
+		else if (isPadCode(part)) chord.pad = part
 	}
 	const button = MOUSE.indexOf(last)
 	return button >= 0 ? { ...chord, button } : { ...chord, code: codeOf(last) }
@@ -127,7 +143,7 @@ export function binding(from: BindingLike): Binding {
 export function bindingText(from: BindingLike): string {
 	const made = binding(from)
 	const key = isPointer(made) ? (MOUSE[made.button] ?? `Mouse${made.button + 1}`) : made.code
-	return `${made.ctrl ? 'Ctrl+' : ''}${made.alt ? 'Alt+' : ''}${made.shift ? 'Shift+' : ''}${made.meta ? 'Meta+' : ''}${key}`
+	return `${made.pad ? `${made.pad}+` : ''}${made.ctrl ? 'Ctrl+' : ''}${made.alt ? 'Alt+' : ''}${made.shift ? 'Shift+' : ''}${made.meta ? 'Meta+' : ''}${key}`
 }
 
 /**
@@ -260,6 +276,8 @@ const BUTTON_NAMES = ['Left click', 'Middle click', 'Right click']
  * @beta
  */
 export function keyName(code: string): string {
+	const pad = padButtonOf(code)
+	if (pad) return padButtonName(pad)
 	const made = layout().get(code)
 	if (made && made.trim()) return made.length === 1 ? made.toUpperCase() : made
 	if (code.startsWith('Key') && code.length === 4) return code.slice(3)
@@ -270,14 +288,14 @@ export function keyName(code: string): string {
 }
 
 /**
- * How a binding is shown to the player: `Ctrl + A`, `Alt + Left click`
+ * How a binding is shown to the player: `Ctrl + A`, `Alt + Left click`, `LB + X`
  *
  * @beta
  */
 export function showBinding(from: BindingLike): string {
 	const made = binding(from)
 	const key = isPointer(made) ? (BUTTON_NAMES[made.button] ?? `Mouse ${made.button + 1}`) : keyName(made.code)
-	return `${made.ctrl ? 'Ctrl + ' : ''}${made.alt ? 'Alt + ' : ''}${made.shift ? 'Shift + ' : ''}${made.meta ? (apple() ? '⌘ + ' : 'Win + ') : ''}${key}`
+	return `${made.pad ? `${keyName(made.pad)} + ` : ''}${made.ctrl ? 'Ctrl + ' : ''}${made.alt ? 'Alt + ' : ''}${made.shift ? 'Shift + ' : ''}${made.meta ? (apple() ? '⌘ + ' : 'Win + ') : ''}${key}`
 }
 
 // ---- actions
@@ -318,6 +336,8 @@ export interface ActionDef<C = unknown> {
 	group: string
 	/** The keys it comes with. The player's own take their place, all of them */
 	default: readonly BindingLike[]
+	/** The buttons of a controller it comes with (`'Pad:X'`, `'Pad:LB+Pad:X'`), the player's own in their place */
+	pad?: readonly BindingLike[]
 	/** It goes on for as long as its key is down (scrolling the view): told when pressed and when let go of, and asked with `held` */
 	held?: boolean
 	/**
@@ -390,13 +410,16 @@ export interface SharedKey<C = unknown> {
 }
 
 /**
- * The player's own keys, by action, as they are kept: each binding in words (`bindingText`)
+ * The player's own keys, by action, as they are kept: each binding in words (`bindingText`). Those of a controller are
+ * kept beside them, under the action's id and `@pad`, so that changing the one leaves the other as it comes
  *
  * @beta
  */
 export type KeptBindings = Record<string, string[]>
 
 const NONE: readonly Binding[] = []
+/** What the controller's buttons of an action are kept under */
+const ofPad = (id: string) => `${id}@pad`
 
 /**
  * Whether a binding is what was pressed: the same key or button, with the same keys held. Shift aside where it is free
@@ -408,9 +431,13 @@ const NONE: readonly Binding[] = []
 export function bindingMatches(bound: Binding, press: Binding, freeShift = false): boolean {
 	if (isPointer(bound) ? !isPointer(press) || bound.button !== press.button : isPointer(press) || bound.code !== press.code) return false
 	if (!isPointer(bound) && HELD_KEYS[bound.code] && !bound.ctrl && !bound.alt && !bound.shift && !bound.meta) return true
+	if (bound.pad !== press.pad) return false
 	if (!!bound.ctrl !== !!press.ctrl || !!bound.alt !== !!press.alt || !!bound.meta !== !!press.meta) return false
 	return !!bound.shift === !!press.shift || (freeShift && !bound.shift)
 }
+
+/** What a button of a controller is, as bindings, in the order they are asked: with each of the others held, then alone */
+export const padPresses = (code: string, held: readonly string[]): KeyBinding[] => [...held.map((pad) => ({ code, pad })), { code }]
 
 /** Whether Shift is no part of an action's keys: it means something to it, or it is held (Shift then makes no difference) */
 const freeShift = (def: ActionDef<never> | undefined): boolean => !!def && (!!def.shift || !!def.held)
@@ -428,6 +455,7 @@ const freeShift = (def: ActionDef<never> | undefined): boolean => !!def && (!!de
 export class Actions<C = unknown> {
 	private readonly defs = new Map<string, ActionDef<C>>()
 	private readonly ordered: ActionDef<C>[] = []
+	/** What each action comes with, by what it is kept under: its keys by its id, its controller's buttons by `ofPad` */
 	private readonly usual = new Map<string, readonly Binding[]>()
 	/** The player's own, as kept */
 	private readonly own = createSignal<KeptBindings>({})
@@ -452,8 +480,14 @@ export class Actions<C = unknown> {
 			if (this.defs.has(def.id)) continue
 			this.defs.set(def.id, def)
 			this.ordered.push(def)
-			this.usual.set(def.id, def.default.map(binding))
+			this.comesWith(def)
 		}
+	}
+
+	private comesWith(def: ActionDef<C>): void {
+		this.usual.set(def.id, def.default.map(binding))
+		if (def.pad) this.usual.set(ofPad(def.id), def.pad.map(binding))
+		else this.usual.delete(ofPad(def.id))
 	}
 
 	/** An action, as it is defined */
@@ -474,7 +508,7 @@ export class Actions<C = unknown> {
 			else this.ordered.push(def)
 		}
 		this.defs.set(def.id, def)
-		this.usual.set(def.id, def.default.map(binding))
+		this.comesWith(def)
 		this.defined[1]((count) => count + 1)
 	}
 
@@ -487,6 +521,7 @@ export class Actions<C = unknown> {
 		this.ordered.splice(at, 1)
 		this.defs.delete(id)
 		this.usual.delete(id)
+		this.usual.delete(ofPad(id))
 		this.defined[1]((count) => count + 1)
 	}
 
@@ -507,13 +542,27 @@ export class Actions<C = unknown> {
 		return made
 	}
 
+	/** The buttons of a controller an action is on now: the player's own, or those it comes with (`ActionDef.pad`) */
+	padBindings(id: string): readonly Binding[] {
+		return this.bindings(ofPad(id))
+	}
+
+	/** Every key and button an action is on, of the keyboard, the pointer and a controller */
+	private all(id: string): readonly Binding[] {
+		const pad = this.padBindings(id)
+		return pad.length ? [...this.bindings(id), ...pad] : this.bindings(id)
+	}
+
 	/** Whether the player set keys of their own for an action, or (no id) for any */
 	changed(id?: string): boolean {
 		const own = this.own[0]()
-		return id === undefined ? Object.keys(own).length > 0 : own[id] !== undefined
+		return id === undefined ? Object.keys(own).length > 0 : own[id] !== undefined || own[ofPad(id)] !== undefined
 	}
 
-	/** Puts an action on these keys, in the place of all it was on. None is no key at all */
+	/**
+	 * Puts an action on these keys, in the place of all it was on. None is no key at all. The buttons of a controller stay
+	 * as they are: `bindPad` is theirs
+	 */
 	bind(id: string, bindings: readonly BindingLike[]): void {
 		const texts = [...new Set(bindings.map(bindingText))]
 		const usual = this.usual.get(id)
@@ -525,17 +574,24 @@ export class Actions<C = unknown> {
 		this.set(own, true)
 	}
 
-	/** One more key for an action */
-	add(id: string, added: BindingLike): void {
-		this.bind(id, [...this.bindings(id), added])
+	/** Puts an action on these buttons of a controller, in the place of all it was on. Its keys stay as they are */
+	bindPad(id: string, bindings: readonly BindingLike[]): void {
+		// (one that comes with none, and has none: nothing to keep)
+		if (!bindings.length && !this.usual.has(ofPad(id))) return this.reset(ofPad(id))
+		this.bind(ofPad(id), bindings)
 	}
 
-	/** One key of an action's less */
+	/** One more key for an action, or one more button of a controller */
+	add(id: string, added: BindingLike): void {
+		if (isPad(added)) this.bindPad(id, [...this.padBindings(id), added])
+		else this.bind(id, [...this.bindings(id), added])
+	}
+
+	/** One key of an action's less, or one button of a controller */
 	remove(id: string, removed: BindingLike): void {
-		this.bind(
-			id,
-			this.bindings(id).filter((each) => !sameBinding(each, removed))
-		)
+		const left = (all: readonly Binding[]) => all.filter((each) => !sameBinding(each, removed))
+		if (isPad(removed)) this.bindPad(id, left(this.padBindings(id)))
+		else this.bind(id, left(this.bindings(id)))
 	}
 
 	/** Puts an action, or every one, back on the keys it comes with */
@@ -543,6 +599,7 @@ export class Actions<C = unknown> {
 		if (id === undefined) return this.set({}, true)
 		const own = { ...this.own[0]() }
 		delete own[id]
+		delete own[ofPad(id)]
 		this.set(own, true)
 	}
 
@@ -577,15 +634,23 @@ export class Actions<C = unknown> {
 		return showBinding(shown)
 	}
 
-	/** The first key of an action, as shown: for a tooltip, a key cap. Nothing when it has none */
+	/** What an action is on, of what the player holds now: the controller's buttons while it was used last, else the keys */
+	private shown(id: string): readonly Binding[] {
+		return inputDevice() === 'gamepad' ? this.padBindings(id) : this.bindings(id)
+	}
+
+	/**
+	 * The first key of an action, as shown: for a tooltip, a key cap. Nothing when it has none. While the player holds
+	 * a controller (`inputDevice`), its button and not the key
+	 */
 	key(id: string): string {
-		const [first] = this.bindings(id)
+		const [first] = this.shown(id)
 		return first ? showBinding(first) : ''
 	}
 
-	/** Every key of an action, as shown */
+	/** Every key of an action, as shown; the controller's buttons while the player holds one */
 	keys(id: string): string[] {
-		return this.bindings(id).map(showBinding)
+		return this.shown(id).map(showBinding)
 	}
 
 	/**
@@ -596,12 +661,12 @@ export class Actions<C = unknown> {
 		const def = this.defs.get(id)
 		const found: SharedKey<C>[] = []
 		if (!def) return found
-		for (const mine of this.bindings(id)) {
+		for (const mine of this.all(id)) {
 			for (const other of this.ordered) {
 				if (other.id === id) continue
 				// two buttons of the card are on different cards as far as anyone can tell
 				if (def.when === 'card' && other.when === 'card') continue
-				const overlaps = this.bindings(other.id).some(
+				const overlaps = this.all(other.id).some(
 					(theirs) => bindingMatches(mine, theirs, freeShift(def)) || bindingMatches(theirs, mine, freeShift(other))
 				)
 				if (overlaps) found.push({ action: other, binding: mine, clash: def.when === other.when })
@@ -629,7 +694,9 @@ export class Actions<C = unknown> {
 
 	/** The actions a press is, of the keyboard or of the pointer */
 	private bound(press: Binding, pointer: boolean): ActionDef<C>[] {
-		return this.ordered.filter((def) => !!def.pointer === pointer && this.bindings(def.id).some((bound) => bindingMatches(bound, press, freeShift(def))))
+		return this.ordered.filter(
+			(def) => !!def.pointer === pointer && this.bindings(def.id).some((bound) => bindingMatches(bound, press, freeShift(def)))
+		)
 	}
 
 	/** Whether an event is an action: its key or button pressed, with what is held as the action has it */
@@ -672,6 +739,51 @@ export class Actions<C = unknown> {
 	press(id: string, options: { shift?: boolean } = {}): boolean {
 		const def = this.defs.get(id)
 		return !!def && this.run(def, { id, down: true, shift: !!options.shift })
+	}
+
+	/**
+	 * A button of a controller pressed (`Pad:X`), with the others held, the last one first: an action on it with one of them
+	 * (`Pad:LB+Pad:X`) before one on it alone. True when one took it. `repeat`: it is held, and this is one more of it
+	 */
+	padDown(code: string, held: readonly string[] = [], repeat = false): boolean {
+		for (const press of padPresses(code, held)) {
+			const found = this.ordered.filter((def) => this.padBindings(def.id).some((bound) => bindingMatches(bound, press)))
+			if (!found.length) continue
+			if (repeat) return found.some((def) => def.repeat && !def.held && this.run(def, { id: def.id, down: true, shift: false, binding: press }))
+			for (const def of found) {
+				const taken = { id: def.id, down: true, shift: false, binding: press }
+				if (def.held) {
+					if (def.run && def.run(this.context as C, taken) === false) continue
+					for (const listener of this.listeners.get(def.id) ?? []) listener(taken)
+					this.hold(code, def.id)
+					return true
+				}
+				if (this.run(def, taken)) return true
+			}
+			// (an action's with what is held: not another's without it)
+			return false
+		}
+		return false
+	}
+
+	/** A button of a controller let go of: what it held is over. True when it held something */
+	padUp(code: string): boolean {
+		return this.letGo(code)
+	}
+
+	/**
+	 * What a button of a controller is with the others held, as a binding: with one of them where an action is on the two
+	 * (the last one pressed first), else alone
+	 */
+	padPress(code: string, held: readonly string[] = []): KeyBinding {
+		const all = padPresses(code, held)
+		return all.find((press) => this.ordered.some((def) => this.padBindings(def.id).some((bound) => bindingMatches(bound, press)))) ?? { code }
+	}
+
+	/** Whether a button of a controller, with the others held, is an action */
+	isPadAction(id: string, code: string, held: readonly string[] = []): boolean {
+		const press = this.padPress(code, held)
+		return this.padBindings(id).some((bound) => bindingMatches(bound, press))
 	}
 
 	/** Whether an action that is held is down now */

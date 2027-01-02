@@ -48,6 +48,9 @@ blender --background --factory-startup --python packages/folk/art/acting.py -- s
 When the films are all written, `npm run filmed -w folk` says which clips they name, and `npm run filmed -w folk -- --cut` cuts every file down to these. It comes last: who is
 made again after it has all clips again, and a film that names another clip needs its people made again.
 
+The twenty-five heroes of the Red Centuries have a second file of clips, `folk/<id>.moves.glb`: their blows and gestures there. After a change to one of their
+bodies, build it again: `blender --background --factory-startup --python packages/folk/art/moves.py -- <id> gather`.
+
 <!-- what follows is written by `acting.py -- gather` -->
 
 ## Talking, with what they hold

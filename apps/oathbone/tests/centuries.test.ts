@@ -11,9 +11,10 @@ import { vows } from '../src/centuries/vows'
 describe('The Red Centuries', () => {
 	it('has rules that hold together', () => {
 		expect(() => assembleGame(game)).not.toThrow()
-		// (a vow is given to who picked it as the match starts)
+		// (a vow is given to who picked it as the match starts, and the beats of Ebbe's Rest are struck in code)
+		const onNobody = [...vows.map(({ id }) => id), 'rc.restbeat', 'rc.restwide'].map((id) => `abilities.${id} is on no unit, hero or item`)
 		const said = checkRules(game).map(({ message }) => message)
-		expect(said.filter((message) => !vows.some(({ id }) => message === `abilities.${id} is on no unit, hero or item`))).toEqual([])
+		expect(said.filter((message) => !onNobody.includes(message))).toEqual([])
 		expect(xpForLevel(1)).toBe(0)
 		expect([fallenFor(1), fallenFor(LAST_LEVEL)]).toEqual([6, 40])
 	})
@@ -115,7 +116,8 @@ describe('The Red Centuries', () => {
 		expect(buy(world, shop, 'rc.echoskull', US, us)).toBe(true)
 		expect(world.player(US).resources.gold).toBe(0)
 		world.step()
-		expect(statsOf(world, us).abilityPower).toBe(60)
+		// (it gives 60, and a tank makes seven tenths of that)
+		expect(statsOf(world, us).abilityPower).toBeCloseTo(42)
 		world.dispose()
 	})
 

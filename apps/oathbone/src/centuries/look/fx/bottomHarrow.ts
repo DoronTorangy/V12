@@ -1,6 +1,6 @@
 /** Harrow, the Whalebane: irons, tarred rope and cold water, and the last iron, which he has kept in the fire */
 import type { FxPart } from '@v12-engine/client'
-import { ahead, lane, lasts, meanwhile, once, onWeapon, placed, shakes, spray, torn, walled } from './bottomParts'
+import { ahead, goesIn, lane, lasts, meanwhile, once, onWeapon, placed, shakes, spray, through, torn, walled } from './bottomParts'
 import { PALETTES } from './colors'
 import {
 	after,
@@ -16,7 +16,6 @@ import {
 	gather,
 	halo,
 	hot,
-	impact,
 	kindled,
 	lit,
 	mine,
@@ -26,8 +25,8 @@ import {
 	pooled,
 	ribbon,
 	shaft,
+	shards,
 	shock,
-	slashed,
 	sparks,
 	splash,
 	tied
@@ -131,7 +130,29 @@ const wound = (time: number): FxPart[] =>
 		}
 	}))
 
+/** Chips of dark iron and wet rope off whoever an iron went into */
+const chips = (count: number, speed: number, size = 0.3): FxPart[] => shards(['#3c4a52', '#7d929a', ROPE], count, size, { speed })
+
 export const effects: Effects = {
+	// his plain irons: cold water torn off them, and every third goes right through
+	'whalebane:shot-leaves': once(flare(cold, 1.5, 0.1), spray(cold, 10, 7, 0.24, { shape: 'point', direction: ahead(0.35, 0.5) })),
+	'whalebane:shot': lasts(...torn(cold, 3.6, 1), ribbon(cold.light, 0.2, 0.2)),
+	'whalebane:shot-heavy': lasts(...torn(cold, 5.4, 1.7), ...whistling(cold, 3, 1), ribbon(cold.heart, 0.3, 0.3), {
+		light: { color: cold.body, intensity: 0.4, range: 3.5, fade: 0.15 }
+	}),
+	'whalebane:shot-hits': goesIn(
+		...through(cold, 2.4, 1, 0.18),
+		flare(cold, 2, 0.11),
+		spray(cold, 12, 8, 0.34, { shape: 'point', direction: ahead(0.9, 0.9) })
+	),
+	'whalebane:shot-hits-heavy': goesIn(
+		...through(cold, 4, 1.7, 0.24),
+		flare(cold, 3.4, 0.14),
+		spray(cold, 24, 12, 0.46, { shape: 'point', direction: ahead(0.8, 0.9) }),
+		...chips(8, 7, 0.36),
+		shakes(0.07, 0.12)
+	),
+
 	// Run Through
 	'whalebane:weighs': once(gather(cold, 1.3, 60, 0.2), kindled(cold, 1.5), ribbon(cold.light, 0.5, 0.25)),
 	'whalebane:throws': once(
@@ -148,9 +169,9 @@ export const effects: Effects = {
 		{ light: { color: cold.body, intensity: 0.5, range: 4, fade: 0.2 } }
 	),
 	'whalebane:run-through': once(
-		...slashed(cold, 0.9),
-		...before(1.1, spray(cold, 20, 9, 0.34, { shape: 'point', direction: ahead(0.6, 0.8) })),
-		shock(cold, 1.6, 0.35, { solid: true, picture: 'ripplering' }),
+		...placed(0, 1.15, 0, ...through(cold, 4.2, 1.6, 0.28)),
+		...before(1.1, flare(cold, 2.4, 0.13), spray(cold, 22, 11, 0.38, { shape: 'point', direction: ahead(0.5, 0.7) })),
+		...placed(0, 1.1, 0, ...chips(8, 7)),
 		shakes(0.08, 0.15)
 	),
 
@@ -224,36 +245,94 @@ export const effects: Effects = {
 		pooled(fade(blood.body, 0.7), 0.9, { spin: 0 })
 	),
 
-	// Reel In
+	// Barrel
 	'whalebane:iron': lasts({ model: { src: 'folk/lance_flight.glb', turn: 0, scale: 1.05 } }, ...torn(cold, 3.4, 0.9), ...wake(cold, 2.4, 0.45), {
 		light: { color: cold.body, intensity: 0.4, range: 3.5, fade: 0.2 }
 	}),
 	'whalebane:rope': lasts(tied('rope', hot(ROPE, 1.4), 0.4, { ripple: { height: 0.3, length: 2.4, speed: 4 } })),
-	// (and the same rope drawn tight, the light running back along it to his hand)
-	'whalebane:hauls': {
-		length: 0.6,
-		parts: [
-			{ for: 0.6, ...tied('rope', hot(ROPE, 1.5), 0.44, { bulge: 0, scroll: [-2.5, 0] }) },
-			{
-				for: 0.5,
-				band: {
-					shape: 'along',
-					facing: 'camera',
-					toward: true,
-					...mine('aim_line'),
-					width: [0.8, 0.1],
-					color: hot(cold.light, 1.5),
-					alpha: [0.6, 0]
-				}
-			}
-		]
-	},
 	'whalebane:hooked': once(
-		...impact(cold, 1.4),
+		...placed(0, 1.15, 0, ...through(cold, 2.4, 1.1, 0.22)),
+		...before(1.1, flare(cold, 2.2, 0.13), spray(cold, 16, 7, 0.3)),
 		...wound(0.75),
-		...before(1.1, spray(cold, 18, 7, 0.3)),
-		shock(cold, 1.9, 0.4, { solid: true, picture: 'ripplering' }),
 		shakes(0.14, 0.2)
+	),
+	// (from whoever drags it to the barrel, as thick as an arm: it has to be seen that the two are one)
+	'whalebane:line': lasts(tied('rope', hot(ROPE, 1.5), 0.34, { bulge: -0.5 })),
+	// on whoever drags it: two turns of the rope, and water running off
+	'whalebane:dragging': lasts(
+		...[0.75, 1.05].map((high, i): FxPart => ({
+			offset: [0, high, 0],
+			band: {
+				...own('rope'),
+				from: 0.82,
+				to: 0.9,
+				rise: 0.24,
+				tip: i ? 0.16 : -0.14,
+				repeat: [8, 1],
+				color: hot(ROPE, 1.2),
+				lit: true,
+				fadeIn: 0.1,
+				fade: 0.15
+			}
+		})),
+		{
+			offset: [0, 1, 0],
+			particles: {
+				...own('drop'),
+				shape: { type: 'cylinder', radius: 0.7, height: 0.3 },
+				rate: 12,
+				lifetime: [0.35, 0.55],
+				speed: [0.2, 0.8],
+				gravity: 8,
+				billboard: 'stretched',
+				stretch: [1.2, 2],
+				size: [0.28, 0.12],
+				color: [hot(cold.heart, 1.6), hot(cold.light, 1.6)],
+				alpha: 1,
+				blend: 'alpha',
+				front: BEFORE
+			}
+		}
+	),
+	// on the barrel: where it can be hit is said by a ring that beats, and it ploughs the ground wet
+	'whalebane:barrel': lasts(
+		{
+			band: {
+				...own('wavecrest'),
+				from: 0.62,
+				to: 0.95,
+				rise: 0.35,
+				repeat: [3, 1],
+				spin: 1.6,
+				color: hot(cold.body, 1.3),
+				far: '#ffffff',
+				fadeIn: 0.1,
+				fade: 0.2
+			}
+		},
+		{ offset: [0, 0.5, 0], ...ribbon(ROPE, 0.5, 0.5) },
+		{
+			particles: {
+				...own('drop'),
+				shape: { type: 'cylinder', radius: 0.5, height: 0.2 },
+				rate: 20,
+				lifetime: [0.3, 0.5],
+				speed: [1, 2.6],
+				gravity: 9,
+				billboard: 'stretched',
+				stretch: [1.3, 2.2],
+				size: [0.3, 0.12],
+				color: [hot(cold.heart, 1.8), hot(cold.light, 1.8)],
+				alpha: 1,
+				blend: 'alpha'
+			}
+		}
+	),
+	'whalebane:barrel-breaks': once(
+		...placed(0, 0.5, 0, ...shards(['#6b4428', '#8d6238', '#3a2a20', ROPE], 16, 0.42, { speed: 6 })),
+		splash(cold, 6, 1.2, 0.9, 0.5),
+		spray(cold, 18, 6, 0.3),
+		shock(cold, 1.5, 0.35, { solid: true, picture: 'ripplering' })
 	),
 
 	// The Last Iron
@@ -331,11 +410,10 @@ export const effects: Effects = {
 		{ light: { color: fired.body, intensity: 1.1, range: 7, fade: 0.3 } }
 	),
 	'whalebane:last-hits': once(
-		...slashed(fired, 1.7),
+		...placed(0, 1.2, 0, ...through(fired, 6.5, 2.6, 0.32)),
 		...before(1.1, flare(fired, 4.6, 0.18), spray(blood, 34, 11, 0.42, { shape: 'point', direction: ahead(0.7, 0.9) })),
 		// it stands in them, and out of them behind
-		{ for: 1.1, offset: [0, 1.25, 0.5], model: { src: 'folk/lance_flight.glb', turn: 0, scale: 1.35, fade: 0.3 } },
-		shock(fired, 3.4, 0.5),
+		{ for: 2, offset: [0, 1.25, 0.5], model: { src: 'folk/lance_flight.glb', turn: 0, scale: 1.35, fade: 0.3 } },
 		...after(0.1, shock(fired, 2.6, 0.55, { solid: true, broad: 0.3 })),
 		...cracked(2, 5, fired),
 		...behind(),
@@ -343,8 +421,49 @@ export const effects: Effects = {
 		cloud('#8a7468', 8, 1.4, 4.5, 1.1),
 		lit(fired.body, 2, 9, 0.6),
 		shakes(0.45, 0.4)
+	),
+	// the rope holds: drawn tight from his hand to them, glowing at their end, and it beats while he can go after it
+	'whalebane:holds': lasts(tied('rope', hot(ROPE, 1.6), 0.46, { bulge: 0 }), {
+		band: {
+			shape: 'along',
+			facing: 'camera',
+			toward: true,
+			...mine('aim_line'),
+			width: 0.95,
+			every: 2.4,
+			scroll: [-2.2, 0],
+			color: hot(fired.light, 1.5),
+			alpha: 0.65,
+			fadeIn: 0.1,
+			fade: 0.15
+		}
+	}),
+	'whalebane:roped': lasts(
+		...[0.8, 1.15].map((high, i): FxPart => ({
+			offset: [0, high, 0],
+			band: {
+				...own('rope'),
+				from: 0.86,
+				to: 0.94,
+				rise: 0.26,
+				tip: i ? 0.18 : -0.16,
+				repeat: [8, 1],
+				color: hot(ROPE, 1.3),
+				lit: true,
+				fadeIn: 0.05,
+				fade: 0.15
+			}
+		})),
+		...halo(fired, 1.05, 1.3)
+	),
+	// he goes along his own rope, over the ground
+	'whalebane:goes': lasts(
+		...placed(0, 1.1, 0, ...torn(cold, 5, 2)),
+		...walled(3.4, 0.5, 1, { ...own('wavecrest'), repeat: [2, 1], scroll: [1.4, 0], color: hot(cold.body, 1.4), far: '#ffffff' }),
+		...before(0.5, spray(cold, 0, 5, 0.38, { bursts: undefined, rate: 90, shape: { type: 'hemisphere', radius: 0.6 } }))
 	)
 }
+
 /** What came out behind them, on the ground */
 function behind(): FxPart[] {
 	return [
@@ -386,9 +505,11 @@ export const spells: Spells = {
 		flies: 'whalebane:iron',
 		flat: HIGH,
 		line: 'whalebane:rope',
-		tie: 'whalebane:hauls',
 		hits: 'whalebane:hooked'
 	}),
+	'rc.barreled': wears(cold.body, 'whalebane:dragging'),
+	'rc.adrift': wears(cold.body, undefined, undefined, { bond: 'whalebane:line' }),
+	'rc.lastrope': wears(fired.body, 'whalebane:roped', undefined, { bond: 'whalebane:holds' }),
 	lastiron: spell(fired.body, ULTIMATE, {
 		winds: 'whalebane:last-drawn',
 		stirs: 'whalebane:last-breath',
@@ -396,6 +517,8 @@ export const spells: Spells = {
 		on: 'caster',
 		flies: 'whalebane:last',
 		flat: HIGH,
-		hits: 'whalebane:last-hits'
+		hits: 'whalebane:last-hits',
+		rushes: 'whalebane:goes',
+		lands: 'whalebane:lands'
 	})
 }

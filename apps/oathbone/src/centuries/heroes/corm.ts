@@ -29,7 +29,7 @@ import type { HeroPart } from './part'
 /** Stapled: the part of his health a hit has to take, how often a shard comes off, how long it lies there, and the part of his health in it */
 const STAPLED = { hard: 0.04, rest: 2, lies: 8, heals: 0.05, step: 0.7 }
 /** How far before him the lid comes down */
-const LID = 2.3
+export const LID = 2.3
 /** Roll: how far, how fast at first and at the most, and how much faster each second */
 const ROLL = { far: 9.5, from: 4, most: 16, gains: 13 }
 const hit = { amount: [60, 95, 130, 165], scaling: { abilityPower: 0.5, armor: 0.4 } }

@@ -1,15 +1,23 @@
 /** Torrun, the Stormshepherd: magic for large fights. He grows with every hero he helps to bring down */
 import {
+	applyBuff,
 	type BuffDef,
 	defineComponent,
+	defineHook,
 	defineListener,
+	type EffectDef,
 	type Entity,
 	entityDied,
 	hasBuff,
 	heroAssisted,
 	heroBehind,
 	heroState,
+	launchMissile,
+	madeBy,
+	proxiesOf,
+	runEffects,
 	type UnitTypeDef,
+	type Vec2,
 	type World
 } from '@v12-engine/engine'
 import { foe, great, innate, pile, self, spot } from '../kit'
@@ -20,6 +28,17 @@ const names = defineComponent<{ count: number }>({ id: 'rc.names' })
 const MOST = 15
 /** A piece of Headwind's wall */
 const WALL = 'rc.windwall'
+/** His storm rods: how many stand at once, how far lightning runs to one and between two, how wide it is to either side, how often it jumps by itself */
+const ROD = 'rc.stormrod'
+const RODS = { most: 2, reach: 9.5, wide: 0.55, every: 1, catches: 4.5, throws: 6.5 } as const
+/** On a rod: when it next jumps to the other one, and when a Forklight last went through it */
+const charge = defineComponent<{ next: number; forked: number }>({ id: 'rc.charged', index: true })
+/** The storm by itself: how wide, how long, how fast it drifts */
+const STORM = { radius: 4.6, seconds: 8, speed: 5 } as const
+const EYE = 'rc.stormeye'
+/** Where he sent it, for all to see */
+const SENT: EffectDef[] = [{ type: 'after', delay: 0.05, impact: 'rc.stormsent', effects: [] }]
+const drifts = defineComponent<{ to?: Vec2 }>({ id: 'rc.drifts', index: true })
 
 const unit: UnitTypeDef = {
 	id: 'stormshepherd',
@@ -50,6 +69,19 @@ const unit: UnitTypeDef = {
 		learns: ['forklight', 'headwind', 'skybreak', 'tempest'],
 		innate: 'anothername'
 	}
+}
+
+/** What lightning does to who stands in its way: from him to a rod, and from rod to rod */
+const LINE = { amount: [60, 95, 130, 165], scaling: { abilityPower: 0.45 } }
+const HUM = { amount: [25, 40, 55, 70], scaling: { abilityPower: 0.15 } }
+const through = { line: [{ type: 'damage', ...LINE }], hum: [{ type: 'damage', ...HUM }] } satisfies Record<string, EffectDef[]>
+/** Forklight once more, out of a rod */
+const forks: EffectDef & { type: 'missile' } = {
+	type: 'missile',
+	homing: true,
+	speed: 34,
+	bounce: { count: 1, range: 4.5, falloff: 0.2 },
+	effects: [{ type: 'damage', amount: [45, 70, 95, 120], scaling: { abilityPower: 0.4 } }]
 }
 
 const abilities = [
@@ -105,39 +137,37 @@ const abilities = [
 	spot({
 		id: 'skybreak',
 		name: 'Skybreak',
-		description: 'Calls the sky down on a place. After a moment: {damage} to all within',
+		description:
+			'Plants a storm rod for 8 seconds, two at the most. With each of his abilities lightning runs between him and his rods: {damage} to all it goes through. Between two rods it jumps by itself, every second: {hum}. Forklight jumps on from a rod',
+		values: { damage: LINE, hum: HUM },
 		hotkey: 'E',
 		range: 8.5,
 		manaCost: [70, 80, 90, 100],
 		cooldown: [10, 9, 8, 7],
-		effects: [
-			{
-				type: 'after',
-				delay: 0.65,
-				effects: [{ type: 'damage', amount: [85, 135, 185, 235], scaling: { abilityPower: 0.8 }, radius: 2.3, affects: 'enemies' }]
-			}
-		]
+		// (the lightning is in code: `runs`)
+		effects: [{ type: 'spawn', unit: ROD, duration: 8 }]
 	}),
 	great(
 		self({
 			id: 'tempest',
 			name: 'Tempest',
-			description: 'The storm goes where he goes for 8 seconds: {damage} every quarter of a second to all in it, who are slowed',
+			description:
+				'A storm breaks over him and stays for 8 seconds: {damage} every quarter of a second to all in it, who are slowed. Press again, as often as he likes, and it drifts to where he points',
 			hotkey: 'R',
 			castTime: 0.5,
 			effects: [
 				{
 					type: 'zone',
-					follow: 'caster',
-					radius: 5.5,
-					duration: 8,
+					radius: STORM.radius,
+					duration: STORM.seconds,
 					affects: 'enemies',
 					effects: [
-						{ type: 'damage', amount: [14, 22, 30], scaling: { abilityPower: 0.08 }, radius: 5.5, affects: 'enemies' },
-						{ type: 'buff', buff: 'rc.slowed', duration: 0.5, radius: 5.5, affects: 'enemies' }
+						{ type: 'damage', amount: [15, 23, 31], scaling: { abilityPower: 0.08 }, radius: STORM.radius, affects: 'enemies' },
+						{ type: 'buff', buff: 'rc.slowed', duration: 0.5, radius: STORM.radius, affects: 'enemies' }
 					]
 				}
-			]
+			],
+			recast: { window: STORM.seconds, count: 30, target: 'point', range: 60, cooldown: 'first', effects: [] }
 		})
 	)
 ]
@@ -151,8 +181,88 @@ const buffs: BuffDef[] = [
 		perStack: true,
 		dispellable: false,
 		stats: { abilityPower: 6 }
-	}
+	},
+	// what runs between two, for all to see: from whoever put it there to whoever has it
+	...(['rc.castline', 'rc.forkline', 'rc.rodline', 'rc.rodpair'] as const).map((id): BuffDef => ({
+		id,
+		name: 'Lightning',
+		duration: id === 'rc.rodpair' ? 0.3 : 0.25,
+		stacking: 'refresh',
+		dispellable: false
+	}))
 ]
+const thing = (id: string, name: string, more: Partial<UnitTypeDef>): UnitTypeDef => ({
+	id,
+	name,
+	kind: 'unit',
+	radius: 0.5,
+	tags: ['thing'],
+	stats: { health: 1 },
+	sight: 1,
+	invulnerable: true,
+	ignored: true,
+	supply: 0,
+	corpse: false,
+	...more
+})
+
+const rodsOf = (world: World, shepherd: Entity): Entity[] => proxiesOf({ world, caster: shepherd, point: shepherd.pos }, { proxy: ROD, pick: 'all' })
+
+/** Who stands where a bolt goes through from one place to another */
+function caught(world: World, shepherd: Entity, a: Vec2, b: Vec2): Entity[] {
+	const [dx, dz] = [b.x - a.x, b.z - a.z]
+	const length = Math.sqrt(dx * dx + dz * dz) || 1
+	return world.spatial
+		.query((a.x + b.x) / 2, (a.z + b.z) / 2, length / 2 + 2, [])
+		.filter((one) => {
+			if (!one.alive || one.hidden || one.isStructure || one.def.invulnerable || one.def.ignored || !world.areEnemies(one.owner, shepherd.owner))
+				return false
+			const along = Math.max(0, Math.min(length, ((one.pos.x - a.x) * dx + (one.pos.z - a.z) * dz) / length))
+			const [x, z] = [a.x + (dx / length) * along - one.pos.x, a.z + (dz / length) * along - one.pos.z]
+			return x * x + z * z <= (RODS.wide + one.def.radius) ** 2
+		})
+		.sort((one, other) => one.id - other.id)
+}
+function strikes(world: World, shepherd: Entity, ones: Iterable<Entity>, effects: EffectDef[]): void {
+	const ability = world.registry.ability('skybreak')
+	const level = shepherd.abilities.find(({ id }) => id === 'skybreak')?.level || 1
+	for (const target of ones) if (target.alive) runEffects({ world, caster: shepherd, ability, level, target, point: { ...target.pos } }, effects)
+}
+/** With each ability of his: between him and every rod near enough. Who stands in two of them is struck once */
+function runs(world: World, shepherd: Entity): void {
+	const struck = new Set<Entity>()
+	for (const rod of rodsOf(world, shepherd)) {
+		if (far(rod.pos, shepherd.pos) > RODS.reach) continue
+		applyBuff(world, rod, 'rc.castline', undefined, shepherd)
+		for (const one of caught(world, shepherd, shepherd.pos, rod.pos)) struck.add(one)
+	}
+	strikes(world, shepherd, struck, through.line)
+}
+const far = (a: Vec2, b: Vec2) => Math.sqrt((a.x - b.x) ** 2 + (a.z - b.z) ** 2)
+
+/** Forklight hit somebody near a rod: it goes into the rod, and on to the nearest one there is from it */
+function forksOn(world: World, shepherd: Entity, hit: Entity, level: number): void {
+	const rod = rodsOf(world, shepherd).find((one) => far(one.pos, hit.pos) <= RODS.catches && world.time - one.get(charge)!.forked > 1)
+	if (!rod) return
+	rod.get(charge)!.forked = world.time
+	applyBuff(world, rod, 'rc.forkline', undefined, hit)
+	const next = world.spatial
+		.query(rod.pos.x, rod.pos.z, RODS.throws, [])
+		.filter(
+			(one) =>
+				one.alive && !one.hidden && !one.isStructure && !one.def.invulnerable && !one.def.ignored && world.areEnemies(one.owner, shepherd.owner)
+		)
+		// (back at the same one only where there is nobody else)
+		.sort((a, b) => Number(a === hit) - Number(b === hit) || far(a.pos, rod.pos) - far(b.pos, rod.pos) || a.id - b.id)[0]
+	if (!next) return
+	const ability = world.registry.ability('forklight')
+	launchMissile({ world, caster: shepherd, ability, level, target: next, point: { ...next.pos }, origin: rod }, forks)
+	applyBuff(world, next, 'rc.forkline', undefined, rod)
+}
+
+/** His storm, while one stands */
+export const stormOf = (world: World, shepherd: Entity): Entity | undefined =>
+	proxiesOf({ world, caster: shepherd, point: shepherd.pos }, { proxy: EYE, pick: 'newest' })[0]
 
 /** Puts on him what he has written down: after one more, and after he has come back */
 function wear(world: World, hero: Entity): void {
@@ -171,22 +281,47 @@ export const torrun: HeroPart = {
 	build: 'magic',
 	abilities,
 	buffs,
-	components: [names],
+	components: [names, charge, drifts],
 	units: [
-		{
-			id: WALL,
-			name: 'Headwind',
-			kind: 'unit',
-			radius: 0.5,
-			tags: ['thing'],
-			stats: { health: 1 },
-			sight: 1,
-			invulnerable: true,
-			ignored: true,
-			supply: 0,
-			corpse: false,
-			blocksMissiles: 'enemies'
-		}
+		thing(WALL, 'Headwind', { blocksMissiles: 'enemies' }),
+		thing(ROD, 'Storm rod', { radius: 0.3, sight: 4, lifetime: 8 }),
+		thing(EYE, 'Tempest', { radius: 0.3, sight: 6, lifetime: STORM.seconds, flying: true })
+	],
+	looksAs: { [ROD]: ROD, [EYE]: EYE },
+	hooks: [
+		defineHook({
+			hook: 'afterCast',
+			id: 'rc.torrun.casts',
+			run(world, { caster, ability, level, point }) {
+				if (caster.def.id !== unit.id || !unit.hero!.learns.includes(ability.id)) return
+				if (ability.id === 'skybreak') {
+					const rods = rodsOf(world, caster)
+					for (const rod of rods.splice(0, rods.length - RODS.most)) world.kill(rod, undefined, false, 'expired')
+					rods.at(-1)?.set(charge, { next: world.time + 0.25, forked: 0 })
+				} else if (ability.id === 'tempest') {
+					// pressed again: it goes where he points
+					if (ability.target === 'point') {
+						stormOf(world, caster)?.set(drifts, { to: { x: point.x, z: point.z } })
+						runEffects({ world, caster, ability, level, point: { x: point.x, z: point.z } }, SENT)
+						return
+					}
+					const eye = world.spawn(EYE, caster.owner, { ...caster.pos }, { lifetime: STORM.seconds })
+					eye.set(madeBy, { by: caster.id, ability: 'tempest', level: 1 })
+					eye.set(drifts, {})
+					const zone = world.zones.filter((one) => one.caster === caster && one.ability.id === 'tempest').at(-1)
+					if (zone) zone.follows = eye.id
+				}
+				runs(world, caster)
+			}
+		}),
+		defineHook({
+			hook: 'afterDamage',
+			id: 'rc.torrun.forks',
+			run(world, { ability, attack, source, target }) {
+				if (attack || ability !== 'forklight' || source?.def.id !== unit.id || !source.alive) return
+				forksOn(world, source, target, source.abilities.find(({ id }) => id === 'forklight')?.level || 1)
+			}
+		})
 	],
 	listeners: [
 		defineListener({
@@ -220,6 +355,37 @@ export const torrun: HeroPart = {
 						walls.some((wall) => world.areEnemies(wall.owner, shot.owner) && (wall.pos.x - shot.x) ** 2 + (wall.pos.z - shot.z) ** 2 <= reach * reach)
 					)
 						world.projectiles.splice(i, 1)
+				}
+			}
+		},
+		{
+			// from rod to rod, and what holds the two together is there to be seen all the while
+			name: 'rc.torrun.rods',
+			update(world) {
+				for (const rod of [...world.index.with(charge)]) {
+					const made = rod.alive ? world.get(rod.get(madeBy)?.by) : undefined
+					if (!made) continue
+					const other = rodsOf(world, made).find((one) => one.id < rod.id && far(one.pos, rod.pos) <= RODS.reach)
+					if (!other) continue
+					applyBuff(world, rod, 'rc.rodpair', undefined, other)
+					const state = rod.get(charge)!
+					if (world.time < state.next) continue
+					state.next = world.time + RODS.every
+					applyBuff(world, rod, 'rc.rodline', undefined, other)
+					strikes(world, made, caught(world, made, other.pos, rod.pos), through.hum)
+				}
+			}
+		},
+		{
+			name: 'rc.torrun.storm',
+			update(world, dt) {
+				for (const eye of world.index.with(drifts)) {
+					const { to } = eye.get(drifts)!
+					if (!to || !eye.alive) continue
+					const [left, step] = [far(eye.pos, to), STORM.speed * dt]
+					if (left < 0.05) continue
+					const share = Math.min(1, step / left)
+					world.place(eye, { x: eye.pos.x + (to.x - eye.pos.x) * share, z: eye.pos.z + (to.z - eye.pos.z) * share })
 				}
 			}
 		},

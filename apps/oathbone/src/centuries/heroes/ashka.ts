@@ -1,8 +1,25 @@
 /** Ashka, the Cinderhart: a fighter who dives in. She comes with heat saved up, and does not stay down */
-import type { BuffDef, UnitTypeDef } from '@v12-engine/engine'
-import { hasBuff } from '@v12-engine/engine'
+import type { AbilityDef, BuffDef, EffectDef, Entity, UnitTypeDef, World } from '@v12-engine/engine'
+import { applyBuff, defineComponent, endZone, exactMath, hasBuff, removeBuff, runEffects, walkingChannel } from '@v12-engine/engine'
 import { along, great, innate, self, spot } from '../kit'
 import type { HeroPart } from './part'
+
+/** The fire she pours: how far and how wide, and for how long */
+export const POURS = { length: 4.8, angle: 0.9, seconds: 1.5 } as const
+const POUR = { amount: [12, 19, 26, 33], scaling: { abilityPower: 0.1, attackDamage: 0.055 } }
+/** The fire she leaves while she is one: how wide a patch is, how far apart they lie, how long each burns, and how old one is that is hers to run on */
+const TRAIL = { radius: 1.2, apart: 1.3, seconds: 4, old: 0.8 } as const
+/** Where she left the last patch of it */
+const trail = defineComponent<{ x: number; z: number }>({ id: 'rc.trail' })
+const patch: EffectDef[] = [
+	{
+		type: 'zone',
+		radius: TRAIL.radius,
+		duration: TRAIL.seconds,
+		affects: 'enemies',
+		effects: [{ type: 'buff', buff: 'rc.alight', radius: TRAIL.radius, affects: 'enemies' }]
+	}
+]
 
 const unit: UnitTypeDef = {
 	id: 'cinderhart',
@@ -35,7 +52,13 @@ const unit: UnitTypeDef = {
 	}
 }
 
-const abilities = [
+/** The ember is closed before its time: somebody stunned her */
+function closes(world: World, one: Entity): void {
+	for (const zone of world.zones.filter(({ caster, ability }) => caster === one && ability.id === 'heartfire')) endZone(world, zone)
+	removeBuff(world, one, 'rc.pouring')
+}
+
+const abilities: AbilityDef[] = [
 	innate({
 		id: 'bankedcoals',
 		name: 'Banked Coals',
@@ -43,17 +66,33 @@ const abilities = [
 			'Out of fights for 4 seconds she begins to store heat, up to four coals. Each of her next blows spends one: it hurts more, sets alight, and warms her back',
 		effects: [{ type: 'outOfFights', buff: 'rc.banking', after: 4 }]
 	}),
-	self({
+	along({
 		id: 'heartfire',
 		name: 'Heartfire',
-		description: 'Opens the ember at her heart: {damage} to all around her, who are set alight',
+		description:
+			'Opens the ember at her heart: for a second and a half fire pours out of it to where you point, and turns as you turn it. {damage} every quarter of a second to all in it, who are set alight. She walks slowly meanwhile and does not strike',
 		hotkey: 'Q',
+		range: POURS.length,
 		manaCost: [50, 55, 60, 65],
 		cooldown: [8, 7.5, 7, 6.5],
+		aim: { shape: 'cone', length: POURS.length, angle: POURS.angle },
 		effects: [
-			{ type: 'damage', amount: [65, 105, 145, 185], scaling: { abilityPower: 0.55, attackDamage: 0.3 }, radius: 3.2, affects: 'enemies' },
-			{ type: 'buff', buff: 'rc.alight', radius: 3.2, affects: 'enemies' }
-		]
+			{ type: 'buff', buff: 'rc.pouring', on: 'caster' },
+			{
+				type: 'zone',
+				follow: 'caster',
+				shape: 'cone',
+				length: POURS.length,
+				angle: POURS.angle,
+				duration: POURS.seconds,
+				affects: 'enemies',
+				effects: [
+					{ type: 'damage', ...POUR, shape: 'cone', length: POURS.length, angle: POURS.angle, affects: 'enemies' },
+					{ type: 'buff', buff: 'rc.alight', shape: 'cone', length: POURS.length, angle: POURS.angle, affects: 'enemies' }
+				]
+			}
+		],
+		channel: { duration: POURS.seconds, effects: [], aimed: true, walks: true, interrupted: closes }
 	}),
 	along({
 		id: 'burntquills',
@@ -120,7 +159,7 @@ const abilities = [
 			id: 'phoenixfire',
 			name: 'Phoenixfire',
 			description:
-				'She is a fire for 8 seconds: all near her burn, and her blows are faster. If she falls in it, she gets up again with a third of her health',
+				'She is a fire for 8 seconds: all near her burn, and her blows are faster. The ground burns where she has walked: it sets enemies alight, and back on it she is faster and heals. If she falls, she gets up again with a third of her health',
 			hotkey: 'R',
 			cooldown: [110, 95, 80],
 			castTime: 0.4,
@@ -169,10 +208,10 @@ const buffs: BuffDef[] = [
 		id: 'rc.aflame',
 		name: 'Phoenixfire',
 		duration: 8,
-		percent: { attackSpeed: [0.25, 0.35, 0.45], moveSpeed: 0.12 },
+		percent: { attackSpeed: [0.25, 0.35, 0.45], moveSpeed: 0.08 },
 		onTick: {
 			every: 0.5,
-			effects: [{ type: 'damage', amount: [14, 22, 30], scaling: { abilityPower: 0.08, attackDamage: 0.05 }, radius: 3.2, affects: 'enemies' }]
+			effects: [{ type: 'damage', amount: [12, 19, 26], scaling: { abilityPower: 0.07, attackDamage: 0.05 }, radius: 3.2, affects: 'enemies' }]
 		},
 		passive: [
 			{
@@ -186,7 +225,73 @@ const buffs: BuffDef[] = [
 			}
 		]
 	},
+	{
+		id: 'rc.pouring',
+		name: 'Heartfire',
+		description: 'Slow, and does not strike',
+		duration: POURS.seconds,
+		disarm: true,
+		percent: { moveSpeed: -0.35 }
+	},
+	{
+		id: 'rc.ownfire',
+		name: 'Her own fire',
+		description: 'Faster, and heals',
+		duration: 0.5,
+		stacking: 'refresh',
+		percent: { moveSpeed: 0.2 },
+		onTick: { every: 0.5, effects: [{ type: 'heal', amount: [12, 19, 26], scaling: { abilityPower: 0.05 }, on: 'caster' }] }
+	},
 	{ id: 'rc.ashka.risen', name: 'Risen', description: 'Cannot be hurt yet', duration: 0.75, invulnerable: true }
 ]
 
-export const ashka: HeroPart = { unit, build: 'attack', abilities, buffs }
+/** She faces where she pours, wherever she walks */
+function faces(one: Entity, { x, z }: { x: number; z: number }): void {
+	const [dx, dz] = [x - one.pos.x, z - one.pos.z]
+	if (dx * dx + dz * dz > 0.25) one.facing = exactMath.atan2(dx, dz)
+}
+/** Leaves fire where she walks, and is at home where it has burnt a while */
+function treads(world: World, one: Entity): void {
+	const level = one.abilities.find(({ id }) => id === 'phoenixfire')?.level || 1
+	const near = ({ x, z }: { x: number; z: number }, reach: number) => (x - one.pos.x) ** 2 + (z - one.pos.z) ** 2 < reach * reach
+	const last = one.get(trail)
+	if (!last || !near(last, TRAIL.apart)) {
+		const point = { x: one.pos.x, z: one.pos.z }
+		one.set(trail, point)
+		runEffects({ world, caster: one, ability: world.registry.ability('phoenixfire'), level, point }, patch)
+	}
+	const old = TRAIL.seconds - TRAIL.old
+	if (world.zones.some((zone) => zone.caster === one && zone.ability.id === 'phoenixfire' && zone.left < old && near(zone, TRAIL.radius)))
+		applyBuff(world, one, 'rc.ownfire', undefined, one, level, 'phoenixfire')
+}
+
+export const ashka: HeroPart = {
+	unit,
+	build: 'attack',
+	abilities,
+	buffs,
+	components: [trail],
+	systems: [
+		{
+			name: 'rc.ashka.pours',
+			phase: 'cleanup',
+			update(world) {
+				for (const one of world.index.with(walkingChannel)) {
+					const channel = one.get(walkingChannel)
+					if (channel?.ability === 'heartfire' && channel.point) faces(one, channel.point)
+				}
+			}
+		},
+		{
+			name: 'rc.ashka.trail',
+			every: 6,
+			update(world) {
+				for (const one of world.units.values()) {
+					if (one.def.id !== unit.id || !one.alive) continue
+					if (hasBuff(one, 'rc.aflame')) treads(world, one)
+					else if (one.has(trail)) one.remove(trail)
+				}
+			}
+		}
+	]
+}

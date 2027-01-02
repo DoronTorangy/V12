@@ -1,5 +1,5 @@
 /** Malcor: dark glass that breaks, masks, moths, and a sun put out. Nothing here says which of the three is him */
-import type { FxPart } from '@v12-engine/client'
+import type { FxBand, FxDef, FxPart } from '@v12-engine/client'
 import { PALETTES } from './colors'
 import { lasts, meanwhile, moths, once, shakes } from './middleParts'
 import {
@@ -8,16 +8,15 @@ import {
 	BEFORE,
 	before,
 	breaking,
-	BREAST,
 	cloud,
 	clouding,
-	edge,
 	fade,
 	flare,
 	footed,
 	gather,
 	hot,
 	impact,
+	inHand,
 	kindled,
 	lit,
 	mine,
@@ -26,11 +25,11 @@ import {
 	type Palette,
 	pooled,
 	raised,
-	reach,
 	ribbon,
 	shared,
 	shock,
 	slashed,
+	sparks,
 	stamp,
 	thing
 } from './parts'
@@ -43,7 +42,7 @@ const NIGHT = '#12081e'
 const GLASS = ['#f4ecff', '#b890f0', '#5a2a90']
 /** How far each reaches (`heroes/malcor.ts`) */
 const COURT = 2.5
-const ECLIPSE = 6
+const MOONS = { radius: 3.6, from: 6.1, to: 2.5, time: 1.2 }
 
 const pieces = (count: number, size: number, speed: number, high = 1.2): FxPart[] => breaking('shard', GLASS, count, size, { high, speed })
 /** Pieces of glass that hang about something and turn, catching the light */
@@ -156,6 +155,154 @@ const blackSun = (high: number, size: number, time: number): FxPart[] => [
 		}
 	}
 ]
+/** The rim of a moon: silver, which nothing else of his is */
+const silver: Palette = { deep: '#5a5a86', body: '#c4c8f0', light: '#eef0ff', heart: '#ffffff' }
+/** One half-moon as it comes in from its side (`way`), its round edge first; then it lies there a moment and is gone */
+const halfMoon = (way: number): FxPart[] => {
+	const { radius, from, to } = MOONS
+	const { time } = MOONS
+	const stays = 0.45
+	const at = (age: number): [number, number, number] => [way * (from + (to - from) * Math.min(1, age / time)), 0, 0]
+	const half = { ground: true, arc: Math.PI, turn: (-way * Math.PI) / 2, fadeIn: 0.12, fade: 0.25 } as const
+	const comes = (band: FxBand): FxPart => ({ for: time + stays, path: at, band: { ...half, ...band } })
+	return [
+		// (the black of it, twice, so that it is black on any ground)
+		comes({ ...mine('aim_fill'), from: radius * 0.12, to: radius * 1.02, narrow: 1, color: '#05020c', alpha: 1 }),
+		comes({ ...mine('aim_fill'), from: radius * 0.2, to: radius, narrow: 1, color: NIGHT, alpha: 1 }),
+		comes({ ...own('beams'), from: radius * 0.4, to: radius * 0.98, narrow: 1, repeat: [5, 1], color: '#5a4a9a', alpha: 0.6 }),
+		// (its rim: a hard line of light, and the glow before it)
+		comes({ texture: 'soft', from: radius * 0.9, to: radius * 1.06, color: hot(silver.light, 1.9), ends: 0.06 }),
+		comes({ ...mine('moonblade'), from: radius * 0.72, to: radius * 1.08, narrow: 0.9, color: hot(silver.body, 1.5), alpha: 0.9 }),
+		// (and it stands up: a wall of night with a lit edge, as high as a man)
+		comes({
+			ground: false,
+			...own('stormveil'),
+			from: radius * 0.98,
+			to: radius * 1.02,
+			rise: 1.5,
+			repeat: [3, 1],
+			color: '#1a1030',
+			far: silver.light,
+			alpha: 0.8,
+			ends: 0.12
+		}),
+		{ for: time, path: at, ...moths('#1c0a2c', 0, 0.6, 2, 1, { bursts: undefined, rate: 16, shape: { type: 'sphere', radius: radius * 0.7 } }) },
+		{
+			for: time,
+			path: (age) => {
+				const [x] = at(age)
+				return [x - way * radius, 0.3, 0]
+			},
+			particles: {
+				texture: 'flare',
+				shape: { type: 'box', size: [0.4, 0.4, radius * 1.3] },
+				rate: 30,
+				lifetime: [0.2, 0.4],
+				speed: [0.3, 1.2],
+				angle: [0, 6.28],
+				size: [0.2, 0.42],
+				color: hot(silver.light, 1.7),
+				alpha: [
+					[0, 1],
+					[1, 0]
+				],
+				blend: 'alpha'
+			}
+		}
+	]
+}
+/** The narrow place where the two lie over each other */
+const LENS = { half: MOONS.radius - MOONS.to, long: Math.sqrt(MOONS.radius ** 2 - MOONS.to ** 2) }
+/** The whole of it, on the place they close on: where they will meet is marked from the first */
+const moonsClose: FxDef = {
+	parts: [
+		{
+			for: MOONS.time,
+			band: {
+				shape: 'along',
+				ground: true,
+				...mine('moondisc'),
+				from: -LENS.long,
+				to: LENS.long,
+				width: LENS.half * 2,
+				color: hot(silver.light, 1.3),
+				alpha: [0.25, 0.9],
+				fadeIn: 0.1
+			}
+		},
+		...halfMoon(-1),
+		...halfMoon(1),
+		...after(
+			MOONS.time,
+			...blackSun(5.2, 2.1, 0.95),
+			...raised(0.5, flare(silver, 6, 0.18)),
+			{
+				for: 0.9,
+				band: {
+					shape: 'along',
+					ground: true,
+					...mine('moondisc'),
+					from: [-LENS.long * 0.6, -LENS.long * 1.25],
+					to: [LENS.long * 0.6, LENS.long * 1.25],
+					width: [LENS.half * 2.4, LENS.half * 1.6],
+					color: [hot('#ffffff', 2), hot(dusk.light, 1.5)],
+					alpha: [
+						[0, 1],
+						[0.5, 0.9],
+						[1, 0]
+					]
+				}
+			},
+			// (light is pressed out through the two open ends)
+			...[0, Math.PI].map((turn): FxPart => ({
+				for: 0.5,
+				band: {
+					shape: 'along',
+					ground: true,
+					turn,
+					...mine('thrust'),
+					from: [0, 2.5],
+					to: [1.5, 6],
+					width: [2, 0.8],
+					color: hot(silver.light, 1.7),
+					alpha: [
+						[0, 1],
+						[1, 0]
+					]
+				}
+			})),
+			moths('#1c0a2c', 22, 0.85, 7, 1.6),
+			moths(dusk.body, 8, 0.6, 6, 1.5),
+			sparks(silver, { count: 26, speed: 10, size: 0.2 }),
+			cloud(['#4a2a68', NIGHT], 6, 1.6, 5, 1),
+			lit(silver.body, 2, 10, 0.7),
+			shakes(0.42, 0.5)
+		)
+	]
+}
+/** A sliver of dark glass that turns over as it flies: his plain attack */
+const sliver = (size: number): FxPart[] => [
+	ribbon(dusk.deep, size * 1.1, 0.24),
+	ribbon(dusk.light, size * 0.35, 0.16),
+	...(
+		[
+			[dusk.body, 1.4, 1, 0.9],
+			[dusk.heart, 1.8, 0.45, 0.6]
+		] as const
+	).map(([color, shine, wide, long]): FxPart => ({
+		band: {
+			shape: 'along',
+			facing: 'camera',
+			...mine('thrust'),
+			from: -size * 2.6 * long,
+			to: size * 2.2 * long,
+			width: size * 2 * wide,
+			color: hot(color, shine),
+			fadeIn: 0.03,
+			fade: 0.06
+		}
+	}))
+]
 /** Three mirrors stand up round a spot, and go to pieces */
 const court = (time: number): FxPart[] => [
 	...[0, 1, 2].map((i): FxPart => {
@@ -196,6 +343,23 @@ const puppet: FxPart[] = [
 ]
 
 export const effects: Effects = {
+	'duskregent:moons': moonsClose,
+	// ---- his plain attack: every third one is a larger piece, and breaks
+	'duskregent:shot-leaves': once(flare(dusk, 1.3, 0.1), ...pieces(4, 0.22, 3, 0)),
+	'duskregent:shot': lasts(...sliver(0.42), { light: { color: dusk.body, intensity: 0.3, range: 3, fade: 0.12 } }),
+	'duskregent:shot-heavy': lasts(...sliver(0.72), ...hanging(14, 0.26, 0.3, 0.3), {
+		light: { color: dusk.body, intensity: 0.5, range: 4, fade: 0.12 }
+	}),
+	'duskregent:shot-hits': once(flare(dusk, 1.8, 0.11), ...pieces(9, 0.28, 5, 0)),
+	'duskregent:shot-hits-heavy': once(
+		flare(dusk, 3, 0.15),
+		...slashed(dusk, 0.5),
+		...pieces(22, 0.42, 7, 0),
+		moths('#3a1a52', 4, 0.4, 3, 1.1),
+		shakes(0.06, 0.12)
+	),
+
+	'duskregent:in-hand': inHand(silver),
 	'duskregent:gathers': once(...meanwhile(gather(dusk, 1.2, 44)), kindled(dusk, 1.3)),
 
 	// ---- Splinter
@@ -321,68 +485,7 @@ export const effects: Effects = {
 	),
 	'duskregent:let-go': once(...before(1.4, flare(charm, 1.8, 0.14)), moths('#ff8ad0', 5, 0.35, 3, 1)),
 
-	// ---- Eclipse
-	'duskregent:light-goes': once(
-		...meanwhile(
-			{
-				band: {
-					...own('beams'),
-					ground: true,
-					from: [ECLIPSE * 1.05, 0.6],
-					to: [ECLIPSE * 0.7, 0],
-					repeat: [10, 1],
-					color: [hot(dusk.light, 1.3), hot('#ffe0a0', 1.5)],
-					alpha: [
-						[0, 0],
-						[0.3, 0.9],
-						[1, 1]
-					]
-				}
-			},
-			pooled(fade(NIGHT, 0.6), ECLIPSE, { fadeIn: 0.35, fade: 0.05 }),
-			edge(hot(dusk.body, 1.3), ECLIPSE, { fadeIn: 0.2, fade: 0.05 })
-		)
-	),
-	'duskregent:eclipse': once(
-		{ for: 2.2, ...pooled(fade('#1c0a30', 0.85), ECLIPSE, { fadeIn: 0.05, fade: 1 }) },
-		...blackSun(7.4, 2.7, 2.2),
-		// (its crown, thrown down on the ground)
-		{
-			for: 1.6,
-			band: {
-				...own('beams'),
-				ground: true,
-				from: [
-					[0, 0.4],
-					[0.3, ECLIPSE * 0.62],
-					[1, ECLIPSE * 0.72]
-				],
-				to: [
-					[0, 1],
-					[0.25, ECLIPSE],
-					[1, ECLIPSE]
-				],
-				repeat: [12, 1],
-				spin: 0.12,
-				color: [hot(charm.light, 1.5), hot(dusk.body, 1.4)],
-				alpha: [
-					[0, 1],
-					[0.6, 0.8],
-					[1, 0]
-				]
-			}
-		},
-		stamp('sigil_mask', [hot(dusk.light, 1.5), dusk.body], 3.4, 2.2, { spin: 0.15 }),
-		shock({ ...dusk, body: '#c02a8a' }, ECLIPSE, 0.5),
-		...after(0.1, shock({ deep: NIGHT, body: NIGHT, light: dusk.deep, heart: dusk.body }, ECLIPSE, 0.9, { solid: true, broad: 0.4 })),
-		reach(hot(dusk.light, 1.4), ECLIPSE, 2.2),
-		...raised(BREAST, flare(charm, 5, 0.18)),
-		moths('#1c0a2c', 30, 0.95, 8, 2),
-		moths(dusk.body, 10, 0.7, 7, 1.8),
-		cloud(['#4a2a68', NIGHT], 9, 2, 8, 1.3),
-		lit('#c02a8a', 2, 12, 1),
-		shakes(0.45, 0.6)
-	),
+	// ---- Eclipse: what is seen of it is on the place itself (`moonsClose`)
 	'duskregent:darkened': once(...impact(dusk, 1.3)),
 
 	// ---- what is on them
@@ -452,8 +555,9 @@ export const spells: Spells = {
 	enthrall: spell(charm.body, RAISE, { winds: 'duskregent:gathers', tie: 'duskregent:thread', holds: true, cast: 'duskregent:masked', on: 'target' }),
 	eclipse: spell(dusk.body, ULTIMATE, {
 		winds: 'duskregent:gathers',
-		stirs: 'duskregent:light-goes',
-		leaves: 'duskregent:eclipse',
+		hands: 'duskregent:in-hand',
+		zone: 'duskregent:moons',
+		ownGround: true,
 		hits: 'duskregent:darkened'
 	}),
 	'rc.enthralled': wears(charm.body, 'duskregent:enthralled', 'duskregent:let-go'),

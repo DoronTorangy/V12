@@ -3,6 +3,7 @@ import { QUICK_SAVE, quickLoad, saveInPlace } from './autosave'
 import { CARD, placeOf } from './card'
 import type { GameClientApi } from './clientApi'
 import type { CardCommand, GameView } from './view'
+import { withPad } from './pad/defaults'
 import { groundAttack, type Registry, type UnitTypeDef, upgradesOf } from '@v12-engine/engine'
 
 /*
@@ -582,4 +583,5 @@ export function clientActions(view: GameView): ActionDef<GameClientApi>[] {
  *
  * @beta
  */
-export const actionsOf = (view: GameView): ActionDef<GameClientApi>[] => withGameActions(clientActions(view), view.input?.keys?.actions)
+export const actionsOf = (view: GameView): ActionDef<GameClientApi>[] =>
+	withPad(withGameActions(clientActions(view), view.input?.keys?.actions), view.input?.pad)

@@ -1,23 +1,20 @@
 /** Cobb, the Slagbarrel: two barrels of fired clay, what comes out of them, and slag off the ladle */
 import type { FxBand, FxDef, FxPart, Gradient } from '@v12-engine/client'
-import { ahead, lasts, meanwhile, once, onWeapon, placed, shakes, stays, walled } from './bottomParts'
+import { ahead, goesIn, lane, lasts, meanwhile, once, onWeapon, placed, prints, shakes, stays, through, torn } from './bottomParts'
 import { PALETTES } from './colors'
 import {
-	after,
 	ANY_WAY,
+	BEFORE,
 	before,
 	BREAST,
-	burningUp,
 	cloud,
 	clouding,
 	cracked,
 	fade,
 	fireball,
-	fireRing,
 	flames,
 	flare,
 	gather,
-	halo,
 	hot,
 	impact,
 	inHand,
@@ -26,15 +23,14 @@ import {
 	mine,
 	moting,
 	own,
-	pooled,
+	type Palette,
 	raised,
 	ribbon,
 	shared,
 	shards,
 	shock,
 	sparks,
-	stained,
-	stamp
+	stained
 } from './parts'
 import { type Effects, spell, type Spells, THROW, ULTIMATE, wears } from './style'
 
@@ -145,6 +141,118 @@ const pellet: FxDef = lasts(
 	},
 	ribbon(slag.body, 0.16, 0.22)
 )
+/** Where the lumps of a poured puddle lie, in shares of how far it burns (to the side, ahead, how large, how turned): together they fill that, and no more */
+const LUMPS = [
+	[0, 0.05, 1.75, 0.3],
+	[0.05, -0.05, 1.7, 1.9],
+	[-0.05, 0, 1.7, 3.6],
+	[-0.5, 0.36, 0.95, 2.2],
+	[0.55, 0.22, 0.85, 4.1],
+	[0.35, -0.55, 0.9, 5.4],
+	[-0.5, -0.38, 0.9, 1.2],
+	[0.1, 0.62, 0.8, 5]
+] as const
+const BOOT = { shape: 'along', ground: true, ...own('pool'), from: -0.3, to: 0.3, width: 0.34 } as const
+const TONGUE = { shape: 'along', ground: true } as const
+/** The puddle in one colour, its lumps so large */
+const puddle = (color: FxBand['color'], size: number, alpha: number): FxPart[] =>
+	LUMPS.map(([x, z, large, turn], i): FxPart => {
+		const half = (large * POOL * size) / 2
+		return {
+			offset: [x * POOL, 0, z * POOL],
+			band: { ...TONGUE, ...mine('gob'), from: -half, to: half, width: half * 2, turn, color, alpha, fadeIn: 0.08 + i * 0.03, fade: 0.5 }
+		}
+	})
+/** The tongue of it that lies back the way the ladle came, for as long as the puddle does */
+const tongue = (color: FxBand['color'], size: number, alpha: number): FxPart[] =>
+	(
+		[
+			[0, -1.05, 1, 0.5],
+			[0.12, -0.72, 1.15, 2],
+			[-0.08, -1.36, 0.55, 3.9]
+		] as const
+	).map(([x, z, large, turn]): FxPart => {
+		const half = (large * POOL * 0.62 * size) / 2
+		return {
+			for: 3.9,
+			offset: [x * POOL, 0, z * POOL],
+			band: { ...TONGUE, ...mine('gob'), from: -half * 1.25, to: half * 1.25, width: half * 2, turn, color, alpha, fadeIn: 0.06, fade: 0.5 }
+		}
+	})
+/** Hotter than his slag as it lies: what the keg throws */
+const LAVA: Palette = { ...slag, body: '#ff8a1c', light: '#ffc040' }
+/** What slag thrown flat leaves on the ground under its whole way, as fast as it flies: burning, then black */
+const FLIES = 6.4
+const streak: FxPart = stays(
+	once(
+		...(
+			[
+				[0.62, 2, '#1a0a06', 0.9],
+				[0.44, 1.3, LAVA.body, 1],
+				[0.2, 0.9, '#fff0b0', 1]
+			] as const
+		).map(([wide, time, color, alpha], i): FxPart => ({
+			for: time,
+			offset: [0, -1.2, 0],
+			...lane(FLIES, wide, {
+				...mine('spill'),
+				every: 2.6,
+				to: [
+					[0, 0.6],
+					[0.25 / time, FLIES],
+					[1, FLIES]
+				],
+				width: [
+					[0, wide * 2],
+					[0.3, wide * 2],
+					[1, wide * (i ? 0.5 : 1.8)]
+				],
+				ends: [0.1, 0.3],
+				color: i ? hot(color, 1.7) : color,
+				alpha: [
+					[0, alpha],
+					[0.55, alpha * 0.9],
+					[1, 0]
+				]
+			})
+		}))
+	)
+)
+const streaks: FxPart[] = [streak, { offset: [0, -1.1, 0], ...flames(slag, 0.2, 0, 0.8, 0.8, { bursts: undefined, rate: 44 }) }]
+/** A lump of the keg's: wide, ragged and dripping */
+const molten: FxPart[] = [
+	...torn(LAVA, 2.6, 1.5),
+	{
+		particles: {
+			...shared('glow', 'soft'),
+			rate: 40,
+			lifetime: 0.12,
+			speed: 0,
+			size: [[0, 0.9, 1.4]],
+			angle: ANY_WAY,
+			color: [hot('#fff0b0', 1.9), hot(slag.light, 1.8)],
+			alpha: 1,
+			blend: 'alpha',
+			local: true
+		}
+	},
+	{
+		particles: {
+			...own('drop'),
+			shape: { type: 'sphere', radius: 0.25 },
+			rate: 46,
+			lifetime: [0.25, 0.5],
+			speed: [0.5, 2.5],
+			gravity: 11,
+			billboard: 'stretched',
+			stretch: [1.2, 2.2],
+			size: [[0, 0.2, 0.42]],
+			color: [hot(slag.light, 1.8), hot(slag.body, 1.6)],
+			alpha: 1,
+			blend: 'alpha'
+		}
+	}
+]
 /** One turn of a loaded barrel: a clay shell that goes round him, hot at its foot */
 const shell = (phase: number): FxPart => ({
 	orbit: { radius: 0.95, turns: 0.9, phase, height: 1.5 },
@@ -154,6 +262,31 @@ const shell = (phase: number): FxPart => ({
 export const effects: Effects = {
 	// Two Barrels: each of the spray
 	'slagbarrel:pellet': pellet,
+	// the straight one is the heaviest of the five, and the last shell he has goes off like two
+	'slagbarrel:shot-leaves': once(
+		...fireball(0.9, 0.22),
+		flare(slag, 2, 0.1),
+		shot(10, 15, 0.24, 0.22),
+		cloud(SMOKE, 4, 0.7, 2.6, 0.8, { shape: 'point', direction: ahead(0.4, 0.35) }),
+		lit(slag.body, 1, 5, 0.15)
+	),
+	'slagbarrel:shot': lasts(...torn(slag, 2.8, 0.85), ribbon(slag.heart, 0.2, 0.16)),
+	'slagbarrel:shot-heavy': lasts(...torn(slag, 4, 1.5), { ...clouding(SMOKE, 40, 0.5, 0.4, 0.5) }, ribbon(slag.heart, 0.34, 0.2)),
+	'slagbarrel:shot-hits': goesIn(
+		...fireball(0.8, 0.24),
+		flare(slag, 1.9, 0.1),
+		sparks(slag, { count: 12, speed: 9, size: 0.24, life: 0.4, way: ahead(0.9, 0.9) }),
+		...shards(CLAY, 3, 0.26, { high: 0, speed: 5 })
+	),
+	'slagbarrel:shot-hits-heavy': goesIn(
+		...fireball(1.5, 0.32),
+		flare(slag, 3.2, 0.13),
+		...through(slag, 2.6, 1.6, 0.2),
+		sparks(slag, { count: 22, speed: 12, size: 0.3, life: 0.5, way: ahead(0.9, 0.9) }),
+		...shards(CLAY, 7, 0.34, { high: 0, speed: 7 }),
+		lit(slag.body, 1, 5, 0.18),
+		shakes(0.1, 0.13)
+	),
 	'slagbarrel:pellet-in': once(flare(slag, 0.9, 0.1), sparks(slag, { count: 5, speed: 5, size: 0.16, life: 0.3 })),
 	'slagbarrel:peppered': once(
 		...before(1.1, flare(slag, 1.2, 0.1), sparks(slag, { count: 8, speed: 7, size: 0.18, life: 0.35 })),
@@ -251,20 +384,47 @@ export const effects: Effects = {
 		kindled(slag, 1.6),
 		...meanwhile({ ...flames(slag, 0.25, 0, 0.7, 0.4, { bursts: undefined, rate: 26 }) })
 	),
+	// it comes over in one throw, long and thin behind and heavy ahead
 	'slagbarrel:pours': once(
-		...raised(0.3, ...fireball(2.2, 0.5)),
-		shock(slag, POOL * 1.1, 0.4),
+		...tongue('#2c0e08', 1.15, 0.97),
+		...tongue(hot(slag.body, 1.5), 0.95, 0.95),
+		...tongue(hot('#ffb030', 1.7), 0.5, 0.8),
+		...raised(0.3, ...fireball(2, 0.5)),
+		{
+			for: 0.45,
+			band: {
+				...TONGUE,
+				...own('tail'),
+				from: [
+					[0, -POOL * 2.2],
+					[1, -POOL * 0.6]
+				],
+				to: [
+					[0, -POOL],
+					[0.25, POOL * 0.9],
+					[1, POOL]
+				],
+				width: [1.1, 1.8],
+				color: burning,
+				alpha: [
+					[0, 1],
+					[0.5, 1],
+					[1, 0]
+				]
+			}
+		},
 		{
 			particles: {
 				...own('drop'),
-				shape: { type: 'hemisphere', radius: 0.5 },
-				bursts: [{ at: 0, count: 26 }],
-				lifetime: [0.4, 0.8],
-				speed: [3, 7.5],
+				shape: { type: 'hemisphere', radius: 0.7 },
+				direction: ahead(0.9, 0.9),
+				bursts: [{ at: 0, count: 30 }],
+				lifetime: [0.35, 0.75],
+				speed: [2, 7.5],
 				gravity: 13,
 				billboard: 'stretched',
-				stretch: [1.2, 2],
-				size: [0.55, 0.25],
+				stretch: [1.2, 2.4],
+				size: [[0, 0.25, 0.6]],
 				color: [hot(slag.light, 1.7), hot(slag.body, 1.5)],
 				alpha: 1,
 				blend: 'alpha'
@@ -273,66 +433,42 @@ export const effects: Effects = {
 		lit(slag.body, 1.5, 7, 0.4),
 		shakes(0.1, 0.2)
 	),
+	// uneven: lumps of it run into each other, and a tongue of it lies back the way the ladle came
 	'slagbarrel:slag': lasts(
-		// its crust, the fire under it, and the seams it breaks open along
-		pooled('#3a120a', POOL * 0.98, { spin: 0.03, alpha: 0.95 }),
-		pooled(hot(slag.body, 1.5), POOL * 0.96, { spin: -0.05, alpha: 0.7 }),
+		...puddle('#2c0e08', 1.12, 0.97),
+		...puddle(hot(slag.body, 1.5), 0.96, 0.95),
+		...puddle(hot('#ffb030', 1.7), 0.6, 0.8),
 		{
 			band: {
 				shape: 'along',
-				...own('goldseams'),
+				...own('molten'),
 				ground: true,
-				from: -POOL * 0.68,
-				to: POOL * 0.68,
-				width: POOL * 1.36,
-				repeat: [1, 1],
-				spin: 0.07,
-				ends: 0.1,
-				color: hot('#ffe070', 1.9),
+				from: -POOL * 0.85,
+				to: POOL * 0.85,
+				width: POOL * 1.7,
+				turn: 0.7,
+				color: hot('#fff0a0', 2),
 				fadeIn: 0.25,
 				fade: 0.4
 			}
 		},
-		{
-			band: {
-				...own('shockwave'),
-				ground: true,
-				from: POOL * 0.84,
-				to: POOL,
-				repeat: [4, 1],
-				spin: 0.2,
-				color: hot('#ffb838', 1.8),
-				far: hot(slag.body, 1.5),
-				fadeIn: 0.15,
-				fade: 0.4
-			}
-		},
-		{
-			band: {
-				...burningUp(slag),
-				from: POOL * 0.9,
-				to: POOL * 0.97,
-				rise: 0.75,
-				repeat: [7, 1],
-				color: hot('#ffd060', 1.7),
-				far: hot(slag.body, 1.6),
-				fadeIn: 0.2,
-				fade: 0.4
-			}
-		},
-		flames(slag, POOL * 0.75, 0, 0.9, 0.7, { bursts: undefined, rate: 16 }),
+		// (it burns in tongues here and there, not all the way round)
+		...LUMPS.map(([x, z, size], i): FxPart => ({
+			...flames(slag, size * 0.55, 0, 0.75 + (i % 3) * 0.25, 0.7, { bursts: undefined, rate: 5 + (i % 2) * 4 }),
+			offset: [x * POOL, 0.05, z * POOL]
+		})),
 		// (it blisters)
 		{
 			offset: [0, 0.08, 0],
 			particles: {
 				texture: 'bubble',
-				shape: { type: 'cylinder', radius: POOL * 0.75, height: 0.05 },
+				shape: { type: 'cylinder', radius: POOL * 0.7, height: 0.05 },
 				rate: 12,
 				lifetime: [0.3, 0.6],
 				speed: 0.2,
 				size: [
 					[0, 0.1],
-					[0.85, 0.5, 0.8],
+					[0.85, 0.35, 0.8],
 					[1, 0]
 				],
 				color: hot('#ffd060', 1.7),
@@ -344,121 +480,188 @@ export const effects: Effects = {
 		moting(slag, 10, 0.24, { radius: POOL * 0.8, high: 0.3, up: 2.2 }),
 		{ offset: [0, 0.6, 0], light: { color: slag.body, intensity: 0.7, range: 5, fade: 0.5, flicker: 0.25 } }
 	),
-	'slagbarrel:cools': once(stained('#140c0ac0', POOL * 0.95, 3), cloud(SMOKE, 6, 0.9, 0.9, 1.4)),
+	'slagbarrel:cools': once(
+		...puddle('#140c0a', 1, 0.75).map((part): FxPart => ({ ...part, for: 1.2 })),
+		stained('#140c0ac0', POOL * 0.9, 3),
+		cloud(SMOKE, 6, 0.9, 0.9, 1.4)
+	),
 	'slagbarrel:scalded': once(...before(0.7, sparks(slag, { count: 6, speed: 4, size: 0.18, life: 0.4 }), flames(slag, 0.45, 5, 0.8, 0.45))),
 
-	// Load on the Run
-	'slagbarrel:runs': lasts(
-		...walled(2.8, 0.42, 1.2, { ...burningUp(slag), repeat: [2, 1], color: hot('#ffd060', 1.7), far: hot(slag.body, 1.6) }),
-		{
-			band: {
-				shape: 'along',
-				...own('tail'),
-				ground: true,
-				from: -3,
-				to: 0.5,
-				width: 1.6,
-				color: hot('#ffc050', 1.7),
-				far: hot(slag.body, 1.5),
-				fadeIn: 0.05,
-				fade: 0.35
-			}
-		},
-		...before(0.6, flames(slag, 0.45, 0, 0.9, 0.5, { bursts: undefined, rate: 90 }), clouding(SMOKE, 50, 0.7, 0.8, 0.6))
+	// Load on the Run: embers off his heels, and a belt of shells round him that he feeds from
+	'slagbarrel:sets-off': once(
+		shock(slag, 1.5, 0.3),
+		cloud('#b09a7c', 6, 0.7, 2.4, 0.7),
+		...before(1.1, flare(slag, 1.6, 0.11), sparks(slag, { count: 12, speed: 6, size: 0.2, life: 0.4 }))
 	),
-	// both are in: two shells go up, and snap shut
-	'slagbarrel:snaps': once(
-		...before(1.4, flare(slag, 2.4, 0.14), sparks(slag, { count: 18, speed: 7, size: 0.22, life: 0.45 })),
-		shock(slag, 1.6, 0.35),
-		...[-1, 1].map((side): FxPart => ({
-			for: 0.5,
-			path: (age) => [side * (0.5 + age * 1.6), 1.7 + age * 6.5 - age * age * 15, -age * 0.8],
-			model: { src: 'folk/keg_shot.glb', scale: 0.6, turn: side, spin: 12, tumble: 9, fade: 0.1 }
+	'slagbarrel:runs': lasts(
+		...[-0.28, 0.28].map((side): FxPart => ({
+			offset: [side, 0.08, 0],
+			trail: { color: fade(slag.light, 0.9), width: 0.7, time: 0.8, soft: true, blend: 'alpha', taper: true }
 		})),
-		...shards(CLAY, 6, 0.26, { high: 1.3, speed: 4 })
+		{ ...flames(slag, 0.4, 0, 0.7, 0.45, { bursts: undefined, rate: 40 }), offset: [0, 0.15, 0] },
+		{ ...clouding(SMOKE, 12, 0.6, 0.6, 0.7), offset: [0, 0.2, 0] },
+		...[0, 0.25, 0.5, 0.75].map((phase): FxPart => ({
+			orbit: { radius: 0.92, turns: 0.8, phase, height: 1.05 },
+			model: { src: 'folk/keg_shot.glb', turn: 1.57, scale: 0.55, fadeIn: 0.1, fade: 0.15 }
+		})),
+		// (each of them lit at its foot)
+		...[0, 0.25, 0.5, 0.75].map((phase): FxPart => ({
+			orbit: { radius: 0.92, turns: 0.8, phase, height: 1.05 },
+			trail: { color: hot(slag.light, 1.6), width: 0.24, time: 0.16, taper: true }
+		})),
+		{
+			offset: [0, 1.05, 0],
+			band: {
+				...own('goldseams'),
+				from: 0.85,
+				to: 0.99,
+				rise: 0.1,
+				repeat: [4, 1],
+				spin: 5,
+				color: hot(slag.light, 1.5),
+				alpha: 0.8,
+				fadeIn: 0.1,
+				fade: 0.15
+			}
+		}
+	),
+	// one is in: it jumps up off his hand, and the breech snaps shut on it
+	'slagbarrel:snaps': once(
+		...before(1.5, flare(slag, 1.7, 0.12), sparks(slag, { count: 9, speed: 6, size: 0.2, life: 0.35 })),
+		{
+			for: 0.42,
+			path: (age) => [0.5 - age * 0.9, 1.9 + age * 6.5 - age * age * 17, 0.2],
+			model: { src: 'folk/keg_shot.glb', scale: 0.75, turn: 1, spin: 14, tumble: 9, fade: 0.08 }
+		},
+		{
+			for: 0.25,
+			band: { ...own('shockwave'), ground: true, from: [0.5, 1.1], to: [0.8, 1.45], color: hot(slag.light, 1.6), alpha: [1, 0] }
+		}
 	),
 
 	// The Whole Keg
 	'slagbarrel:keg-drawn': once(
 		gather(slag, 2, 90, 0.26),
-		...meanwhile(
-			{
-				band: {
-					...own('molten'),
-					shape: 'along',
-					ground: true,
-					from: [-0.6, -2],
-					to: [0.6, 2],
-					width: [1.2, 4],
-					color: hot(slag.light, 1.6),
-					alpha: [0.2, 1]
-				}
-			},
-			{ band: { ...burningUp(slag), from: [2.6, 0.9], to: [2.8, 1.1], rise: [0.4, 1.8], repeat: [4, 1], alpha: [0.3, 1] } }
-		)
+		kindled(slag, 2),
+		...meanwhile({ point: 'launch', ...flames(slag, 0.3, 0, 1, 0.4, { bursts: undefined, rate: 40, front: BEFORE }) })
 	),
 	'slagbarrel:in-hand': inHand(slag, 0.8),
 	'slagbarrel:keg': once(
-		...raised(1, ...fireball(3.2, 0.6), flare(slag, 5.5, 0.16)),
-		fireRing(slag, 2.6, 2, 0.7),
-		shock(slag, 3.4, 0.5),
-		...after(0.1, shock(slag, 2.6, 0.55)),
-		stamp('sigil_kiln', burning, 2.5, 1.4, { spin: 0.4 }),
-		...cracked(1.8, 4, slag),
+		...raised(1, ...fireball(3.4, 0.6), flare(slag, 5.5, 0.16)),
+		stays(once(...cracked(1.8, 4, slag))),
 		...raised(1, sparks(slag, { count: 46, speed: 13, size: 0.3, life: 0.8 })),
 		...shards(CLAY, 15, 0.4, { high: 1, speed: 8 }),
 		cloud(SMOKE, 9, 1.4, 4.5, 1.2),
 		lit(slag.body, 2.2, 10, 0.6),
 		shakes(0.4, 0.4)
 	),
+	// all of it on him: the keg hangs roped under his barrels with its fuse lit, they glow, and the ground burns where he treads
 	'slagbarrel:keg-on': lasts(
-		...halo(slag, 1, 1.5),
 		{
+			point: 'launch',
+			offset: [0, -0.95, 0],
+			model: { src: 'folk/powder_keg.glb', turn: 0, scale: 0.8, fadeIn: 0.1, fade: 0.2 }
+		},
+		...[-0.84, -0.6].map((high): FxPart => ({
+			point: 'launch',
+			offset: [0, high, 0],
+			band: { ...own('rope'), from: 0.36, to: 0.41, rise: 0.17, repeat: [7, 1], color: '#f0d9a8', lit: true, fadeIn: 0.1, fade: 0.2 }
+		})),
+		...[-0.3, 0.3].map((side): FxPart => ({
+			point: 'launch',
+			offset: [side, -0.55, 0],
 			band: {
-				...burningUp(slag),
-				from: 0.95,
-				to: 1.08,
-				rise: 1,
-				repeat: [4, 1],
-				spin: 0.5,
-				color: hot('#ffd060', 1.7),
-				far: hot(slag.body, 1.6),
-				fadeIn: 0.15,
-				fade: 0.3
+				...own('rope'),
+				shape: 'along',
+				facing: 'camera',
+				from: 0,
+				to: 0.02,
+				rise: 0.6,
+				width: 0.17,
+				repeat: [3, 1],
+				color: '#f0d9a8',
+				lit: true,
+				fadeIn: 0.1,
+				fade: 0.2
 			}
-		},
-		// the keg goes round him on its chain, its fuse lit
+		})),
 		{
-			orbit: { radius: 1.05, turns: 0.45, height: 1 },
-			model: { src: 'folk/powder_keg.glb', turn: 0, scale: 0.72, spin: 1.5, fadeIn: 0.1, fade: 0.2 }
-		},
-		{
-			orbit: { radius: 1.05, turns: 0.45, height: 1.85 },
+			point: 'launch',
+			offset: [0.1, -0.1, 0],
 			particles: {
 				...shared('ember', 'spark'),
 				shape: { type: 'hemisphere', radius: 0.05 },
-				rate: 40,
-				lifetime: [0.15, 0.35],
-				speed: [1.5, 3.5],
-				gravity: 5,
+				rate: 60,
+				lifetime: [0.15, 0.4],
+				speed: [1.5, 4],
+				gravity: 6,
 				billboard: 'stretched',
-				stretch: [2, 4],
-				size: [0.24, 0.05],
-				color: [hot(slag.heart, 1.8), hot(slag.light, 1.6)],
+				stretch: [2, 5],
+				size: [0.26, 0.05],
+				color: [hot(slag.heart, 1.9), hot(slag.light, 1.7)],
 				alpha: 1,
-				blend: 'alpha'
+				blend: 'alpha',
+				front: BEFORE
 			}
 		},
-		{
-			orbit: { radius: 1.05, turns: 0.45, height: 1.4 },
-			trail: { color: fade(slag.light, 0.9), width: 0.4, time: 0.45, soft: true, blend: 'alpha', taper: true }
-		},
-		...onWeapon(slag, 0.55),
-		{ point: 'launch', ...flames(slag, 0.15, 0, 0.75, 0.4, { bursts: undefined, rate: 24 }) },
-		moting(slag, 12, 0.26, { radius: 0.8, high: 1.4, up: 2 }),
+		...onWeapon(slag, 0.38),
+		{ point: 'launch', ...flames(slag, 0.16, 0, 1, 0.45, { bursts: undefined, rate: 34, front: BEFORE }) },
+		// (the heat off the barrels)
+		{ point: 'launch', ...clouding(SMOKE, 9, 0.6, 0.9, 1, { alpha: [0.6, 0] }) },
+		moting(slag, 16, 0.26, { radius: 0.5, high: 1.3, up: 2.4 }),
+		prints(
+			once(
+				{
+					for: 2.2,
+					band: {
+						...BOOT,
+						color: '#160a06',
+						alpha: [
+							[0, 0.9],
+							[0.5, 0.75],
+							[1, 0]
+						]
+					}
+				},
+				{ for: 0.9, band: { ...BOOT, width: 0.24, color: hot(slag.light, 1.7), far: hot(slag.body, 1.6), alpha: [1, 0] } },
+				flames(slag, 0.12, 3, 0.55, 0.5)
+			)
+		),
 		{ light: { color: slag.body, intensity: 0.6, range: 4.5, fade: 0.3, flicker: 0.25 } }
 	),
-	'slagbarrel:keg-spent': once(cloud(SMOKE, 7, 1, 2.2, 1.1), ...shards(CLAY, 9, 0.34, { high: 1, speed: 4 }), shock(slag, 1.8, 0.35))
+	// and what comes out of it: a wall of fire at the muzzle, five lumps through everybody, and the ground burning under each
+	'slagbarrel:molten': lasts(...molten, ...streaks),
+	'slagbarrel:shot-keg': lasts(
+		stays(
+			once(
+				blown(FAN.length * 0.95, 0.42, 0, { arc: 1.15 }),
+				blown(FAN.length * 0.55, 0.26, 0.05, { arc: 1, color: hot('#fff0c0', 2), far: hot('#ffb040', 1.8) }),
+				...fireball(1.5, 0.3),
+				shot(20, 19, 0.3, 0.28),
+				shakes(0.14, 0.14)
+			)
+		),
+		...molten,
+		...streaks
+	),
+	'slagbarrel:molten-in': goesIn(
+		...fireball(1.5, 0.3),
+		...through(LAVA, 4.4, 2, 0.26),
+		flare(slag, 2.6, 0.12),
+		sparks(slag, { count: 14, speed: 12, size: 0.28, life: 0.45, way: ahead(0.7, 0.7) }),
+		lit(slag.body, 0.9, 5, 0.18)
+	),
+	// (the same on whoever a piece of the spray goes through, at the height of their breast)
+	'slagbarrel:molten-through': once(
+		...before(
+			1.1,
+			...fireball(1.5, 0.3),
+			...through(LAVA, 4.4, 2, 0.26),
+			flare(slag, 2.6, 0.12),
+			sparks(slag, { count: 14, speed: 12, size: 0.28, life: 0.45, way: ahead(0.7, 0.7) })
+		)
+	),
+	'slagbarrel:keg-spent': once(cloud(SMOKE, 7, 1, 2.2, 1.1), ...shards(CLAY, 9, 0.34, { high: 1, speed: 4 }))
 }
 
 export const spells: Spells = {
@@ -484,14 +687,21 @@ export const spells: Spells = {
 		cast: 'slagbarrel:pours',
 		zone: 'slagbarrel:slag',
 		over: 'slagbarrel:cools',
-		hits: 'slagbarrel:scalded'
+		hits: 'slagbarrel:scalded',
+		ownGround: true
 	}),
-	loadontherun: spell(slag.body, undefined, { rushes: 'slagbarrel:runs', lands: 'slagbarrel:snaps', quiet: true }),
+	loadontherun: spell(slag.body, undefined, { cast: 'slagbarrel:sets-off', on: 'caster', quiet: true }),
+	'rc.loadrun': wears(slag.body, 'slagbarrel:runs'),
+	'rc.shellin': wears(slag.body, 'slagbarrel:snaps'),
 	wholekeg: spell(slag.body, ULTIMATE, {
 		stirs: 'slagbarrel:keg-drawn',
 		hands: 'slagbarrel:in-hand',
 		cast: 'slagbarrel:keg',
 		on: 'caster',
+		// (his shots while it lasts)
+		flies: 'slagbarrel:molten',
+		flat: 1.25,
+		hits: 'slagbarrel:molten-through',
 		quiet: true
 	}),
 	'rc.keg': wears(slag.body, 'slagbarrel:keg-on', 'slagbarrel:keg-spent')

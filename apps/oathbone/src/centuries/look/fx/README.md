@@ -15,7 +15,7 @@ spells['rc.drowning'] = wears(of.body, 'aldrec:drowning', 'aldrec:letgo')
 
 ## When an effect is played
 
-All in `Options` (`style.ts`), all turned the way the ability is aimed (+z is ahead). `winds` in the hand and `stirs` round the feet while it is cast; `cast` as it goes off; `flies` on what it sends; `strike` where that arrives; `hits` on each one it hurts; `tie` and `line` between two; `rushes` and `lands` for a dash; `zone`, `over`, `waits` for ground that lasts or is about to burst; `worn`, `gone`, `bond` for states. `quiet`: its ground is not marked. The marks on the ground (the aim, the warning, a zone's edge) are made from the ability itself: do not draw them.
+All in `Options` (`style.ts`), all turned the way the ability is aimed (+z is ahead). `winds` in the hand and `stirs` round the feet while it is cast; `cast` as it goes off; `flies` on what it sends, `flies2` on what the game sends later in its name (a wave on its way back); `strike` where that arrives; `hits` on each one it hurts; `tie` and `line` between two; `rushes` and `lands` for a dash; `zone`, `over`, `waits` for ground that lasts or is about to burst; `worn`, `gone`, `bond` for states, and `faces` on each of the two of a bond, turned to the other. `quiet`: its ground is not marked. The marks on the ground (the aim, the warning, a zone's edge) are made from the ability itself: do not draw them.
 
 ## The parts
 

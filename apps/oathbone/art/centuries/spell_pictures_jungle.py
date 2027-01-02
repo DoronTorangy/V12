@@ -216,6 +216,27 @@ def brambles():
 	return value, inside * (0.45 + 0.55 * (1 - P.v))
 
 
+def thornbush():
+	"""One bush of thorn canes out of one foot: they fan out, hang over and end inside the picture, so that bushes stand in one another and no edge is seen"""
+	random = np.random.default_rng(941)
+	made = Relief()
+	for i in range(15):
+		lean = (i / 14 * 2 - 1) + 0.16 * (random.random() - 0.5)
+		high = (0.95 + 0.75 * random.random()) * (1 - 0.42 * abs(lean))
+		foot, far = lean * 0.16, lean * 0.62
+		way = curl([(foot, -0.9), (foot + far * 0.3, -0.9 + high * 0.6), (foot + far * 0.75, -0.9 + high), (foot + far * 1.25, -0.9 + high * (0.72 + 0.2 * random.random()))], 6)
+		over = 0.3 * random.random()
+		made.limb(P.x, P.y, way, 0.042, 0.01, over)
+		for at in range(3, len(way) - 1, 2):
+			(ax, ay), (bx, by) = way[at], way[at + 1]
+			turn = math.atan2(by - ay, bx - ax) + (1 if (at // 2) % 2 else -1) * 1.1
+			size = 0.13 * (1 - 0.4 * at / len(way))
+			made.limb(P.x, P.y, [(ax, ay), (ax + math.cos(turn) * size, ay + math.sin(turn) * size)], 0.026, 0.002, over + 0.05)
+	value, inside = made.painted(0.2, 942, 1.5)
+	# (dark at its foot, where it goes into the earth)
+	return value * (0.45 + 0.55 * step(-0.9, -0.1, P.y)), inside * step(-0.95, -0.78, P.y + 0.06 * cloud(P.u, P.v, 9, 9, 943))
+
+
 def scythe(way_=1):
 	"""One of its two forelegs as it snaps shut: a hooked blade, teeth along its inner edge, its point to the right (`way_` -1: to the left)"""
 	made = Relief()
@@ -305,6 +326,22 @@ def child():
 	return np.clip(value * 0.75 + 0.5 * rim - 0.8 * eye, 0, 1), inside
 
 
+def torn():
+	"""Ground torn open and wet: lumps and dark holes, cords running through them, a shine where it is wet, and an edge that runs out in tongues"""
+	wander = P.u + 0.2 * (cloud(P.u, P.v, 6, 6, 951, 3) - 0.5), P.v + 0.2 * (cloud(P.u, P.v, 6, 6, 952, 3) - 0.5)
+	depth = 0.66 - P.r + 0.9 * (cloud(*wander, 6, 6, 953, 4) - 0.5)
+	inside = step(0.0, 0.07, depth)
+	near, second, _ = cells(*wander, 8, 8, 954)
+	lumps = np.sqrt(np.clip(1 - (near / 0.8) ** 2, 0, 1))
+	cords = line(second - near, 0.16) * cloud(P.u, P.v, 9, 9, 956, 2)
+	holes = step(0.56, 0.72, cloud(*wander, 7, 7, 955, 3))
+	height = (lumps * 0.5 + cords * 0.45 + 0.4 * step(0.0, 0.22, depth)) * (1 - 0.8 * holes)
+	light = lit_from_above(height, 1.5)
+	wet = np.clip(light - 0.68, 0, 1) * 1.6
+	value = (0.18 + 0.75 * light * (0.6 + 0.4 * cords)) * (1 - 0.75 * holes) + wet
+	return np.clip(value, 0, 1), inside
+
+
 PICTURES = {
 	'antlers': antlers,
 	'moss': moss,
@@ -313,12 +350,14 @@ PICTURES = {
 	'blaze': blaze,
 	'six_eyes': six_eyes,
 	'brambles': brambles,
+	'thornbush': thornbush,
 	'scythe': scythe,
 	'scythe_left': lambda: scythe(-1),
 	'ribs': ribs,
 	'scream': scream,
 	'hands': hands,
 	'child': child,
+	'torn': torn,
 }
 for name, painter in PICTURES.items():
 	if not asked or name in asked:

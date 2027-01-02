@@ -2,8 +2,9 @@
 import { applyBuff, checkRules, damaged, type Entity, hasBuff, illusion, laneMinion, statsOf, type World } from '@v12-engine/engine'
 import { checkDeterminism, order, run } from '@v12-engine/engine/testing'
 import { describe, expect, it } from 'vitest'
+import { steered } from '../src/centuries/heroes/fusewick'
 import { middle } from '../src/centuries/heroes/middle'
-import { cast, everyAbilityWorks, game, match, meet, THEM, US } from './centuriesMatch'
+import { cast, draw, everyAbilityWorks, game, match, meet, THEM, US } from './centuriesMatch'
 import { SIDES } from '../src/centuries/numbers'
 
 const all = (world: World, type: string) => [...world.units.values()].filter((one) => one.alive && one.def.id === type)
@@ -81,17 +82,41 @@ describe('The heroes of the middle place', () => {
 		world.dispose()
 	})
 
-	it('leaves arms that are as strong as they are learnt, and are hers', async () => {
+	it('has the great arm fall along the line Vaela draws, and again, twice, whichever way she turns it', async () => {
 		const { world, us, them } = await match('krakenbride', 'tidesworn')
-		meet(world, us, them, 5)
-		cast(world, us, 'krakenrise', them)
-		run(world, 1.5)
-		const arms = all(world, 'rc.krakenarm')
-		expect(arms).toHaveLength(5)
-		expect(arms[0].maxHealth).toBe(280 + 270)
-		expect(arms[0].health).toBe(arms[0].maxHealth)
-		run(world, 11)
-		expect(all(world, 'rc.krakenarm')).toHaveLength(0)
+		meet(world, us, them, 7)
+		const side = world.spawn('gustcleaver', SIDES.forsworn.keeper, { x: 54.5, z: 27 })
+		for (const one of [them, side]) still(world, one)
+		us.abilities.forEach((one) => (one.cooldown = 0))
+		const slam = (point: { x: number; z: number }, to?: { x: number; z: number }) => {
+			if (to) draw(world, us, 'krakenrise', point, to)
+			else order(world, [us], { type: 'cast', ability: 'krakenrise', point })
+			let thrown = false
+			const took = new Map<Entity, number>()
+			for (const one of [them, side]) one.health = one.maxHealth
+			const stop = world.events.on(damaged, ({ target, amount, ability }) => void (ability === 'krakenrise' && took.set(target, amount)))
+			run(world, 1.7, () => ((thrown ||= hasBuff(them, 'rc.thrown')), false))
+			stop()
+			return { thrown, them: took.get(them) ?? 0, side: took.get(side) ?? 0 }
+		}
+		// from the root at x 54 toward them: who stands aside of the strip is not hurt
+		const first = slam({ x: 54.5, z: 22 }, { x: 60, z: 22 })
+		expect(first.thrown).toBe(true)
+		expect(first.them).toBeGreaterThan(100)
+		expect(first.side).toBe(0)
+		expect(all(world, 'rc.greatarm')).toHaveLength(1)
+		const root = { ...all(world, 'rc.greatarm')[0].pos }
+		// turned a quarter: the other one
+		const second = slam({ x: 54.5, z: 40 })
+		expect(second.them).toBe(0)
+		expect(second.side).toBeGreaterThan(50)
+		const third = slam({ x: 70, z: 22 })
+		expect(third.them).toBeGreaterThan(100)
+		expect(all(world, 'rc.greatarm').map(({ pos }) => pos)).toEqual([root])
+		// three, and no more
+		expect(us.abilities.find(({ id }) => id === 'krakenrise')!.recast).toBeUndefined()
+		run(world, 6)
+		expect(all(world, 'rc.greatarm')).toHaveLength(0)
 		world.dispose()
 	})
 
@@ -160,6 +185,132 @@ describe('The heroes of the middle place', () => {
 		expect(us.pos.x).toBeLessThan(from - 4)
 		expect(us.health).toBeGreaterThanOrEqual(health)
 		expect(them.health).toBeLessThan(theirs - 50)
+		world.dispose()
+	})
+
+	it('has Fusewick steer his rocket round to somebody, and the fireworks go on past them', async () => {
+		const { world, us, them } = await match('fusewick', 'tidesworn')
+		meet(world, us, them, 12)
+		const beyond = world.spawn('gustcleaver', SIDES.forsworn.keeper, { x: them.pos.x, z: 27 })
+		for (const one of [them, beyond]) still(world, one)
+		const from = { ...us.pos }
+		// sent off to the side: he turns it from there
+		order(world, [us], { type: 'cast', ability: 'grandfinale', point: { x: us.pos.x, z: 30 } })
+		run(world, 0.7)
+		expect(steered(world, us)).toBeDefined()
+		const hurt: Entity[] = []
+		world.events.on(damaged, ({ ability, target }) => void (ability === 'grandfinale' && hurt.push(target)))
+		order(world, [us], { type: 'move', point: { x: 40, z: 22 } })
+		for (let i = 0; i < 40 && steered(world, us); i++) {
+			world.issue({ type: 'steer', player: US, ability: 'grandfinale', point: { ...them.pos } })
+			run(world, 0.1)
+		}
+		// he could not walk meanwhile
+		expect(us.pos.x).toBeCloseTo(from.x, 1)
+		run(world, 1.2)
+		expect(hurt.filter((one) => one === them).length).toBeGreaterThanOrEqual(2)
+		expect(hasBuff(us, 'rc.steers')).toBe(false)
+		world.dispose()
+	})
+
+	it('has the rocket go off when Fusewick presses again, and go out when he is stunned', async () => {
+		const { world, us, them } = await match('fusewick', 'tidesworn')
+		still(world, them)
+		meet(world, us, them, 10)
+		const fly = () => {
+			ready(us)
+			order(world, [us], { type: 'cast', ability: 'grandfinale', point: { ...them.pos } })
+			run(world, 1)
+			expect(steered(world, us)).toBeDefined()
+		}
+		fly()
+		const before = them.health
+		order(world, [us], { type: 'cast', ability: 'grandfinale' })
+		run(world, 1.2)
+		expect(steered(world, us)).toBeUndefined()
+		expect(them.health).toBeLessThan(before - 50)
+		fly()
+		const then = them.health
+		applyBuff(world, us, 'rc.stunned', 0.5, them)
+		run(world, 1.5)
+		expect(steered(world, us)).toBeUndefined()
+		expect(them.health).toBeGreaterThanOrEqual(then)
+		world.dispose()
+	})
+
+	it('runs lightning from Torrun to his rod with each ability, and from rod to rod by itself', async () => {
+		const { world, us, them } = await match('stormshepherd', 'tidesworn')
+		meet(world, us, them, 4)
+		const aside = world.spawn('gustcleaver', SIDES.forsworn.keeper, { x: 56, z: 25.5 })
+		for (const one of [them, aside]) still(world, one)
+		const hurt: Entity[] = []
+		world.events.on(damaged, ({ ability, target }) => void (ability === 'skybreak' && hurt.push(target)))
+		const plant = (x: number, z: number) => order(world, [us], { type: 'cast', ability: 'skybreak', point: { x, z } })
+		// beyond them: they stand between him and it
+		plant(us.pos.x + 7, 22)
+		run(world, 0.6)
+		expect(hurt).toEqual([them])
+		// any ability of his sends it through them again
+		ready(us)
+		order(world, [us], { type: 'cast', ability: 'headwind', point: { x: us.pos.x, z: 18 } })
+		run(world, 0.6)
+		expect(hurt).toEqual([them, them])
+		// a second rod: the two strike whoever is between them, he need do nothing. And a third takes the first one's place
+		world.place(them, { x: 80, z: 22 })
+		hurt.length = 0
+		ready(us)
+		plant(56, 28)
+		run(world, 0.6)
+		world.place(aside, { x: (all(world, 'rc.stormrod')[0].pos.x + 56) / 2, z: 25 })
+		hurt.length = 0
+		run(world, 3)
+		expect(hurt.filter((one) => one === aside).length).toBeGreaterThanOrEqual(2)
+		ready(us)
+		plant(52, 24)
+		run(world, 0.6)
+		expect(all(world, 'rc.stormrod')).toHaveLength(2)
+		world.dispose()
+	})
+
+	it('has Forklight go into a rod and on from it, farther than it jumps by itself', async () => {
+		const { world, us, them } = await match('stormshepherd', 'tidesworn')
+		meet(world, us, them, 5)
+		const beyond = world.spawn('gustcleaver', SIDES.forsworn.keeper, { x: them.pos.x + 9, z: 22 })
+		for (const one of [them, beyond]) still(world, one)
+		const shoot = () => {
+			ready(us)
+			const before = beyond.health
+			cast(world, us, 'forklight', them)
+			run(world, 1)
+			return before - beyond.health
+		}
+		expect(shoot()).toBe(0)
+		ready(us)
+		order(world, [us], { type: 'cast', ability: 'skybreak', point: { x: them.pos.x + 3.3, z: 22 } })
+		run(world, 0.6)
+		expect(shoot()).toBeGreaterThan(40)
+		world.dispose()
+	})
+
+	it('has Torrun’s storm stay where it broke until he sends it on', async () => {
+		const { world, us, them } = await match('stormshepherd', 'tidesworn')
+		still(world, them)
+		meet(world, us, them, 12)
+		cast(world, us, 'tempest', us)
+		run(world, 1)
+		const before = them.health
+		world.place(us, { x: 40, z: 22 })
+		run(world, 1)
+		expect(them.health).toBeGreaterThanOrEqual(before)
+		const [storm] = all(world, 'rc.stormeye')
+		expect(storm.pos.x).toBeCloseTo(50, 0)
+		order(world, [us], { type: 'cast', ability: 'tempest', point: { ...them.pos } })
+		run(world, 2.5)
+		expect(storm.pos.x).toBeCloseTo(them.pos.x, 0)
+		expect(them.health).toBeLessThan(before - 40)
+		run(world, 5)
+		expect(all(world, 'rc.stormeye')).toHaveLength(0)
+		expect(world.zones).toHaveLength(0)
 		world.dispose()
 	})
 
@@ -245,14 +396,78 @@ describe('The heroes of the middle place', () => {
 		world.dispose()
 	})
 
-	it('has whoever Malcor’s Eclipse finds run from him and hit softer', async () => {
+	it('closes Malcor’s two moons on a place: who is touched is slowed, who is where they meet flees, and the ends are open', async () => {
+		/** What became of somebody who stood so far ahead of the middle and to its side */
+		const stood = async (ahead: number, side: number) => {
+			const { world, us, them } = await match('duskregent', 'tidesworn')
+			meet(world, us, them, 6)
+			still(world, them)
+			const at = { ...them.pos }
+			world.place(them, { x: at.x + ahead, z: at.z + side })
+			const before = them.health
+			order(world, [us], { type: 'cast', ability: 'eclipse', point: at })
+			const first = { slowed: 0 }
+			for (let t = 0; t < 2; t += 0.05) {
+				run(world, 0.05)
+				if (!first.slowed && hasBuff(them, 'rc.slowed')) first.slowed = t
+			}
+			const found = { lost: before - them.health, slowed: first.slowed, dark: hasBuff(them, 'rc.benighted') }
+			run(world, 1.5)
+			expect(all(world, 'rc.eclipse')).toHaveLength(0)
+			world.dispose()
+			return found
+		}
+		const [middle, left, right, end, off] = [await stood(0, 0), await stood(0, -4), await stood(0, 4), await stood(4.6, 0), await stood(0, 8)]
+		expect(middle.dark).toBe(true)
+		// the sides are found first, and by one moon alone
+		for (const one of [left, right]) {
+			expect(one.dark).toBe(false)
+			expect(one.lost).toBeGreaterThan(50)
+			expect(one.lost).toBeLessThan(middle.lost)
+			expect(one.slowed).toBeLessThan(middle.slowed)
+		}
+		for (const one of [end, off]) expect(one).toEqual({ lost: expect.closeTo(0, -1), slowed: 0, dark: false })
+	})
+
+	it('has whoever stands where the moons meet run from Malcor', async () => {
 		const { world, us, them } = await match('duskregent', 'tidesworn')
 		meet(world, us, them, 3)
-		const from = them.pos.x
+		order(world, [them], { type: 'hold' })
 		cast(world, us, 'eclipse', them)
-		run(world, 1.7)
-		expect(them.pos.x).toBeGreaterThan(from + 2)
-		expect(hasBuff(them, 'rc.benighted')).toBe(true)
+		run(world, 1.8)
+		const from = them.pos.x
+		expect(hasBuff(them, 'rc.terrified')).toBe(true)
+		run(world, 1)
+		expect(them.pos.x).toBeGreaterThan(from + 1)
+		world.dispose()
+	})
+
+	it('leaves Skarneth’s gate open at both ends, for him and for anybody', async () => {
+		const { world, us, them } = await match('skarneth', 'tidesworn')
+		meet(world, us, them, 12)
+		order(world, [them], { type: 'hold' })
+		const from = { ...us.pos }
+		order(world, [us], { type: 'cast', ability: 'opengate', point: { x: from.x + 5, z: 22 } })
+		run(world, 0.5)
+		const to = { ...us.pos }
+		expect(all(world, 'rc.opengate')).toHaveLength(2)
+		// where he came out he stays: nobody is taken who has not walked in
+		run(world, 0.5)
+		expect(us.pos.x).toBeCloseTo(to.x, 0)
+		// out of it, in again, and he is where he was; and there he stays
+		order(world, [us], { type: 'move', point: { x: to.x, z: to.z + 2 } })
+		run(world, 0.7)
+		order(world, [us], { type: 'move', point: to })
+		run(world, 0.7)
+		expect(us.pos.x).toBeCloseTo(from.x, 0)
+		// an enemy after him too
+		world.place(them, { x: to.x, z: to.z - 2 })
+		order(world, [them], { type: 'move', point: to })
+		run(world, 0.7)
+		expect(them.pos.x).toBeLessThan(from.x + 1.5)
+		// and then it is shut
+		run(world, 2)
+		expect(all(world, 'rc.opengate')).toHaveLength(0)
 		world.dispose()
 	})
 
@@ -346,7 +561,8 @@ describe('The heroes of the middle place', () => {
 
 	it.each([
 		['krakenbride', 'fusewick'],
-		['duskregent', 'skarneth']
+		['duskregent', 'skarneth'],
+		['stormshepherd', 'krakenbride']
 	])('plays %s against %s the same twice, and from a save', async (ours, theirs) => {
 		const make = async () => {
 			const { world, us, them } = await match(ours, theirs)
@@ -359,7 +575,8 @@ describe('The heroes of the middle place', () => {
 				for (const id of one.def.hero!.learns) {
 					const def = world.registry.ability(id)
 					const aim = def.target === 'none' ? {} : def.target === 'unit' ? { target: other.id } : { point: { x: other.pos.x, z: other.pos.z } }
-					order(world, [one], { type: 'cast', ability: id, ...aim }, true)
+					if (def.target === 'vector') draw(world, one, id, { ...other.pos }, { x: other.pos.x, z: other.pos.z + 3 }, true)
+					else order(world, [one], { type: 'cast', ability: id, ...aim }, true)
 				}
 			return world
 		}

@@ -1,5 +1,5 @@
 /** Skarneth: pale fire that is cold, what was agreed written in amber, chains for who signed it, and a gate that stands open */
-import type { FxBand, FxPart } from '@v12-engine/client'
+import type { FxBand, FxDef, FxPart } from '@v12-engine/client'
 import { PALETTES } from './colors'
 import { across, lane, lasts, meanwhile, once, placed, shakes, tongues } from './middleParts'
 import {
@@ -31,11 +31,14 @@ import {
 	raised,
 	reach,
 	ringWall,
+	ribbon,
 	rising,
 	shaft,
+	shared,
 	shock,
 	sparks,
 	stamp,
+	tail,
 	tied
 } from './parts'
 import { type Effects, RAISE, spell, type Spells, STAB, ULTIMATE, wears } from './style'
@@ -100,6 +103,87 @@ const reaching = (radius: number, count: number, high: number, time: number): Fx
 		blend: 'alpha'
 	}
 })
+/** One end of his gate for as long as it stands: a way in that is upright, dark and burning at the rim, so that one sees where to walk */
+export const gateStands: FxDef = lasts(
+	// (the ground it stands in: whoever is on it goes through)
+	pooled(NIGHT, 1.25),
+	{
+		band: {
+			...own('wind'),
+			ground: true,
+			from: 0.1,
+			to: 1.15,
+			repeat: [2, 1],
+			spin: -4,
+			color: hot(cold.heart, 1.5),
+			far: cold.body,
+			fadeIn: 0.1,
+			fade: 0.3
+		}
+	},
+	// (the night in it, its rim of fire, and the amber words that hold it open)
+	...(
+		[
+			[shared('halo', 'ring'), hot(cold.body, 1.5), 2.7, 4.1, 0.9, 8],
+			[{ texture: 'dot' } as const, NIGHT, 1.9, 3.2, 1, 40]
+		] as const
+	).map(([picture, color, wide, high, alpha, rate], i): FxPart => ({
+		// (a step behind its threshold: whoever stands on that is before it)
+		offset: [0, 1.3, 1.3],
+		particles: {
+			...picture,
+			rate,
+			lifetime: 0.4,
+			speed: 0,
+			stretch: wide / high,
+			size: high,
+			color,
+			alpha: [
+				[0, 0],
+				[0.3, alpha],
+				[0.7, alpha],
+				[1, 0]
+			],
+			blend: 'alpha',
+			local: true,
+			order: i
+		}
+	})),
+	...placed(-1.05, 0, 1, { ...tongues(cold, 9, 2.5, 0.22) }),
+	...placed(1.05, 0, 1, { ...tongues(cold, 9, 2.5, 0.22) }),
+	written(amber, 1.25, 0.15, 0.4, 0.9),
+	{ light: { color: cold.body, intensity: 0.8, range: 5, fade: 0.3, flicker: 0.3 } }
+)
+/** A flame of the cold fire, thrown */
+const flame = (size: number): FxPart[] => [
+	tail(cold, size * 4, size * 1.5),
+	ribbon(cold.body, size * 0.5, 0.2),
+	ribbon(cold.heart, size * 0.25, 0.14),
+	{
+		particles: {
+			texture: 'soft',
+			rate: 50,
+			lifetime: [0.12, 0.26],
+			speed: [0, 0.6],
+			angle: [0, 6.28],
+			size: [
+				[0, size * 3],
+				[1, size * 0.6]
+			],
+			color: [
+				[0, hot(cold.heart, 1.8)],
+				[0.4, hot(cold.light, 1.5)],
+				[1, cold.body]
+			],
+			alpha: [
+				[0, 1],
+				[1, 0]
+			],
+			blend: 'alpha'
+		}
+	},
+	{ ...tongues(cold, 40, size * 2.6, size * 0.3, { lifetime: [0.18, 0.34] }) }
+]
 /** The dark between the posts of his gate, its rim, and the two posts of light */
 const gate = (time: number, high: number): FxPart[] => [
 	// (the night behind it, something turning in there, and its burning rim)
@@ -155,6 +239,22 @@ const gate = (time: number, high: number): FxPart[] => [
 const RISES: Partial<FxBand> = { ...burningUp(cold), color: fade(cold.light, 0.3), far: hot(cold.body, 2) }
 
 export const effects: Effects = {
+	// ---- his plain attack: every third one is signed
+	'skarneth:shot-leaves': once(flare(cold, 1.3, 0.1)),
+	'skarneth:shot': lasts(...flame(0.36), { light: { color: cold.body, intensity: 0.35, range: 3, fade: 0.12 } }),
+	'skarneth:shot-heavy': lasts(...flame(0.6), { light: { color: cold.body, intensity: 0.6, range: 4, fade: 0.12 } }),
+	'skarneth:shot-hits': once(flare(cold, 1.9, 0.12), sparks(cold, { count: 10, speed: 6, size: 0.17 }), {
+		for: 0.16,
+		offset: [0, -0.3, 0],
+		...tongues(cold, 40, 1.1, 0.3)
+	}),
+	'skarneth:shot-hits-heavy': once(
+		flare(cold, 3, 0.15),
+		sparks(amber, { count: 16, speed: 8, size: 0.2 }),
+		{ for: 0.3, offset: [0, -0.7, 0], ...tongues(cold, 60, 1.8, 0.5) },
+		shakes(0.06, 0.12)
+	),
+
 	'skarneth:gathers': once(...meanwhile(gather(cold, 1.3, 50)), kindled(cold, 1.4)),
 	'skarneth:chilled-by': once(...impact(cold, 1.25), ...before(1, sparks(cold, { count: 10, speed: 6, size: 0.2 }))),
 
@@ -296,6 +396,7 @@ export const effects: Effects = {
 
 	// ---- Open Gate
 	'skarneth:gate-shuts': once(...gate(0.4, 2.4), shock(cold, GATE, 0.4, { from: 1 }), cloud(['#5a6a9a', '#1a2040'], 4, 1, 1.5, 0.7)),
+	'skarneth:gate-closes': once(shock(cold, 1.4, 0.35), ...raised(1.4, flare(cold, 2.4, 0.14)), cloud(['#5a6a9a', '#1a2040'], 3, 0.8, 1.4, 0.6)),
 	'skarneth:gate-opens': once(
 		...gate(0.75, 4.2),
 		...raised(1, flare(cold, 4, 0.16)),

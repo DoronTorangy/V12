@@ -2,18 +2,15 @@
 import type { FxPart } from '@v12-engine/client'
 import { mending, PALETTES } from './colors'
 import {
+	BEFORE,
+	BREAST,
 	after,
 	before,
-	BREAST,
-	cooling,
-	dome,
 	drops,
-	edge,
 	fade,
 	feathers,
 	flare,
 	gather,
-	halo,
 	hot,
 	impact,
 	kindled,
@@ -21,20 +18,22 @@ import {
 	mends,
 	mine,
 	motes,
+	moting,
 	own,
-	type Palette,
 	pooled,
 	raised,
 	ribbon,
-	ringWall,
 	rising,
 	shaft,
 	shared,
 	shock,
-	tail
+	tail,
+	type Palette
 } from './parts'
+import { ROAD } from '../../heroes/sylie'
+import { lane } from './bottomParts'
 import { CHOP, type Effects, RAISE, spell, type Spells, SPIN, ULTIMATE, wears } from './style'
-import { disc, flown, glow, hoop, hoopOnce, kept, lasts, meanwhile, moths, once, runsOut, shakes, shown, washed } from './supportParts'
+import { disc, flown, glow, hoop, hoopOnce, kept, lasts, meanwhile, moths, once, placed, shakes, shedBy, sweptBy, type Swept } from './supportParts'
 
 const pale = PALETTES.palewing
 /** Moonlight itself: whiter, and blue under it */
@@ -42,44 +41,38 @@ const moon: Palette = { deep: '#3a4a9a', body: '#9ab4f8', light: '#e4ecff', hear
 const BONE = '#fff2d8'
 const WING = '#f6f0ff'
 const disk = mine('moondisc')
-
-/** As wide as her pool is, her moonlight falls, and nobody of hers dies */
-const WELL = 2.4
-const FALL = 3.4
-const RISE = { wide: 7, time: 3 }
-
-/** The moon on the ground: it opens, lies there and is gone */
-const moonOn = (radius: number, time: number, strength: number): FxPart => ({
-	for: time,
-	band: {
-		shape: 'along',
-		...disk,
-		ground: true,
-		from: [
-			[0, -radius * 0.3],
-			[0.12, -radius],
-			[1, -radius]
+/** Mist that stands over a piece of her road and rises off it: so far along, so many puffs a second */
+const mist = (far: number, rate: number): FxPart => ({
+	offset: [0, 0.25, far],
+	particles: {
+		...own('billow'),
+		flipbook: { columns: 2, rows: 2, upright: true, fps: 0, random: true },
+		shape: { type: 'box', size: [ROAD.width * 1.5, 0.15, 4.6] },
+		direction: [0, 1, 0],
+		rate,
+		bursts: [{ at: 0, count: 5 }],
+		lifetime: [1.1, 1.9],
+		speed: [0.35, 0.95],
+		noise: 0.4,
+		size: [
+			[0, 0.5, 0.8],
+			[1, 1.5, 2.3]
 		],
-		to: [
-			[0, radius * 0.3],
-			[0.12, radius],
-			[1, radius]
-		],
-		width: [
-			[0, radius * 0.6],
-			[0.12, radius * 2],
-			[1, radius * 2]
-		],
-		color: cooling(moon),
+		angle: [0, 6.28],
+		rotation: [-0.4, 0.4],
+		color: [hot(moon.light, 1.2), hot(moon.body, 1.3)],
 		alpha: [
 			[0, 0],
-			[0.1, strength],
-			[0.6, strength * 0.7],
+			[0.25, 0.34],
 			[1, 0]
 		],
-		spin: 0.06
+		blend: 'alpha'
 	}
 })
+
+/** As wide as her pool is */
+const WELL = 2.4
+
 /** A moth by itself, as what flies: one beat of its wings after another, as a single long one would stay behind where the flight ends */
 const moth = (size: number): FxPart => ({
 	particles: {
@@ -97,7 +90,59 @@ const moth = (size: number): FxPart => ({
 	}
 })
 
+/** Her three blows: down from the right shoulder, up again from the left, and once round in the air */
+const BLOWS: Record<'one' | 'two' | 'three', Swept> = {
+	one: { at: [-0.21, 2.18, 0.28], radius: 2.65, inner: 1.5, tip: 0.33, roll: 0.75, from: 1.6, to: -1.3, before: 0.09, takes: 0.14 },
+	two: { at: [0.18, 2.41, 0.35], radius: 2.5, inner: 1.35, tip: -0.38, roll: -2.5, from: 1.9, to: -1.9, before: 0.1, takes: 0.15 },
+	three: { at: [-0.13, 1.45, 0.05], radius: 2.95, inner: 1.4, tip: 0.33, roll: -0.32, from: -2.8, to: 1.45, before: 0.12, takes: 0.19 }
+}
+/** Dust off her blade, let go where it was: it hangs a moment in the arc it drew */
+const dust = (of: Swept, rate: number, size: number) =>
+	shedBy(of, {
+		...shared('flare', 'flare'),
+		shape: { type: 'sphere', radius: 0.3 },
+		rate,
+		lifetime: [0.15, 0.4],
+		speed: [0.1, 0.9],
+		gravity: 0.6,
+		size: [
+			[0, size * 0.4, size],
+			[1, 0]
+		],
+		color: [
+			[0, pale.heart],
+			[0.5, pale.light],
+			[1, pale.body]
+		],
+		alpha: [
+			[0, 1],
+			[1, 0]
+		],
+		blend: 'alpha',
+		front: 0.6
+	})
+const arc = (of: Swept) => sweptBy(of, fade(pale.body, 0.75), [hot(pale.heart, 1.5), pale.light])
+
 export const effects: Effects = {
+	// ---- the blade goes, and the dust of her wings shows where it went
+	'palewing:trail-1': once(arc(BLOWS.one), dust(BLOWS.one, 130, 0.24)),
+	'palewing:trail-2': once(arc(BLOWS.two), dust(BLOWS.two, 130, 0.24)),
+	'palewing:trail-3': once(
+		sweptBy(BLOWS.three, fade(moon.body, 0.9), [hot(moon.heart, 1.7), moon.light], {}, 0.26),
+		sweptBy({ ...BLOWS.three, radius: 2.1, inner: 0.7 }, fade(pale.deep, 0.5), fade(pale.body, 0.8), {}, 0.2),
+		dust(BLOWS.three, 220, 0.34)
+	),
+	'palewing:blow-hits': once(
+		...before(1.2, flare(pale, 1.3, 0.1), motes(pale, 9, 0.22, { speed: 4, time: 0.5 })),
+		...moths(hot(WING, 1.2), 1, 0.45, 2, 0.8)
+	),
+	'palewing:blow-hits-hard': once(
+		...before(1.2, flare(moon, 2.2, 0.14), motes(moon, 20, 0.3, { speed: 6, time: 0.7 })),
+		...moths(hot(WING, 1.25), 4, 0.6, 3, 1.1),
+		...feathers(['#ffffff'], 3, 0.36, { high: 1.1, speed: 3.5 }),
+		shakes(0.05, 0.1)
+	),
+
 	// ---- a moth leaves whoever she healed, for one of theirs
 	'palewing:moth': lasts(
 		moth(1.7),
@@ -156,9 +201,9 @@ export const effects: Effects = {
 	// it is in them, its thread round them, and the next one will draw it tight
 	'palewing:needled': lasts(
 		kept(mine('needle'), hot(BONE, 1.3), 1.35, 1.5, { angle: -2.4 }),
-		hoop(own('silk'), hot(pale.light, 1.35), 0.92, 0.35, 0.3, { tip: 0.14, spin: 1.1 }),
-		hoop(own('silk'), hot(pale.body, 1.5), 0.96, 0.75, 0.3, { tip: -0.18, spin: -0.9 }),
-		...halo(pale, 0.95, 1)
+		// (and the thread it was on, still wound loosely about them: each turn open at its ends)
+		hoop(own('silk'), hot(pale.light, 1.35), 0.72, 1, 0.3, { arc: 3.6, ends: 0.35, tip: 0.3, spin: 1.1 }),
+		hoop(own('silk'), hot(pale.body, 1.5), 0.68, 1.45, 0.3, { arc: 3.2, ends: 0.35, tip: -0.35, spin: -0.9 })
 	),
 
 	// ---- the well
@@ -263,143 +308,186 @@ export const effects: Effects = {
 	),
 	'palewing:well-closes': once(shock(moon, WELL, 0.5, { from: 1.1, picture: 'ripplering' }), rising(moon, WELL * 0.7, 14, 1)),
 
-	// ---- moonlight comes down round her
-	'palewing:falls': once(
-		...raised(BREAST, flare(moon, 3.4, 0.16)),
-		moonOn(FALL, 1.1, 0.85),
-		ringWall('beams', moon, FALL, 4.6, 0.85, { repeat: [7, 1], spin: 0.4, alpha: 0.9 }),
-		shaft(moon, 3.4, 8, 0.6),
-		shock(moon, FALL, 0.45, { broad: 0.35 }),
-		washed(moon.body, FALL, 0.5, 0.3),
-		...raised(0.6, motes(pale, 26, 0.28, { speed: 6, wide: 1.2, time: 1.2 })),
-		...moths(hot(WING, 1.2), 7, 0.65, 4, 1.5),
-		...feathers(['#ffffff'], 6, 0.4, { high: 1.6, speed: 4 }),
-		lit(moon.body, 1.3, 9, 0.7),
-		shakes(0.1, 0.2)
+	// ---- the lantern: it opens in her hand, and they are out
+	'palewing:opens': once(gather(moon, 1.3, 60, 0.2), kindled(moon, 1.8), ...moths(hot(WING, 1.2), 3, 0.45, 1.2, 0.5)),
+	'palewing:swarm': lasts(
+		glow(fade(moon.body, 0.8), 2.6),
+		ribbon(moon.light, 0.5, 0.5),
+		ribbon(pale.body, 1.1, 0.35, 0.4),
+		...[
+			[0, 0, 1.5],
+			[0.55, 0.3, 1.05],
+			[-0.5, 0.15, 1.15],
+			[0.2, -0.4, 0.9],
+			[-0.25, 0.55, 0.85]
+		].map(([x, y, size], i): FxPart => ({ ...moth(size), at: i * 0.03, offset: [x, y, -0.35 * i] })),
+		// (who cannot keep up)
+		{
+			particles: {
+				...own('moth'),
+				flipbook: { columns: 2, rows: 2, upright: true, fps: 14, loop: true, random: true },
+				shape: { type: 'sphere', radius: 0.5 },
+				rate: 20,
+				lifetime: [0.35, 0.7],
+				speed: [0.4, 1.4],
+				noise: 1.6,
+				size: [
+					[0, 0.3, 0.55],
+					[1, 0.1]
+				],
+				color: [hot(WING, 1.25), moon.light],
+				alpha: [
+					[0, 1],
+					[0.5, 0.9],
+					[1, 0]
+				],
+				blend: 'alpha',
+				front: BEFORE
+			}
+		},
+		{ light: { color: moon.body, intensity: 0.7, range: 5, fade: 0.2 } }
 	),
-	'palewing:lit': once(...impact(moon, 1.1), shaft(moon, 1.2, 5, 0.35), ...before(1.1, motes(moon, 12, 0.24, { speed: 3.4 }))),
+	// (round whoever they come to, whichever side: once about them, and on)
+	'palewing:lights': once(
+		...before(1.2, flare(moon, 1.9, 0.12)),
+		hoopOnce(own('silk'), moon, [1.5, 0.95], 1, 0.5, 0.4, { spin: 11, tip: 0.25 }),
+		...moths(hot(WING, 1.25), 4, 0.65, 2.6, 0.9)
+	),
+	'palewing:lit': once(...impact(pale, 1.25), ...before(1.1, motes(pale, 16, 0.26, { speed: 4.4 }))),
 
-	// ---- the moon is up, and for as long as it is nobody dies
+	// ---- a road of it, from her feet to as far as it goes
 	'palewing:night': once(
 		...meanwhile(
-			{
-				band: {
-					...own('beams'),
-					from: [RISE.wide, 1.4],
-					to: [RISE.wide, 1.6],
-					rise: [0.5, 3.4],
-					repeat: [7, 1],
-					spin: 0.8,
-					color: moon.light,
-					alpha: [0.1, 1]
+			...[1.5, 5, 9, 12.5].map((far): FxPart => ({
+				offset: [0, 0.1, far],
+				particles: {
+					...shared('flare', 'flare'),
+					shape: { type: 'box', size: [ROAD.width * 1.5, 0.1, 3.4] },
+					direction: [0, 1, 0],
+					rate: 26,
+					lifetime: [0.3, 0.6],
+					speed: [0.5, 1.6],
+					size: [
+						[0, 0],
+						[0.3, 0.16, 0.34],
+						[1, 0]
+					],
+					color: hot(moon.light, 1.5),
+					blend: 'alpha'
 				}
-			},
-			rising(moon, 2.4, 20, 0.6)
+			}))
 		),
 		gather(moon, 1.8, 60, 0.26)
 	),
 	'palewing:moonrise': once(
-		...raised(BREAST, flare(moon, 5, 0.2)),
-		// (the whole moon stands up behind her, and then lies over the ground)
-		shown(disk, [hot(moon.heart, 1.4), moon.light], 4.4, 1.3, 4.6, {
-			front: 0,
-			direction: [0, 1, 0],
-			speed: 2.6,
-			velocity: [1, 0.1],
-			alpha: [
-				[0, 0],
-				[0.15, 0.75],
-				[0.6, 0.6],
-				[1, 0]
-			]
-		}),
+		...raised(BREAST, flare(moon, 4.2, 0.16)),
+		...moths(hot(WING, 1.25), 8, 0.9, 3.4, 1.4),
+		// (a breath of it goes ahead, down the whole way)
 		{
-			for: RISE.time,
-			band: {
-				shape: 'along',
-				...disk,
-				ground: true,
-				from: [
-					[0, -1],
-					[0.1, -RISE.wide],
-					[1, -RISE.wide]
+			offset: [0, 0.4, 0.4],
+			particles: {
+				...own('billow'),
+				flipbook: { columns: 2, rows: 2, upright: true, fps: 0, random: true },
+				direction: [
+					[-0.07, 0.02, 1],
+					[0.07, 0.07, 1]
 				],
+				bursts: [{ at: 0, count: 26 }],
+				lifetime: [0.5, 0.75],
+				speed: [4, 27],
+				velocity: [
+					[0, 1],
+					[1, 0.3]
+				],
+				size: [
+					[0, 0.5],
+					[1, 1.4, 2.2]
+				],
+				angle: [0, 6.28],
+				color: [hot(moon.heart, 1.3), hot(moon.body, 1.4)],
+				alpha: [
+					[0, 0.8],
+					[1, 0]
+				],
+				blend: 'alpha'
+			}
+		},
+		lit(moon.body, 1.4, 9, 0.6),
+		shakes(0.16, 0.3)
+	),
+	'palewing:road': lasts(
+		// (the light itself, on the grass: blue where it is thin, and the same again over it, whiter and not quite still)
+		...[0, 1].map((i): FxPart => ({
+			for: ROAD.time + 0.6,
+			...lane(ROAD.length, ROAD.width * 1.3, {
+				...mine('moonroad'),
 				to: [
 					[0, 1],
-					[0.1, RISE.wide],
-					[1, RISE.wide]
+					[0.1, ROAD.length],
+					[1, ROAD.length]
 				],
-				width: [
-					[0, 2],
-					[0.1, RISE.wide * 2],
-					[1, RISE.wide * 2]
-				],
-				color: [
-					[0, hot(moon.heart, 1.4)],
-					[0.2, moon.light],
-					[1, moon.body]
-				],
-				alpha: [
-					[0, 0],
-					[0.08, 0.7],
-					[0.25, 0.42],
-					[0.85, 0.36],
-					[1, 0]
-				],
-				spin: 0.05
-			}
+				...(i && { ripple: { height: 0.12, length: 5, speed: 0.5 } }),
+				color: i ? hot(moon.light, 1.45) : hot('#5f7cf0', 1.5),
+				alpha: i ? 0.42 : 0.72,
+				fadeIn: 0.08,
+				fade: 0.6
+			})
+		})),
+		mist(2.2, 6),
+		mist(6.8, 6),
+		mist(11.4, 6),
+		// (one moon, risen where it ends)
+		{
+			for: ROAD.time + 0.6,
+			path: (age: number) => [0, Math.min(1, age / 0.5) ** 0.5 * 1.5, ROAD.length - 0.7] as const,
+			...kept(shared('glow', 'soft'), fade(moon.body, 0.55), 4.6, 0.6, { front: 0 })
 		},
 		{
-			for: RISE.time,
-			band: {
-				...own('beams'),
-				from: RISE.wide - 0.25,
-				to: RISE.wide,
-				rise: [
-					[0, 0.4],
-					[0.1, 4],
-					[0.3, 2.2],
-					[0.88, 1.8],
-					[1, 0.1]
-				],
-				repeat: [13, 1],
-				spin: 0.12,
-				color: hot(moon.light, 1.3),
-				alpha: [
-					[0, 0],
-					[0.08, 1],
-					[0.3, 0.7],
-					[0.88, 0.55],
-					[1, 0]
-				]
-			}
+			for: ROAD.time + 0.6,
+			path: (age: number) => [0, Math.min(1, age / 0.5) ** 0.5 * 1.5, ROAD.length - 0.7] as const,
+			...kept(disk, hot(moon.light, 1.35), 2.1, 0.6, { front: 0.1 })
 		},
-		{ ...edge(hot(moon.light, 1.3), RISE.wide, { fade: 0.3 }), for: RISE.time - 0.3 },
-		runsOut(own('shockwave'), moon, RISE.wide, 0.6, { alpha: 0.6, color: [hot(moon.light, 1.4), moon.body] }),
-		...after(0.12, ringWall('beams', pale, 2, 5, 1, { repeat: [5, 1], spin: 1.2 })),
-		...moths(hot(WING, 1.25), 18, 0.85, 6.5, 2.6),
-		rising(moon, RISE.wide - 1, 50, 2.4, 0.32),
-		lit(moon.body, 2, 13, 1.4),
-		shakes(0.2, 0.4)
+		...[1.5, 5, 8.5, 12].flatMap((far) =>
+			placed(0, 0.1, far, {
+				particles: {
+					...own('moth'),
+					flipbook: { columns: 2, rows: 2, upright: true, fps: 13, loop: true, random: true },
+					shape: { type: 'box', size: [ROAD.width * 1.6, 0.2, 3.2] },
+					direction: [0, 1, 0],
+					rate: 3.4,
+					bursts: [{ at: 0.1, count: 2 }],
+					lifetime: [1.1, 2],
+					speed: [0.7, 1.9],
+					noise: 1.5,
+					size: [
+						[0, 0],
+						[0.2, 0.5, 0.95],
+						[1, 0.4]
+					],
+					color: hot(WING, 1.25),
+					alpha: [
+						[0, 0],
+						[0.2, 1],
+						[0.7, 1],
+						[1, 0]
+					],
+					blend: 'alpha'
+				}
+			})
+		),
+		{ light: { color: moon.body, intensity: 0.9, range: 9, fade: 0.5 }, offset: [0, 2, 3.5] },
+		{ light: { color: moon.body, intensity: 1, range: 9, fade: 0.5 }, offset: [0, 2, 11] }
 	),
+	'palewing:road-ends': once(
+		...[2, 7, 12].flatMap((far, i) =>
+			after(i * 0.05, ...placed(0, 0, far, ...moths(hot(WING, 1.2), 4, 0.8, 2.6, 1.4), rising(moon, ROAD.width, 10, 1, 0.26)))
+		)
+	),
+	// (who stands on it: the same light goes up off them, and a moon over them says that they cannot fall)
 	'palewing:moonlit': lasts(
-		kept(mine('moonblade'), hot(moon.light, 1.5), 0.85, 2.9),
-		disc(disk, hot(moon.light, 1.15), 1.2, { spin: 0.4, alpha: 0.85 }),
-		dome(moon, mine('film'), { alpha: 0.5, color: hot(moon.body, 1.5), far: '#ffffff' }),
-		{
-			band: {
-				...own('beams'),
-				from: 1.05,
-				to: 1,
-				rise: 2.1,
-				repeat: [3, 1],
-				spin: 0.8,
-				color: hot(moon.light, 1.4),
-				alpha: 0.75,
-				fadeIn: 0.15,
-				fade: 0.3
-			}
-		}
+		glow(fade(moon.body, 0.4), 2.6),
+		moting(moon, 14, 0.3, { radius: 0.7, high: 1.6, up: 1.2 }),
+		kept(mine('moonblade'), hot(moon.light, 1.5), 0.8, 2.9)
 	),
 	'palewing:sets': once(...mends(moon, 10), ...before(1.1, flare(moon, 2, 0.15)), ...moths(hot(WING, 1.2), 3, 0.6, 2, 1.2))
 }
@@ -425,11 +513,24 @@ export const spells: Spells = {
 		},
 		{ quiet: true }
 	),
-	moonfall: spell(moon.light, SPIN, { winds: 'palewing:gathers', cast: 'palewing:falls', on: 'caster', hits: 'palewing:lit' }),
+	moonfall: spell(
+		moon.light,
+		SPIN,
+		{ winds: 'palewing:opens', flies: 'palewing:swarm', strike: 'palewing:lights', on: 'target', hits: 'palewing:lit' },
+		{ quiet: true }
+	),
 	moonrise: spell(
 		moon.light,
 		ULTIMATE,
-		{ winds: 'palewing:gathers', stirs: 'palewing:night', cast: 'palewing:moonrise', on: 'caster' },
+		{
+			winds: 'palewing:gathers',
+			stirs: 'palewing:night',
+			cast: 'palewing:moonrise',
+			on: 'caster',
+			zone: 'palewing:road',
+			over: 'palewing:road-ends',
+			ownGround: true
+		},
 		{ quiet: true }
 	),
 	'rc.needled': wears(pale.light, 'palewing:needled'),

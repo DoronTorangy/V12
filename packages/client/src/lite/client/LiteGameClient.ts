@@ -102,6 +102,7 @@ import { PlayerPings } from '#client/client/game/playerPings'
 import { ClientTalk } from '#client/client/game/talk'
 import type { ProjectTo } from '#client/client/game/unitHud'
 import { actionsOf } from '#client/client/gameActions'
+import { ClientPad } from '#client/client/pad/clientPad'
 import { listenersOf, viewListener, type ViewListener } from '#client/client/gameEvents'
 import { guardView, ViewGuard } from '#client/client/guard'
 import { Hands } from '#client/client/hands/hands'
@@ -619,6 +620,8 @@ export class LiteGameClient {
 	 * (`is`, `held`), told (`on`), done in code (`press`); the screen of the keys draws it
 	 */
 	readonly keys: Actions<GameClientApi>
+	/** The game by a controller: its sticks and buttons, where its aim is put, shaking it. See `GameView.input.pad` */
+	readonly pad: ClientPad
 	/** How the game looks and sounds: the client side of the game module */
 	readonly view: GameView
 	/**
@@ -1808,6 +1811,10 @@ export class LiteGameClient {
 				}
 			)
 			this.frame = this.running.frame
+			// (the controllers read before the rules go on, so that what is pressed is in this frame's orders)
+			this.pad = this.life.own(new ClientPad(this.self, canvas, this.root))
+			if (options.behind) this.pad.enabled = false
+			this.frame.add({ name: 'pad', run: ({ dt }) => this.pad.frame(dt) }, { after: 'measure' })
 			this.life.onDispose(() => this.running.dispose())
 			for (const phase of this.view.framePhases ?? [])
 				this.frame.add(

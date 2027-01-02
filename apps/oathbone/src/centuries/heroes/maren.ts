@@ -5,6 +5,7 @@ import {
 	dashing,
 	defineComponent,
 	defineHook,
+	distanceToEdge,
 	edgeDistance,
 	type EffectContext,
 	type EffectDef,
@@ -12,6 +13,7 @@ import {
 	type Entity,
 	type EntityId,
 	exactMath,
+	hasBuff,
 	isUnstoppable,
 	landEffects,
 	mayReach,
@@ -28,14 +30,40 @@ import type { HeroPart } from './part'
 
 /** Pikewall: from where on it is the point that strikes, and how near is too near */
 const PIKE = { point: 1.3, near: 0.7, more: 1.3, less: 0.8 }
-/** The Gap: half its width, how deep behind it her own are covered, how far from it somebody is thrown, and how fast */
 /** The line she holds: half its length, how far behind it shelters, and for how many seconds */
 export const GAP = { half: 4.5, deep: 6, back: 2.5, speed: 11, lasts: 5 }
 const crossing = { amount: [150, 225, 300], scaling: { attackDamage: 0.6 } }
 const HURTS: EffectDef = { type: 'damage', ...crossing, damageType: 'physical' }
-/** What Dead Reef does as it breaks */
+/** Dead Reef: for how long it stands, and what it does as it breaks */
+const REEF = 4
 const splinters = { amount: [70, 110, 150, 190], scaling: { attackDamage: 0.4 } }
 const BURSTS: EffectDef = { type: 'damage', ...splinters, damageType: 'physical', radius: 3.2, affects: 'enemies' }
+
+/** The wall of it that grows behind her: a piece, how many, how far from one to the next, and how far behind her */
+export const CORAL = { unit: 'rc.coral', pieces: 5, apart: 1, back: 2.1 } as const
+/** On a piece of it: who it grew behind. It stands as long as the reef is on her */
+const grown = defineComponent<{ of: EntityId }>({ id: 'rc.grownbehind', index: true })
+
+/** A low wall across her back. None of it grows where somebody stands: they would be in it */
+function grows(world: World, maren: Entity, seconds: number): void {
+	const [sin, cos] = [exactMath.sin(maren.facing), exactMath.cos(maren.facing)]
+	const taken = new Set<string>()
+	for (let i = 0; i < CORAL.pieces; i++) {
+		const side = (i - (CORAL.pieces - 1) / 2) * CORAL.apart
+		// (what blocks the way stands on whole cells: no two on one)
+		const at = {
+			x: Math.floor(maren.pos.x - sin * CORAL.back + cos * side) + 0.5,
+			z: Math.floor(maren.pos.z - cos * CORAL.back - sin * side) + 0.5
+		}
+		const cell = `${at.x} ${at.z}`
+		if (taken.has(cell)) continue
+		taken.add(cell)
+		const free = world.nav.closestPoint(at, 0.3)
+		if (!free || world.spatial.query(at.x, at.z, 2, []).some((one) => one.alive && !one.hidden && one.isUnit && distanceToEdge(at, one) < 0.6))
+			continue
+		world.spawn(CORAL.unit, maren.owner, at, { facing: maren.facing, lifetime: seconds }).set(grown, { of: maren.id })
+	}
+}
 
 interface Gap {
 	x: number
@@ -122,7 +150,8 @@ const abilities = [
 	self({
 		id: 'deadreef',
 		name: 'Dead Reef',
-		description: 'Coral closes over her and takes {shield} damage, for 4 seconds. Broken before that, its splinters hurt all around for {splinters}',
+		description:
+			'Coral closes over her and takes {shield} damage, for 4 seconds, and grows up in a low wall behind her that nobody walks through. Broken before that, its splinters hurt all around for {splinters}, and the wall falls',
 		values: { splinters, shield: { amount: [90, 145, 200, 255], scaling: { health: 0.05 } } },
 		hotkey: 'W',
 		manaCost: [55, 60, 65, 70],
@@ -168,7 +197,7 @@ const buffs: BuffDef[] = [
 		id: 'rc.deadreef',
 		name: 'Dead Reef',
 		description: 'Goes in splinters as it breaks',
-		duration: 4,
+		duration: REEF,
 		stacking: 'refresh',
 		shield: [90, 145, 200, 255],
 		shieldScaling: { health: 0.05 }
@@ -242,7 +271,24 @@ export const maren: HeroPart = {
 	build: 'attack',
 	abilities,
 	buffs,
-	components: [gap],
+	components: [gap, grown],
+	units: [
+		{
+			id: CORAL.unit,
+			name: 'Dead Reef',
+			kind: 'building',
+			radius: 0.5,
+			footprint: { w: 1, d: 1 },
+			tags: ['thing'],
+			stats: { health: 1 },
+			sight: 1,
+			invulnerable: true,
+			ignored: true,
+			supply: 0,
+			corpse: false
+		}
+	],
+	looksAs: { [CORAL.unit]: CORAL.unit },
 	hooks: [
 		defineHook({
 			hook: 'beforeAttack',
@@ -275,6 +321,7 @@ export const maren: HeroPart = {
 			hook: 'afterCast',
 			id: 'rc.maren.line',
 			run(world, { caster, ability, level, point }) {
+				if (ability.id === 'deadreef') grows(world, caster, REEF)
 				if (ability.id !== 'saltmarsh') return
 				// (at her own feet: the way she faces)
 				const way = effectHeading({ world, caster, ability, level, point })
@@ -283,6 +330,15 @@ export const maren: HeroPart = {
 		})
 	],
 	systems: [
+		{
+			name: 'rc.maren.coral',
+			update(world) {
+				for (const piece of [...world.index.with(grown)]) {
+					const maren = world.get(piece.get(grown)!.of)
+					if (piece.alive && !(maren?.alive && hasBuff(maren, 'rc.deadreef'))) world.kill(piece, undefined, false, 'removed')
+				}
+			}
+		},
 		{
 			name: 'rc.maren.gap',
 			update(world) {

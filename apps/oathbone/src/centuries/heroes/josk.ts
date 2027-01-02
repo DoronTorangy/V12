@@ -266,6 +266,7 @@ export const josk: HeroPart = {
 				else {
 					removeBuff(world, attacker, 'rc.notch')
 					event.damage *= 2
+					event.look = 'rc.fourth'
 				}
 			}
 		}),

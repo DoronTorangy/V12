@@ -46,6 +46,7 @@ import type { LayoutSpec } from './layout'
 import type { TracksFile } from './cinematic'
 import type { ChatAudience, ModCommand, PlayerCommand, PlayerId, StatKey, Vec2, WorldSave } from '@v12-engine/engine'
 import type { Mode, PingMode } from './hands/modes'
+import type { PadPlay } from './pad/defaults'
 import type { CommandButton, HudTitle, StatLine } from './ui'
 import type { CinematicEntry } from './cinematics/def'
 import type { AnyLane } from './cinematics/lanes'
@@ -1037,6 +1038,8 @@ export interface ViewInput {
 	 * and the pointer's buttons do (`keys.actions`: its own, the client's it leaves out or changes). In code: `client.keys`
 	 */
 	keys?: KeySettings
+	/** How the game is played by a controller: by a cursor the left stick moves, or a way of its own. In code: `client.pad` */
+	pad?: PadPlay
 	/**
 	 * The pointer over the view, as a CSS cursor (`'crosshair'`, `'url(sword.png) 4 4, auto'`), from what a click is
 	 * about to do and what the pointer is over. The client's when nothing

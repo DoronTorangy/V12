@@ -10,6 +10,7 @@ export { iconOf, icons } from './icons'
 export { risen } from './risen'
 export { stateModel, statesOf } from './states'
 export { acting, type ActingClip, actingClips, actingStrides, beside, evened } from './acting'
+export { moved, moves, type Move } from './moves'
 
 /** Q and E are abilities and tools of theirs: the camera, which turns by them, does so with Alt held alone */
 export const input: GameView['input'] = {

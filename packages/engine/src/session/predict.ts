@@ -371,6 +371,8 @@ export class Predictor {
 		walker.nearCount = 0
 		if (walker.def.flying || (!motion.goal && !this.sent.length)) return
 		const { registry } = this.host
+		// one that walks through others now walks into nobody
+		if (this.find(walker.id)?.buffs?.some((id) => registry.buff(id).phasing === true)) return
 		const far = motion.speed * 0.4 + 2
 		for (const entity of snapshot.entities) {
 			if (entity.id === walker.id || !entity.visible || Math.abs(entity.x - motion.at[0]) > far || Math.abs(entity.z - motion.at[1]) > far) continue

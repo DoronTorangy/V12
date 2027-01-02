@@ -1,13 +1,18 @@
 /** Oma, the Glazemother: shields for whoever stands in front. What of them nobody broke, she takes back and mends with */
 import {
+	applyBuff,
+	at,
 	type AbilityAiView,
 	type BuffDef,
 	type BuffInstance,
+	defineComponent,
 	defineHook,
 	type EffectDef,
 	type Entity,
+	heroState,
 	landEffects,
 	removeBuff,
+	statsOf,
 	type UnitTypeDef,
 	type World
 } from '@v12-engine/engine'
@@ -20,6 +25,18 @@ const SKIN = 'rc.reskinned'
 const SHERD = 'rc.sherd'
 /** What of an unbroken shield comes back as health */
 const MENDS = 0.5
+/** What she fires a second time: how far back the harm goes, how much of it comes back as glaze, and how long that takes to crack away */
+const REFIRED = 'rc.refired'
+const FIRING = { back: 4, share: [0.6, 0.8, 1], abilityPower: 0.5, cracks: 4, every: 0.5 }
+
+/** What a hero was hurt by of late, blow by blow: what Second Firing is made of */
+const harmed = defineComponent<{ at: number; amount: number }[]>({ id: 'rc.harmed' })
+/** The health a hero lost in the last seconds, whatever they got back since */
+export const harmOf = (world: World, hero: Entity): number =>
+	(hero.get(harmed) ?? []).reduce((sum, one) => (world.time - one.at <= FIRING.back ? sum + one.amount : sum), 0)
+/** Her own, all over the map */
+export const herOwn = (world: World, oma: Entity): Entity[] =>
+	[...world.units.values()].filter((one) => one.alive && one.has(heroState) && world.areAllies(oma.owner, one.owner))
 
 const unit: UnitTypeDef = {
 	id: 'glazemother',
@@ -126,14 +143,14 @@ const abilities = [
 		self({
 			id: 'secondfiring',
 			name: 'Second Firing',
-			description: 'What is fired twice does mend: {heal} health to every ally near, who are harder to hurt for 6 seconds',
+			description:
+				'Every hero of hers on the whole map: {share}% of the health they lost in the last 4 seconds is fired back onto them as a shield, and {more} on top. It cracks away over 4 seconds. Whoever was not hurt gets nothing',
+			values: { share: { amount: FIRING.share.map((share) => share * 100) }, more: { amount: 0, scaling: { abilityPower: FIRING.abilityPower } } },
 			hotkey: 'R',
 			cooldown: [110, 95, 80],
 			castTime: 0.4,
-			effects: [
-				{ type: 'heal', amount: [180, 290, 400], scaling: { abilityPower: 0.6 }, radius: 7.5, affects: 'allies' },
-				{ type: 'buff', buff: 'rc.refired', radius: 7.5, affects: 'allies' }
-			]
+			// (who was hurt, and how much: the hook below)
+			effects: []
 		})
 	)
 ]
@@ -149,13 +166,41 @@ const buffs: BuffDef[] = [
 		shield: [90, 145, 200, 255],
 		shieldScaling: { abilityPower: 0.55 }
 	},
-	{ id: 'rc.refired', name: 'Second Firing', duration: 6, stacking: 'refresh', stats: { armor: [25, 40, 55], magicResist: [25, 40, 55] } }
+	{
+		id: REFIRED,
+		name: 'Second Firing',
+		description: 'Their own hurt, fired into a shield. It cracks away',
+		duration: FIRING.cracks,
+		stacking: 'refresh',
+		shield: 1,
+		onTick: {
+			every: FIRING.every,
+			run(_world, _carrier, buff) {
+				const left = ((buff.data?.whole as number | undefined) ?? 0) * (1 - buff.elapsed / FIRING.cracks)
+				buff.shield = Math.max(0, Math.min(buff.shield ?? 0, left))
+			}
+		}
+	}
 ]
 
 /** What one of hers left on somebody does now, in her name, where they stand */
 function goesOff(world: World, oma: Entity, on: Entity, buff: BuffInstance, ability: string, effects: EffectDef[]): void {
 	removeBuff(world, on, buff.id)
 	landEffects({ world, caster: oma, ability: world.registry.ability(ability), level: buff.level, target: on, point: { ...on.pos } }, effects)
+}
+
+/** The harm of each of hers goes back onto them as a glaze */
+function firesAgain(world: World, oma: Entity, level: number): void {
+	const more = statsOf(world, oma).abilityPower * FIRING.abilityPower
+	for (const one of herOwn(world, oma)) {
+		const harm = harmOf(world, one)
+		if (harm < 1) continue
+		const glaze = applyBuff(world, one, REFIRED, undefined, oma, level, 'secondfiring')
+		if (!glaze) continue
+		glaze.shield = harm * at(FIRING.share, level) + more
+		glaze.elapsed = 0
+		glaze.data = { whole: glaze.shield }
+	}
 }
 
 export const oma: HeroPart = {
@@ -181,12 +226,30 @@ export const oma: HeroPart = {
 		}
 	],
 	looksAs: { [WALL]: 'kilnwall' },
+	components: [harmed],
 	hooks: [
+		defineHook({
+			hook: 'afterCast',
+			id: 'rc.oma.fires',
+			run(world, { caster, ability, level }) {
+				if (ability.id === 'secondfiring') firesAgain(world, caster, level)
+			}
+		}),
+		defineHook({
+			hook: 'afterDamage',
+			id: 'rc.oma.harm',
+			run(world, { target, taken }) {
+				if (taken <= 0 || !target.has(heroState)) return
+				const late = (target.get(harmed) ?? []).filter((one) => world.time - one.at <= FIRING.back)
+				target.set(harmed, [...late, { at: world.time, amount: taken }])
+			}
+		}),
 		defineHook({
 			hook: 'buffEnd',
 			id: 'rc.oma.staples',
 			run(world, { entity, buff, expired }) {
-				if (!expired || !buff.shield || !entity.alive) return
+				// (what is fired twice has nothing left over: it cracks to the end)
+				if (!expired || !buff.shield || !entity.alive || buff.id === REFIRED) return
 				const giver = world.get(buff.source)
 				if (giver?.def.id === unit.id) world.heal(entity, buff.shield * MENDS, giver)
 			}

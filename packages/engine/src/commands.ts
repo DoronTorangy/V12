@@ -20,9 +20,9 @@ import { smartOrder } from './smart'
 import { chat, ping } from './talk'
 import { give, shareWith } from './trade'
 import { askPause, surrender } from './endings'
-import { canAttack } from './systems/combat'
+import { canAttack, disengage } from './systems/combat'
 import { runOrder } from './systems/orders'
-import { joinFormation } from './systems/movement'
+import { halt, joinFormation } from './systems/movement'
 import { cameraCommanded, cameraCommandFields } from './cameraOrders'
 import { CINEMATIC_OUTCOMES, cinematicChose, cinematicEnded } from './cinematics'
 import { cancelProduction, enqueueMorph, enqueueProduction, enqueueResearch } from './systems/production'
@@ -393,7 +393,8 @@ export const castCommand = defineCommand(
  * @beta
  */
 export const steerCommand = defineCommand('steer', { ability: string, point }, (world, player, command) => {
-	for (const missile of world.missiles) if (missile.owner === player && missile.ability === command.ability) steerMissile(world, missile, command.point)
+	for (const missile of world.missiles)
+		if (missile.owner === player && missile.ability === command.ability) steerMissile(world, missile, command.point)
 })
 
 /**
@@ -410,12 +411,23 @@ export const autocastCommand = defineCommand('autocast', { entities: ids, abilit
 
 /**
  * Stops what units are doing, as the classic Stop does: a plain interrupt. They fight what comes near again at once; a
- * unit that is to stand down and take no fights is put in a stance (`stanceCommand`, `stancesPack`)
+ * unit that is to stand down and take no fights is put in a stance (`stanceCommand`, `stancesPack`), or stands until its
+ * next order where the rules say so (`RuleSettings.combat.stopStands`)
  *
  * @beta
  */
 export const stopCommand = defineCommand('stop', { entities: ids }, (world, player, command) => {
-	for (const entity of owned(world, player, command.entities)) interrupt(world, entity)
+	for (const entity of owned(world, player, command.entities)) {
+		interrupt(world, entity)
+		const combat = entity.get(fighting)
+		if (!combat || !world.settings.combat.stopStands(world, entity)) continue
+		combat.passive = true
+		combat.autoTarget = 0
+		combat.lastAttacker = 0
+		combat.guard = null
+		disengage(world, entity)
+		if (!entity.orders.length && entity.get(moving)) halt(world, entity)
+	}
 })
 
 /**

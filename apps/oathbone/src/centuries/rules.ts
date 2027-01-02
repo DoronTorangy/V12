@@ -8,6 +8,7 @@ import {
 	groundObjectsPack,
 	heroesPack,
 	heroOf,
+	holdsPack,
 	lanesPack,
 	type LaneWave,
 	lastHitsPack,
@@ -26,7 +27,7 @@ import { doorBuffs, doorComponents, doorHooks, doorSystems, doorUnits } from './
 import { gaolBuffs, gaolComponents, gaolHooks, gaolSystems, gaolUnits } from './gaol'
 import { HEROES } from './heroes/index'
 import type { HeroPart } from './heroes/part'
-import { itemAbilities, itemBuffs, itemComponents, itemHooks, itemListeners, items, itemSystems, itemUnits } from './items'
+import { itemAbilities, itemBuffs, itemComponents, itemHooks, itemListeners, itemPack, items, itemSystems, itemUnits } from './items'
 import { beasts, jungleBuffs, jungleHooks, jungleListeners } from './jungle'
 import { begin, components, hooks, matchBuffs, systems } from './match'
 import { marchComponents, marchHooks, marchListeners, marchSystems, marchUnits } from './march'
@@ -52,6 +53,7 @@ import { GRASS, layers, tiles } from './tiles'
 import { traderSystems, traderUnits } from './traders'
 import { CORE, units, WAVES } from './units'
 import { vowBuffs, vows } from './vows'
+import { heroWays, stands, wayBuffs, waySystems } from './way'
 
 /** Who walks out, by the wave's number: three in front, three who shoot, and a siege engine every third time; one more in front late */
 export function waveOf(world: World, wave: LaneWave): string[] {
@@ -133,14 +135,16 @@ export const rules = createGame({
 		...all(({ buffs }) => buffs),
 		...vowBuffs,
 		...itemBuffs,
-		...practiceBuffs
+		...practiceBuffs,
+		...wayBuffs
 	],
+	targetings: all(({ targetings }) => targetings),
 	commands: practiceCommands,
 	items,
 	report,
 	// (the land is known to everybody from the start; who walks on it is seen only where one's side looks)
 	// (and no look goes through a bank: what is behind it is behind it)
-	settings: { fog: { startExplored: true, nightSight: 0.7, sightStops: 'blocked', sightGap: 1 } },
+	settings: { movement: heroWays, combat: { stopStands: stands }, fog: { startExplored: true, nightSight: 0.7, sightStops: 'blocked', sightGap: 1 } },
 	brains: [brain],
 	components: [
 		...components,
@@ -164,6 +168,7 @@ export const rules = createGame({
 		...doorSystems,
 		...traderSystems,
 		...practiceSystems,
+		...waySystems,
 		...all(({ systems }) => systems)
 	],
 	listeners: [
@@ -200,8 +205,11 @@ export const rules = createGame({
 		}),
 		mobaStatsPack(),
 		defaultItemsPack(),
+		itemPack,
 		abilityChangesPack(),
 		movesPack(),
+		// what is kept up and aimed as one walks (Ashka's fire)
+		holdsPack(),
 		// walls that stop missiles, and what lies on the ground
 		groundObjectsPack(),
 		lanesPack({

@@ -64,6 +64,8 @@ export interface GameClientOptions {
 	mixer?: AppMixer
 	/** The music playing goes on, and this game starts none: a game behind a menu that has music of its own (`MenuDef.music`) */
 	keepsMusic?: boolean
+	/** The game only plays behind a menu, whose the controller is: from the start, its loading too (`ClientPad.enabled`) */
+	behind?: boolean
 	/** How the game looks and sounds: the client side of the game module */
 	view: GameView
 	/** Where the camera starts */

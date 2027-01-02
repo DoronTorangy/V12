@@ -11,18 +11,20 @@ import {
 	type EffectDef,
 	type Entity,
 	entityDied,
+	exactMath,
 	hasBuff,
 	heroOf,
 	heroBehind,
 	illusion,
 	laneMinion,
+	runEffects,
 	statsOf,
 	summoned,
 	summonsOf,
 	type UnitTypeDef,
 	type World
 } from '@v12-engine/engine'
-import { foe, great, innate, self, along } from '../kit'
+import { along, foe, great, innate, self, spot } from '../kit'
 import type { HeroPart } from './part'
 
 const IMAGE = 'rc.mirrorimage'
@@ -82,6 +84,28 @@ const unit: UnitTypeDef = {
 		innate: 'oldglass'
 	}
 }
+
+/** The half-moons: how large, how far from the middle each begins and ends, how long that takes, and how long before they bite */
+const MOONS = { radius: 3.6, from: 6.1, to: 2.5, time: 1.2, bites: 0.2 } as const
+/** What is seen of them: a place nothing happens in by itself, turned the way he cast it (a unit's own effects are not turned) */
+const sky: EffectDef = { type: 'zone', duration: MOONS.time + 1.6, shape: 'rect', length: 0.1, width: 0.1, effects: [] }
+const MOON = 'rc.eclipse'
+const TOUCH = { amount: [110, 175, 240], scaling: { abilityPower: 0.5 } }
+const MEET = { amount: [60, 95, 130], scaling: { abilityPower: 0.25 } }
+const touched: EffectDef[] = [
+	{ type: 'damage', ...TOUCH },
+	{ type: 'buff', buff: 'rc.slowed', duration: 1.2 }
+]
+const met: EffectDef[] = [
+	{ type: 'damage', ...MEET },
+	{ type: 'buff', buff: 'rc.terrified' },
+	{ type: 'buff', buff: 'rc.benighted' }
+]
+/** On the place they close on: whose it is, since when, the way he cast it, and who was touched */
+const closing = defineComponent<{ by: number; level: number; at: number; dx: number; dz: number; struck: number[] }>({
+	id: 'rc.closing',
+	index: true
+})
 
 /** The shard and the three it breaks into; for an image, the same with nothing in it */
 const shard = (real: boolean): EffectDef & { type: 'missile' } => {
@@ -152,17 +176,18 @@ const abilities = [
 		]
 	}),
 	great(
-		self({
+		spot({
 			id: 'eclipse',
 			name: 'Eclipse',
-			description: 'The light goes out: {damage} to enemies near, who run from him for a moment and hit softer in the dark for 5 seconds',
+			description:
+				'Two half-moons of darkness close on a place from both sides, for a little over a second. Whoever one of them touches takes {damage} and is slowed. Whoever stands where they meet takes {meet} more, flees from him, and hits softer for 5 seconds. The ends stay open: run out there',
+			values: { damage: TOUCH, meet: MEET },
 			hotkey: 'R',
+			range: 8,
 			castTime: 0.5,
-			effects: [
-				{ type: 'damage', amount: [170, 270, 370], scaling: { abilityPower: 0.75 }, radius: 6, affects: 'enemies' },
-				{ type: 'buff', buff: 'rc.terrified', radius: 6, affects: 'enemies' },
-				{ type: 'buff', buff: 'rc.benighted', radius: 6, affects: 'enemies' }
-			]
+			aim: { shape: 'circle', radius: MOONS.radius },
+			// (the moons are in code: `closes`)
+			effects: []
 		})
 	)
 ]
@@ -227,6 +252,33 @@ const buffs: BuffDef[] = [
 	}
 ]
 
+/** One moment of the two moons: each comes in from its side, its round edge first. Where they meet is a narrow lens, and what is ahead and behind is open */
+function closes(world: World, place: Entity): void {
+	const state = place.get(closing)!
+	const his = world.get(state.by)
+	const age = world.time - state.at
+	if (!his || age < MOONS.bites) return
+	const out = MOONS.from + (MOONS.to - MOONS.from) * Math.min(1, age / MOONS.time)
+	const ability = world.registry.ability('eclipse')
+	const done = age >= MOONS.time
+	const hit = (target: Entity, effects: EffectDef[]) =>
+		runEffects({ world, caster: his, ability, level: state.level, target, point: { ...target.pos } }, effects)
+	for (const one of world.spatial.query(place.pos.x, place.pos.z, MOONS.from + 1, []).sort((a, b) => a.id - b.id)) {
+		if (!one.alive || one.hidden || !one.isUnit || one.def.invulnerable || one.def.ignored || !world.areEnemies(one.owner, his.owner)) continue
+		const [x, z] = [one.pos.x - place.pos.x, one.pos.z - place.pos.z]
+		const ahead = x * state.dx + z * state.dz
+		const side = x * state.dz - z * state.dx
+		const reach = (MOONS.radius + one.def.radius) ** 2
+		const [left, right] = [-1, 1].map((way) => side * way <= out && ahead ** 2 + (side - way * out) ** 2 <= reach)
+		if ((left || right) && !state.struck.includes(one.id)) {
+			state.struck.push(one.id)
+			hit(one, touched)
+		}
+		if (done && left && right && one.alive) hit(one, met)
+	}
+	if (done) world.kill(place, undefined, false, 'expired')
+}
+
 /** A minion or a monster that was made his walks with him, and what it kills is his; a minion is no longer of its lane */
 function take(world: World, his: Entity, one: Entity): void {
 	if (!one.has(converted)) return
@@ -252,7 +304,7 @@ export const malcor: HeroPart = {
 	build: 'magic',
 	abilities,
 	buffs,
-	components: [likeness, turned, mirrored],
+	components: [likeness, turned, mirrored, closing],
 	units: [
 		{
 			id: IMAGE,
@@ -267,15 +319,38 @@ export const malcor: HeroPart = {
 			corpse: false,
 			bounty: [0, 0],
 			xp: 0
+		},
+		{
+			id: MOON,
+			name: 'Eclipse',
+			kind: 'unit',
+			radius: 0.3,
+			tags: ['thing'],
+			stats: { health: 1 },
+			sight: 5,
+			invulnerable: true,
+			ignored: true,
+			supply: 0,
+			corpse: false
 		}
 	],
-	looksAs: { [IMAGE]: unit.id },
+	looksAs: { [IMAGE]: unit.id, [MOON]: MOON },
 	hooks: [
 		defineHook({
 			hook: 'afterCast',
 			id: 'rc.malcor.casts',
-			run(world, { caster, ability, target }) {
+			run(world, { caster, ability, level, target, point }) {
 				if (caster.def.id !== unit.id) return
+				if (ability.id === 'eclipse') {
+					const [x, z] = [point.x - caster.pos.x, point.z - caster.pos.z]
+					const length = exactMath.hypot(x, z)
+					// (on himself: the way he faces)
+					const [dx, dz] = length > 0.05 ? [x / length, z / length] : [exactMath.sin(caster.facing), exactMath.cos(caster.facing)]
+					const place = world.spawn(MOON, caster.owner, { x: point.x, z: point.z }, { facing: 0, lifetime: MOONS.time + 1 })
+					const at = { x: point.x, z: point.z }
+					runEffects({ world, caster, ability, level, origin: at, point: at, heading: exactMath.atan2(dx, dz) }, [sky])
+					place.set(closing, { by: caster.id, level, at: world.time, dx, dz, struck: [] })
+				}
 				if (ability.id === 'enthrall' && target?.alive) take(world, caster, target)
 				if (ability.id !== 'mirrorcourt') return
 				for (const image of summonsOf(world, caster)) {
@@ -317,6 +392,12 @@ export const malcor: HeroPart = {
 		})
 	],
 	systems: [
+		{
+			name: 'rc.malcor.moons',
+			update(world) {
+				for (const place of [...world.index.with(closing)]) if (place.alive) closes(world, place)
+			}
+		},
 		{
 			name: 'rc.malcor.back',
 			every: 3,

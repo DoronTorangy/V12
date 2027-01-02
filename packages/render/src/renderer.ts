@@ -1841,13 +1841,23 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 	let maxFps = 0
 	let due = 0
 	let skipped = 0
+	/** The frames the card is not done with */
+	let waiting = 0
 	/** Lite's loop with the frames under the cap left out: its own function for a frame, called only when one is due,
 	 * the next asked for either way (Lite asks for the next with whatever `_renderFn` is then) */
 	const capLoop = (): void => {
 		const loop = engine as unknown as { _renderFn: FrameRequestCallback | null; _animFrameId: number }
 		const draw = loop._renderFn
 		if (!draw) return
+		const device = deviceOf(engine)
 		const capped: FrameRequestCallback = (now) => {
+			// (the card still has frames to draw: another behind them would show no sooner, and the system, which draws the
+			// pointer with the same card, would wait for them all)
+			if (waiting >= AHEAD) {
+				skipped++
+				loop._animFrameId = requestAnimationFrame(capped)
+				return
+			}
 			if (maxFps > 0) {
 				const period = 1000 / maxFps
 				if (now < due - FRAME_EARLY) {
@@ -1859,6 +1869,12 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Rendere
 				due = now - due > period ? now + period : due + period
 			}
 			draw(now)
+			const sent = device.queue.onSubmittedWorkDone?.()
+			if (sent) {
+				waiting++
+				const done = () => void waiting--
+				sent.then(done, done)
+			}
 			if (clock.on) clock.frame(getRenderTaskGpuTimings(engine))
 		}
 		loop._renderFn = capped
@@ -2588,6 +2604,8 @@ export function cascadeBias(data: Float32Array, at: number, mapSize: number): vo
 	data[at + 14] -= SHADOW_BIAS_TEXELS * texel * along
 }
 
+/** The most frames sent to the card and not drawn yet. One waiting is no sign of a slow card: it draws one as the page makes the next */
+const AHEAD = 2
 /** How early a frame under `maxFps` may come and still be drawn, in milliseconds: the screen's beat is not exact */
 const FRAME_EARLY = 1.5
 

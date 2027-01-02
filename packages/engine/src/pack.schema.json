@@ -10510,7 +10510,7 @@
 				"pools": {
 					"type": "object",
 					"additionalProperties": {
-						"$ref": "#/definitions/SettingsPart%3Cstructure-src_rules.ts-9392-9422-src_rules.ts-9377-9423-src_rules.ts-9101-9423-src_rules.ts-8923-9708-src_rules.ts-0-31315%3E"
+						"$ref": "#/definitions/SettingsPart%3Cstructure-src_rules.ts-9392-9422-src_rules.ts-9377-9423-src_rules.ts-9101-9423-src_rules.ts-8923-9708-src_rules.ts-0-31635%3E"
 					}
 				}
 			},
@@ -10521,7 +10521,7 @@
 			"type": "number",
 			"description": "What is said of a group of the rules: any of it, a group in it in part as well. A function, a list and a table whole"
 		},
-		"SettingsPart<structure-src_rules.ts-9392-9422-src_rules.ts-9377-9423-src_rules.ts-9101-9423-src_rules.ts-8923-9708-src_rules.ts-0-31315>": {
+		"SettingsPart<structure-src_rules.ts-9392-9422-src_rules.ts-9377-9423-src_rules.ts-9101-9423-src_rules.ts-8923-9708-src_rules.ts-0-31635>": {
 			"type": "object",
 			"properties": {
 				"name": {
@@ -10744,19 +10744,19 @@
 			"type": "object",
 			"properties": {
 				"pings": {
-					"$ref": "#/definitions/SettingsPart%3Cstructure-src_rules.ts-22465-22663-src_rules.ts-21778-22663-src_rules.ts-21677-23005-src_rules.ts-0-31315624849888%3E"
+					"$ref": "#/definitions/SettingsPart%3Cstructure-src_rules.ts-22758-22956-src_rules.ts-22071-22956-src_rules.ts-21970-23298-src_rules.ts-0-31635624849888%3E"
 				},
 				"lines": {
-					"$ref": "#/definitions/SettingsPart%3Cstructure-src_rules.ts-22771-22820-src_rules.ts-22663-22820-src_rules.ts-21677-23005-src_rules.ts-0-31315381541611%3E"
+					"$ref": "#/definitions/SettingsPart%3Cstructure-src_rules.ts-23064-23113-src_rules.ts-22956-23113-src_rules.ts-21970-23298-src_rules.ts-0-31635381541611%3E"
 				},
 				"pauses": {
-					"$ref": "#/definitions/SettingsPart%3Cstructure-src_rules.ts-22969-23003-src_rules.ts-22820-23003-src_rules.ts-21677-23005-src_rules.ts-0-313151718446262%3E"
+					"$ref": "#/definitions/SettingsPart%3Cstructure-src_rules.ts-23262-23296-src_rules.ts-23113-23296-src_rules.ts-21970-23298-src_rules.ts-0-316351718446262%3E"
 				}
 			},
 			"additionalProperties": false,
 			"description": "What is said of a group of the rules: any of it, a group in it in part as well. A function, a list and a table whole"
 		},
-		"SettingsPart<structure-src_rules.ts-22465-22663-src_rules.ts-21778-22663-src_rules.ts-21677-23005-src_rules.ts-0-31315624849888>": {
+		"SettingsPart<structure-src_rules.ts-22758-22956-src_rules.ts-22071-22956-src_rules.ts-21970-23298-src_rules.ts-0-31635624849888>": {
 			"type": "object",
 			"properties": {
 				"most": {
@@ -10800,7 +10800,7 @@
 			],
 			"description": "What is said of a group of the rules: any of it, a group in it in part as well. A function, a list and a table whole"
 		},
-		"SettingsPart<structure-src_rules.ts-22771-22820-src_rules.ts-22663-22820-src_rules.ts-21677-23005-src_rules.ts-0-31315381541611>": {
+		"SettingsPart<structure-src_rules.ts-23064-23113-src_rules.ts-22956-23113-src_rules.ts-21970-23298-src_rules.ts-0-31635381541611>": {
 			"type": "object",
 			"properties": {
 				"most": {
@@ -10816,7 +10816,7 @@
 			"additionalProperties": false,
 			"description": "What is said of a group of the rules: any of it, a group in it in part as well. A function, a list and a table whole"
 		},
-		"SettingsPart<structure-src_rules.ts-22969-23003-src_rules.ts-22820-23003-src_rules.ts-21677-23005-src_rules.ts-0-313151718446262>": {
+		"SettingsPart<structure-src_rules.ts-23262-23296-src_rules.ts-23113-23296-src_rules.ts-21970-23298-src_rules.ts-0-316351718446262>": {
 			"type": "object",
 			"properties": {
 				"each": {

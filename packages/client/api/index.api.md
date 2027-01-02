@@ -5,6 +5,7 @@
 ```ts
 
 import { Accessor } from 'solid-js';
+import { AimKind } from '@v12-engine/engine';
 import type { AimPiece } from '@v12-engine/engine';
 import { AimShape } from '@v12-engine/engine';
 import type { AreaRef } from '@v12-engine/engine';
@@ -94,6 +95,7 @@ import type { PlayerPingKind } from '@v12-engine/engine';
 import { PlayerState } from '@v12-engine/engine';
 import type { PostPass } from '@v12-engine/render';
 import { PredictedPlace } from '@v12-engine/engine';
+import { ProxyOrigin } from '@v12-engine/engine';
 import { QueueItemState } from '@v12-engine/engine';
 import { Rect } from '@v12-engine/engine';
 import { Registry } from '@v12-engine/engine';
@@ -149,6 +151,18 @@ export interface AbilitiesWidget extends WidgetRules {
     show?: 'all' | 'cooldown' | 'ready';
     size?: number;
 }
+
+// @beta
+export interface AbilityAim {
+    charges: boolean;
+    fits(target: EntityView): boolean;
+    kind: AimKind;
+    origin?: ProxyOrigin;
+    range: number;
+}
+
+// @beta
+export function abilityAim(input: Pick<GameClientApi, 'session' | 'state'>, caster: EntityView, ability: string): AbilityAim;
 
 // @beta
 export interface AbilityLook {
@@ -284,6 +298,7 @@ export interface ActionDef<C = unknown> {
     hint?: string;
     id: string;
     label: string;
+    pad?: readonly BindingLike[];
     pointer?: boolean;
     repeat?: boolean;
     run?: (context: C, press: ActionPress) => boolean | void;
@@ -315,6 +330,7 @@ export class Actions<C = unknown> {
     add(id: string, added: BindingLike): void;
     bind(id: string, bindings: readonly BindingLike[]): void;
     bindings(id: string): readonly Binding[];
+    bindPad(id: string, bindings: readonly BindingLike[]): void;
     changed(id?: string): boolean;
     context?: C;
     def(id: string): ActionDef<C> | undefined;
@@ -326,6 +342,7 @@ export class Actions<C = unknown> {
     held(id: string): boolean;
     hold(by: string, id: string): void;
     is(id: string, event: Pressed): boolean;
+    isPadAction(id: string, code: string, held?: readonly string[]): boolean;
     kept(): KeptBindings;
     key(id: string): string;
     keyDown(event: KeyboardEvent, among?: (def: ActionDef<C>) => boolean): boolean;
@@ -337,6 +354,10 @@ export class Actions<C = unknown> {
     match(event: Pressed, pointer?: boolean): ActionDef<C>[];
     on(id: string, listener: (press: ActionPress) => boolean | void): () => void;
     onChange(listener: (kept: KeptBindings) => void): () => void;
+    padBindings(id: string): readonly Binding[];
+    padDown(code: string, held?: readonly string[], repeat?: boolean): boolean;
+    padPress(code: string, held?: readonly string[]): KeyBinding;
+    padUp(code: string): boolean;
     press(id: string, options?: {
         shift?: boolean;
     }): boolean;
@@ -350,6 +371,12 @@ export class Actions<C = unknown> {
 
 // @beta
 export const actionsOf: (view: GameView) => ActionDef<GameClientApi>[];
+
+// @beta
+export interface AimChoice {
+    entity: EntityView;
+    weight?: number;
+}
 
 // @beta
 export interface AimLook {
@@ -1470,6 +1497,7 @@ export interface Chord {
     alt?: boolean;
     ctrl?: boolean;
     meta?: boolean;
+    pad?: string;
     shift?: boolean;
 }
 
@@ -1788,6 +1816,27 @@ export class ClientLooks {
     get(type: string): UnitLook | undefined;
     set(type: string, look: UnitLook | undefined): Promise<void>;
     types(): string[];
+}
+
+// @beta
+export class ClientPad {
+    constructor(client: PadHost, canvas: HTMLCanvasElement, root: HTMLElement);
+    aim(point: Vec2 | null, from?: Vec2): void;
+    dispose(): void;
+    enabled: boolean;
+    frame(dt: number): void;
+    held(action: string): boolean;
+    get left(): Readonly<Stick>;
+    get on(): boolean;
+    // (undocumented)
+    get right(): Readonly<Stick>;
+    rumble(how: {
+        strong?: number;
+        weak?: number;
+        seconds?: number;
+    }): void;
+    takes(): boolean;
+    way(stick: 'left' | 'right'): Vec2 | undefined;
 }
 
 // @internal
@@ -4937,7 +4986,7 @@ export function gameById(id: string): LoadedGame | undefined;
 export type GameClient = LiteGameClient;
 
 // @beta
-export interface GameClientApi extends Pick<GameClient, 'abilityTip' | 'applyAnimation' | 'ghost' | 'addLayer' | 'alert' | 'attach' | 'blood' | 'camera' | 'cardSize' | 'cellLayers' | 'cinematics' | 'connection' | 'controller' | 'debrisMost' | 'debug' | 'debugTools' | 'decalsAmount' | 'detail' | 'dialog' | 'doodads' | 'fxAmount' | 'endings' | 'fade' | 'floats' | 'follow' | 'followedId' | 'following' | 'frameCounter' | 'frozen' | 'forHud' | 'frame' | 'freeze' | 'fx' | 'glow' | 'guard' | 'hidden' | 'hitStop' | 'capture' | 'hideHud' | 'hoverOutline' | 'hud' | 'inking' | 'keyboardLock' | 'keys' | 'layers' | 'layout' | 'lights' | 'limits' | 'loadUnits' | 'lockInput' | 'log' | 'logs' | 'lookFrom' | 'on' | 'looks' | 'mapDecals' | 'mapFx' | 'waterfalls' | 'maxFps' | 'menu' | 'minimapPing' | 'onHidden' | 'onStop' | 'outline' | 'pace' | 'peekBars' | 'picture' | 'ping' | 'pings' | 'pingWheel' | 'pins' | 'play' | 'playClip' | 'pointerLock' | 'portraits' | 'preload' | 'project' | 'quality' | 'recallView' | 'releaseClip' | 'renderer' | 'renderScale' | 'root' | 'runAction' | 'runtime' | 'saves' | 'saveView' | 'sceneShadows' | 'score' | 'screenPass' | 'seeThrough' | 'session' | 'setDialogLook' | 'setEnvironment' | 'setFog' | 'setLighting' | 'settings' | 'showAllBars' | 'sideMarks' | 'skipCinematic' | 'skipLine' | 'stopClip' | 'sounds' | 'speed' | 'state' | 'takeFile' | 'takeHud' | 'team' | 'teamColors' | 'theme' | 'timers' | 'toLastAlert' | 'transitions' | 'ui' | 'unitHud' | 'view' | 'wind' | 'words'> {
+export interface GameClientApi extends Pick<GameClient, 'abilityTip' | 'applyAnimation' | 'ghost' | 'addLayer' | 'alert' | 'attach' | 'blood' | 'camera' | 'cardSize' | 'cellLayers' | 'cinematics' | 'connection' | 'controller' | 'debrisMost' | 'debug' | 'debugTools' | 'decalsAmount' | 'detail' | 'dialog' | 'doodads' | 'fxAmount' | 'endings' | 'fade' | 'floats' | 'follow' | 'followedId' | 'following' | 'frameCounter' | 'frozen' | 'forHud' | 'frame' | 'freeze' | 'fx' | 'glow' | 'guard' | 'hidden' | 'hitStop' | 'capture' | 'hideHud' | 'hoverOutline' | 'hud' | 'inking' | 'keyboardLock' | 'keys' | 'layers' | 'layout' | 'lights' | 'limits' | 'loadUnits' | 'lockInput' | 'log' | 'logs' | 'lookFrom' | 'on' | 'looks' | 'mapDecals' | 'mapFx' | 'waterfalls' | 'maxFps' | 'menu' | 'minimapPing' | 'onHidden' | 'onStop' | 'outline' | 'pace' | 'pad' | 'peekBars' | 'picture' | 'ping' | 'pings' | 'pingWheel' | 'pins' | 'play' | 'playClip' | 'pointerLock' | 'portraits' | 'preload' | 'project' | 'quality' | 'recallView' | 'releaseClip' | 'renderer' | 'renderScale' | 'root' | 'runAction' | 'runtime' | 'saves' | 'saveView' | 'sceneShadows' | 'score' | 'screenPass' | 'seeThrough' | 'session' | 'setDialogLook' | 'setEnvironment' | 'setFog' | 'setLighting' | 'settings' | 'showAllBars' | 'sideMarks' | 'skipCinematic' | 'skipLine' | 'stopClip' | 'sounds' | 'speed' | 'state' | 'takeFile' | 'takeHud' | 'team' | 'teamColors' | 'theme' | 'timers' | 'toLastAlert' | 'transitions' | 'ui' | 'unitHud' | 'view' | 'wind' | 'words'> {
 }
 
 // @beta
@@ -4946,6 +4995,7 @@ export interface GameClientOptions {
     assets?: {
         base?: string;
     } | Assets;
+    behind?: boolean;
     canvas: HTMLCanvasElement;
     debug?: LocalSession | boolean;
     errorPolicy?: ErrorPolicy;
@@ -5039,7 +5089,7 @@ export interface GameRun {
 // @beta
 export interface GameRunContext {
     canvas: HTMLCanvasElement;
-    client: Pick<GameClientOptions, 'saves' | 'errorPolicy' | 'keepsMusic' | 'runtime'>;
+    client: Pick<GameClientOptions, 'saves' | 'errorPolicy' | 'keepsMusic' | 'behind' | 'runtime'>;
     overlay: HTMLCanvasElement;
     progress?: (done: number, total: number) => void;
     root: HTMLElement;
@@ -5051,6 +5101,7 @@ export interface GameRunOptions {
         label: string;
         run: () => void;
     };
+    behind?: boolean;
     errorPolicy?: ErrorPolicy;
     keepsMusic?: boolean;
     leave?: {
@@ -5877,6 +5928,12 @@ export interface InkLook {
 }
 
 // @beta
+export type InputDevice = 'keyboard' | 'gamepad';
+
+// @beta
+export const inputDevice: Accessor<InputDevice>;
+
+// @beta
 export type Interrupt = 'replace' | 'queue' | 'ignore';
 
 // @beta
@@ -5905,6 +5962,9 @@ export const isNone: (level: DetailLevel | undefined) => boolean;
 
 // @beta
 export const isPackPath: (path: string) => boolean;
+
+// @beta
+export const isPadCode: (code: string) => boolean;
 
 // @beta
 export function isSelected(selection: TimelineSelection, ref: TimelineRef): boolean;
@@ -6752,6 +6812,7 @@ export class LiteGameClient {
     };
     get pace(): number | undefined;
     set pace(value: number | undefined);
+    readonly pad: ClientPad;
     get peekBars(): boolean;
     set peekBars(on: boolean);
     readonly picture: ClientPicture;
@@ -8044,6 +8105,9 @@ export const OCCLUSION_QUALITY: Readonly<Record<Exclude<OcclusionQuality, 'off'>
 export type OcclusionQuality = 'off' | 'low' | 'high';
 
 // @beta
+export function onInputDevice(listener: (device: InputDevice) => void): () => void;
+
+// @beta
 export type OpenCode = (file: string, line?: number) => void;
 
 // @beta
@@ -8165,6 +8229,90 @@ export interface OwnToastProps {
     close: () => void;
     toast: Toast;
 }
+
+// @beta
+export const PAD_ACTIONS: Readonly<Record<string, readonly string[]>>;
+
+// @beta
+export const PAD_BUTTONS: readonly ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'LS', 'RS', 'Up', 'Down', 'Left', 'Right', 'Guide'];
+
+// @beta
+export type PadButton = (typeof PAD_BUTTONS)[number];
+
+// @beta
+export const padButtonName: (button: PadButton, kind?: PadKind) => string;
+
+// @beta
+export const padCode: (button: PadButton) => string;
+
+// @beta
+export type PadKind = 'xbox' | 'playstation' | 'generic';
+
+// @beta
+export const padKind: Accessor<PadKind>;
+
+// @beta
+export type PadListener = (press: PadPress) => boolean | void;
+
+// @beta
+export class PadMenus {
+    constructor(pads?: Pads);
+    get busy(): boolean;
+    plays(player: PadPlayer): () => void;
+    scope(): HTMLElement | null;
+    use(): () => void;
+}
+
+// @beta
+export const padMenus: PadMenus;
+
+// @beta
+export interface PadPlay {
+    actions?: Record<string, readonly BindingLike[]>;
+    cursor?: boolean;
+    hear?: (press: PadPress, client: GameClientApi) => boolean | void;
+}
+
+// @public
+export interface PadPlayer {
+    // (undocumented)
+    takes(): boolean;
+}
+
+// @beta
+export interface PadPress {
+    button: PadButton;
+    code: string;
+    down: boolean;
+    held: readonly string[];
+    repeat: boolean;
+    seconds: number;
+}
+
+// @beta
+export class Pads {
+    act<T>(run: () => T): T;
+    acting: boolean;
+    readonly connected: Accessor<boolean>;
+    down(button: PadButton): boolean;
+    readonly feel: StickFeel;
+    readonly left: Stick;
+    listen(listener: PadListener, first?: number): () => void;
+    onFrame(frame: (dt: number) => void): () => void;
+    poll(at?: number): void;
+    release(): void;
+    readonly right: Stick;
+    rumble(input: {
+        strong?: number;
+        weak?: number;
+        seconds?: number;
+    }): void;
+    shakes: boolean;
+    use(): () => void;
+}
+
+// @beta
+export const pads: Pads;
 
 // @beta
 export const pageRuntime: ClientRuntime;
@@ -10593,6 +10741,7 @@ export interface SettingsLike {
 
 // @beta
 export interface SettingsPage {
+    below?: (client?: HudClient) => JSX.Element;
     id: string;
     label?: string;
     settings: readonly string[];
@@ -10891,6 +11040,15 @@ export function snap(moving: LayoutBox, dx: number, dy: number, others: readonly
     dx: number;
     dy: number;
 };
+
+// @beta
+export function snapAim(from: Vec2, way: Readonly<Vec2> | undefined, choices: Iterable<AimChoice>, input: SnapOptions): EntityView | undefined;
+
+// @beta
+export interface SnapOptions {
+    cone?: number;
+    range: number;
+}
 
 // @beta
 export function snapTime(t: number, targets: readonly number[], pixelsPerSecond: number, options?: {
@@ -11311,6 +11469,45 @@ export interface StatusLine {
     alarm?: boolean;
     text: string;
     title?: string;
+}
+
+// @public
+export interface Stick {
+    // (undocumented)
+    x: number;
+    // (undocumented)
+    y: number;
+}
+
+// @beta
+export const STICK_FEEL: Readonly<StickFeel>;
+
+// @beta
+export interface StickFeel {
+    curve: number;
+    dead: number;
+    full: number;
+}
+
+// @beta
+export function stickOf(x: number, y: number, feel?: Readonly<StickFeel>, out?: Stick): Stick;
+
+// @beta
+export function stickOnGround(stick: Readonly<Stick>, yaw: number, out?: Vec2): Vec2;
+
+// @beta
+export class StickWalk {
+    constructor(options?: StickWalkOptions);
+    forget(): void;
+    frame(dt: number, client: Pick<GameClientApi, 'session'>, unit: EntityView, way: Readonly<Vec2> | undefined): void;
+    get walking(): boolean;
+}
+
+// @beta
+export interface StickWalkOptions {
+    ahead?: number;
+    every?: number;
+    stops?: boolean;
 }
 
 // @beta
@@ -12562,6 +12759,7 @@ export interface ViewInput {
     onRightClick?: (click: ClickContext) => boolean | void | {
         ping: PingMode | null;
     };
+    pad?: PadPlay;
     placement?: PlacementLook;
     selection?: SelectionRules;
     selectionChanged?: (ids: readonly number[], client: GameClientApi) => void;

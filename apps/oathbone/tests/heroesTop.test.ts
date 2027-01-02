@@ -1,10 +1,22 @@
 /** The heroes of the top place, one against one */
-import { type AbilityAiView, applyBuff, checkRules, type Entity, type EntityState, hasBuff, statsOf, summonsOf, type World } from '@v12-engine/engine'
+import {
+	type AbilityAiView,
+	applyBuff,
+	checkRules,
+	type Entity,
+	type EntityState,
+	hasBuff,
+	missileHit,
+	statsOf,
+	summonsOf,
+	type World
+} from '@v12-engine/engine'
 import { order, run } from '@v12-engine/engine/testing'
 import { describe, expect, it } from 'vitest'
 import { GUARD } from '../src/centuries/heroes/aldrec'
 import { SHARD } from '../src/centuries/heroes/corm'
-import { gap } from '../src/centuries/heroes/maren'
+import { CORAL, gap } from '../src/centuries/heroes/maren'
+import { ANCHOR, anchorOf } from '../src/centuries/heroes/orsen'
 import { top } from '../src/centuries/heroes/top'
 import { SIDES } from '../src/centuries/numbers'
 import { cast, everyAbilityWorks, game, match, meet, THEM, US } from './centuriesMatch'
@@ -55,6 +67,67 @@ describe('The computer', () => {
 		// (King's Word is left to what the engine makes of it)
 		for (const use of view(2)) if (use !== undefined) expect(use).toBeTruthy()
 		for (const use of view(12)) expect(use ?? null).toBeNull()
+		world.dispose()
+	})
+})
+
+describe('Orsen', () => {
+	it('drops the anchor ahead, and not round himself', async () => {
+		const { world, us, them } = await match('tidesworn', 'skyquiver')
+		meet(world, us, them, 4)
+		still(world, us, them)
+		const beside = post(world, us.pos.x - 1.5, 22)
+		const was = beside.health
+		// (pointed far beyond: it comes down no farther)
+		order(world, [us], { type: 'cast', ability: 'breaker', point: { x: us.pos.x + 20, z: 22 } })
+		const hurt = costs(them, () => run(world, 0.6))
+		expect(hurt).toBeGreaterThan(80)
+		expect(hasBuff(them, 'rc.stunned')).toBe(true)
+		expect(beside.health).toBeGreaterThanOrEqual(was)
+		expect(anchorOf(world, us)!.pos.x - us.pos.x).toBeCloseTo(ANCHOR.ahead, 1)
+		run(world, 2.8)
+		expect(anchorOf(world, us)).toBeUndefined()
+		world.dispose()
+	})
+
+	it('hauls it back to where he is by then, over who is in between, and holds nobody by it', async () => {
+		const { world, us, them } = await match('tidesworn', 'skyquiver')
+		meet(world, us, them, 12)
+		still(world, us, them)
+		cast(world, us, 'breaker', them)
+		run(world, 0.6)
+		const anchor = anchorOf(world, us)!
+		// he has walked away from it, and somebody stands in the middle
+		world.place(us, { x: anchor.pos.x - 7, z: 22 })
+		world.place(them, { x: anchor.pos.x - 1.5, z: 22 })
+		world.step()
+		const from = them.pos.x
+		const hurt = costs(them, () => {
+			order(world, [us], { type: 'cast', ability: 'breaker' })
+			run(world, 0.7)
+		})
+		expect(hurt).toBeGreaterThan(50)
+		expect(from - them.pos.x).toBeGreaterThan(2.5)
+		expect(from - them.pos.x).toBeLessThan(4)
+		expect(hasBuff(them, 'rc.stunned')).toBe(false)
+		expect(anchorOf(world, us)).toBeUndefined()
+		world.dispose()
+	})
+
+	it('sends a wave that comes back: who stepped aside is met by the ebb, and drawn in', async () => {
+		const { world, us, them } = await match('tidesworn', 'skyquiver')
+		meet(world, us, them, 7)
+		still(world, us, them)
+		cast(world, us, 'highwater', them)
+		world.place(them, { x: them.pos.x, z: 28 })
+		const flood = costs(them, () => run(world, 1.8))
+		expect(flood).toBe(0)
+		world.place(them, { x: us.pos.x + 7, z: 22 })
+		world.step()
+		const from = them.pos.x
+		const ebb = costs(them, () => run(world, 2))
+		expect(ebb).toBeGreaterThan(80)
+		expect(from - them.pos.x).toBeGreaterThan(1.5)
 		world.dispose()
 	})
 })
@@ -117,17 +190,54 @@ describe('Aldrec', () => {
 		world.dispose()
 	})
 
-	it('has them kneel, then slow', async () => {
+	it('has whoever raises a hand in the hall kneel once, and lets who keeps still be', async () => {
 		const { world, us, them } = await match('aldrec', 'tidesworn')
-		meet(world, us, them, 3)
-		still(world, them)
-		cast(world, us, 'knee', us)
-		run(world, 2, () => hasBuff(them, 'rc.kneeling'))
-		expect(hasBuff(them, 'rc.kneeling')).toBe(true)
-		run(world, 1.4)
+		// (pointed short: it stands as far ahead of him as ever)
+		meet(world, us, them, 7)
+		still(world, us, them)
+		order(world, [us], { type: 'cast', ability: 'knee', point: { x: us.pos.x + 2, z: 22 } })
+		const stillness = costs(them, () => run(world, 1.3))
+		expect(stillness).toBe(0)
 		expect(hasBuff(them, 'rc.kneeling')).toBe(false)
-		expect(hasBuff(them, 'rc.risen')).toBe(true)
+		expect(hasBuff(them, 'rc.inhall')).toBe(true)
+		const raised = costs(them, () => {
+			order(world, [them], { type: 'cast', ability: 'standfast' })
+			run(world, 0.2)
+		})
+		expect(raised).toBeGreaterThan(200)
+		expect(hasBuff(them, 'rc.kneeling')).toBe(true)
+		// on their feet again, and the hall still stands: not twice
+		run(world, 1.25)
+		const again = costs(them, () => {
+			order(world, [them], { type: 'cast', ability: 'breaker', point: us.pos })
+			run(world, 0.3)
+		})
+		expect(again).toBe(0)
+		expect(hasBuff(them, 'rc.kneeling')).toBe(false)
 		world.dispose()
+	})
+
+	it('has who strikes a blow in the hall kneel, and nobody beside it', async () => {
+		const { world, us, them } = await match('aldrec', 'tidesworn')
+		meet(world, us, them, 2)
+		still(world, us, them)
+		cast(world, us, 'knee', them)
+		run(world, 0.8)
+		order(world, [them], { type: 'attack', target: us.id })
+		run(world, 1.6, () => hasBuff(them, 'rc.kneeling'))
+		expect(hasBuff(them, 'rc.kneeling')).toBe(true)
+		world.dispose()
+
+		const aside = await match('aldrec', 'tidesworn')
+		meet(aside.world, aside.us, aside.them, 2)
+		still(aside.world, aside.us, aside.them)
+		cast(aside.world, aside.us, 'knee', aside.them)
+		aside.world.place(aside.them, { x: aside.us.pos.x + 1, z: 26 })
+		run(aside.world, 0.8)
+		order(aside.world, [aside.them], { type: 'cast', ability: 'standfast' })
+		run(aside.world, 0.4)
+		expect(hasBuff(aside.them, 'rc.kneeling')).toBe(false)
+		aside.world.dispose()
 	})
 })
 
@@ -194,6 +304,37 @@ describe('Maren', () => {
 		run(world, 4)
 		expect(hasBuff(us, 'rc.deadreef')).toBe(false)
 		expect(them.health).toBeGreaterThanOrEqual(was)
+		world.dispose()
+	})
+
+	it('grows a wall behind her that nobody walks through, for as long as the reef is on her', async () => {
+		const { world, us, them } = await match('reefpiker', 'tidesworn')
+		const pieces = () => [...world.entities.values()].filter((one) => one.alive && one.def.id === CORAL.unit)
+		const chase = (seconds: number) => {
+			const from = them.pos.x
+			order(world, [them], { type: 'move', point: { x: us.pos.x + 2, z: 22 } })
+			run(world, seconds)
+			return them.pos.x - from
+		}
+		// they come at her from behind, and she looks the other way
+		meet(world, us, them, 6)
+		still(world, us, them)
+		us.facing = Math.PI / 2
+		world.place(them, { x: us.pos.x - 6, z: 22 })
+		world.step()
+		cast(world, us, 'deadreef', us)
+		run(world, 0.2)
+		still(world, us)
+		expect(pieces()).toHaveLength(CORAL.pieces)
+		for (const piece of pieces()) expect(Math.abs(us.pos.x - CORAL.back - piece.pos.x)).toBeLessThanOrEqual(0.5)
+		order(world, [them], { type: 'move', point: { x: us.pos.x - 1, z: 22 } })
+		run(world, 1.2)
+		expect(them.pos.x).toBeLessThan(us.pos.x - CORAL.back)
+		// broken: it falls, and the way is open
+		world.damage(us, 900, undefined, { damageType: 'true' })
+		run(world, 0.1)
+		expect(pieces()).toEqual([])
+		expect(chase(1)).toBeGreaterThan(1)
 		world.dispose()
 	})
 
@@ -455,20 +596,44 @@ describe('Liss', () => {
 		world.dispose()
 	})
 
-	it('hurts most with the outer ring of Moon Tails', async () => {
+	it('sends two crescents out to her sides that come back to where she is by then', async () => {
 		const { world, us, them } = await match('veildancer', 'tidesworn')
-		const sweep = (far: number) => {
-			run(world, 7)
-			meet(world, us, them, far)
+		const met: number[] = []
+		world.events.on(missileHit, ({ target }) => void met.push(target.id))
+		const sends = (walks: number) => {
+			run(world, 9)
+			meet(world, us, them, 12)
 			still(world, us, them)
-			return costs(them, () => {
-				cast(world, us, 'moontails', us)
-				run(world, 0.4)
-			})
+			// (somebody aside of her, somebody behind her)
+			const aside = post(world, us.pos.x + 0.4, 22 + 2.4)
+			const behind = post(world, us.pos.x - 2.5, 22)
+			met.length = 0
+			order(world, [us], { type: 'cast', ability: 'moontails', point: { x: us.pos.x + 4, z: 22 } })
+			run(world, 0.4)
+			expect(world.missiles.filter(({ ability }) => ability === 'moontails')).toHaveLength(2)
+			if (walks) world.place(us, { x: us.pos.x - walks, z: 22 })
+			run(world, 2)
+			expect(world.missiles.filter(({ ability }) => ability === 'moontails')).toHaveLength(0)
+			for (const one of [aside, behind]) world.kill(one, undefined, false, 'removed')
+			return [aside, behind].map(({ id }) => met.filter((one) => one === id).length)
 		}
-		const [near, outer] = [sweep(1.5), sweep(3)]
-		expect(near).toBeGreaterThan(50)
-		expect(outer).toBeGreaterThan(near * 1.3)
+		expect(sends(0)).toEqual([1, 0])
+		// gone back in the meantime, she brings both over who was behind her
+		expect(sends(5)[1]).toBe(2)
+		world.dispose()
+	})
+
+	it('cuts one who stands before her no oftener than twice with each crescent', async () => {
+		const { world, us, them } = await match('veildancer', 'tidesworn')
+		meet(world, us, them, 2)
+		still(world, us, them)
+		const cuts: number[] = []
+		const off = world.events.on(missileHit, ({ missile }) => void cuts.push(missile.id))
+		cast(world, us, 'moontails', them)
+		run(world, 2)
+		off?.()
+		expect(cuts.length).toBeGreaterThanOrEqual(2)
+		for (const id of new Set(cuts)) expect(cuts.filter((one) => one === id).length).toBeLessThanOrEqual(2)
 		world.dispose()
 	})
 

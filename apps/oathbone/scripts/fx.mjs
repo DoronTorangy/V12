@@ -11,6 +11,7 @@
  *   BY=enemy       the enemy casts it at the hero  AIM=1                      shows the ability being aimed
  *   SIZE=1000x700  how much round the hero         PRE=ability,ability        casts these first
  *   ZOOM=22        the camera's distance (31)      TWICE=0.4                  casts it again after so long
+ *   (the ability "attack" is the hero's plain attack, one blow after another)
  *   SHOW=st:stunned,rc:crit   effects by name, each on the enemy in a picture of its own, all on one sheet (one moment: 0.5; SIZE is 400x300 then)
  *   RUN='<js>'     run in the page before it, with `world`, `me`, `foe`, `friend`
  */
@@ -156,7 +157,9 @@ try {
 				const to = by === 'enemy' ? me : foe
 				const cast = (ability) => {
 					const def = world.registry.ability(ability)
-					const kind = def.target
+					// (pressed again it may be aimed another way: at the other enemy, farther off)
+					const second = from.abilities.find((one) => one.id === ability)?.recast && def.recast?.target
+					const kind = second || def.target
 					const affects = JSON.stringify(def.affects ?? def.allowed ?? '')
 					const { targets } = def
 					// (one for whoever is on the caster's side is cast on the friend)
@@ -167,8 +170,17 @@ try {
 						type: 'cast',
 						entities: [from.id],
 						ability,
-						...(kind === 'unit' && { target: target.id }),
-						...((kind === 'point' || kind === 'direction') && { point: { x: to.pos.x, z: to.pos.z } })
+						...(kind === 'unit' && { target: second && !ours ? foe2.id : target.id }),
+						...((kind === 'point' || kind === 'direction' || kind.startsWith('rc.')) && {
+							point: second ? { x: foe2.pos.x, z: foe2.pos.z } : { x: to.pos.x, z: to.pos.z }
+						}),
+						// (one drawn on the ground: from short of them, on through them; pressed again, at the other one)
+						...(kind === 'vector' && {
+							point: from.abilities.find((one) => one.id === ability)?.recast
+								? { x: foe2.pos.x, z: foe2.pos.z }
+								: { x: (from.pos.x + to.pos.x) / 2, z: (from.pos.z + to.pos.z) / 2 },
+							to: { x: to.pos.x, z: to.pos.z }
+						})
 					})
 				}
 				fxTry.cast = cast
@@ -183,6 +195,11 @@ try {
 				if (wear.length) {
 					const { applyBuff } = await import('/@id/@v12-engine/engine')
 					for (const id of wear) applyBuff(world, foe, id, 8, me)
+				} else if (ability === 'attack') {
+					const { removeBuff } = await import('/@id/@v12-engine/engine')
+					removeBuff(world, from, 'rc.lamped')
+					game.session.send({ type: 'attack', entities: [from.id], target: to.id })
+					world.issue({ type: 'order', player: from.owner, entities: [from.id], order: { type: 'attack', target: to.id } })
 				} else if (ability !== 'stand') cast(ability)
 			},
 			{ ability, by: env.BY, wear: env.WEAR?.split(',') ?? [], pre: env.PRE?.split(',') ?? [], aim: !!env.AIM }

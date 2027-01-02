@@ -87,7 +87,8 @@ const changed: Omit<RuleSettings, 'heroes'> = {
 		queueDistance: () => 6,
 		recoveryCancels: () => true,
 		// nobody comes to the help of an ally
-		helpRange: () => 0
+		helpRange: () => 0,
+		stopStands: () => true
 	},
 	movement: {
 		makesWay: () => false,

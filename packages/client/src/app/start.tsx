@@ -210,6 +210,9 @@ export function startApp(options: StartAppOptions): StartedApp {
 			guards = module.guardApp(target, runtime.stores.settings ?? browserSettings(runtime.storage), options.keepPointer)
 			guards.scene(kind)
 		})
+	// its menus by a controller, where there is one (fetched apart too)
+	let menus: (() => void) | undefined
+	void import('#client/client/pad/menus').then(({ padMenus }) => !disposed && (menus = padMenus.use()))
 	const unwatch = run && watchRunLater(run.id, () => shown)
 	const unmount = render(target, App, {
 		scenes,
@@ -237,6 +240,7 @@ export function startApp(options: StartAppOptions): StartedApp {
 	const dispose = () => {
 		disposed = true
 		guards?.dispose()
+		menus?.()
 		delete target.dataset.vgApp
 		unwatch?.()
 		unmount()

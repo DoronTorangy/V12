@@ -1,10 +1,10 @@
 /** The heroes of the bottom place, one against one */
-import { applyBuff, type Entity, hasBuff, launchMissile, removeBuff, type World } from '@v12-engine/engine'
+import { applyBuff, type Entity, hasBuff, launchMissile, removeBuff, statsOf, type World } from '@v12-engine/engine'
 import { order, run } from '@v12-engine/engine/testing'
 import { describe, expect, it } from 'vitest'
 import { bottom } from '../src/centuries/heroes/bottom'
 import { barrelsOf } from '../src/centuries/heroes/cobb'
-import { bigger } from '../src/centuries/heroes/harrow'
+import { BARREL, bigger } from '../src/centuries/heroes/harrow'
 import { breath, CLOSE, TRAP } from '../src/centuries/heroes/josk'
 import { cast, everyAbilityWorks, match, meet, THEM, US } from './centuriesMatch'
 
@@ -65,18 +65,66 @@ describe('Harrow', () => {
 		world.dispose()
 	})
 
-	it('drags the first hero to his feet', async () => {
+	it('hangs a barrel on a hero, who drags it, is slower and is seen', async () => {
+		const { world, us, them } = await against('whalebane', 7)
+		const quick = statsOf(world, them).moveSpeed
+		cast(world, us, 'reelin', them)
+		run(world, 1.6, () => hasBuff(them, 'rc.barreled'))
+		world.step()
+		const barrel = [...world.units.values()].find(({ def }) => def.id === BARREL)!
+		expect(statsOf(world, them).moveSpeed).toBeLessThan(quick * 0.85)
+		order(world, [us], { type: 'hold' })
+		world.place(them, { x: 90, z: 22 })
+		run(world, 0.5)
+		expect(world.isVisibleTo(them, world.player(US).team)).toBe(true)
+		order(world, [them], { type: 'move', point: { x: 98, z: 22 } })
+		run(world, 2)
+		expect(barrel.pos.x).toBeGreaterThan(92)
+		expect(barrel.pos.x).toBeLessThan(them.pos.x - 2)
+		run(world, 3)
+		expect(barrel.alive).toBe(false)
+		world.dispose()
+	})
+
+	it('has hits on the barrel count on the hero, and an ability that hits both once', async () => {
 		const { world, us, them } = await against('whalebane', 7)
 		cast(world, us, 'reelin', them)
-		run(world, 1.6)
-		expect(them.pos.x - us.pos.x).toBeLessThan(2)
+		run(world, 1.6, () => hasBuff(them, 'rc.barreled'))
+		world.step()
+		const barrel = [...world.units.values()].find(({ def }) => def.id === BARREL)!
+		const dealt = (doing: () => void) => {
+			them.health = them.maxHealth
+			doing()
+			return them.maxHealth - them.health
+		}
+		const blow = (on: Entity, more: object) => world.damage(on, 100, us, { damageType: 'true', ...more })
+		const plain = dealt(() => blow(them, { attack: true }))
+		expect(plain).toBeGreaterThan(90)
+		expect(dealt(() => blow(barrel, { attack: true }))).toBeCloseTo(plain, 3)
+		expect(barrel.alive).toBe(true)
+		const both = dealt(() => (blow(barrel, { ability: 'runthrough' }), blow(them, { ability: 'runthrough' })))
+		expect(both).toBeCloseTo(plain, 3)
+		world.dispose()
+	})
+
+	it('hauls himself to whom the last iron hit', async () => {
+		const { world, us, them } = await against('whalebane', 11)
+		cast(world, us, 'lastiron', them)
+		run(world, 2, () => hasBuff(them, 'rc.lastrope'))
+		expect(them.pos.x - us.pos.x).toBeGreaterThan(8)
+		order(world, [us], { type: 'cast', ability: 'lastiron' })
+		run(world, 1)
+		expect(them.pos.x - us.pos.x).toBeLessThan(2.5)
+		expect(cooldownOf(us, 'lastiron')).toBeGreaterThan(20)
 		world.dispose()
 	})
 
 	it('has the last iron hurt more the less health is left', async () => {
 		const { world, us, them } = await against('whalebane', 8)
 		const shoot = (health: number) => {
-			us.abilities.find(({ id }) => id === 'lastiron')!.cooldown = 0
+			const state = us.abilities.find(({ id }) => id === 'lastiron')!
+			state.cooldown = 0
+			delete state.recast
 			us.mana = us.maxMana
 			them.health = health
 			cast(world, us, 'lastiron', them)
@@ -87,6 +135,70 @@ describe('Harrow', () => {
 		const whole = shoot(them.maxHealth)
 		expect(whole).toBeGreaterThan(100)
 		expect(shoot(them.maxHealth * 0.5)).toBeGreaterThan(whole * 1.3)
+		world.dispose()
+	})
+})
+
+describe('Ilka', () => {
+	it('has the rain walk along the line: near first, far last, and nobody beside it', async () => {
+		const { world, us, them } = await against('skyquiver', 13)
+		const near = another(world, us.pos.x + 3, 22)
+		const beside = another(world, us.pos.x + 8, 26)
+		for (const one of [near, beside]) order(world, [one], { type: 'hold' })
+		const first: Record<number, number> = {}
+		const from = world.time
+		cast(world, us, 'arrowfall', them)
+		applyBuff(world, us, 'rc.lamped', 9, us)
+		run(world, 4.5, () => {
+			for (const one of [near, beside, them]) if (one.health < one.maxHealth - 20) first[one.id] ??= world.time - from
+			return false
+		})
+		expect(first[near.id]).toBeLessThan(1.4)
+		expect(first[them.id]).toBeGreaterThan(first[near.id] + 1.4)
+		expect(first[beside.id]).toBeUndefined()
+		// it has gone by: a few volleys, not the whole of it
+		const dealt = them.maxHealth - them.health
+		expect(dealt).toBeGreaterThan(150)
+		expect(dealt).toBeLessThan(700)
+		world.dispose()
+	})
+
+	it('has her arrows fly farther and split in the wind she left standing', async () => {
+		const reaches = async (wind: boolean) => {
+			const { world, us, them } = await against('skyquiver', 11.5)
+			applyBuff(world, us, 'rc.lamped', 9, us)
+			if (wind) {
+				order(world, [us], { type: 'cast', ability: 'updraft', point: { x: us.pos.x + 4, z: 22 } })
+				run(world, 1)
+			}
+			cast(world, us, 'fanquill', them)
+			let most = 0
+			const dealt = hurt(world, them, 1.6, () => run(world, 0.9, () => ((most = Math.max(most, world.missiles.length)), false)))
+			world.dispose()
+			return { dealt, most }
+		}
+		const [still, windy] = [await reaches(false), await reaches(true)]
+		expect(still.dealt).toBeLessThanOrEqual(0)
+		expect(still.most).toBe(9)
+		expect(windy.dealt).toBeGreaterThan(60)
+		expect(windy.most).toBeGreaterThan(12)
+	})
+
+	it('sends the other half of a plain arrow through the wind at somebody else', async () => {
+		const { world, us, them } = await against('skyquiver', 7.5)
+		const friend = another(world, them.pos.x, 24.5)
+		order(world, [friend], { type: 'hold' })
+		order(world, [us], { type: 'cast', ability: 'updraft', point: { x: us.pos.x + 3, z: 22 } })
+		run(world, 0.9)
+		const before = friend.health
+		const at = us.pos.x
+		attack(world, us, them)
+		run(world, 1.4)
+		expect(hasBuff(us, 'rc.tailwind')).toBe(true)
+		// from where she stood: the wind carries it over what was missing
+		expect(us.pos.x).toBeCloseTo(at, 1)
+		expect(them.health).toBeLessThan(them.maxHealth)
+		expect(friend.health).toBeLessThan(before - 15)
 		world.dispose()
 	})
 })
@@ -138,17 +250,40 @@ describe('Cobb', () => {
 		world.dispose()
 	})
 
-	it('has both full again after his dash', async () => {
+	it('loads one at once and more as he runs, up to four, and no more while he stands', async () => {
 		const { world, us, them } = await against('slagbarrel', 4)
+		applyBuff(world, us, 'rc.lamped', 30, us)
 		run(world, 0.4)
 		cast(world, us, 'bothatonce', them)
-		run(world, 0.5)
+		run(world, 0.6)
 		expect(barrelsOf(us)).toBe(0)
-		cast(world, us, 'loadontherun', them)
-		run(world, 0.3)
+		cast(world, us, 'loadontherun', us)
+		world.step()
+		// (the first at once)
+		expect(barrelsOf(us)).toBe(1)
+		order(world, [us], { type: 'move', point: { x: us.pos.x - 20, z: 22 } })
+		run(world, 0.8)
+		expect(barrelsOf(us)).toBe(2)
+		expect(hasBuff(us, 'rc.loading')).toBe(false)
+		run(world, 2.1)
+		expect(barrelsOf(us)).toBe(4)
+		// both at once takes two of them, and he need not load
+		us.abilities.find(({ id }) => id === 'bothatonce')!.cooldown = 0
+		cast(world, us, 'bothatonce', { pos: { x: us.pos.x - 3, z: 22 } } as Entity)
+		run(world, 0.4)
 		expect(barrelsOf(us)).toBe(2)
 		expect(hasBuff(us, 'rc.loading')).toBe(false)
 		world.dispose()
+
+		const still = await against('slagbarrel', 4)
+		applyBuff(still.world, still.us, 'rc.lamped', 30, still.us)
+		run(still.world, 0.4)
+		order(still.world, [still.us], { type: 'hold' })
+		cast(still.world, still.us, 'loadontherun', still.us)
+		run(still.world, 2.5)
+		// (the one that goes in at once, on top of the two he had)
+		expect(barrelsOf(still.us)).toBe(3)
+		still.world.dispose()
 	})
 
 	it('never loads with the keg, and shoots through to who stands behind', async () => {
@@ -375,7 +510,31 @@ describe('Grin', () => {
 		world.dispose()
 	})
 
-	it('sets off every tooth, harder the more there are, and has half the cooldown back when a hero dies of it', async () => {
+	it('has the teeth fly home to where it is, through whoever stands between', async () => {
+		const { world, us, them } = await against('spitejaw', 7)
+		const between = another(world, 56, 22)
+		const beside = another(world, 56, 26)
+		for (const one of [us, between, beside]) {
+			order(world, [one], { type: 'hold' })
+			applyBuff(world, one, 'rc.lamped', 9, one)
+		}
+		applyBuff(world, them, 'rc.tooth', undefined, us)
+		them.buffs.find(({ id }) => id === 'rc.tooth')!.stacks = 6
+		const before = [between.health, beside.health]
+		cast(world, us, 'everylasttooth', us)
+		run(world, 0.4)
+		const torn = them.health
+		expect(world.missiles.length).toBe(6)
+		run(world, 1.2)
+		expect(world.missiles).toHaveLength(0)
+		expect(before[0] - between.health).toBeGreaterThan(70)
+		expect(beside.health).toBeGreaterThanOrEqual(before[1])
+		// whoever they came out of is not hurt by them again
+		expect(them.health).toBeGreaterThanOrEqual(torn)
+		world.dispose()
+	})
+
+	it('tears out every tooth, harder the more there are, and has half the cooldown back when a hero dies of it', async () => {
 		const goesOff = async (teeth: number, health?: number) => {
 			const { world, us, them } = await against('spitejaw', 7)
 			if (teeth) {

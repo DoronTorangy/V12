@@ -259,6 +259,24 @@ export {
 	showBinding,
 	withGameActions
 } from './actions'
+export {
+	inputDevice,
+	type InputDevice,
+	isPadCode,
+	onInputDevice,
+	PAD_BUTTONS,
+	type PadButton,
+	padButtonName,
+	padCode,
+	type PadKind,
+	padKind
+} from './pad/device'
+export { type PadListener, type PadPress, type Pads, pads } from './pad/reader'
+export { type Stick, STICK_FEEL, type StickFeel, stickOf } from './pad/sticks'
+export { type PadMenus, padMenus, type PadPlayer } from './pad/menus'
+export { type AbilityAim, abilityAim, type AimChoice, snapAim, type SnapOptions, stickOnGround, StickWalk, type StickWalkOptions } from './pad/steer'
+export { PAD_ACTIONS, type PadPlay } from './pad/defaults'
+export type { ClientPad } from './pad/clientPad'
 export { ACTION_GROUPS, actionsOf, CAMERA_ACTIONS, clientActions } from './gameActions'
 export { type Shortcut, type ShortcutGroup, shortcutsOf } from './shortcuts'
 // a piece of the interface of the game's own, in the place of the client's: a component, or an element it draws into

@@ -437,6 +437,12 @@ accent: string;
 };
 }>;
 
+// @beta
+export function KeyText(props: {
+    text: string;
+    pad?: boolean;
+}): JSX.Element;
+
 // @public
 export const kit: {
     classes: typeof classes;
@@ -735,6 +741,11 @@ export interface Overlays {
 export function OwnPiece<Props extends object>(props: JSX.HTMLAttributes<HTMLDivElement> & {
     own: Own<Props>;
     given: Props;
+}): JSX.Element;
+
+// @beta
+export function PadGlyph(props: {
+    button: PadButton;
 }): JSX.Element;
 
 // @beta

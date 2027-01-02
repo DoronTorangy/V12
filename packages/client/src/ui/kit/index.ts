@@ -7,6 +7,7 @@ import * as classes from './classes'
  */
 
 export * from './components'
+export * from './keyText'
 export { Dialog, DialogButtons, type DialogProps } from './dialog'
 export {
 	Checkbox,

@@ -1,8 +1,10 @@
 import { Pages } from './Pages'
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js'
-import { type ActionDef, type Actions, type Binding, isHeldKey, pressed } from '#client/client/actions'
+import { type ActionDef, type Actions, type Binding, isHeldKey, isPad, pressed } from '#client/client/actions'
 import { ACTION_GROUPS } from '#client/client/gameActions'
-import { Button, Kbd, Text } from '#client/ui/kit/index'
+import { inputDevice } from '#client/client/pad/device'
+import { pads } from '#client/client/pad/reader'
+import { Button, KeyText, Kbd, Text } from '#client/ui/kit/index'
 import { SearchField } from '#client/ui/kit/components.tsx'
 import { fuzzyBy } from '#client/ui/kit/search'
 import { cn } from '#client/ui/kit/cn'
@@ -88,6 +90,19 @@ export function KeysList<C>(props: {
 		const away = (event: PointerEvent) => {
 			if (!(event.target instanceof Element && event.target.closest(`[data-picking]`))) setPicking(null)
 		}
+		// a button of a controller, or one with another held: alone it is known as it is let go of. Start leaves the action as it is
+		let button: string | undefined
+		const unheard = pads.listen((press) => {
+			if (press.repeat) return true
+			if (press.button === 'Start') setPicking(null)
+			else if (press.down && !press.held.length) button = press.code
+			else if (press.down || press.code === button) {
+				keys.add(id, press.down ? { code: press.code, pad: press.held[0] } : { code: press.code })
+				setPicking(null)
+			}
+			return true
+		}, 100)
+		onCleanup(unheard)
 		window.addEventListener('keydown', down, true)
 		window.addEventListener('keyup', up, true)
 		window.addEventListener('pointerdown', away, true)
@@ -170,7 +185,10 @@ function ActionRow<C>(props: { keys: Actions<C>; def: ActionDef<C>; when?: Recor
 				</Show>
 			</span>
 			<span class='flex flex-wrap items-center justify-end gap-1.5'>
-				<For each={keys.bindings(def.id) as readonly Binding[]} fallback={<Text kind='note'>{words.text('ui.keys.noKey')}</Text>}>
+				<For
+					each={[...keys.bindings(def.id), ...keys.padBindings(def.id)] as readonly Binding[]}
+					fallback={<Text kind='note'>{words.text('ui.keys.noKey')}</Text>}
+				>
 					{(bound) => (
 						<Button
 							variant='bare'
@@ -180,7 +198,7 @@ function ActionRow<C>(props: { keys: Actions<C>; def: ActionDef<C>; when?: Recor
 							onClick={() => keys.remove(def.id, bound)}
 						>
 							<Kbd tone='accent' class='h-6 px-1.5 text-[12px] group-hover:border-danger group-hover:text-danger'>
-								{keys.show(bound)}
+								<KeyText text={keys.show(bound)} pad={isPad(bound)} />
 							</Kbd>
 						</Button>
 					)}
@@ -194,10 +212,12 @@ function ActionRow<C>(props: { keys: Actions<C>; def: ActionDef<C>; when?: Recor
 					tip={props.picking ? undefined : words.text('ui.keys.add')}
 					onContextMenu={(event) => event.preventDefault()}
 					onPointerDown={pressButton}
-					onClick={() => !def.pointer && props.pick(!props.picking)}
+					onClick={() => (!def.pointer || inputDevice() === 'gamepad') && props.pick(!props.picking)}
 					onPointerUp={(event) => def.pointer && !props.picking && event.button === 0 && props.pick(true)}
 				>
-					{props.picking ? words.text(def.pointer ? 'ui.keys.pressButton' : 'ui.keys.pressKey') : '+'}
+					{props.picking
+						? words.text(inputDevice() === 'gamepad' ? 'ui.keys.pressPad' : def.pointer ? 'ui.keys.pressButton' : 'ui.keys.pressKey')
+						: '+'}
 				</Button>
 				<Show when={keys.changed(def.id)}>
 					<Button

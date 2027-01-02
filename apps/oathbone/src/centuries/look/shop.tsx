@@ -9,10 +9,11 @@ import { TipCard } from '@v12-engine/client/hud'
 import { groupRefusal } from '@v12-engine/engine'
 import { createEffect, createMemo, createSignal, For, type JSX, on, onCleanup, Show } from 'solid-js'
 import { waysOf } from '../brain'
-import { items } from '../items'
+import { items, wordsOf } from '../items'
 import { TRADER_WARES } from '../traders'
 import { itemIcon } from './icons'
 import { Gold, goldOf, type Item, ItemDetails, itemOf, priceFor } from './item'
+import { ShopHelp } from './padHelp'
 import { mine, nameOf, type Part } from './told'
 import './shop.css'
 
@@ -113,7 +114,9 @@ export function Shop({ client }: Part): JSX.Element {
 	const [slot, pickSlot] = createSignal<number>()
 	const inHand = () => slots().find((one) => one?.id === slot())
 	const [other, setOther] = createSignal(0)
-	const ways = () => waysOf.get(mine(client)?.hero ?? '') ?? []
+	/** Whose numbers are shown */
+	const whose = createMemo(() => mine(client)?.hero)
+	const ways = () => waysOf.get(whose() ?? '') ?? []
 	const way = (): readonly string[] => ways()[other() % Math.max(1, ways().length)] ?? []
 	const next = createMemo(() => way().find((id) => !carried().includes(id)))
 	const shown = () => picked() ?? (road() ? TRADER_WARES[0] : (next() ?? items[0].id))
@@ -188,12 +191,13 @@ export function Shop({ client }: Part): JSX.Element {
 					'rc-wide': props.wide
 				}}
 				data-item={props.id}
+				data-pad-first={props.order !== undefined && props.id === next() ? '' : undefined}
 				aria-label={`${name}, ${price()} gold${many() ? ', yours' : ''}`}
 				aria-pressed={shown() === props.id}
 				ref={tip(
 					() => (
 						<TipCard name={name} icon={itemIcon(props.id)} kind={price() > gold() ? `${price()} gold, ${price() - gold()} short` : `${price()} gold`}>
-							{itemOf(props.id).description}
+							{wordsOf(props.id, whose())}
 						</TipCard>
 					),
 					{ rich: true, delay: 0.35 }
@@ -218,7 +222,7 @@ export function Shop({ client }: Part): JSX.Element {
 				<Show when={props.wide}>
 					<span class='rc-ware-says'>
 						<strong>{name}</strong>
-						<small>{itemOf(props.id).description}</small>
+						<small>{wordsOf(props.id, whose())}</small>
 					</span>
 				</Show>
 				<b>{props.order !== undefined && many() ? 'yours' : price()}</b>
@@ -244,13 +248,14 @@ export function Shop({ client }: Part): JSX.Element {
 			<section
 				class='rc-shop'
 				data-rc-shop
+				data-pad-scope
 				aria-label='Shop'
 				style={{ '--rc-enlarged': client.hud.scale() }}
 				onContextMenu={(event) => event.preventDefault()}
 			>
 				<header class='rc-shop-head'>
 					<h2>{road() ? 'Trader' : 'Shop'}</h2>
-					<nav class='rc-shop-whose' aria-label='Whose wares'>
+					<nav class='rc-shop-whose' aria-label='Whose wares' data-pad-tabs>
 						<button type='button' aria-pressed={!road()} onClick={() => (setRoad(false), pick(undefined))}>
 							Home
 						</button>
@@ -336,7 +341,7 @@ export function Shop({ client }: Part): JSX.Element {
 				</div>
 
 				<aside class='rc-shop-told'>
-					<ItemDetails item={inHand()?.item ?? shown()} carried={inHand() ? [] : carried()} onPick={(id) => look(id)}>
+					<ItemDetails item={inHand()?.item ?? shown()} carried={inHand() ? [] : carried()} hero={whose()} onPick={(id) => look(id)}>
 						<footer class='rc-shop-deal'>
 							<Show
 								when={inHand()}
@@ -393,7 +398,7 @@ export function Shop({ client }: Part): JSX.Element {
 							)}
 						</For>
 					</div>
-					<Show when={trades()?.undo} fallback={<p class='rc-bag-help'>Right click or double click buys. Click what you carry to sell it.</p>}>
+					<Show when={trades()?.undo} fallback={<ShopHelp />}>
 						{(undo) => (
 							<button type='button' class='rc-plate' data-rc-undo onClick={() => client.controller.undoBuy()}>
 								Take back {undo().name} <small>{undo().seconds}</small>

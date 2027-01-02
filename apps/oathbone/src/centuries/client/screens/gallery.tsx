@@ -80,7 +80,7 @@ export function Gallery(props: { context: Pick<SceneOpenContext, 'goTo'>; sound:
 	)
 	return (
 		<main class='rcc-gallery' classList={{ 'rcc-resting': resting() }}>
-			<button type='button' class='rcc-back' onClick={back}>
+			<button type='button' class='rcc-back' data-pad-back onClick={back}>
 				Back
 			</button>
 			<aside>
@@ -183,6 +183,7 @@ export function Gallery(props: { context: Pick<SceneOpenContext, 'goTo'>; sound:
 					type='button'
 					class='rcc-key'
 					data-play-as
+					data-pad='Start'
 					onClick={() => {
 						props.sound('press-iron')
 						keep({ ...kept(), hero: hero() })

@@ -178,3 +178,84 @@ export const moths = (color: FxColor, count: number, size: number, speed = 2.4, 
 export const glow = (color: FxColor, size: number): FxPart => ({
 	particles: { ...shared('glow', 'soft'), rate: 24, lifetime: 0.14, speed: 0, size, color, blend: 'alpha', local: true }
 })
+
+/**
+ * The way a weapon really goes through the air in one of a hero's blows, measured from its far end in the clip (`folk/<id>.moves.glb`): a part of a
+ * circle round `at`, tipped and rolled out of the level. Made for one 2.2 high, as all that is played on somebody
+ */
+export interface Swept {
+	at: readonly [number, number, number]
+	/** How far out its far end goes, and where what it leaves begins */
+	radius: number
+	inner: number
+	tip: number
+	roll: number
+	/** Where it comes from and where it goes, round that circle (0 ahead, over 0 to the left) */
+	from: number
+	to: number
+	/** How long before the blow lands it sets out, and how long it takes */
+	before: number
+	takes: number
+}
+/** What is left hanging where it went: thin where it began, brightest at the edge, torn and gone in a fifth of a second. Waits for the blow (`mark`) */
+export const sweptBy = (
+	{ at: [x, y, z], radius, inner, tip, roll, from, to, before, takes }: Swept,
+	color: Gradient,
+	far: Gradient,
+	more: Partial<FxBand> = {},
+	stays = 0.2
+): FxPart => {
+	const life = takes + stays
+	const share = takes / life
+	const way = Math.sign(to - from)
+	const arc = Math.abs(to - from)
+	const speed = (way * arc) / 2 / takes
+	return {
+		mark: 'hit',
+		at: -before,
+		for: life,
+		offset: [x, y, z],
+		band: {
+			...own('slash'),
+			from: [
+				[0, inner],
+				[share, inner],
+				[1, inner + (radius - inner) * 0.55]
+			],
+			to: radius,
+			// (its beginning stays where it is as it grows: its middle goes half as fast as its head)
+			arc: [
+				[0, 0.05],
+				[share, arc],
+				[1, arc]
+			],
+			turn: from,
+			spin: [
+				[0, speed],
+				[share, speed],
+				[share + 0.001, 0],
+				[1, 0]
+			],
+			tip,
+			roll,
+			ends: way > 0 ? [0.75, 0.03] : [0.03, 0.75],
+			color,
+			far,
+			erode: [
+				[0, 0],
+				[share, 0.05],
+				[1, 1]
+			],
+			soft: 0.3,
+			...more
+		}
+	}
+}
+/** Bits let go along the same way, where its far end is (a point of the model) */
+export const shedBy = ({ before, takes }: Pick<Swept, 'before' | 'takes'>, particles: ParticleDef, point = 'edge'): FxPart => ({
+	mark: 'hit',
+	at: -before,
+	for: takes,
+	point,
+	particles
+})

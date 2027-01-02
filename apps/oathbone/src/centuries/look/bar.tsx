@@ -1,11 +1,14 @@
 /** The low bar in the middle: the hero's face with their level, what they can do over their health and mana, what they carry and their gold */
 import type { HeroPanelInfo } from '@v12-engine/client'
 import { Bar, BuffRow, Slot, TipCard } from '@v12-engine/client/hud'
+import { KeyText } from '@v12-engine/client/kit'
 import { createMemo, Index, type JSX, Show } from 'solid-js'
+import { wordsOf } from '../items'
 import { fallenFor } from '../numbers'
 import { VOW_IDS } from '../vows'
 import { Sign } from './faces'
 import { goTo } from './hand'
+import { keyOr } from './pad'
 import { toggleShop } from './shop'
 import { Spell } from './spell'
 import { face, mine, type Part } from './told'
@@ -68,8 +71,12 @@ export function HeroBar({ client }: Part): JSX.Element {
 							<Index each={innate()}>{(slot) => <Spell client={client} slot={slot()} size='sm' />}</Index>
 							<Index each={now().abilities}>{(slot) => <Spell client={client} slot={slot()} size='md' />}</Index>
 							<span class='rc-between' />
-							<Index each={vow()}>{(slot) => <Spell client={client} slot={slot()} size='md' hotkey='D' kind='Your vow' />}</Index>
-							<Index each={home()}>{(slot) => <Spell client={client} slot={slot()} size='sm' kind='The way home' />}</Index>
+							<Index each={vow()}>
+								{(slot) => <Spell client={client} slot={slot()} size='md' hotkey={keyOr(client, 'rc.pad.vow', 'D')} kind='Your vow' />}
+							</Index>
+							<Index each={home()}>
+								{(slot) => <Spell client={client} slot={slot()} size='sm' hotkey={keyOr(client, 'rc.pad.home', slot().key)} kind='The way home' />}
+							</Index>
 						</div>
 						<div class='rc-health'>
 							<Bar
@@ -107,13 +114,17 @@ export function HeroBar({ client }: Part): JSX.Element {
 												icon={item().icon}
 												glyph={item().item}
 												label={item().icon ? undefined : item().name.slice(0, 2)}
-												hotkey={item().usable ? String(i + 1) : undefined}
+												hotkey={item().usable ? keyOr(client, `hero.slot.${i + 1}`, String(i + 1)) : undefined}
 												cooldown={item().cooldown}
 												seconds={item().seconds}
 												size='sm'
 												tip={() => (
-													<TipCard name={item().name} icon={item().icon} hotkey={item().usable ? String(i + 1) : undefined}>
-														{item().description}
+													<TipCard
+														name={item().name}
+														icon={item().icon}
+														hotkey={item().usable ? keyOr(client, `hero.slot.${i + 1}`, String(i + 1)) : undefined}
+													>
+														{wordsOf(item().item, mine(client)?.hero) || item().description}
 													</TipCard>
 												)}
 												onPress={() => item().usable && client.controller.useItem(item().id)}
@@ -133,7 +144,7 @@ export function HeroBar({ client }: Part): JSX.Element {
 						>
 							<img src='/images/icons/resources/gold.webp' alt='Gold' />
 							<b>{Math.floor(client.ui.resources().amounts.find(({ id }) => id === 'gold')?.amount ?? now().money.amount)}</b>
-							<span>{now().shop ? 'Shop' : client.keys.key('hero.shop')}</span>
+							<span>{now().shop ? 'Shop' : <KeyText text={client.keys.key('hero.shop')} />}</span>
 						</button>
 					</div>
 				</section>

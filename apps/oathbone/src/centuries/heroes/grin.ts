@@ -1,5 +1,22 @@
-/** Grin, the Spitejaw: it wears them down. Every hit leaves a tooth in, and at the end all of them go off */
-import { at, type BuffDef, cooldownOf, defineHook, defineListener, entityDied, hasBuff, heroState, type UnitTypeDef } from '@v12-engine/engine'
+/** Grin, the Spitejaw: it wears them down. Every hit leaves a tooth in, and at the end it tears them all out again */
+import {
+	at,
+	type BuffDef,
+	cooldownOf,
+	defineHook,
+	defineListener,
+	edgeDistance,
+	type EffectOf,
+	type Entity,
+	entityDied,
+	exactMath,
+	hasBuff,
+	heroState,
+	launchMissile,
+	removeBuff,
+	type UnitTypeDef,
+	type World
+} from '@v12-engine/engine'
 import { along, great, innate, self } from '../kit'
 import type { HeroPart } from './part'
 
@@ -7,6 +24,8 @@ export const TEETH = 6
 /** The part of the health it has left that each burning tooth costs it */
 const COSTS = 0.015
 const NEAR = 10
+/** A torn-out tooth on its way home: how fast, how far to either side it hits, and the time between one and the next out of the same enemy */
+const HOME = { speed: 13, radius: 0.55, every: 0.05, most: 48 } as const
 const SPITS = 8
 
 const unit: UnitTypeDef = {
@@ -114,7 +133,7 @@ const abilities = [
 			id: 'everylasttooth',
 			name: 'Every Last Tooth',
 			description:
-				'All teeth in all enemies near go off at once: 100, 160 or 220 magic damage, and 25, 40 or 55 more for each tooth. If a hero dies of it, half the cooldown is gone',
+				'Tears its teeth out of all enemies near: 85, 135 or 185 magic damage, and 22, 36 or 50 more for each tooth. The teeth fly home to it, wherever it goes, and each hurts everybody it passes for 12, 18 or 24. If a hero dies of it, half the cooldown is gone',
 			hotkey: 'R',
 			castTime: 0.3,
 			// for a hero with a mouthful in them
@@ -131,11 +150,11 @@ const abilities = [
 					radius: NEAR,
 					affects: 'enemies',
 					ifBuff: 'rc.tooth',
-					amount: [100, 160, 220],
-					scaling: { attackDamage: 0.4, abilityPower: 0.5 },
-					byStacks: { buff: 'rc.tooth', amount: [25, 40, 55] }
-				},
-				{ type: 'removeBuff', buff: 'rc.tooth', radius: NEAR, affects: 'enemies' }
+					amount: [85, 135, 185],
+					scaling: { attackDamage: 0.35, abilityPower: 0.45 },
+					byStacks: { buff: 'rc.tooth', amount: [22, 36, 50] }
+				}
+				// (and out they come: the hook below)
 			]
 		})
 	)
@@ -165,6 +184,37 @@ const buffs: BuffDef[] = [
 	{ id: 'rc.allfours', name: 'On All Fours', duration: 1.5, phasing: true, percent: { moveSpeed: [0.5, 0.6, 0.7, 0.8] } }
 ]
 
+/** What a tooth does to whoever it passes on its way. It is on its way back from the start, and touches nobody twice */
+const TOOTH: EffectOf<'missile'> = {
+	type: 'missile',
+	speed: HOME.speed,
+	radius: HOME.radius,
+	returns: true,
+	hitsOnReturn: true,
+	kinds: ['unit'],
+	effects: [{ type: 'damage', amount: [12, 18, 24], scaling: { attackDamage: 0.05, abilityPower: 0.05 } }],
+	// (nothing but the moment it is back in its jaw)
+	onEnd: []
+}
+
+/** The teeth in somebody come out and set off for its jaw, one after another */
+function tears(world: World, grin: Entity, from: Entity, level: number): void {
+	const teeth = from.buffs.find(({ id }) => id === 'rc.tooth')?.stacks ?? 0
+	if (!teeth) return
+	removeBuff(world, from, 'rc.tooth')
+	const ability = world.registry.ability('sourspit')
+	for (let i = 0; i < teeth && world.missiles.length < HOME.most; i++) {
+		const turn = i * 2.4
+		const origin = { x: from.pos.x + exactMath.sin(turn) * 0.6, z: from.pos.z + exactMath.cos(turn) * 0.6 }
+		for (const tooth of launchMissile({ world, caster: grin, ability, level, origin, point: grin.pos }, TOOTH)) {
+			tooth.returning = true
+			tooth.left = Infinity
+			tooth.delay = tooth.forms = i * HOME.every
+			tooth.hit = new Set([from.id])
+		}
+	}
+}
+
 export const grin: HeroPart = {
 	unit,
 	build: 'attack',
@@ -178,6 +228,15 @@ export const grin: HeroPart = {
 				// a part of what is left, so that it never dies of its own teeth
 				if (!cancelled && attacker.def.id === unit.id && hasBuff(attacker, 'rc.burningteeth')) attacker.health *= 1 - COSTS
 			}
+		}),
+		defineHook({
+			hook: 'afterCast',
+			id: 'rc.grin.tears',
+			run(world, { caster, ability, level }) {
+				if (ability.id !== 'everylasttooth') return
+				for (const one of [...world.spatial.query(caster.pos.x, caster.pos.z, NEAR + 1, [])])
+					if (one.alive && world.areEnemies(caster.owner, one.owner) && edgeDistance(caster, one) <= NEAR) tears(world, caster, one, level)
+			}
 		})
 	],
 	listeners: [
@@ -185,9 +244,13 @@ export const grin: HeroPart = {
 			id: 'rc.grin.again',
 			event: entityDied,
 			run(world, { entity, killer, cause }) {
-				if (cause?.ability !== 'everylasttooth' || killer?.def.id !== unit.id || !entity.has(heroState)) return
+				// (`sourspit`: of a tooth on its way home)
+				if ((cause?.ability !== 'everylasttooth' && cause?.ability !== 'sourspit') || killer?.def.id !== unit.id) return
 				const state = killer.abilities.find(({ id }) => id === 'everylasttooth')
 				if (!state) return
+				// the dead give theirs back as well
+				if (killer.alive) tears(world, killer, entity, state.level)
+				if (!entity.has(heroState)) return
 				// once, however many die of it: no more than half of the whole is left
 				const whole = cooldownOf(world, killer, at(world.registry.ability(state.id).cooldown, state.level))
 				state.cooldown = Math.min(state.cooldown, whole / 2)

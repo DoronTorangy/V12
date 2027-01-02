@@ -224,11 +224,14 @@ export function openPage(stage: Stage, world: GameScene, element: HTMLElement, c
 	const hidden = () => {
 		list.className = 'sr-only'
 		delete list.dataset.plain
+		// (a controller walks it by the keys heard below)
+		if (page.controls.length) list.dataset.padKeys = ''
 		for (const each of list.children) (each as HTMLElement).className = 'pointer-events-auto'
 	}
 	const shown = () => {
 		list.className = 'pointer-events-auto absolute inset-0'
 		list.dataset.plain = ''
+		delete list.dataset.padKeys
 		for (const each of list.children) (each as HTMLElement).className = ''
 	}
 	const said = (control: Control) => (control.value?.() ? `${control.label}: ${control.value()}` : control.label)

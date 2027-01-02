@@ -6,17 +6,23 @@ import {
 	heroesViewPack,
 	type IconSet,
 	liteView,
+	presetPings,
 	presetView,
 	type UnitLook,
 	type UnitVisual
 } from '@v12-engine/client'
-import { icons, input, looks, PICTURES, setDownLooks } from 'folk/view'
+import { icons, input, looks as folkLooks, PICTURES, setDownLooks } from 'folk/view'
 import { hudTheme } from '../../look/hud'
 import { sight as campaignSight, through } from '../../look/sight'
 import { HEROES } from '../heroes/index'
 import type { MatchTold } from '../report'
+import { bottomLook } from './fx/bottomShots'
 import { fxOf } from './fx/index'
+import { jungleLook } from './fx/jungleBlows'
 import { calledLooks } from './fx/middle'
+import { middleLook } from './fx/middleShots'
+import { supportLook } from './fx/supportBlows'
+import { topLook } from './fx/topBlows'
 import { liesLayer } from './lines'
 import { DUMMY } from '../practice'
 import { rules } from '../rules'
@@ -27,7 +33,9 @@ import { widgets } from './hud'
 import { centuriesIcons } from './icons'
 import { land } from './land'
 import { plates, SIDE_COLORS } from './plates'
+import { withMoves } from './moves'
 import { shopIsOpen, toggleShop } from './shop'
+import { padActions, padPhase, padPlay } from './pad'
 import { describePacks } from './scores'
 import { withMatchSounds } from './sound'
 import { sized } from './sizes'
@@ -40,6 +48,9 @@ const { abilities = [], buffs = [], units = [] } = rules.toRules()
 const types = Object.fromEntries(units.map((unit) => [unit.id, unit]))
 const there = new Set([...abilities, ...buffs].map(({ id }) => id))
 const fx = fxOf(abilities, buffs)
+
+/** The folk, the heroes with their own blows and gestures (`moves.ts`) */
+const looks = withMoves(folkLooks)
 
 /** What heroes call that is drawn as one of the folk */
 const called = Object.fromEntries(
@@ -59,7 +70,7 @@ const seen = Object.fromEntries(
 		...structures,
 		...strongOnes,
 		[DUMMY]: strawMan
-	}).map(([id, look]) => [id, sized(types[id], look as UnitLook)])
+	}).map(([id, look]) => [id, sized(types[id], topLook(id, jungleLook(id, supportLook(id, bottomLook(id, middleLook(id, look as UnitLook))))))])
 )
 
 const ofMine = (pictures: Record<string, string>) => Object.fromEntries(Object.entries(pictures).filter(([id]) => there.has(id)))
@@ -114,6 +125,7 @@ const look: GameView = presetView({
 	input: {
 		...input,
 		dragToFace: false,
+		pad: padPlay,
 		selection: {
 			// a click on nobody ends the look at somebody
 			clickEmpty({ client }) {
@@ -127,6 +139,7 @@ const look: GameView = presetView({
 			actions: {
 				add: [
 					advance,
+					...padActions,
 					{ id: 'rc.scores', label: 'Scores', group: 'Match', default: ['Tab'], held: true, run: () => true },
 					{ id: 'rc.numbers', label: 'Your numbers', group: 'Match', default: ['KeyC'], held: true, run: () => true },
 					{
@@ -165,6 +178,12 @@ const look: GameView = presetView({
 	},
 	// (what one is told as one clicks: green for a walk, red for a fight, and gone again at once)
 	pings: {
+		// (one each way of the wheel)
+		kinds: presetPings(['look', 'danger', 'assist', 'onMyWay'], {
+			danger: { wheel: { slot: 2 } },
+			assist: { wheel: { slot: 4 } },
+			onMyWay: { wheel: { slot: 6 } }
+		}),
 		orderColors: { move: [0.42, 0.95, 0.34], attack: [1, 0.2, 0.12] },
 		mark: { size: 1.15, lasts: 0.55 },
 		target: { lasts: 0.7 }
@@ -197,7 +216,7 @@ const look: GameView = presetView({
 			...['layoutButton', 'legendButton', 'quickCast', 'leave', 'debugButton', 'objectives', 'allies', 'saves']
 		]
 	},
-	framePhases: [inHand, steerPhase, grassPhase, shieldPhase, ...land.phases]
+	framePhases: [inHand, steerPhase, padPhase, grassPhase, shieldPhase, ...land.phases]
 })
 
 export const view: GameView = liteView(withMatchSounds(look), {

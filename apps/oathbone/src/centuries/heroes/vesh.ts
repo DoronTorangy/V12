@@ -2,18 +2,24 @@
 import {
 	applyBuff,
 	type BuffDef,
+	defineComponent,
+	defineHook,
+	defineTargeting,
+	type EffectDef,
+	engineMessage,
 	type Entity,
 	edgeDistance,
-	heroOfState,
+	hasBuff,
 	heroState,
-	isInvulnerable,
 	isUntargetable,
+	removeBuff,
 	revealUnit,
 	statsOf,
 	type UnitTypeDef,
+	type Vec2,
 	type World
 } from '@v12-engine/engine'
-import { along, foe, great, heroesNear, innate, self } from '../kit'
+import { along, foe, great, heroesNear, innate, spot } from '../kit'
 import type { HeroPart } from './part'
 
 /** How far off she knows of the hurt, and how hurt they have to be */
@@ -21,10 +27,22 @@ const SMELLS = 16
 const HURT = 0.4
 /** Nobody of their own within so many cells: alone */
 const ALONE = 4.5
-/** The Red Thread: how far it goes from cut to cut, and what a cut does */
-const THREAD = 6.5
-const CUT = [34, 48, 62]
-const CUT_PART = 0.28
+/** The Red Thread: how far off she may pick, how often and for how long she may, and how long it holds after the last cut */
+export const THREAD = { reach: 6.5, cuts: 3, seconds: 4, holds: 1.2 }
+/** What it does as it is pulled tight, and how much more for each cell between two on it, up to so many */
+const TIGHT = { amount: [60, 85, 110], scaling: { attackDamage: 0.35 } }
+const APART = { each: 0.18, most: 9 }
+/** Webline: how near the spot she points at somebody has to stand, or a wall */
+const STICKS = { body: 1.9, wall: 1.1 }
+
+declare module '@v12-engine/engine' {
+	interface AbilityTargetings {
+		'rc.webline': true
+	}
+}
+
+/** Her thread while it is out: whom it goes through, in the order they were cut */
+const thread = defineComponent<{ on: number[]; cuts: number; ends: number; level: number }>({ id: 'rc.redthread', index: true })
 
 const unit: UnitTypeDef = {
 	id: 'silkreaver',
@@ -75,6 +93,22 @@ function alone(world: World, one: Entity): boolean {
 /** Before her, as far as her front legs reach */
 const before = { shape: 'cone', length: 3.2, angle: 1.5, affects: 'enemies' } as const
 
+const LANDS = { amount: [60, 95, 130, 165], scaling: { attackDamage: 0.5 } }
+const CUT = { amount: [75, 105, 135], scaling: { attackDamage: 0.6 } }
+/** One cut of the Red Thread: through them, and it is in them */
+const cuts: EffectDef[] = [
+	{ type: 'buff', buff: 'rc.threading', on: 'caster' },
+	{
+		type: 'dash',
+		to: 'target',
+		through: 1.6,
+		speed: 34,
+		effects: []
+	},
+	{ type: 'damage', ...CUT, damageType: 'physical' },
+	{ type: 'buff', buff: 'rc.onthread' }
+]
+
 const abilities = [
 	innate({
 		id: 'sixeyes',
@@ -122,72 +156,127 @@ const abilities = [
 		cooldown: [15, 14, 13, 12],
 		effects: [{ type: 'missile', homing: true, speed: 20, effects: [{ type: 'buff', buff: 'rc.cocooned' }] }]
 	}),
-	foe({
+	spot({
 		id: 'webline',
+		target: 'rc.webline',
 		name: 'Webline',
-		description: 'On a thread to whoever she picks, past everybody else: {damage} physical damage as she lands on them',
+		description:
+			'On a thread to an enemy, past everybody else: {damage} physical damage as she lands on them. It sticks to walls and cliffs too, and swings her there: to the far side, if she points beyond the middle',
 		hotkey: 'E',
 		range: 6.5,
 		manaCost: 50,
 		cooldown: [14, 12.5, 11, 9.5],
 		castTime: 0.1,
+		values: { damage: LANDS },
 		effects: [
 			{
-				type: 'dash',
-				to: 'target',
-				speed: 22,
-				effects: [{ type: 'damage', amount: [60, 95, 130, 165], scaling: { attackDamage: 0.5 }, damageType: 'physical' }]
+				type: 'if',
+				target: (_context, one) => !!one,
+				effects: [{ type: 'dash', to: 'target', speed: 22, effects: [{ type: 'damage', ...LANDS, damageType: 'physical' }] }],
+				otherwise: [{ type: 'dash', speed: 19, leap: 1.4 }]
 			}
 		]
 	}),
 	great(
-		self({
+		foe({
 			id: 'redthread',
 			name: 'Red Thread',
 			description:
-				'For 2 seconds nobody can touch her, and she is everywhere: eight cuts of {cut} physical damage, each at the hero near with the least health left, or at whoever else there is',
+				'Cuts a hero she picks for {cut} physical damage and leaves a red thread in them. Press again within 4 seconds, twice at most, to cut another, or the same one: nobody can touch her during a cut. Then the thread is pulled tight: {tight} to all on it, and more the farther apart they are',
 			hotkey: 'R',
+			targets: { enemies: true, heroes: true, kinds: ['unit'] },
+			range: THREAD.reach,
 			cooldown: [100, 85, 70],
-			castTime: 0.3,
-			values: { cut: { amount: CUT, scaling: { attackDamage: CUT_PART } } },
-			ai: ({ enemies }, caster) => {
-				const near = enemies.some((one) => heroOfState(one) && (one.x - caster.x) ** 2 + (one.z - caster.z) ** 2 <= THREAD ** 2)
-				return near ? { point: { x: caster.x, z: caster.z } } : null
-			},
-			effects: [{ type: 'buff', buff: 'rc.threading', on: 'caster' }]
+			castTime: 0.25,
+			values: { cut: CUT, tight: TIGHT },
+			effects: cuts,
+			recast: { window: THREAD.seconds, count: THREAD.cuts - 1, target: 'unit', range: THREAD.reach, cooldown: 'first', effects: cuts }
 		})
 	)
 ]
 
-/** Now here, now there: a cut at whoever near her has the least left, heroes before all others, and she is by them */
-function cut(world: World, vesh: Entity, level: number): void {
+/** Whether there is a wall, or the edge of a cliff, for a thread to stick to at a place */
+export function sticks(world: World, { x, z }: Vec2): boolean {
+	const { terrain } = world
+	let [low, high] = [Infinity, -Infinity]
+	for (const [dx, dz] of AROUND) {
+		const [cx, cz] = [Math.floor(x + dx * STICKS.wall), Math.floor(z + dz * STICKS.wall)]
+		if (cx < 0 || cz < 0 || cx >= terrain.width || cz >= terrain.depth || !terrain.inPlay(cx, cz)) return true
+		const cell = cz * terrain.width + cx
+		if (terrain.blocked[cell] === 2) return true
+		low = Math.min(low, terrain.levels[cell])
+		high = Math.max(high, terrain.levels[cell])
+	}
+	return high > low
+}
+const AROUND = [
+	[0, 0],
+	[1, 0],
+	[-1, 0],
+	[0, 1],
+	[0, -1],
+	[0.7, 0.7],
+	[-0.7, 0.7],
+	[0.7, -0.7],
+	[-0.7, -0.7]
+]
+/** Whom her line goes to: the enemy nearest to where she points */
+function caughtBy(world: World, vesh: Entity, at: Vec2): Entity | undefined {
 	const { team } = world.player(vesh.owner)
-	let best: Entity | undefined
-	for (const one of world.spatial.query(vesh.pos.x, vesh.pos.z, THREAD + 1, [])) {
-		if (!one.alive || !one.isUnit || one.hidden || one.def.ignored || !world.areEnemies(vesh.owner, one.owner)) continue
-		if (edgeDistance(vesh, one) > THREAD || isUntargetable(world, one) || isInvulnerable(world, one) || !world.isVisibleTo(one, team)) continue
-		const hero = one.has(heroState)
-		if (!best || (hero === best.has(heroState) ? one.health < best.health || (one.health === best.health && one.id < best.id) : hero)) best = one
-	}
-	if (!best) return
-	const { x, z } = best.pos
-	const [ex, ez] = [
-		[1, 0],
-		[-1, 0],
-		[0, 1],
-		[0, -1]
-	][world.rng.int(0, 3)]
-	const to = world.nav.closestPoint({ x: x + ex, z: z + ez }, 2)
-	if (to) {
-		const [dx, dz] = [to.x - vesh.pos.x, to.z - vesh.pos.z]
-		// (the thread, from where she was to where she is)
-		world.fx('thread-line', { at: { x: vesh.pos.x + dx / 2, z: vesh.pos.z + dz / 2 }, params: { dx, dz } })
-		world.place(vesh, to)
-	}
-	world.fx('thread-cuts', { at: { x, z } })
-	const amount = CUT[Math.min(level, CUT.length) - 1] + statsOf(world, vesh).attackDamage * CUT_PART
-	world.damage(best, amount, vesh, { damageType: 'physical', ability: 'redthread' })
-	applyBuff(world, best, 'rc.slowed', 0.5, vesh)
+	const off = (one: Entity) => Math.sqrt((one.pos.x - at.x) ** 2 + (one.pos.z - at.z) ** 2) - one.def.radius
+	return world.spatial
+		.query(at.x, at.z, STICKS.body + 2, [])
+		.filter(
+			(one) =>
+				one.alive &&
+				one.isUnit &&
+				!one.hidden &&
+				!one.def.ignored &&
+				!one.def.invulnerable &&
+				world.areEnemies(vesh.owner, one.owner) &&
+				off(one) <= STICKS.body &&
+				!isUntargetable(world, one) &&
+				world.isVisibleTo(one, team)
+		)
+		.sort((a, b) => off(a) - off(b) || a.id - b.id)[0]
+}
+
+/** Whoever is on her thread still */
+const threaded = (world: World, { on }: { on: number[] }): Entity[] =>
+	on.map((id) => world.get(id)).filter((one): one is Entity => !!one?.alive && hasBuff(one, 'rc.onthread'))
+
+/** Somebody more is on it: it goes on to them from the last, and from them back to the first */
+function ties(world: World, on: Entity[]): void {
+	for (const one of on) removeBuff(world, one, 'rc.threadline')
+	on.forEach((one, i) => {
+		const from = on[(i || on.length) - 1]
+		if (from !== one && !(on.length === 2 && i === 0)) applyBuff(world, one, 'rc.threadline', undefined, from)
+	})
+}
+
+/** How much more the thread hurts somebody, by how far the farthest other on it is */
+function strain(one: Entity, on: Entity[]): number {
+	const gap = Math.max(0, ...on.map(({ pos }) => Math.sqrt((pos.x - one.pos.x) ** 2 + (pos.z - one.pos.z) ** 2)))
+	return 1 + Math.min(gap, APART.most) * APART.each
+}
+
+function lets(world: World, vesh: Entity, tight: boolean): void {
+	const state = vesh.get(thread)!
+	const on = threaded(world, state)
+	vesh.remove(thread)
+	const amount = TIGHT.amount[Math.min(state.level, TIGHT.amount.length) - 1] + statsOf(world, vesh).attackDamage * TIGHT.scaling.attackDamage
+	const hurts = on.map((one) => amount * strain(one, on))
+	// (straight as a wire between each two of them, and gone)
+	if (tight)
+		on.forEach((one, i) => {
+			for (const other of on.slice(i + 1)) world.fx('thread-line', { on: one, toward: other })
+		})
+	on.forEach((one, i) => {
+		for (const buff of ['rc.threadline', 'rc.onthread']) removeBuff(world, one, buff)
+		if (!tight) return
+		world.fx('thread-tight', { at: { ...one.pos } })
+		world.damage(one, hurts[i], vesh, { damageType: 'physical', ability: 'redthread' })
+	})
 }
 
 const buffs: BuffDef[] = [
@@ -204,14 +293,24 @@ const buffs: BuffDef[] = [
 		id: 'rc.threading',
 		name: 'Red Thread',
 		description: 'Nobody can touch her',
-		duration: 2,
+		duration: 0.4,
+		stacking: 'refresh',
 		untargetable: true,
-		disarm: true,
 		unstoppable: true,
 		phasing: true,
-		dispellable: false,
-		onTick: { every: 0.24, run: (world, carrier, { level }) => cut(world, carrier, level) }
-	}
+		dispellable: false
+	},
+	{
+		id: 'rc.onthread',
+		name: 'On the red thread',
+		description: 'It is pulled tight in a moment: the nearer you are to the others on it, the less it hurts',
+		harmful: true,
+		duration: THREAD.seconds + 2,
+		stacking: 'refresh',
+		dispellable: false
+	},
+	// (from one on it to the next, for all to see)
+	{ id: 'rc.threadline', name: 'Red thread', duration: THREAD.seconds + 2, stacking: 'refresh', dispellable: false }
 ]
 
 export const vesh: HeroPart = {
@@ -219,7 +318,52 @@ export const vesh: HeroPart = {
 	build: 'attack',
 	abilities,
 	buffs,
+	components: [thread],
+	targetings: [
+		defineTargeting({
+			id: 'rc.webline',
+			like: 'point',
+			check: (world, caster, _ability, { point }) =>
+				point && (caughtBy(world, caster, point) || sticks(world, point)) ? undefined : engineMessage('cannotTargetThat'),
+			aim: (world, caster, _ability, { point }) => {
+				const target = point && caughtBy(world, caster, point)
+				return target ? { target, point: { ...target.pos } } : { point }
+			}
+		})
+	],
+	hooks: [
+		defineHook({
+			hook: 'afterCast',
+			id: 'rc.vesh.threads',
+			run(world, { caster, ability, level }) {
+				if (ability.id !== 'redthread' || caster.def.id !== unit.id) return
+				const had = caster.get(thread)
+				const cuts = (had?.cuts ?? 0) + 1
+				const ends = had?.ends ?? world.time + THREAD.seconds + 0.3
+				caster.set(thread, { on: had?.on ?? [], level, cuts, ends: cuts < THREAD.cuts ? ends : Math.min(ends, world.time + THREAD.holds) })
+			}
+		})
+	],
 	systems: [
+		{
+			name: 'rc.vesh.thread',
+			update(world) {
+				for (const one of [...world.index.with(thread)]) {
+					const state = one.get(thread)!
+					// (it is hers: if she falls, it does too)
+					if (!one.alive || world.time >= state.ends) {
+						lets(world, one, one.alive)
+						continue
+					}
+					const more = heroesNear(world, one, THREAD.reach * 2, 'enemies').filter(
+						({ id, buffs }) => !state.on.includes(id) && buffs.some((buff) => buff.id === 'rc.onthread' && buff.source === one.id)
+					)
+					if (!more.length) continue
+					one.set(thread, { ...state, on: [...state.on, ...more.map(({ id }) => id)] })
+					ties(world, threaded(world, one.get(thread)!))
+				}
+			}
+		},
 		{
 			name: 'rc.vesh.sees',
 			every: 6,

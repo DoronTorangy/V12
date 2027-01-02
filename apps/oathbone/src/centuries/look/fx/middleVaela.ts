@@ -1,7 +1,7 @@
 /** Vaela, the Krakenbride: black water, ink, and the pink inside of what comes up out of them */
-import type { FxDef, FxPart } from '@v12-engine/client'
+import type { FxCurve, FxDef, FxPart } from '@v12-engine/client'
 import { PALETTES } from './colors'
-import { lasts, meanwhile, once, placed, shakes } from './middleParts'
+import { lane, lasts, meanwhile, once, placed, shakes } from './middleParts'
 import {
 	after,
 	ANY_WAY,
@@ -14,6 +14,7 @@ import {
 	drops,
 	fade,
 	flare,
+	furrowed,
 	gather,
 	hot,
 	impact,
@@ -29,13 +30,12 @@ import {
 	raised,
 	reach,
 	ringWall,
-	shaft,
 	shock,
 	splash,
-	stained,
-	stamp
+	stamp,
+	TORN
 } from './parts'
-import { type Effects, RAISE, spell, type Spells, ULTIMATE, wears } from './style'
+import { CHOP, type Effects, RAISE, spell, type Spells, ULTIMATE, wears } from './style'
 
 const deep = PALETTES.krakenbride
 /** Water that the deep shines through */
@@ -46,9 +46,26 @@ const ROCKS = ['#6a7a80', '#3d4a58']
 /** How far each reaches (`heroes/vaela.ts`) */
 const GRASP = 2
 const CLOUD = 2.8
-const RISE = 3.4
+const ROOT = 1.7
+const SLAM = { length: 9, width: 1.2 }
 
 const blot = { ...own('ink'), flipbook: { columns: 2, rows: 2, upright: true, fps: 0, random: true } } as const
+/** A dark patch that stays a while, then dries */
+const LIES: FxCurve = [
+	[0, 1],
+	[0.6, 0.85],
+	[1, 0]
+]
+/** Where the suckers of the great arm press: across the way, along it, how large */
+const PRINTS = [
+	[-0.45, 1.2, 0.62],
+	[0.5, 2.3, 0.66],
+	[-0.5, 3.5, 0.62],
+	[0.48, 4.7, 0.58],
+	[-0.46, 5.9, 0.54],
+	[0.42, 7, 0.5],
+	[-0.2, 8.1, 0.46]
+] as const
 /** Ink thrown: it lands in splats and runs */
 const thrownInk = (count: number, size: number, speed: number, more: Partial<ParticleDef> = {}): FxPart => ({
 	particles: {
@@ -147,6 +164,108 @@ export const armStrikes: FxDef = once(
 	lit(deep.body, 0.9, 5, 0.4),
 	shakes(0.1, 0.2)
 )
+/** Black water in a lump as it flies: dark, a wet light on its front, a tail torn off it */
+const gob = (size: number): FxPart[] => [
+	...(
+		[
+			[own('tail'), black.body, 1.5, 2.6, -5, 0.7],
+			[own('tail'), black.light, 1.4, 1.5, -3, 0.9],
+			[mine('thrust'), black.heart, 1.4, 1.5, -1.6, 1.5]
+		] as const
+	).map(([picture, color, shine, wide, long, ahead]): FxPart => ({
+		band: {
+			shape: 'along',
+			facing: 'camera',
+			...picture,
+			from: long * size,
+			to: ahead * size,
+			width: wide * size,
+			color: hot(color, shine),
+			ends: [0.5, 0],
+			fade: 0.1
+		}
+	})),
+	{ trail: { color: fade(INK, 0.8), width: size * 1.3, time: 0.22, soft: true, blend: 'alpha', taper: true } },
+	{
+		particles: {
+			...own('drop'),
+			shape: { type: 'sphere', radius: size * 0.4 },
+			rate: 40,
+			lifetime: [0.2, 0.4],
+			speed: [0.4, 1.6],
+			gravity: 9,
+			billboard: 'stretched',
+			stretch: [1.3, 2.2],
+			size: [
+				[0, size * 0.35, size * 0.6],
+				[1, size * 0.15]
+			],
+			color: [black.heart, black.body],
+			blend: 'alpha'
+		}
+	}
+]
+/** It bursts on them: a crown of water seen from the front */
+const burstOf = (size: number): FxPart => ({
+	for: 0.26,
+	band: {
+		shape: 'along',
+		facing: 'camera',
+		...own('splash'),
+		from: [-size * 0.3, -size],
+		to: [size * 0.3, size],
+		width: [size * 0.6, size * 2],
+		color: [hot(black.heart, 1.5), hot(black.body, 1.3)],
+		erode: TORN
+	}
+})
+/** The great one: it bursts up, stands in its own pool, and is played on it as it comes */
+export const greatArmRises: FxDef = lasts(
+	...raised(0.4, flare(deep, 4.6, 0.18)),
+	...cracked(1.9, 7),
+	pooled(fade(INK, 0.95), 1.9, { spin: 0.5 }),
+	ringOnce(ringWall('wavecrest', black, 1.9, 2.8, 0.7, { repeat: [5, 1], color: hot(black.body, 1.3), far: hot('#e8f0ff', 1.25) })),
+	splash(black, 9, 2.6, 1, 0.85),
+	thrownInk(8, 0.9, 9),
+	...breaking('shard', ROCKS, 16, 0.42, { high: 0.1, speed: 8, wide: 1.4 }),
+	{
+		band: {
+			...own('ripplering'),
+			ground: true,
+			from: 1.35,
+			to: 1.85,
+			repeat: [3, 1],
+			spin: 1.2,
+			color: hot(deep.light, 1.2),
+			alpha: 0.7,
+			fadeIn: 0.3,
+			fade: 0.5
+		}
+	},
+	// (water runs off it all the while)
+	{
+		offset: [0, 4, 0],
+		particles: {
+			...own('drop'),
+			shape: { type: 'cylinder', radius: 0.9, height: 2.4 },
+			direction: [0, -1, 0],
+			rate: 18,
+			lifetime: [0.5, 0.9],
+			speed: [0.2, 0.8],
+			gravity: 7,
+			billboard: 'stretched',
+			stretch: [1.5, 2.6],
+			size: [0.24, 0.12],
+			color: [black.heart, black.body],
+			blend: 'alpha',
+			front: BEFORE
+		}
+	},
+	moting(deep, 5, 0.24, { radius: 1.3, high: 1 })
+)
+function ringOnce(part: FxPart): FxPart {
+	return { ...part, for: 0.7 }
+}
 function pooledFor(radius: number, time: number): FxPart {
 	return {
 		for: time,
@@ -169,13 +288,33 @@ export const effects: Effects = {
 	),
 	'krakenbride:in-hand': inHand(deep),
 
+	// ---- her plain attack: a gob of black water, and every third one with a whole mouthful of ink in it
+	'krakenbride:shot-leaves': once(flare(deep, 1.3, 0.1), drops(black, { count: 7, speed: 4, size: 0.2 })),
+	'krakenbride:shot': lasts(...gob(0.42), { light: { color: deep.body, intensity: 0.35, range: 3, fade: 0.15 } }),
+	'krakenbride:shot-heavy': lasts(
+		...gob(0.68),
+		{ ...thrownInk(0, 0.6, 1.2, { bursts: undefined, rate: 26, lifetime: [0.25, 0.45], gravity: 4 }) },
+		{ light: { color: deep.body, intensity: 0.5, range: 4, fade: 0.15 } }
+	),
+	'krakenbride:shot-hits': once(
+		flare(deep, 1.9, 0.12),
+		...before(0, drops(black, { count: 14, speed: 6, size: 0.28 }), thrownInk(2, 0.55, 3)),
+		burstOf(1.1)
+	),
+	'krakenbride:shot-hits-heavy': once(
+		flare(deep, 3, 0.15),
+		...before(0, drops(black, { count: 26, speed: 8, size: 0.34 }), thrownInk(7, 0.85, 5)),
+		burstOf(1.9),
+		shakes(0.06, 0.12)
+	),
+
 	// ---- Black Water: it grows as it goes
 	'krakenbride:spear': lasts(
 		...(
 			[
 				[own('tail'), black.body, 1.5, 3, -5.4, 0.1],
 				[own('tail'), black.light, 1.3, 1.9, -3.8, 0.5],
-				[mine('thrust'), black.heart, 1.6, 2.8, -4, 2.2]
+				[mine('thrust'), '#b9c8ff', 1.3, 2.2, -3, 2]
 			] as const
 		).map(([picture, color, shine, wide, long, ahead]): FxPart => ({
 			for: 0.6,
@@ -372,60 +511,77 @@ export const effects: Effects = {
 	),
 	'krakenbride:settles': once(shock(deep, CLOUD, 0.5, { from: 1, picture: 'ripplering' }), cloud(['#5e469c', INK], 5, 1.1, 1, 0.9, { lit: false })),
 
-	// ---- Krakenrise
-	'krakenbride:deep-turns': once(...turning(RISE), { shake: { strength: 0.16, time: 1 } }),
-	'krakenbride:deep-boils': once(
+	// ---- Krakenrise: an arm as thick as a tower, and where it falls
+	'krakenbride:deep-turns': once(...turning(ROOT), { shake: { strength: 0.16, time: 1 } }),
+	// (its shadow runs out along the ground before it, and what is under it is wet already)
+	'krakenbride:arm-over': once(
 		...meanwhile(
-			pooled(fade(INK, 0.95), RISE, { spin: 2, fadeIn: 0, fade: 0.1 }),
-			{
-				band: {
-					shape: 'along',
-					...own('suckers'),
-					ground: true,
-					from: [-RISE * 0.95, -RISE * 0.3],
-					to: [RISE * 0.95, RISE * 0.3],
-					width: [RISE * 1.9, RISE * 0.6],
-					color: [hot(SUCKER, 1.3), hot('#fff0f6', 1.8)],
-					spin: 11
-				}
-			},
-			{
-				band: {
-					...own('ripplering'),
-					ground: true,
-					from: [RISE * 0.8, RISE * 0.1],
-					to: [RISE, RISE * 0.4],
-					repeat: [5, 1],
-					spin: 3,
-					color: hot(deep.heart, 1.3)
-				}
-			},
-			{
-				...splash(black, 0, 1.3, RISE * 0.7, 0.4),
-				particles: { ...(splash(black, 0, 1.3, RISE * 0.7, 0.4) as { particles: ParticleDef }).particles, bursts: undefined, rate: 26 }
-			}
-		),
-		shakes(0.22, 0.5)
+			lane(SLAM.length, SLAM.width * 1.25, {
+				...own('pool'),
+				color: fade('#0a0822', 0.9),
+				alpha: [
+					[0, 0],
+					[0.35, 0.8],
+					[1, 1]
+				],
+				to: [
+					[0, SLAM.length * 0.2],
+					[0.5, SLAM.length]
+				],
+				ends: [0.05, 0.12]
+			}),
+			...PRINTS.flatMap(([x, z, radius], i) =>
+				placed(x, 0, z, {
+					band: {
+						shape: 'along',
+						...own('suckers'),
+						ground: true,
+						from: -radius,
+						to: radius,
+						width: radius * 2,
+						spin: i % 2 ? 2 : -2,
+						color: [fade(SUCKER, 0.6), hot('#ffd0e0', 1.5)],
+						alpha: [
+							[0, 0],
+							[0.1 + i * 0.08, 0],
+							[0.3 + i * 0.08, 0.9],
+							[1, 1]
+						]
+					}
+				})
+			)
+		)
 	),
-	'krakenbride:krakenrise': once(
-		...raised(1, flare(deep, 7, 0.18)),
-		// (the arm of it itself, out of the middle, as high as a tower)
-		{ for: 1.5, model: { src: 'folk/krakenarm.glb', clip: 'Raise', scale: 2.7, turn: 0, fade: 0.5, sink: true } },
-		pooledFor(RISE, 3.4),
-		...cracked(RISE * 0.95, 6),
-		coiled(RISE * 0.96, 2, 1.6),
-		ringWall('wavecrest', black, RISE, 3.6, 0.95, { repeat: [6, 1], spin: 0.5, color: hot(black.body, 1.3), far: hot('#e8f0ff', 1.3) }),
-		...after(0.06, ringWall('wavecrest', deep, RISE * 0.6, 4.6, 0.7, { repeat: [4, 1], spin: -0.8, color: hot(black.light, 1.1), far: '#ffffff' })),
-		shaft(deep, 3.4, 9, 0.5, { color: hot(deep.light, 1.3), alpha: [0.8, 0] }),
-		...[0, 0.16, 0.34].flatMap((at) => after(at, shock(black, RISE, 0.75, { solid: true, broad: 0.25, picture: 'ripplering' }))),
-		splash(black, 14, 3, 2.3, 0.95),
-		thrownInk(14, 1.1, 12),
-		...breaking('shard', ROCKS, 26, 0.45, { high: 0.1, speed: 10, wide: 2.2 }),
-		drops(black, { count: 60, speed: 13, size: 0.4, life: 1.2, wide: 2.2 }),
-		stained('#0a0822a0', RISE * 0.8, 6),
-		reach(hot(SUCKER, 1.4), RISE, 1.3),
-		lit(deep.body, 2.4, 12, 1),
-		shakes(0.6, 0.7)
+	'krakenbride:arm-slams': once(
+		...placed(0, 0.5, SLAM.length - 1, flare(deep, 4.4, 0.15)),
+		// (the water it throws up all along it, like a row of doors flung open)
+		...[1.6, 3.5, 5.4, 7.3].flatMap((far, i) =>
+			after(
+				i * 0.025,
+				...placed(
+					0,
+					0,
+					far,
+					ringWall('wavecrest', black, 1.75, 1.5 + i * 0.25, 0.55, { repeat: [4, 1], color: hot(black.body, 1.3), far: hot('#e8f0ff', 1.25) })
+				)
+			)
+		),
+		// (its print: the groove, and a sucker pressed into the mud every step)
+		{ for: 4, ...lane(SLAM.length, SLAM.width, { ...own('pool'), color: fade(INK, 0.9), ends: [0.06, 0.08], alpha: LIES }) },
+		furrowed(SLAM.length, SLAM.width * 1.1, 4.5),
+		...PRINTS.flatMap(([x, z, radius], i) => after(i * 0.012, ...placed(x, 0, z, coiled(radius, 1.9, i % 2 ? 0.5 : -0.5)))),
+		...[2.4, 5, 7.8].flatMap((far) => placed(0, 0, far, ...cracked(1.7, 4))),
+		...[0.9, 2.8, 4.7, 6.6, 8.5].flatMap((far, i) =>
+			after(i * 0.02, ...placed(0, 0, far, splash(black, 4, 2 + i * 0.2, 0.9, 0.7), drops(black, { count: 9, speed: 8, size: 0.32, wide: 1 })))
+		),
+		...placed(0, 0, 6, thrownInk(9, 0.9, 9), ...breaking('shard', ROCKS, 12, 0.38, { high: 0.1, speed: 8, wide: 1.4 })),
+		// (the heavy end comes down last, and hardest)
+		...after(
+			0.04,
+			...placed(0, 0, SLAM.length - 0.6, shock(black, 2.3, 0.5, { solid: true, broad: 0.3, picture: 'ripplering' }), splash(black, 7, 2.8, 0.8, 0.85))
+		),
+		...placed(0, 0, 5, lit(deep.body, 2, 9, 0.6)),
+		shakes(0.5, 0.45)
 	),
 
 	// ---- what stays on them
@@ -517,19 +673,16 @@ export const spells: Spells = {
 		over: 'krakenbride:settles',
 		hits: 'krakenbride:soaked'
 	}),
-	// (what a third mark does to somebody is told as its ability's too, so the blast is that of its own list alone)
-	krakenrise: spell(
-		deep.body,
-		ULTIMATE,
-		{
-			winds: 'krakenbride:gathers',
-			hands: 'krakenbride:in-hand',
-			omen: 'krakenbride:deep-turns',
-			waits: 'krakenbride:deep-boils',
-			hits: 'krakenbride:soaked'
-		},
-		{ effects: { after: { options: { strike: 'krakenbride:krakenrise' } } } }
-	),
+	// (the arm itself is a unit: `rc.greatarm`. What a third mark does to somebody is told as its ability's too, so nothing is played for a hit as such)
+	krakenrise: spell(deep.body, ULTIMATE, {
+		winds: 'krakenbride:gathers',
+		hands: 'krakenbride:in-hand',
+		omen: 'krakenbride:deep-turns',
+		waits: 'krakenbride:arm-over',
+		falls: 'krakenbride:arm-slams',
+		hits: 'krakenbride:soaked'
+	}),
+	'rc.armslams': { ...spell(deep.body, CHOP, { quiet: true }) },
 	'rc.wet': wears('#8ec4ff', 'krakenbride:wet', 'krakenbride:dries'),
 	'rc.inked': wears(deep.body, 'krakenbride:inked'),
 	'rc.armstrong': wears(deep.body, 'krakenbride:foot')

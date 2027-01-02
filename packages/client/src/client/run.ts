@@ -136,7 +136,7 @@ export interface GameRunContext {
 	/** The element the game fills; the pointer and the keys are read on it */
 	root: HTMLElement
 	/** The run's saves and what the game comes to when its rules throw: for the client, as it is made */
-	client: Pick<GameClientOptions, 'saves' | 'errorPolicy' | 'keepsMusic' | 'runtime'>
+	client: Pick<GameClientOptions, 'saves' | 'errorPolicy' | 'keepsMusic' | 'behind' | 'runtime'>
 	/** How far the game is in being got ready, for the loading screen: its packs of content fetched (`GameSource.progress`) */
 	progress?: (done: number, total: number) => void
 }
@@ -172,6 +172,8 @@ export interface GameRunOptions {
 	errorPolicy?: ErrorPolicy
 	/** The music playing goes on, and the game starts none (`GameClientOptions.keepsMusic`) */
 	keepsMusic?: boolean
+	/** The game only plays behind a menu (`GameClientOptions.behind`) */
+	behind?: boolean
 	/** Told the client once the game is on */
 	onLoaded?: (client: GameClient) => void
 	/**
@@ -299,7 +301,12 @@ export function runGame(options: GameRunOptions): GameRun {
 			canvas: place.canvas,
 			overlay: place.overlay,
 			root: place.root,
-			client: { saves: options.saves, errorPolicy: options.errorPolicy, ...(options.keepsMusic && { keepsMusic: true }) },
+			client: {
+				saves: options.saves,
+				errorPolicy: options.errorPolicy,
+				...(options.keepsMusic && { keepsMusic: true }),
+				...(options.behind && { behind: true })
+			},
 			progress: (done, total) => setProgress({ done, total })
 		})
 		if (disposed) return made.dispose()

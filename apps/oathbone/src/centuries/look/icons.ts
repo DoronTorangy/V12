@@ -34,11 +34,27 @@ const BUFFS = [
 ]
 
 /** What goes off by itself: the picture of what laid it */
-const LAID = { 'rc.kegburst': 'kegtoss', 'rc.kegtouched': 'kegtoss', 'rc.chargeburst': 'shortfuse' }
+const LAID = {
+	'rc.kegburst': 'kegtoss',
+	'rc.kegtouched': 'kegtoss',
+	'rc.chargeburst': 'shortfuse',
+	'rc.armslams': 'krakenrise',
+	'rc.restbeat': 'therest',
+	'rc.restwide': 'therest'
+}
 
 /** The ability somebody is under, by the mark it leaves */
 const LEFT_BY: Record<string, string> = {
+	'rc.castline': 'skybreak',
+	'rc.rodline': 'skybreak',
+	'rc.rodpair': 'skybreak',
+	'rc.forkline': 'forklight',
+	'rc.steers': 'grandfinale',
+	'rc.burstnow': 'grandfinale',
 	'rc.counted': 'countedhouses',
+	'rc.inhall': 'knee',
+	'rc.anchorrope': 'breaker',
+	'rc.anchorhaul': 'breaker',
 	'rc.roped': 'hawser',
 	'rc.highshield': 'highwater',
 	'rc.guarding': 'kingsword',
@@ -54,8 +70,9 @@ const LEFT_BY: Record<string, string> = {
 	'rc.danced': 'onlydance',
 	'rc.dancing': 'onlydance',
 	'rc.longroad': 'longroad',
-	'rc.charging': 'stampede',
 	'rc.banking': 'bankedcoals',
+	'rc.pouring': 'heartfire',
+	'rc.ownfire': 'phoenixfire',
 	'rc.coals': 'bankedcoals',
 	'rc.scorched': 'burntquills',
 	'rc.ashka.risen': 'phoenixfire',
@@ -65,7 +82,12 @@ const LEFT_BY: Record<string, string> = {
 	'rc.shed': 'shedhusk',
 	'rc.runs': 'shedhusk',
 	'rc.skin': 'shedhusk',
+	'rc.onthread': 'redthread',
+	'rc.threadline': 'redthread',
 	'rc.thorned': 'thicket',
+	'rc.inhedge': 'thicket',
+	'rc.hedged': 'thicket',
+	'rc.ribsopen': 'ribstride',
 	'rc.young': 'everyoneschild',
 	'rc.name': 'anothername',
 	'rc.wet': 'wedbelow',
@@ -78,9 +100,16 @@ const LEFT_BY: Record<string, string> = {
 	'rc.owes': 'smallprint',
 	'rc.called': 'nobodyleft',
 	'rc.sealegs': 'sealegs',
+	'rc.barreled': 'reelin',
+	'rc.adrift': 'reelin',
+	'rc.lastrope': 'lastiron',
+	'rc.tailwind': 'updraft',
+	'rc.underrain': 'arrowfall',
 	'rc.stillair': 'stillair',
 	'rc.falcon': 'falconstep',
 	'rc.barrels': 'twobarrels',
+	'rc.loadrun': 'loadontherun',
+	'rc.shellin': 'loadontherun',
 	'rc.keg': 'wholekeg',
 	'rc.notch': 'markedstock',
 	'rc.blanket': 'blanket',
@@ -101,8 +130,11 @@ const LEFT_BY: Record<string, string> = {
 	'rc.named': 'namesspoken',
 	'rc.named.again': 'namesspoken',
 	'rc.rest': 'therest',
+	'rc.pulse': 'quickbeat',
+	'rc.pulse.again': 'quickbeat',
 	'rc.borrowed': 'borrowedface',
 	'rc.known': 'whatyoureallyare',
+	'rc.whispers': 'whatyoureallyare',
 	'rc.laidbare': 'whatyoureallyare',
 	'rc.hobbled': 'rc.hobble',
 	// (the dummy's, on the practice field: it is held together)
@@ -111,17 +143,28 @@ const LEFT_BY: Record<string, string> = {
 /** The same of an item */
 const WORN: Record<string, string> = {
 	'rc.roaming': 'rc.herderboots',
+	// (a hero slipping through their own side's minions)
+	'rc.slips': 'rc.wornboots',
 	'rc.noosed': 'rc.gallowsrope',
 	'rc.honed': 'rc.throatcutter',
 	'rc.unseen': 'rc.nightglass',
 	'rc.nailed': 'rc.siegenail',
+	'rc.pinned': 'rc.siegenail',
+	'rc.pinned.spent': 'rc.siegenail',
+	'rc.tripped': 'rc.gallowsrope',
+	'rc.echoed': 'rc.echoskull',
+	'rc.soaked': 'rc.blackwaterphial',
 	'rc.pyre.burn': 'rc.pyrelens',
 	'rc.stopped': 'rc.stoppedhourglass',
 	'rc.tolled': 'rc.gravebell',
+	'rc.tolled.spent': 'rc.gravebell',
 	'rc.shroud': 'rc.mothshroud',
 	'rc.chained': 'rc.chainwinder',
 	'rc.lanternlit': 'rc.drownedlantern',
-	'rc.eased': 'rc.mercyneedle',
+	'rc.threaded': 'rc.mercyneedle',
+	'rc.threaded.spent': 'rc.mercyneedle',
+	'rc.ramming': 'rc.herdhorn',
+	'rc.rammed': 'rc.herdhorn',
 	'rc.herded': 'rc.herdhorn',
 	'rc.linked': 'rc.oathlink',
 	'rc.stitched': 'rc.stitchedshroud',
@@ -132,6 +175,8 @@ const WORN: Record<string, string> = {
 	'rc.harefoot': 'rc.harefootoil',
 	'rc.barked': 'rc.barkdraught',
 	'rc.whetted': 'rc.whetoil',
+	'rc.bitten': 'rc.whetoil',
+	'rc.crowed': 'rc.cagedcrow',
 	'rc.salved': 'rc.nightsalve'
 }
 /** What the folk's own are under by another name */

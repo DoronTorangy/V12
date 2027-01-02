@@ -1,5 +1,18 @@
 /** Sylie, the Palewing: a healer for the bottom lane. What she gives her own, a moth takes out of the other side */
-import { type BuffDef, defineComponent, defineListener, healed, heroState, launchMissile, type UnitTypeDef } from '@v12-engine/engine'
+import {
+	type AbilityAiView,
+	type BuffDef,
+	defineComponent,
+	defineListener,
+	type EffectDef,
+	type Entity,
+	healed,
+	heroState,
+	launchMissile,
+	missileHit,
+	type UnitTypeDef,
+	type World
+} from '@v12-engine/engine'
 import { along, great, heroesNear, innate, self, spot } from '../kit'
 import type { HeroPart } from './part'
 
@@ -7,6 +20,11 @@ import type { HeroPart } from './part'
 const moth = defineComponent<{ at: number }>({ id: 'rc.moth' })
 const REST = 2.5
 const FLIES = 7
+
+/** Her lantern's moths: how often they go on to somebody else, how far off that may be, and how fast they are */
+export const SWARM = { jumps: 5, reach: 6.5, speed: 11 } as const
+/** Her road of moonlight: how long, how far to either side of its middle, and for how long */
+export const ROAD = { length: 14, width: 1.75, time: 3.5 } as const
 
 const unit: UnitTypeDef = {
 	id: 'palewing',
@@ -34,6 +52,46 @@ const unit: UnitTypeDef = {
 		learns: ['boneneedle', 'moonwell', 'moonfall', 'moonrise'],
 		innate: 'totheflame'
 	}
+}
+
+/** What the moths do to whoever they come to, one of hers or one of theirs */
+const TOUCH: EffectDef[] = [
+	{
+		type: 'if',
+		target: { is: 'ally' },
+		effects: [{ type: 'heal', amount: [22, 35, 48, 61], scaling: { abilityPower: 0.17 } }],
+		otherwise: [{ type: 'damage', amount: [30, 48, 66, 84], scaling: { abilityPower: 0.22 } }]
+	}
+]
+/** The swarm on its way to the first of them, and to each after that: which one it is says how often it has gone on */
+const hop = (): EffectDef & { type: 'missile' } => ({ type: 'missile', homing: true, speed: SWARM.speed, effects: TOUCH })
+const HOPS = Array.from({ length: SWARM.jumps }, hop)
+
+/** From whom they are at to the nearest other hero they can find, of either side */
+function fliesOn(world: World, sylie: Entity, from: Entity, level: number, next: number): void {
+	const { team } = world.player(sylie.owner)
+	const [to] = (['allies', 'enemies'] as const)
+		.flatMap((whose) => heroesNear(world, from, SWARM.reach, whose))
+		.filter((one) => world.areAllies(one.owner, sylie.owner) || world.isVisibleTo(one, team))
+		.sort(
+			(a, b) => (a.pos.x - from.pos.x) ** 2 + (a.pos.z - from.pos.z) ** 2 - (b.pos.x - from.pos.x) ** 2 - (b.pos.z - from.pos.z) ** 2 || a.id - b.id
+		)
+	if (to)
+		launchMissile(
+			{ world, caster: sylie, ability: world.registry.ability('moonfall'), level, target: to, point: { ...to.pos }, origin: from },
+			HOPS[next]
+		)
+}
+
+/** The computer sends them at an enemy hero beside whom somebody else is, or at the worst off of hers with an enemy near */
+function lantern({ registry, enemies, friends }: AbilityAiView) {
+	const near = (a: { x: number; z: number }, b: { x: number; z: number }) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2 < SWARM.reach ** 2
+	const foe = enemies.find((one) => registry.unit(one.type).hero)
+	const [hurt] = friends
+		.filter((one) => registry.unit(one.type).hero && one.health < (one.maxHealth ?? one.health) * 0.75)
+		.sort((a, b) => a.health / (a.maxHealth ?? 1) - b.health / (b.maxHealth ?? 1))
+	const one = hurt && (!foe || near(hurt, foe)) ? hurt : foe
+	return one ? { point: { x: one.x, z: one.z }, target: one.id } : null
 }
 
 const abilities = [
@@ -92,27 +150,71 @@ const abilities = [
 			}
 		]
 	}),
-	self({
-		id: 'moonfall',
-		name: 'Moonfall',
-		description: 'Moonlight falls around her: {damage} to enemies in it, and {heal} health to her own',
-		hotkey: 'E',
-		manaCost: [60, 70, 80, 90],
-		cooldown: [10, 9.5, 9, 8.5],
-		effects: [
-			{ type: 'damage', amount: [60, 95, 130, 165], scaling: { abilityPower: 0.5 }, radius: 3.4, affects: 'enemies' },
-			{ type: 'heal', amount: [45, 70, 95, 120], scaling: { abilityPower: 0.35 }, radius: 3.4, affects: 'allies' }
-		]
-	}),
+	{
+		...self({
+			id: 'moonfall',
+			name: 'Moth Lantern',
+			description:
+				'Opens her lantern at anyone, friend or enemy or herself. The moths go on to the nearest hero, five times over: each of hers they come to gets {mends} health, each enemy takes {bites}',
+			values: {
+				mends: { amount: [22, 35, 48, 61], scaling: { abilityPower: 0.17 } },
+				bites: { amount: [30, 48, 66, 84], scaling: { abilityPower: 0.22 } }
+			},
+			hotkey: 'E',
+			range: 7.5,
+			manaCost: [60, 70, 80, 90],
+			cooldown: [10, 9.5, 9, 8.5],
+			effects: [hop()]
+		}),
+		target: 'unit' as const,
+		targets: { allies: true, enemies: true, self: true, kinds: ['unit' as const] },
+		ai: lantern
+	},
 	great(
-		self({
+		along({
 			id: 'moonrise',
 			name: 'Moonrise',
-			description: 'For 3 seconds no hero of hers near her can die, whatever is done to them',
+			description:
+				'Lays a road of moonlight on the ground for 3.5 seconds. No hero of hers can die while they stand on it, and they walk faster. Whoever is on it at the end gets {heal} health',
 			hotkey: 'R',
+			range: ROAD.length,
 			cooldown: [110, 95, 80],
 			castTime: 0.3,
-			effects: [{ type: 'buff', buff: 'rc.moonlit', radius: 7, affects: 'allies', only: 'heroes' }]
+			effects: [
+				{
+					type: 'zone',
+					duration: ROAD.time,
+					shape: 'line',
+					length: ROAD.length,
+					width: ROAD.width,
+					affects: 'allies',
+					// (a little longer than until it looks again)
+					effects: [
+						{
+							type: 'buff',
+							buff: 'rc.moonlit',
+							duration: 0.35,
+							shape: 'line',
+							length: ROAD.length,
+							width: ROAD.width,
+							affects: 'allies',
+							only: 'heroes'
+						}
+					],
+					onEnd: [
+						{
+							type: 'heal',
+							amount: [100, 175, 250],
+							scaling: { abilityPower: 0.4 },
+							shape: 'line',
+							length: ROAD.length,
+							width: ROAD.width,
+							affects: 'allies',
+							only: 'heroes'
+						}
+					]
+				}
+			]
 		})
 	)
 ]
@@ -130,11 +232,11 @@ const buffs: BuffDef[] = [
 	{
 		id: 'rc.moonlit',
 		name: 'Moonrise',
-		description: 'Cannot die',
-		duration: 3,
+		description: 'Cannot die while on the road of moonlight, and walks faster',
+		duration: 0.35,
 		stacking: 'refresh',
 		minHealth: 1,
-		onEnd: [{ type: 'heal', amount: [100, 175, 250], scaling: { abilityPower: 0.4 } }]
+		percent: { moveSpeed: [0.2, 0.27, 0.35] }
 	}
 ]
 
@@ -145,6 +247,16 @@ export const sylie: HeroPart = {
 	buffs,
 	components: [moth],
 	listeners: [
+		defineListener({
+			id: 'rc.sylie.swarm',
+			event: missileHit,
+			run(world, { missile, target }) {
+				if (missile.ability !== 'moonfall') return
+				const sylie = world.get(missile.source)
+				const next = HOPS.indexOf(missile.effect as (typeof HOPS)[number]) + 1
+				if (sylie?.def.id === unit.id && next < HOPS.length) fliesOn(world, sylie, target, missile.level, next)
+			}
+		}),
 		defineListener({
 			id: 'rc.sylie.moth',
 			event: healed,

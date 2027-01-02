@@ -409,6 +409,7 @@ export default defineConfig({
 						{ text: 'Your own HUD', link: '/customize/hud' },
 						{ text: 'The command card', link: '/ui/command-card' },
 						{ text: 'Keys and hotkeys', link: '/ui/keys' },
+						{ text: 'Game controllers', link: '/ui/gamepad' },
 						{ text: 'Unit portraits', link: '/ui/portraits' },
 						{ text: 'The selection panel', link: '/ui/selection' },
 						{ text: 'Floating text and bars', link: '/ui/floating-text' },

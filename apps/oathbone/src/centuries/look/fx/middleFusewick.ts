@@ -48,9 +48,8 @@ const SQUIB = 1.8
 const KEG = 2
 const CHARGE = 1.7
 const HOP = 2.4
-const ROCKET = 1.7
-/** As wide as the crate comes down */
-const FINALE = 3.6 + ROCKET
+/** And each firework of the great rocket; the first reaches a little farther */
+const FINALE = 1.8
 
 /** A star of a rocket opening, as wide as it hurts, a colour inside the next, and what is thrown out of it, which hangs, sinks and goes out */
 const stars = (radius: number, count: number, high = 1.1): FxPart[] =>
@@ -141,6 +140,34 @@ const bang = (radius: number, much = 1): FxPart[] => [
 	shock(powder, radius, 0.38, { broad: 0.45 }),
 	cloud(SMOKE, Math.round(4 * much), radius * 0.65, radius * 1.3, 1)
 ]
+/** One of the great rocket's: no ring to it, the fire and the smoke are its shape */
+const boom = (radius: number, much = 1): FxPart[] => [
+	...raised(0.5, flare(powder, radius * 2.4, 0.15)),
+	...before(0.9, ...fireball(radius * 1.7, 0.6)),
+	cloud(SMOKE, Math.round(4 * much), radius * 0.7, radius * 1.4, 1.1)
+]
+/** What is left of it: black, split ground that glows a while, and its paper coming down alight */
+const burnt = (radius: number, papers: number): FxPart[] => [
+	{
+		for: 3.4,
+		band: {
+			shape: 'along',
+			ground: true,
+			texture: 'dot',
+			from: -radius * 1.25,
+			to: radius * 1.25,
+			width: radius * 2.5,
+			color: '#120806',
+			alpha: [
+				[0, 0.9],
+				[0.6, 0.8],
+				[1, 0]
+			]
+		}
+	},
+	...cracked(radius * 0.9, 3.4, powder),
+	...drifting('scrap', ['#ffa040', '#ff6a24', '#4a2418'], papers, 0.95, { high: 1.8, speed: 6, wide: 0.6, life: 2.8 })
+]
 /** A fuse that burns: it spits, and a star sits on its end */
 const fuse = (high: number, much = 1): FxPart[] => [
 	{
@@ -217,6 +244,18 @@ const rocket = (size: number, long: number, smoke: number): FxPart[] => [
 	}
 ]
 
+/** What a small one leaves behind it: the model is the shot's own */
+const small = (much: number): FxPart[] => [
+	tail({ ...powder, light: powder.body }, 1.9 * much, 0.7 * much),
+	tail({ ...powder, light: '#fff0b0' }, much, 0.4 * much),
+	clouding(SMOKE, 24, 0.34 * much, 0.2, 0.5, {
+		alpha: [
+			[0, 0.7],
+			[1, 0]
+		]
+	})
+]
+
 /** A charge he left: small, and gone within a second. The ring draws in as its fuse does */
 export const chargeBurns: FxDef = {
 	loop: true,
@@ -273,7 +312,77 @@ export const kegBurns: FxDef = {
 	]
 }
 
+/** How long the row is, how fast it goes off (`FINALE` in the rules), and how far ahead of the last blast its fuse burns */
+const ROW = { long: 8.7, speed: 1.45 / 0.11, ahead: 2.6 }
+const burns = (age: number) => Math.min(ROW.long, ROW.ahead + age * ROW.speed)
+const DONE = (ROW.long - ROW.ahead) / ROW.speed
+/** The fuse of the great rocket's row: laid out along it at once, and its fire runs ahead to where the next one goes off */
+const fuseRuns: FxDef = {
+	parts: [
+		// (what is still to burn)
+		{
+			for: DONE,
+			band: {
+				shape: 'along',
+				ground: true,
+				...own('rope'),
+				from: [ROW.ahead, ROW.long],
+				to: ROW.long + 0.2,
+				width: 0.5,
+				repeat: [6, 1],
+				color: hot(powder.light, 1.3)
+			}
+		},
+		// (what it leaves: a black line with fire in it)
+		{
+			for: 1.7,
+			band: {
+				shape: 'along',
+				ground: true,
+				texture: 'soft',
+				from: 0,
+				to: [
+					[0, ROW.ahead],
+					[DONE / 1.7, ROW.long],
+					[1, ROW.long]
+				],
+				width: 0.95,
+				color: '#120806',
+				alpha: [
+					[0, 0.95],
+					[0.6, 0.85],
+					[1, 0]
+				]
+			}
+		},
+		{
+			for: 1.1,
+			band: {
+				shape: 'along',
+				ground: true,
+				...own('molten'),
+				from: 0,
+				to: [
+					[0, ROW.ahead],
+					[DONE / 1.1, ROW.long],
+					[1, ROW.long]
+				],
+				width: 0.8,
+				repeat: [5, 1],
+				color: [hot(powder.light, 1.8), hot(powder.body, 1.4)],
+				alpha: [
+					[0, 1],
+					[0.5, 0.9],
+					[1, 0]
+				]
+			}
+		},
+		...fuse(0.25, 2.4).map((part): FxPart => ({ ...part, for: DONE, offset: [0, 0, 0], path: (age) => [0, 0.25, burns(age)] }))
+	]
+}
+
 export const effects: Effects = {
+	'fusewick:fuse-runs': fuseRuns,
 	'fusewick:lights': once(...meanwhile(...fuse(0, 1.3)), kindled(powder, 1.2)),
 	'fusewick:scorched': once(...impact(powder, 1.2), ...before(1.1, { ...crackle(0.7, 8, 0), offset: [0, 0, 0] })),
 
@@ -400,55 +509,83 @@ export const effects: Effects = {
 			}
 		)
 	),
+	// (it kicks him back as it leaves: the fire goes out behind it)
 	'fusewick:goes-up': once(
 		...raised(BREAST, flare(powder, 4.4, 0.17)),
-		shaft(powder, 2, 9, 0.5),
-		cloud(SMOKE, 8, 1.2, 4, 1),
-		...stars(2.6, 8, 4.5),
-		shakes(0.2)
+		...before(1, cloud(SMOKE, 12, 1.5, 6, 1.1)),
+		shock({ ...powder, body: '#b89a78', light: '#e8d0b0' }, 2.6, 0.45, { solid: true, broad: 0.3 }),
+		...stars(2, 7, 3),
+		lit(powder.body, 1.6, 7, 0.35),
+		shakes(0.24)
 	),
-	// (where they will come down, for as long as they do)
-	'fusewick:marks': once({
-		for: 2.9,
-		band: {
-			shape: 'along',
-			...own('sigil_kiln'),
-			ground: true,
-			from: [
-				[0, -FINALE * 1.3],
-				[0.12, -FINALE],
-				[1, -FINALE]
-			],
-			to: [
-				[0, FINALE * 1.3],
-				[0.12, FINALE],
-				[1, FINALE]
-			],
-			width: [
-				[0, FINALE * 2.6],
-				[0.12, FINALE * 2],
-				[1, FINALE * 2]
-			],
-			color: hot(powder.body, 1.3),
-			spin: 0.5,
-			alpha: [
-				[0, 0],
-				[0.12, 0.85],
-				[0.8, 0.7],
-				[1, 0]
-			]
-		}
-	}),
-	'fusewick:crate-rocket': lasts(...rocket(1.5, 2.6, 16)),
-	'fusewick:crate-burst': once(
-		...bang(ROCKET, 0.6),
-		...stars(ROCKET, 7),
-		crackle(1.2, 6, 0.16),
-		stained('#1a0c0880', ROCKET * 0.55, 3),
-		reach(hot(powder.light, 1.3), ROCKET, 0.4),
-		lit(powder.body, 1.2, 6, 0.3),
-		shakes(0.15, 0.2)
-	)
+	'fusewick:great-rocket': lasts(
+		...rocket(5.6, 9, 46),
+		ribbon(powder.light, 0.8, 0.45),
+		// (the shadow it drags over the ground says where it is)
+		...raised(-1.3, pooled('#1a0c08a0', 1.5, { spin: 0 })),
+		// (it throws stars in every colour he has)
+		...STARS.map(([light, body]): FxPart => ({
+			offset: [0, 0, -4],
+			particles: {
+				...own('burst'),
+				shape: { type: 'sphere', radius: 0.35 },
+				rate: 20,
+				lifetime: [0.25, 0.6],
+				speed: [0.8, 3],
+				gravity: 3,
+				angle: ANY_WAY,
+				size: [
+					[0, 0.5, 0.85],
+					[1, 0.1]
+				],
+				color: [hot(light!, 1.9), hot(body!, 1.6)],
+				blend: 'alpha'
+			}
+		})),
+		{ light: { color: powder.body, intensity: 1, range: 8, fade: 0.15 } }
+	),
+	'fusewick:steers': lasts(...fuse(1.5, 1.1), { ...clouding(SMOKE, 9, 0.9, 0.9, 1), offset: [0, 0.2, 0] }),
+	// the first is the rocket itself
+	'fusewick:finale-first': once(
+		...boom(FINALE + 0.5, 1.8),
+		...stars(FINALE + 1, 14, 2.2),
+		shaft(powder, 1.9, 8, 0.45),
+		...drifting('confetti', PAPERS, 18, 0.32, { high: 1.4, speed: 9, wide: 0.3, life: 2.2 }),
+		...breaking('splinter', ['#8a3a2c', '#5a2018', '#d8a23a'], 12, 0.5, { speed: 10, high: 0.8 }),
+		...burnt(FINALE + 0.3, 14),
+		lit(powder.body, 2.4, 11, 0.5),
+		shakes(0.55, 0.5)
+	),
+	// each one of the rest jumps up out of the ground, bursts at the height of a house, and rains
+	'fusewick:finale-next': once(
+		...boom(FINALE, 0.7),
+		{
+			for: 0.24,
+			band: {
+				shape: 'along',
+				facing: 'camera',
+				...own('tail'),
+				from: 0,
+				to: 0.1,
+				rise: [0.5, 3.2],
+				width: 0.7,
+				color: hot(powder.light, 1.7),
+				alpha: [1, 0]
+			}
+		},
+		...stars(FINALE, 7, 1.9),
+		crackle(1.3, 8, 0.16),
+		...burnt(FINALE * 0.85, 7),
+		lit(powder.body, 1.3, 6, 0.25),
+		shakes(0.2, 0.2)
+	),
+
+	// ---- his plain attack: small rockets, and a fat one when the next thing he does is the fourth
+	'fusewick:shot-leaves': once(flare(powder, 1.5, 0.1), cloud(SMOKE, 3, 0.45, 2, 0.5)),
+	'fusewick:shot': lasts(...small(1)),
+	'fusewick:shot-heavy': lasts(...small(1.6), ...fuse(0, 0.8), { light: { color: powder.body, intensity: 0.5, range: 4, fade: 0.15 } }),
+	'fusewick:shot-hits': once(...bang(0.95, 0.5), crackle(0.5, 6, 0.06)),
+	'fusewick:shot-hits-heavy': once(...bang(1.5, 0.8), ...stars(1.1, 5, 0.1), crackle(0.9, 10, 0.1), shakes(0.08, 0.14))
 }
 
 export const spells: Spells = {
@@ -473,14 +610,20 @@ export const spells: Spells = {
 	grandfinale: spell(powder.body, ULTIMATE, {
 		winds: 'fusewick:lights',
 		stirs: 'fusewick:crate',
-		omen: 'fusewick:marks',
-		flies: 'fusewick:crate-rocket',
+		flies: 'fusewick:great-rocket',
+		flat: 1.4,
 		offBody: true,
+		zone: 'fusewick:fuse-runs',
+		ownGround: true,
 		cast: 'fusewick:goes-up',
 		on: 'caster',
-		strike: 'fusewick:crate-burst',
 		hits: 'fusewick:scorched'
 	}),
+	// (by the names its fireworks arrive under)
+	'rc.finalefirst': spell(powder.body, undefined, { strike: 'fusewick:finale-first' }),
+	'rc.finalenext': spell(powder.body, undefined, { strike: 'fusewick:finale-next' }),
+	'rc.steers': wears(powder.body, 'fusewick:steers'),
+	'rc.burstnow': wears(powder.body),
 	'rc.fuse': wears(powder.body, 'fusewick:counts'),
 	'rc.squibfuse': wears(powder.body)
 }

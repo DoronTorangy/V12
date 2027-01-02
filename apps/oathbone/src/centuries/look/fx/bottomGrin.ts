@@ -1,18 +1,17 @@
 /** Grin, the Spitejaw: yellow bile, ivory teeth, and the fire it bites them out of its own jaw with */
-import type { FxBand, FxPart, Gradient, ParticleDef } from '@v12-engine/client'
-import { ahead, lane, lasts, meanwhile, once, shakes, spray, walled } from './bottomParts'
+import type { FxBand, FxPart, ParticleDef } from '@v12-engine/client'
+import { ahead, goesIn, lane, lasts, meanwhile, once, onWeapon, placed, shakes, spray, through, torn, walled } from './bottomParts'
 import { PALETTES } from './colors'
 import {
-	after,
 	ANY_WAY,
 	arrows,
 	BEFORE,
 	before,
-	burningUp,
 	cloud,
 	clouding,
 	cooling,
 	fade,
+	fireball,
 	flames,
 	flare,
 	footed,
@@ -28,19 +27,18 @@ import {
 	type Palette,
 	pooled,
 	raised,
-	reach,
 	ribbon,
-	shaft,
 	shock,
 	slag,
-	sparks,
-	stamp
+	sparks
 } from './parts'
 import { type Effects, RAISE, spell, type Spells, ULTIMATE, wears } from './style'
 
 const bile = PALETTES.spitejaw
 /** Brighter, for what has to shine on grass */
 const acid: Palette = { deep: '#3c5200', body: '#a8e000', light: '#e6ff4a', heart: '#fdffd0' }
+/** What its teeth burn with */
+const EMBER: Palette = { ...slag, body: '#ff7a18', light: '#ffb838' }
 const IVORY = hot('#fff2cc', 1.45)
 /** How far each reaches (`heroes/grin.ts`) */
 const SPAT = { length: 8, width: 0.8 }
@@ -154,10 +152,25 @@ const shuts = (radius: number, high: number, time: number, at = 0): FxPart => ({
 		fade: 0.15
 	})
 })
-const souring: Gradient = [
-	[0, hot(acid.heart, 1.6)],
-	[0.3, hot(acid.light, 1.5)],
-	[1, hot(acid.body, 1.1)]
+
+/** A tooth in the air, end over end */
+const flying = (size: number): FxPart[] => [
+	{
+		particles: {
+			...mine('tooth'),
+			bursts: [{ at: 0, count: 1 }],
+			lifetime: 6,
+			speed: 0,
+			size,
+			angle: ANY_WAY,
+			rotation: -16,
+			color: IVORY,
+			alpha: 1,
+			blend: 'alpha',
+			front: 0.4,
+			local: true
+		}
+	}
 ]
 
 export const effects: Effects = {
@@ -188,29 +201,95 @@ export const effects: Effects = {
 		footed('pool', fade(acid.body, 0.4), 0.85, { spin: 0.2 })
 	),
 
+	// what it spits: a tooth, and the third is a great one with the gum still on it. Lit, they burn
+	'spitejaw:shot-leaves': once(flare(acid, 1.3, 0.1), gobs(3, 0.5, 4), spray(acid, 6, 5, 0.26, { shape: 'point', direction: ahead(0.4, 0.5) })),
+	'spitejaw:shot': lasts(...flying(0.95), ...torn(acid, 2.6, 0.8), spray(acid, 0, 1.6, 0.26, { bursts: undefined, rate: 22 })),
+	'spitejaw:shot-heavy': lasts(...flying(1.7), ...torn(acid, 4, 1.6), spray(acid, 0, 2.6, 0.4, { bursts: undefined, rate: 46 })),
+	'spitejaw:shot-lit': lasts(
+		...flying(1.05),
+		...torn(EMBER, 4, 1.5),
+		ribbon('#fff0b8', 0.22, 0.2),
+		flames(slag, 0.2, 0, 1, 0.45, { bursts: undefined, rate: 60 })
+	),
+	'spitejaw:shot-lit-heavy': lasts(
+		...flying(1.8),
+		...torn(EMBER, 5.4, 2.3),
+		ribbon('#fff0b8', 0.34, 0.25),
+		flames(slag, 0.3, 0, 1.4, 0.5, { bursts: undefined, rate: 76 }),
+		{ light: { color: slag.body, intensity: 0.5, range: 4, fade: 0.15 } }
+	),
+	'spitejaw:shot-hits': goesIn(flare(acid, 1.5, 0.1), gobs(4, 0.7, 4.5), spray(acid, 9, 6, 0.32, { shape: 'point', direction: ahead(0.9, 1) })),
+	'spitejaw:shot-hits-heavy': goesIn(
+		flare(acid, 2.8, 0.13),
+		...through(acid, 2.6, 1.5, 0.2),
+		gobs(9, 1.1, 6.5),
+		thrownTeeth(4, 7, 0.5),
+		spray(acid, 16, 9, 0.44, { shape: 'point', direction: ahead(0.9, 1) }),
+		shakes(0.08, 0.12)
+	),
+
 	// Burning Teeth
+	// its jaw is a furnace: fire between the teeth, fire run back along its skull, and it drools it
 	'spitejaw:burning': lasts(
-		{ point: 'launch', ...flames(slag, 0.16, 0, 0.8, 0.42, { bursts: undefined, rate: 26, front: BEFORE }) },
-		fangs(1, 0.42, { spin: 0.7, color: hot('#ffd070', 1.6), far: hot(slag.body, 1.6), fadeIn: 0.15, fade: 0.2 }),
+		...onWeapon(slag, 0.55),
+		{ point: 'launch', ...flames(slag, 0.2, 0, 1.15, 0.5, { bursts: undefined, rate: 44, front: BEFORE }) },
+		{ point: 'launch', offset: [0, 0.1, -0.35], ...flames(slag, 0.16, 0, 0.8, 0.4, { bursts: undefined, rate: 22, front: BEFORE }) },
+		// (its teeth, white hot in it)
 		{
-			band: {
-				...burningUp(slag),
-				from: 0.92,
-				to: 1,
-				rise: 0.6,
-				repeat: [4, 1],
-				alpha: 0.85,
-				fadeIn: 0.15,
-				fade: 0.25
+			point: 'launch',
+			particles: {
+				...mine('tooth'),
+				shape: { type: 'sphere', radius: 0.26 },
+				rate: 26,
+				lifetime: 0.22,
+				speed: 0,
+				size: [[0, 0.3, 0.5]],
+				angle: [-0.5, 0.5],
+				color: [hot('#fff4d0', 1.9), hot('#ffc860', 1.8)],
+				alpha: 1,
+				blend: 'alpha',
+				front: BEFORE,
+				local: true
 			}
 		},
-		moting(slag, 9, 0.22, { radius: 0.7, up: 1.8 })
+		{
+			point: 'launch',
+			particles: {
+				...own('drop'),
+				shape: { type: 'sphere', radius: 0.15 },
+				direction: [0, -1, 0],
+				rate: 13,
+				lifetime: [0.35, 0.55],
+				speed: [0.2, 1],
+				gravity: 7,
+				billboard: 'stretched',
+				stretch: [1.4, 2.6],
+				size: [[0, 0.22, 0.42]],
+				color: [hot(slag.light, 1.8), hot(slag.body, 1.7)],
+				alpha: 1,
+				blend: 'alpha'
+			}
+		},
+		{ point: 'launch', ...clouding('#5a4a40', 7, 0.5, 0.9, 0.9, { alpha: [0.55, 0] }) },
+		moting(slag, 10, 0.22, { radius: 0.4, high: 1.1, up: 2 }),
+		{ light: { color: slag.body, intensity: 0.45, range: 3.5, fade: 0.25, flicker: 0.3 } }
 	),
 	'spitejaw:lights': once(
-		...before(1.3, flare(slag, 1.9, 0.14), sparks(slag, { count: 12, speed: 6, size: 0.2, life: 0.4 })),
-		shock(slag, 1.5, 0.35)
+		{ point: 'launch', ...flare(slag, 2.2, 0.14) },
+		{ point: 'launch', ...flames(slag, 0.3, 14, 1.3, 0.5, { front: BEFORE }) },
+		{ point: 'launch', ...sparks(slag, { count: 18, speed: 8, size: 0.22, life: 0.45 }) }
 	),
-	'spitejaw:scorched': once(...before(1, flare(slag, 1.3, 0.1), flames(slag, 0.35, 6, 0.9, 0.45), thrownTeeth(2, 5, 0.4))),
+	'spitejaw:scorched': once(
+		...before(
+			1.1,
+			...fireball(1, 0.3),
+			flare(EMBER, 2, 0.11),
+			...through(EMBER, 2.8, 1.2, 0.2),
+			flames(slag, 0.35, 9, 1.1, 0.5),
+			sparks(slag, { count: 10, speed: 8, size: 0.22, life: 0.4, way: ahead(0.8, 0.9) }),
+			thrownTeeth(2, 5, 0.4)
+		)
+	),
 
 	// Bile
 	'spitejaw:retches': once(
@@ -375,95 +454,123 @@ export const effects: Effects = {
 		gather(acid, 2, 80, 0.26)
 	),
 	'spitejaw:in-hand': inHand(acid, 0.7),
-	// its own jaw snaps shut, and the sound of it goes out as far as there are teeth of it in anybody
+	// its jaw opens for them: a breath drawn in from as far as there are teeth of it in anybody
 	'spitejaw:every-tooth': once(
-		shuts(2.5, 2.4, 0.5),
-		...after(
-			0.1,
-			...raised(1.4, flare(acid, 5, 0.16)),
-			{
-				for: 0.5,
-				band: {
-					...mine('teeth'),
-					from: [
-						[0, 1],
-						[1, ALL - 0.5]
-					],
-					to: [
-						[0, 1.3],
-						[1, ALL]
-					],
-					rise: [
-						[0, 1.2],
-						[0.7, 1],
-						[1, 0]
-					],
-					repeat: [18, 1],
-					color: hot('#f4ffb0', 1.5),
-					far: '#ffffff',
-					alpha: [
-						[0, 1],
-						[0.7, 0.9],
-						[1, 0]
-					]
-				}
-			},
-			shock(acid, ALL, 0.6, { broad: 0.2 }),
-			shock(acid, 4.5, 0.45),
-			reach(hot(acid.light, 1.5), ALL, 0.7),
-			stamp('sigil_mask', souring, 2.8, 1),
-			...raised(1, thrownTeeth(16, 10, 0.6), gobs(10, 1, 8)),
-			shaft(acid, 1.6, 6, 0.4),
-			cloud('#8a9a50', 8, 1.2, 4.5, 1),
-			lit(acid.body, 1.4, 9, 0.5),
-			shakes(0.35, 0.4)
-		)
+		{
+			for: 1.3,
+			...fangs(2.1, 1.9, {
+				from: [
+					[0, 1.2],
+					[0.12, 2.3],
+					[0.8, 2.2],
+					[1, 1]
+				],
+				to: [
+					[0, 1],
+					[0.12, 3],
+					[0.8, 2.8],
+					[1, 0.3]
+				],
+				rise: [
+					[0, 0.3],
+					[0.12, 1.7],
+					[0.8, 1.6],
+					[1, 2.2]
+				],
+				repeat: [4, 1],
+				fade: 0.15
+			})
+		},
+		// (and it shuts on the last of them)
+		shuts(1.9, 2.2, 0.35, 1.3),
+		...raised(1.4, flare(acid, 4, 0.15)),
+		...[0, 0.16, 0.32].map((at): FxPart => ({
+			at,
+			for: 0.5,
+			band: {
+				...own('wind'),
+				ground: true,
+				from: [ALL * 0.8, 0.6],
+				to: [ALL, 1.6],
+				repeat: [3, 1],
+				spin: 2.5,
+				color: hot(acid.light, 1.4),
+				alpha: [
+					[0, 0],
+					[0.4, 0.8],
+					[1, 1]
+				]
+			}
+		})),
+		{ for: 1.5, ...pooled(fade('#1c2400', 0.7), 2.4, { alpha: [1, 0] }) },
+		...raised(1, gobs(10, 1, 8)),
+		lit(acid.body, 1.4, 9, 0.5),
+		shakes(0.3, 0.35)
 	),
-	// (and there they go off, every one of them at once)
+	'spitejaw:tooth-home': lasts(...flying(1.5), ...torn(acid, 3.4, 1.05), ribbon(acid.light, 0.34, 0.35), {
+		offset: [0, -1.1, 0],
+		band: {
+			shape: 'along',
+			...own('tail'),
+			ground: true,
+			from: -2.2,
+			to: 0.4,
+			width: 1.1,
+			color: hot(acid.body, 1.3),
+			alpha: 0.7,
+			fadeIn: 0.05,
+			fade: 0.2
+		}
+	}),
+	'spitejaw:tooth-bites': once(
+		...before(1.1, flare(acid, 1.6, 0.1), spray(acid, 6, 7, 0.34, { shape: 'point', direction: ahead(0.7, 0.8) })),
+		...placed(0, 1.1, 0, ...through(acid, 1.8, 0.8, 0.16))
+	),
+	// back in its jaw, with a click
+	'spitejaw:tooth-in': once(...before(1.5, flare(acid, 1.1, 0.09)), {
+		for: 0.2,
+		band: { ...own('shockwave'), ground: true, from: [0.9, 0.3], to: [1.2, 0.5], color: hot(acid.light, 1.5), alpha: [0.9, 0] }
+	}),
+	// torn out of them, all at once
 	'spitejaw:bitten': once(
-		shuts(1.1, 2.3, 0.45),
-		...after(
-			0.1,
-			...impact(acid, 1.9),
-			...before(
-				1.1,
-				flare(acid, 4, 0.17),
-				gobs(12, 1.4, 7),
-				thrownTeeth(16, 10, 0.75),
-				sparks(slag, { count: 18, speed: 11, size: 0.26, life: 0.5 }),
-				{
-					particles: {
-						...mine('cut'),
-						bursts: [{ at: 0, count: 3 }],
-						lifetime: 0.24,
-						speed: 0,
-						angle: ANY_WAY,
-						size: [2.6, 5],
-						color: cooling(acid),
-						blend: 'alpha'
-					}
-				}
-			),
-			shock(acid, 2.6, 0.45, { solid: true }),
-			{
-				for: 1.6,
-				...pooled(fade(acid.body, 0.9), 1.6, {
-					alpha: [
-						[0, 0],
-						[0.1, 1],
-						[0.6, 0.8],
-						[1, 0]
-					]
-				})
-			},
-			lit(acid.body, 1.2, 6, 0.4),
-			shakes(0.25, 0.25)
-		)
+		...before(1.1, flare(acid, 3.6, 0.15), gobs(10, 1.3, 7), spray(acid, 18, 9, 0.44), {
+			particles: {
+				...mine('cut'),
+				bursts: [{ at: 0, count: 3 }],
+				lifetime: 0.24,
+				speed: 0,
+				angle: ANY_WAY,
+				size: [2.4, 4.6],
+				color: cooling(acid),
+				blend: 'alpha'
+			}
+		}),
+		{
+			for: 1.1,
+			...pooled(fade(acid.body, 0.6), 1.15, {
+				alpha: [
+					[0, 0],
+					[0.1, 1],
+					[0.6, 0.8],
+					[1, 0]
+				]
+			})
+		},
+		lit(acid.body, 1.1, 6, 0.35),
+		shakes(0.25, 0.22)
 	)
 }
 
 export const spells: Spells = {
-	sourspit: spell(bile.body, undefined, { quiet: true }),
+	// (and the teeth on their way home, which are its own as well)
+	sourspit: spell(bile.body, undefined, {
+		flies: 'spitejaw:tooth-home',
+		flat: 1.15,
+		offBody: true,
+		hits: 'spitejaw:tooth-bites',
+		strike: 'spitejaw:tooth-in',
+		quiet: true
+	}),
 	'rc.tooth': { ...wears(acid.body, 'spitejaw:toothed'), counter: { max: 6 } },
 	burningteeth: spell(slag.body, undefined, { cast: 'spitejaw:lights', on: 'caster', hits: 'spitejaw:scorched', quiet: true }),
 	'rc.burningteeth': wears(slag.body, 'spitejaw:burning'),

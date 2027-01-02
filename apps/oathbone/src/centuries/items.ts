@@ -4,17 +4,23 @@
  */
 import {
 	type AbilityDef,
+	buffApplied,
 	type BuffDef,
 	defineComponent,
 	defineHook,
 	defineListener,
+	edgeDistance,
+	type EffectDef,
 	type Entity,
+	exactMath,
+	type GamePack,
 	hasBuff,
 	healed,
 	heroOf,
 	heroState,
 	inventorySlots,
 	type ItemDef,
+	landEffects,
 	type PlayerId,
 	removeBuff,
 	applyBuff,
@@ -23,13 +29,15 @@ import {
 	type World
 } from '@v12-engine/engine'
 import { HEROES } from './heroes/index'
+import { heroesNear } from './kit'
+import { type Share, shareFor, tradeField } from './trades'
 
-export const items: ItemDef[] = [
+const wares: ItemDef[] = [
 	// ---- parts
 	{
 		id: 'rc.rustblade',
 		name: 'Rust Blade',
-		description: '12 attack',
+		description: '{attack 12} attack',
 		tier: 'basic',
 		cost: { gold: 400 },
 		bonus: { stats: { attackDamage: 12 } },
@@ -38,7 +46,7 @@ export const items: ItemDef[] = [
 	{
 		id: 'rc.quickstring',
 		name: 'Quickstring',
-		description: '15% attack speed',
+		description: '{attack 15}% attack speed',
 		tier: 'basic',
 		cost: { gold: 400 },
 		bonus: { percent: { attackSpeed: 0.15 } },
@@ -47,7 +55,7 @@ export const items: ItemDef[] = [
 	{
 		id: 'rc.barbedpoint',
 		name: 'Barbed Point',
-		description: '12% chance to hit twice as hard',
+		description: '{attack 12}% chance to hit twice as hard',
 		tier: 'basic',
 		cost: { gold: 600 },
 		bonus: { stats: { critChance: 0.12 } },
@@ -56,7 +64,7 @@ export const items: ItemDef[] = [
 	{
 		id: 'rc.leechtooth',
 		name: 'Leech Tooth',
-		description: '8% of your attacks heals you',
+		description: '{attack 8}% of your attacks heals you',
 		tier: 'basic',
 		cost: { gold: 700 },
 		bonus: { stats: { lifeSteal: 0.08 } },
@@ -65,7 +73,7 @@ export const items: ItemDef[] = [
 	{
 		id: 'rc.cinderrod',
 		name: 'Cinder Rod',
-		description: '25 magic power',
+		description: '{magic 25} magic power',
 		tier: 'basic',
 		cost: { gold: 500 },
 		bonus: { stats: { abilityPower: 25 } },
@@ -154,7 +162,7 @@ export const items: ItemDef[] = [
 	{
 		id: 'rc.hangmanstring',
 		name: 'Hangman’s Boots, strung',
-		description: 'Fast, 20% attack speed',
+		description: 'Fast, {attack 20}% attack speed',
 		tier: 'legendary',
 		cost: { gold: 1000 },
 		group: 'boots',
@@ -266,7 +274,7 @@ export const items: ItemDef[] = [
 	{
 		id: 'rc.whetoil',
 		name: 'Whet Oil',
-		description: 'For 40 seconds 12% more attack and magic power',
+		description: 'For 40 seconds you hurt heroes under half their health a fifth more',
 		tier: 'consumable',
 		cost: { gold: 200 },
 		charges: 1,
@@ -288,7 +296,7 @@ export const items: ItemDef[] = [
 	{
 		id: 'rc.cagedcrow',
 		name: 'Caged Crow',
-		description: 'Let out, it shows a wide place anywhere on the map for 8 seconds',
+		description: 'Let out at an enemy hero: it circles over them for 15 seconds, and your side sees them wherever they go',
 		tier: 'consumable',
 		cost: { gold: 100 },
 		charges: 1,
@@ -300,17 +308,21 @@ export const items: ItemDef[] = [
 	{
 		id: 'rc.kingsplitter',
 		name: 'Kingsplitter',
-		description: '50 attack, 20% chance to hit twice as hard. Those hits hurt a third more',
+		description:
+			'{attack 50} attack, {attack 20}% chance to hit twice as hard. Those hits hurt a third more, and go on through: half of them lands on everybody in a line behind',
 		tier: 'legendary',
 		cost: { gold: 3000 },
 		from: ['rc.rustblade', 'rc.barbedpoint'],
 		bonus: { stats: { attackDamage: 50, critChance: 0.2, critDamage: 0.33 } },
+		passive: 'rc.splitting',
+		unique: 'splitting',
 		tags: ['attack']
 	},
 	{
 		id: 'rc.gallowsrope',
 		name: 'Gallows Rope',
-		description: '40 attack, 12% of your attacks heals you. Under 30% health: a shield, once a minute',
+		description:
+			'{attack 40} attack, {attack 12}% of your attacks heals you. Under 30% health the rope pulls tight, once a minute: a shield for you, and whoever is near trips over it and is slow',
 		tier: 'legendary',
 		cost: { gold: 2800 },
 		from: ['rc.rustblade', 'rc.leechtooth'],
@@ -322,7 +334,7 @@ export const items: ItemDef[] = [
 	{
 		id: 'rc.ninefoldstring',
 		name: 'Ninefold String',
-		description: '35% attack speed, 20% chance to hit twice as hard. Every third attack strikes two more enemies near for half',
+		description: '{attack 35}% attack speed, {attack 20}% chance to hit twice as hard. Every third attack strikes two more enemies near for half',
 		tier: 'legendary',
 		cost: { gold: 2700 },
 		from: ['rc.quickstring', 'rc.barbedpoint'],
@@ -334,7 +346,7 @@ export const items: ItemDef[] = [
 	{
 		id: 'rc.marrowsaw',
 		name: 'Marrow Saw',
-		description: '25 attack, 30% attack speed. Every attack takes 5% of the health its target has right now',
+		description: '{attack 25} attack, {attack 30}% attack speed. Every attack takes {attack 5}% of the health its target has right now',
 		tier: 'legendary',
 		cost: { gold: 2700 },
 		from: ['rc.quickstring', 'rc.rustblade'],
@@ -346,7 +358,8 @@ export const items: ItemDef[] = [
 	{
 		id: 'rc.throatcutter',
 		name: 'Throatcutter',
-		description: '45 attack, abilities ready 15% sooner. After an ability the next attack is harder, and that enemy heals 40% less for 3 seconds',
+		description:
+			'{attack 45} attack, abilities ready 15% sooner. After an ability the next attack is harder, and that enemy heals 40% less for 3 seconds',
 		tier: 'legendary',
 		cost: { gold: 2600 },
 		from: ['rc.rustblade', 'rc.blacksand'],
@@ -358,7 +371,8 @@ export const items: ItemDef[] = [
 	{
 		id: 'rc.nightglass',
 		name: 'Nightglass',
-		description: '35 attack, abilities ready 15% sooner. Use: unseen and faster for 2 seconds; the first strike out of it is harder',
+		description:
+			'{attack 35} attack, abilities ready 15% sooner. Bring a hero down and it is ready again. Use: unseen and faster for 2 seconds; the first strike out of it is harder',
 		tier: 'legendary',
 		cost: { gold: 2700 },
 		from: ['rc.barbedpoint', 'rc.blacksand'],
@@ -371,7 +385,8 @@ export const items: ItemDef[] = [
 	{
 		id: 'rc.siegenail',
 		name: 'Siege Nail',
-		description: '30% attack speed, 30 armor. Attacks take armor off, up to five times. A quarter more against towers',
+		description:
+			'{attack 30}% attack speed, 30 armor. Each attack drives a nail in that takes armor off; the fifth pins them to the spot, once every 10 seconds. A quarter more against towers',
 		tier: 'legendary',
 		cost: { gold: 2500 },
 		from: ['rc.quickstring', 'rc.nailcoat'],
@@ -384,17 +399,20 @@ export const items: ItemDef[] = [
 	{
 		id: 'rc.drownedcrown',
 		name: 'Drowned Crown',
-		description: '90 magic power, and a quarter more of all you have',
+		description:
+			'{magic 90} magic power, and {magic 25}% more of all you have. Whoever you bring down goes up in a wave that hurts every enemy round them, once every 6 seconds',
 		tier: 'legendary',
 		cost: { gold: 3200 },
 		from: ['rc.cinderrod', 'rc.cinderrod'],
 		bonus: { stats: { abilityPower: 90 }, percent: { abilityPower: 0.25 } },
+		passive: 'rc.crownwave',
+		unique: 'drowning',
 		tags: ['magic']
 	},
 	{
 		id: 'rc.pyrelens',
 		name: 'Pyre Lens',
-		description: '60 magic power, 250 health. Abilities burn for 3 seconds',
+		description: '{magic 60} magic power, 250 health. Whom your abilities hit burns for 3 seconds',
 		tier: 'legendary',
 		cost: { gold: 2600 },
 		from: ['rc.cinderrod', 'rc.oxheart'],
@@ -406,7 +424,7 @@ export const items: ItemDef[] = [
 	{
 		id: 'rc.echoskull',
 		name: 'Echo Skull',
-		description: '60 magic power, abilities ready 15% sooner. Every 10 seconds, the first ability that hits hits a second time, half as hard',
+		description: '{magic 60} magic power, abilities ready 15% sooner. Every 10 seconds, the first ability that hits hits a second time, half as hard',
 		tier: 'legendary',
 		cost: { gold: 2700 },
 		from: ['rc.cinderrod', 'rc.blacksand'],
@@ -418,17 +436,20 @@ export const items: ItemDef[] = [
 	{
 		id: 'rc.blackwaterphial',
 		name: 'Blackwater Phial',
-		description: '65 magic power, 300 mana. Goes through a third of magic resist',
+		description:
+			'{magic 65} magic power, 300 mana. Whom your abilities hit drips with black water for 4 seconds: a third of their magic resist is gone, for your whole side',
 		tier: 'legendary',
 		cost: { gold: 2600 },
 		from: ['rc.cinderrod', 'rc.gravecandle'],
-		bonus: { stats: { abilityPower: 65, mana: 300, magicPenetrationPercent: 0.33 } },
+		bonus: { stats: { abilityPower: 65, mana: 300 } },
+		passive: 'rc.soaking',
+		unique: 'soaking',
 		tags: ['magic']
 	},
 	{
 		id: 'rc.stoppedhourglass',
 		name: 'Stopped Hourglass',
-		description: '55 magic power, 35 armor. Use: for 2 seconds nothing can touch you, and you can do nothing',
+		description: '{magic 55} magic power, 35 armor. Use: for 2 seconds nothing can touch you, and you can do nothing',
 		tier: 'legendary',
 		cost: { gold: 2600 },
 		from: ['rc.cinderrod', 'rc.nailcoat'],
@@ -440,7 +461,8 @@ export const items: ItemDef[] = [
 	{
 		id: 'rc.gravebell',
 		name: 'Gravebell',
-		description: '350 health, 40 armor. Enemies near attack a fifth slower',
+		description:
+			'350 health, 40 armor. When a hero hurts you it tolls, every 6 seconds at most: enemies near attack a third slower and walk slower for 2.5 seconds',
 		tier: 'legendary',
 		cost: { gold: 2600 },
 		from: ['rc.oxheart', 'rc.nailcoat'],
@@ -487,7 +509,8 @@ export const items: ItemDef[] = [
 	{
 		id: 'rc.chainwinder',
 		name: 'Chainwinder',
-		description: '40 armor, abilities ready 15% sooner. Use: a chain to an enemy hero: no dash, no jump, no going home for 3 seconds',
+		description:
+			'40 armor, abilities ready 15% sooner. Use: a chain to an enemy hero for 3 seconds: no dash, no jump, no going home. Who is still within 7 cells of you as it ends is dragged to you',
 		tier: 'legendary',
 		cost: { gold: 2500 },
 		from: ['rc.nailcoat', 'rc.blacksand'],
@@ -510,7 +533,8 @@ export const items: ItemDef[] = [
 	{
 		id: 'rc.mercyneedle',
 		name: 'Mercy Needle',
-		description: '40 magic power, abilities ready 15% sooner. Your heals and shields are a fifth stronger, and make the one you help faster',
+		description:
+			'{magic 40} magic power, abilities ready 15% sooner. Your heals and shields are a fifth stronger, and every 3 seconds one of them pulls a thread on: whoever else near is worst off heals for half as much',
 		tier: 'legendary',
 		cost: { gold: 2200 },
 		from: ['rc.gravecandle', 'rc.blacksand'],
@@ -520,7 +544,8 @@ export const items: ItemDef[] = [
 	{
 		id: 'rc.herdhorn',
 		name: 'Horn of the Herd',
-		description: '250 health, abilities ready 10% sooner. Use: all allies near are much faster for 3 seconds',
+		description:
+			'250 health, abilities ready 10% sooner. Use: all allies near are much faster for 3 seconds, and the next attack of each rams: hard, and it slows',
 		tier: 'legendary',
 		cost: { gold: 2200 },
 		from: ['rc.oxheart', 'rc.quickstring'],
@@ -531,7 +556,7 @@ export const items: ItemDef[] = [
 	{
 		id: 'rc.oathlink',
 		name: 'Oathlink',
-		description: '30 armor, 200 health. Use: ties you to an ally for 6 seconds: a third of what hurts them goes to you',
+		description: '30 armor, 200 health. Use: you swing to an ally’s side, and for 6 seconds a third of what hurts them goes to you',
 		tier: 'legendary',
 		cost: { gold: 2200 },
 		from: ['rc.nailcoat', 'rc.gravecandle'],
@@ -552,6 +577,16 @@ export const items: ItemDef[] = [
 	}
 ]
 
+/** What an item says to a hero: `{attack 50}` is 50 for who makes all of it, and 25 for who makes half (`trades.ts`) */
+const sayTo = (words: string, hero?: string): string =>
+	words.replace(/\{(attack|magic) ([\d.]+)\}/g, (_, of: Share, much: string) => String(Math.round(Number(much) * shareFor(hero, of) * 10) / 10))
+const words = new Map(wares.map(({ id, description }) => [id, description!]))
+/** An item in words, with the numbers it has for a hero, or for nobody in particular */
+export const wordsOf = (item: string, hero?: string): string => sayTo(words.get(item) ?? '', hero)
+export const items: ItemDef[] = wares.map((item) => ({ ...item, description: wordsOf(item.id) }))
+/** What each hero makes of what they carry */
+export const itemPack: GamePack = { id: 'rc.items', statFields: [tradeField(items)] }
+
 const passive = (id: string, name: string, effects: AbilityDef['effects']): AbilityDef => ({
 	id: `rc.${id}`,
 	name,
@@ -568,12 +603,34 @@ const used = (id: string, name: string, cooldown: number, effects: AbilityDef['e
 	effects,
 	...more
 })
+/**
+ * What an ability of the hero's own does to whom it hits, and no item's: a burn would light itself again with every second of it. `unless`: not while they
+ * have this on them (a rest of its own, for a trigger's would be spent on an item's prick as well)
+ */
+const byAbility = (effects: EffectDef[], unless?: string): EffectDef[] => [
+	{
+		type: 'onAbilityHit',
+		effects: [{ type: 'if', caster: (_, hero) => !ofItems.has(hero.get(lastHit)?.ability ?? '') && !(unless && hasBuff(hero, unless)), effects }]
+	}
+]
 const ally: Partial<AbilityDef> = { target: 'unit', targets: { allies: true, enemies: false, self: false, kinds: ['unit'] }, range: 8 }
 
 const written: AbilityDef[] = [
 	// ---- worn
 	passive('herding', 'Herder’s Boots', [{ type: 'outOfFights', buff: 'rc.roaming', after: 5 }]),
-	passive('rope', 'Gallows Rope', [{ type: 'onLowHealth', below: 0.3, cooldown: 60, effects: [{ type: 'buff', buff: 'rc.noosed', on: 'caster' }] }]),
+	passive('rope', 'Gallows Rope', [
+		{
+			type: 'onLowHealth',
+			below: 0.3,
+			cooldown: 60,
+			effects: [
+				{ type: 'buff', buff: 'rc.noosed', on: 'caster' },
+				{ type: 'buff', buff: 'rc.tripped', radius: 3.5, affects: 'enemies' }
+			]
+		}
+	]),
+	// (both in code: a passive cannot ask whether a blow was a hard one, nor whose it was)
+	passive('splitting', 'Kingsplitter', []),
 	passive('ninefold', 'Ninefold String', [
 		{
 			type: 'onHit',
@@ -617,14 +674,34 @@ const written: AbilityDef[] = [
 					type: 'if',
 					target: { structure: true },
 					effects: [{ type: 'damage', amount: 0, scaling: { attackDamage: 0.25 }, damageType: 'physical' }],
-					otherwise: [{ type: 'buff', buff: 'rc.nailed' }]
+					otherwise: [{ type: 'buff', buff: 'rc.nailed', stack: true }]
 				}
 			]
 		}
 	]),
-	passive('pyre', 'Pyre Lens', [{ type: 'onAbilityHit', effects: [{ type: 'buff', buff: 'rc.pyre.burn' }] }]),
-	passive('echo', 'Echo Skull', [{ type: 'onAbilityHit', cooldown: 10, effects: [{ type: 'damage', amount: 0, byDamage: 0.5 }] }]),
-	passive('tolling', 'Gravebell', [{ type: 'aura', buff: 'rc.tolled', radius: 5, affects: 'enemies' }]),
+	passive('crownwave', 'Drowned Crown', [
+		{
+			type: 'onKill',
+			cooldown: 6,
+			effects: [
+				{ type: 'after', delay: 0.35, effects: [{ type: 'damage', amount: 70, scaling: { abilityPower: 0.2 }, radius: 3, affects: 'enemies' }] }
+			]
+		}
+	]),
+	passive('pyre', 'Pyre Lens', byAbility([{ type: 'buff', buff: 'rc.pyre.burn' }])),
+	passive(
+		'echo',
+		'Echo Skull',
+		byAbility(
+			[
+				{ type: 'damage', amount: 0, byDamage: 0.5 },
+				{ type: 'buff', buff: 'rc.echoed', on: 'caster' }
+			],
+			'rc.echoed'
+		)
+	),
+	passive('soaking', 'Blackwater Phial', byAbility([{ type: 'buff', buff: 'rc.soaked' }])),
+	passive('tolling', 'Gravebell', []),
 	passive('thorns', 'Thornhide', [
 		{
 			type: 'onDamaged',
@@ -660,8 +737,20 @@ const written: AbilityDef[] = [
 		],
 		{ target: 'point', range: 45 }
 	),
-	used('horn', 'Horn of the Herd', 60, [{ type: 'buff', buff: 'rc.herded', radius: 8, affects: 'allies' }]),
-	used('tie', 'Oathlink', 40, [{ type: 'buff', buff: 'rc.linked' }], ally),
+	used('horn', 'Horn of the Herd', 60, [
+		{ type: 'buff', buff: 'rc.herded', radius: 8, affects: 'allies' },
+		{ type: 'buff', buff: 'rc.ramming', radius: 8, affects: 'allies', only: 'heroes' }
+	]),
+	used(
+		'tie',
+		'Oathlink',
+		40,
+		[
+			{ type: 'buff', buff: 'rc.linked' },
+			{ type: 'dash', to: 'target', speed: 22, leap: 1 }
+		],
+		ally
+	),
 	used('stitch', 'Stitched Shroud', 90, [{ type: 'cleanse' }, { type: 'dispel', affects: 'allies' }, { type: 'buff', buff: 'rc.stitched' }], ally),
 	// ---- used up
 	used('eat', 'Blood Bread', 1, [{ type: 'buff', buff: 'rc.fed', on: 'caster' }]),
@@ -690,13 +779,20 @@ const written: AbilityDef[] = [
 	used('drinkbark', 'Bark Draught', 20, [{ type: 'buff', buff: 'rc.barked', on: 'caster' }]),
 	used('oilblade', 'Whet Oil', 20, [{ type: 'buff', buff: 'rc.whetted', on: 'caster' }]),
 	used('salve', 'Nightsalve', 20, [{ type: 'buff', buff: 'rc.salved', on: 'caster' }]),
-	used('crow', 'Caged Crow', 10, [{ type: 'reveal', radius: 11, duration: 8 }], { target: 'point', range: 250 })
+	used('crow', 'Caged Crow', 10, [{ type: 'buff', buff: 'rc.crowed' }], {
+		target: 'unit',
+		targets: { enemies: true, kinds: ['unit'], tags: ['hero'] },
+		range: 11
+	})
 ]
 /** What a button or a passive says of itself is what its item says */
 export const itemAbilities: AbilityDef[] = written.map((one) => ({
 	...one,
 	description: one.description || (items.find(({ ability, passive }) => ability === one.id || passive === one.id)?.description ?? '')
 }))
+
+/** What an item does, by the ability it goes by */
+const ofItems = new Set(['', ...written.map(({ id }) => id)])
 
 export const itemBuffs: BuffDef[] = [
 	{
@@ -721,10 +817,19 @@ export const itemBuffs: BuffDef[] = [
 	{
 		id: 'rc.whetted',
 		name: 'Whet Oil',
-		description: '12% more attack and magic power',
+		description: 'Hurts heroes under half their health a fifth more',
 		duration: 40,
+		stacking: 'refresh'
+	},
+	{ id: 'rc.bitten', name: 'Whet Oil', description: 'Hurt a fifth more', harmful: true, duration: 0.6, stacking: 'refresh' },
+	{
+		id: 'rc.crowed',
+		name: 'Caged Crow',
+		description: 'Seen by the other side, wherever you go',
+		harmful: true,
+		duration: 15,
 		stacking: 'refresh',
-		percent: { attackDamage: 0.12, abilityPower: 0.12 }
+		revealed: true
 	},
 	{
 		id: 'rc.salved',
@@ -736,6 +841,15 @@ export const itemBuffs: BuffDef[] = [
 	},
 	{ id: 'rc.roaming', name: 'Out of fights', description: 'A fifth faster', percent: { moveSpeed: 0.2 } },
 	{ id: 'rc.noosed', name: 'Gallows Rope', description: 'A shield', duration: 5, shield: 200, shieldScaling: { attackDamage: 1 } },
+	{
+		id: 'rc.tripped',
+		name: 'Gallows Rope',
+		description: 'Slowed',
+		harmful: true,
+		duration: 1.5,
+		stacking: 'refresh',
+		percent: { moveSpeed: -0.35 }
+	},
 	{ id: 'rc.honed', name: 'Throatcutter', description: 'The next attack is harder', duration: 5, stacking: 'refresh' },
 	{
 		id: 'rc.wounded',
@@ -756,7 +870,29 @@ export const itemBuffs: BuffDef[] = [
 		percent: { moveSpeed: 0.2 },
 		breaksOn: ['attack', 'cast']
 	},
-	{ id: 'rc.nailed', name: 'Nailed', description: 'Less armor', harmful: true, duration: 4, maxStacks: 5, perStack: true, percent: { armor: -0.06 } },
+	{
+		id: 'rc.nailed',
+		name: 'Nailed',
+		description: 'Less armor. The fifth nail pins you to the spot',
+		harmful: true,
+		duration: 4,
+		stacking: 'refresh',
+		maxStacks: 5,
+		perStack: true,
+		percent: { armor: -0.03 },
+		onMaxStacks: [
+			{
+				type: 'if',
+				target: { noBuff: 'rc.pinned.spent' },
+				effects: [
+					{ type: 'buff', buff: 'rc.pinned' },
+					{ type: 'buff', buff: 'rc.pinned.spent' }
+				]
+			}
+		]
+	},
+	{ id: 'rc.pinned', name: 'Pinned', description: 'Held by five nails', harmful: true, duration: 0.8, root: true },
+	{ id: 'rc.pinned.spent', name: 'Pinned a moment ago', description: 'Siege Nail cannot pin you again yet', duration: 10, dispellable: false },
 	{
 		id: 'rc.pyre.burn',
 		name: 'Pyre',
@@ -764,7 +900,7 @@ export const itemBuffs: BuffDef[] = [
 		harmful: true,
 		duration: 3,
 		stacking: 'refresh',
-		onTick: { every: 1, effects: [{ type: 'damage', amount: 12, scaling: { abilityPower: 0.05 }, damageType: 'magic' }] }
+		onTick: { every: 1, effects: [{ type: 'damage', amount: 18, scaling: { abilityPower: 0.07 }, damageType: 'magic' }] }
 	},
 	{
 		id: 'rc.stopped',
@@ -776,21 +912,69 @@ export const itemBuffs: BuffDef[] = [
 		untargetable: true,
 		dispellable: false
 	},
-	{ id: 'rc.tolled', name: 'Gravebell', description: 'Attacks a fifth slower', harmful: true, percent: { attackSpeed: -0.2 } },
+	{ id: 'rc.echoed', name: 'Echo Skull spent', description: 'Echoes again when this ends', duration: 10, dispellable: false },
+	{
+		id: 'rc.soaked',
+		name: 'Black water',
+		description: 'A third less magic resist',
+		harmful: true,
+		duration: 4,
+		stacking: 'refresh',
+		percent: { magicResist: -0.33 }
+	},
+	{
+		id: 'rc.tolled',
+		name: 'Gravebell',
+		description: 'Attacks a third slower, and walks slower',
+		harmful: true,
+		duration: 2.5,
+		stacking: 'refresh',
+		percent: { attackSpeed: -0.33, moveSpeed: -0.2 }
+	},
+	{ id: 'rc.tolled.spent', name: 'Gravebell still', description: 'Tolls again when this ends', duration: 6, dispellable: false },
 	{ id: 'rc.shroud', name: 'Moth Shroud', description: 'Stops the next ability', dispellable: false },
 	{ id: 'rc.shroud.spent', name: 'Moth Shroud spent', description: 'Stops another one when this ends', duration: 30, dispellable: false },
 	{
 		id: 'rc.chained',
 		name: 'Chained',
-		description: 'No dash, no jump, no going home',
+		description: 'No dash, no jump, no going home. Get away from who holds it, or be dragged to them',
 		harmful: true,
 		duration: 3,
 		grounded: true,
-		silence: (ability) => ability.id === 'recall'
+		silence: (ability) => ability.id === 'recall',
+		onRemove(world, held, { source }, expired) {
+			const winder = world.get(source)
+			if (!expired || !held.alive || !winder?.alive || edgeDistance(winder, held) > DRAGS_WITHIN) return
+			const ability = world.registry.ability('rc.chain')
+			landEffects(
+				{ world, caster: winder, ability, level: 1, target: held, point: { ...held.pos } },
+				[{ type: 'pull', seconds: 0.35 }],
+				'rc.chain.drags'
+			)
+		}
 	},
 	{ id: 'rc.lanternlit', name: 'Drowned Lantern', description: 'Your candles see farther', dispellable: false },
-	{ id: 'rc.eased', name: 'Mercy', description: 'Faster', duration: 1.5, stacking: 'refresh', percent: { moveSpeed: 0.15 } },
+	{ id: 'rc.threaded', name: 'Mercy Needle', description: 'Mended by a thread', duration: 0.7, stacking: 'refresh' },
+	{ id: 'rc.threaded.spent', name: 'Needle threaded', description: 'The next thread is ready when this ends', duration: 3, dispellable: false },
 	{ id: 'rc.herded', name: 'Horn of the Herd', description: 'Much faster', duration: 3, percent: { moveSpeed: 0.35 } },
+	{
+		id: 'rc.ramming',
+		name: 'Horn of the Herd',
+		description: 'The next attack rams: hard, and it slows',
+		duration: 5,
+		passive: [
+			{
+				type: 'onHit',
+				whileBuff: 'rc.ramming',
+				consumes: true,
+				effects: [
+					{ type: 'damage', amount: 40, scaling: { level: 5 }, damageType: 'magic' },
+					{ type: 'buff', buff: 'rc.rammed' }
+				]
+			}
+		]
+	},
+	{ id: 'rc.rammed', name: 'Rammed', description: 'Slowed', harmful: true, duration: 1.5, stacking: 'refresh', percent: { moveSpeed: -0.3 } },
 	{ id: 'rc.linked', name: 'Oathlink', description: 'A third of what hurts you goes to who tied you', duration: 6, dispellable: false },
 	{ id: 'rc.stitched', name: 'Stitched Shroud', description: 'A shield', duration: 4, shield: 160, shieldScaling: { health: 0.06 } },
 	{
@@ -833,7 +1017,17 @@ const carries = (hero: Entity, item: string) => !!hero.get(inventorySlots)?.some
 /** When a hero was hurt by a hero last, and which ability its shroud is stopping just now */
 const hurtBy = defineComponent<{ at: number }>({ id: 'rc.hurtByHero' })
 const stopping = defineComponent<{ caster: number; ability: string; until: number }>({ id: 'rc.stopping' })
-export const itemComponents = [hurtBy, stopping]
+/** The ability of a hero's that hurt somebody last, asked as what it sets off goes off */
+const lastHit = defineComponent<{ ability: string }>({ id: 'rc.lastHit' })
+export const itemComponents = [hurtBy, stopping, lastHit]
+/** A hard blow of a Kingsplitter goes on so far, so wide to either side, and this much of it */
+export const SPLITS = { length: 3.4, width: 0.8, part: 0.5 } as const
+/** How far a Gravebell is heard, and from how far a chain still drags */
+export const TOLLS = 5
+const DRAGS_WITHIN = 7
+/** How far a thread goes, and how much of the help goes along it */
+export const THREAD = { reach: 7, part: 0.5 } as const
+const BITES = { below: 0.5, more: 0.2 } as const
 const SKIPS_AFTER = 3
 const WINE_FROM = 10
 const STAND = 2
@@ -862,13 +1056,29 @@ function keepTwo(world: World, owner: PlayerId): void {
 	for (const old of lit.slice(0, -STAND)) world.kill(old, undefined, false, 'removed')
 }
 
+/** Help of who carries a needle: a thread of it goes on to whoever else near is worst off, who may be the one that helped */
+function threads(world: World, source: Entity | undefined, target: Entity, much: number): void {
+	if (!source?.alive || source === target || much < 1 || !source.has(heroState) || !target.has(heroState)) return
+	if (!world.areAllies(source.owner, target.owner) || !carries(source, 'rc.mercyneedle') || hasBuff(source, 'rc.threaded.spent')) return
+	const share = (one: Entity) => one.health / one.maxHealth
+	const [other] = heroesNear(world, target, THREAD.reach, 'allies')
+		.filter((one) => one.health < one.maxHealth)
+		.sort((a, b) => share(a) - share(b) || a.id - b.id)
+	if (!other) return
+	// (first, for what the thread mends is help as well)
+	applyBuff(world, source, 'rc.threaded.spent', undefined, source)
+	applyBuff(world, other, 'rc.threaded', undefined, target)
+	world.heal(other, much * THREAD.part, source)
+}
+
 export const itemListeners = [
+	defineListener({ event: healed, id: 'rc.needle.heals', run: (world, { target, source, amount }) => threads(world, source, target, amount) }),
 	defineListener({
-		event: healed,
-		id: 'rc.mercy',
-		run(world, { target, source }) {
-			if (source && source !== target && source.has(heroState) && target.has(heroState) && carries(source, 'rc.mercyneedle'))
-				applyBuff(world, target, 'rc.eased', undefined, source)
+		event: buffApplied,
+		id: 'rc.needle.shields',
+		run(world, { target, buff, source }) {
+			if (source && source !== target && world.registry.buff(buff).shield !== undefined)
+				threads(world, source, target, target.buffs.find(({ id }) => id === buff)?.shield ?? 0)
 		}
 	})
 ]
@@ -892,11 +1102,16 @@ export const itemHooks = [
 		}
 	}),
 	defineHook({
-		hook: 'beforeBuff',
-		id: 'rc.mercy',
-		run(world, { buff, target, source, cancelled }) {
-			if (cancelled || !buff.shield || !source || source === target || !source.has(heroState) || !target.has(heroState)) return
-			if (world.areAllies(source.owner, target.owner) && carries(source, 'rc.mercyneedle')) applyBuff(world, target, 'rc.eased', undefined, source)
+		// (a saw in a mender's hand takes half as deep, and the oil bites who is nearly down)
+		hook: 'beforeDamage',
+		id: 'rc.trades',
+		run(world, event) {
+			const { source, target } = event
+			if (event.cancelled || !source) return
+			if (event.ability === 'rc.sawing') event.amount *= shareFor(source.def.id, 'attack')
+			if (!source.buffs.length || !target.has(heroState) || target.health >= target.maxHealth * BITES.below || !hasBuff(source, 'rc.whetted')) return
+			event.amount *= 1 + BITES.more
+			applyBuff(world, target, 'rc.bitten', undefined, source)
 		}
 	}),
 	defineHook({
@@ -920,6 +1135,57 @@ export const itemHooks = [
 			if (!target.has(heroState) || source === target || !source?.has(heroState)) return
 			target.set(hurtBy, { at: world.time })
 			if (hasBuff(target, 'rc.fed')) removeBuff(world, target, 'rc.fed')
+			if (!target.alive || !carries(target, 'rc.gravebell') || hasBuff(target, 'rc.tolled.spent')) return
+			applyBuff(world, target, 'rc.tolled.spent', undefined, target)
+			landEffects({ world, caster: target, ability: world.registry.ability('rc.tolling'), level: 1, point: { ...target.pos } }, [
+				{ type: 'buff', buff: 'rc.tolled', radius: TOLLS, affects: 'enemies' }
+			])
+		}
+	}),
+	defineHook({
+		// (before what it sets off is asked)
+		hook: 'afterDamage',
+		id: 'rc.lastHit',
+		priority: -10,
+		run(_world, { source, ability }) {
+			if (!ability || !source?.has(heroState)) return
+			const last = source.get(lastHit)
+			if (last) last.ability = ability
+			else source.set(lastHit, { ability })
+		}
+	}),
+	defineHook({
+		hook: 'afterDamage',
+		id: 'rc.strikes',
+		run(world, { target, source, attack, crit, dealt }) {
+			if (!attack || !crit || !source?.has(heroState) || !target.isUnit || !carries(source, 'rc.kingsplitter')) return
+			const [dx, dz] = [target.pos.x - source.pos.x, target.pos.z - source.pos.z]
+			const far = exactMath.hypot(dx, dz) || 1
+			const point = { x: target.pos.x + (dx / far) * SPLITS.length, z: target.pos.z + (dz / far) * SPLITS.length }
+			landEffects(
+				{ world, caster: source, ability: world.registry.ability('rc.splitting'), level: 1, origin: target, target, point, damage: dealt },
+				[
+					{
+						type: 'damage',
+						amount: 0,
+						byDamage: SPLITS.part,
+						damageType: 'physical',
+						shape: 'line',
+						length: SPLITS.length,
+						width: SPLITS.width,
+						affects: 'enemies',
+						kinds: ['unit']
+					}
+				]
+			)
+		}
+	}),
+	defineHook({
+		hook: 'afterDeath',
+		id: 'rc.nightfalls',
+		run(_world, { entity, killer }) {
+			if (!killer?.alive || !entity.has(heroState)) return
+			for (const slot of killer.get(inventorySlots) ?? []) if (slot?.item === 'rc.nightglass' && slot.state) slot.state.cooldown = 0
 		}
 	}),
 	defineHook({

@@ -2,7 +2,9 @@
  * The Vigil: everybody picks a hero and a vow, one after another, with the ring where the two sides will meet dim behind it (`places/arena.ts`). The match is
  * put up meanwhile. As the last is sworn in the screen gives way, the camera goes down between the two lines, and from there straight into the match
  */
+import { inputDevice } from '@v12-engine/client'
 import type { Scene, SceneOpenContext } from '@v12-engine/client/app'
+import { PadGlyph } from '@v12-engine/client/kit'
 import { createEffect, createMemo, createSignal, For, type JSX, on, onCleanup, onMount, Show } from 'solid-js'
 import { PLACES } from '../../heroes/index'
 import type { Pick } from '../../match'
@@ -102,7 +104,7 @@ function Heroes(props: {
 	return (
 		<section class='rcc-grid' aria-label='Heroes' inert={pick.sworn()}>
 			<div class='rcc-sift'>
-				<div role='group' aria-label='Made for'>
+				<div role='group' aria-label='Made for' data-pad-tabs>
 					<For each={PLACE_IDS}>
 						{(place) => (
 							<button
@@ -132,7 +134,7 @@ function Heroes(props: {
 					onInput={(event) => setTyped(event.currentTarget.value)}
 				/>
 			</div>
-			<div class='rcc-all' ref={list}>
+			<div class='rcc-all' ref={list} data-pad-picks>
 				<For each={shown()} fallback={<p>Nobody by that name</p>}>
 					{(id) => (
 						<button
@@ -404,7 +406,7 @@ export function Vigil(props: VigilProps): JSX.Element {
 							<i />
 						</div>
 					</header>
-					<button type='button' class='rcc-back' onClick={back}>
+					<button type='button' class='rcc-back' data-pad-back onClick={back}>
 						Back
 					</button>
 					<For each={['ours', 'theirs'] as const}>
@@ -459,7 +461,7 @@ export function Vigil(props: VigilProps): JSX.Element {
 								)}
 							</For>
 						</ul>
-						<button type='button' class='rcc-key' data-swear disabled={pick.sworn()} onClick={lock}>
+						<button type='button' class='rcc-key' data-swear data-pad='Start' disabled={pick.sworn()} onClick={lock}>
 							{pick.sworn() ? 'Locked in' : 'Lock in'}
 						</button>
 						<ul aria-label='Vow'>
@@ -528,7 +530,19 @@ export function Vigil(props: VigilProps): JSX.Element {
 						<div>
 							<i style={{ transform: `scaleX(${share()})` }} />
 						</div>
-						<span>{ready() ? 'Space: to the field' : 'The field is being made ready'}</span>
+						<span>
+							{ready() ? (
+								inputDevice() === 'gamepad' ? (
+									<>
+										<PadGlyph button='A' /> To the field
+									</>
+								) : (
+									'Space: to the field'
+								)
+							) : (
+								'The field is being made ready'
+							)}
+						</span>
 					</div>
 				</div>
 			</Show>

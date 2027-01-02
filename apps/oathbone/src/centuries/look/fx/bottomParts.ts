@@ -1,6 +1,6 @@
 /** What the five of the bottom are made of beside `parts.ts`: a thing stuck in somebody, a wedge torn out of the air, bits thrown one way, a glow on a weapon */
 import type { FxBand, FxDef, FxPart, ParticleDef } from '@v12-engine/client'
-import { ANY_WAY, BEFORE, fade, hot, own, type Palette, shared } from './parts'
+import { ANY_WAY, BEFORE, before, fade, hot, mine, own, type Palette, shared } from './parts'
 
 export const once = (...parts: FxPart[]): FxDef => ({ parts })
 export const lasts = (...parts: FxPart[]): FxDef => ({ loop: true, parts })
@@ -121,4 +121,71 @@ export const spray = (of: Palette, count: number, speed: number, size: number, m
 		blend: 'alpha',
 		...more
 	}
+})
+/** What goes in on one side of somebody and comes out on the other: the line of it through them, and what it takes along. Played turned the way it flew */
+export const through = (of: Palette, long: number, wide: number, time = 0.22): FxPart[] =>
+	(
+		[
+			[1, of.body, 1.6, 0.9],
+			[0.45, of.heart, 2, 1]
+		] as const
+	).map(([share, color, strong, alpha]) => ({
+		for: time,
+		band: {
+			shape: 'along',
+			facing: 'camera',
+			...mine('thrust'),
+			from: [
+				[0, -long * 0.25],
+				[1, long * 0.45 * share]
+			],
+			to: [
+				[0, long * 0.3],
+				[0.35, long * share],
+				[1, long * share]
+			],
+			width: [
+				[0, wide * share],
+				[0.3, wide * share * 1.3],
+				[1, wide * share * 0.3]
+			],
+			color: hot(color, strong),
+			alpha: [
+				[0, alpha],
+				[0.5, alpha],
+				[1, 0]
+			]
+		}
+	}))
+/** What a shot does where it goes in, drawn before whoever it goes into: a hero is wide, and hides it */
+export const goesIn = (...parts: FxPart[]): FxDef => once(...before(0, ...parts))
+/** One after another under whoever it is on as they go, left where they trod: nothing while they stand */
+export const prints = (def: FxDef, every = 0.75, apart = 0.22): FxPart => ({
+	make: ({ play, anchor, scale }) => {
+		let [x, z, side, over] = [anchor.x, anchor.z, 1, false]
+		return {
+			update() {
+				const [dx, dz] = [anchor.x - x, anchor.z - z]
+				const far = Math.hypot(dx, dz)
+				if (!over && far >= every) {
+					// (one who was thrown or carried a long way trod nowhere between)
+					if (far < every * 4) {
+						const [ax, az] = [(dz / far) * apart * side, (-dx / far) * apart * side]
+						play(def, { at: { x: anchor.x + ax, z: anchor.z + az }, rotation: Math.atan2(dx, dz), scale })
+					}
+					;[x, z, side] = [anchor.x, anchor.z, -side]
+				}
+				return !over
+			},
+			stop() {
+				over = true
+			},
+			dispose() {}
+		}
+	}
+})
+/** Something long stuck in the ground, leaning: a quill, an arrow. So far to the side and ahead */
+export const planted = (x: number, z: number, high: number, lean: number, band: Partial<FxBand>): FxPart => ({
+	offset: [x, 0, z],
+	band: { shape: 'along', facing: 'camera', from: 0, to: lean, rise: high, width: high * 0.3, ...mine('quill'), fadeIn: 0.06, fade: 0.7, ...band }
 })

@@ -11,6 +11,9 @@ import {
 	hasBuff,
 	heroState,
 	illusion,
+	laneMinion,
+	moving,
+	portal,
 	removeBuff,
 	statsOf,
 	summoned,
@@ -76,6 +79,18 @@ const unit: UnitTypeDef = {
 	}
 }
 
+/** His gate: how long it stands open, how wide its mouth is, and how long before the same one can go through again */
+const GATE = { open: 4, mouth: 0.95, again: 1 } as const
+const DOOR = 'rc.opengate'
+/** Who walks through nothing: they belong where they are */
+const STAYS = ['gaol', 'host', 'guardian']
+/** Where he stood as he opened it */
+const stoodAt = defineComponent<{ x: number; z: number }>({ id: 'rc.stoodat' })
+/** One end of a gate: the other one, and who stands in its mouth and has not walked into it (they came out there, or were there before it) */
+const leadsTo = defineComponent<{ other: EntityId; inside: EntityId[] }>({ id: 'rc.leadsto', index: true })
+/** When somebody last came through one */
+const cameOut = defineComponent<{ at: number }>({ id: 'rc.cameout' })
+
 const LINE = { shape: 'line', length: 7.5, width: 0.9, affects: 'enemies' } as const
 
 const abilities = [
@@ -123,7 +138,8 @@ const abilities = [
 	spot({
 		id: 'opengate',
 		name: 'Open Gate',
-		description: 'He steps out where he points, and the cold comes with him: {damage} to enemies there, who are much slower for a moment',
+		description:
+			'He steps out where he points, and the cold comes with him: {damage} to enemies there, who are much slower for a moment. The gate stays open at both ends for 4 seconds: whoever walks into one comes out of the other, he, his friends and his enemies',
 		hotkey: 'E',
 		range: 5.5,
 		manaCost: [70, 75, 80, 85],
@@ -207,6 +223,65 @@ function reads(world: World, his: Entity, debtor: Entity, ability: string, taken
 	if (!debtor.alive) debtor.remove(print)
 }
 
+/** Who stands in the mouth of one end */
+const inMouth = (world: World, door: Entity): Entity[] =>
+	world.spatial
+		.query(door.pos.x, door.pos.z, GATE.mouth, [])
+		.filter((one) => {
+			if (!one.alive || one.hidden || !one.isUnit || one.def.ignored || one.def.invulnerable || !one.get(moving)) return false
+			if (one.def.tags?.some((tag) => STAYS.includes(tag))) return false
+			return (one.pos.x - door.pos.x) ** 2 + (one.pos.z - door.pos.z) ** 2 <= GATE.mouth ** 2
+		})
+		.sort((a, b) => a.id - b.id)
+
+/** Opens it between where he stood and where he is now: whoever is in a mouth already has to step out of it first */
+function opens(world: World, his: Entity): void {
+	const from = his.get(stoodAt)
+	if (!from || (from.x - his.pos.x) ** 2 + (from.z - his.pos.z) ** 2 < 1) return
+	// (both face whoever looks on, from the south)
+	const [here, there] = [from, his.pos].map(({ x, z }) => world.spawn(DOOR, his.owner, { x, z }, { facing: 0, lifetime: GATE.open }))
+	for (const [door, other] of [
+		[here, there],
+		[there, here]
+	])
+		// (he is in the far one by now, which the land is not told of until the next tick)
+		door.set(leadsTo, { other: other.id, inside: [...inMouth(world, door).map(({ id }) => id), ...(door === there ? [his.id] : [])] })
+}
+
+/** The end of an open gate that is nearest to somebody, and where it leads */
+export function gateNear(world: World, to: Entity, reach: number): { at: Entity; out: Entity } | undefined {
+	let found: { at: Entity; out: Entity } | undefined
+	let least = reach ** 2
+	for (const at of world.index.with(leadsTo)) {
+		const out = at.alive ? world.get(at.get(leadsTo)!.other) : undefined
+		if (out?.alive && near(at.pos, to) < least) [found, least] = [{ at, out }, near(at.pos, to)]
+	}
+	return found
+}
+
+function walksThrough(world: World, door: Entity): void {
+	const state = door.get(leadsTo)!
+	const out = world.get(state.other)
+	if (!out?.alive) return
+	const here = inMouth(world, door)
+	state.inside = state.inside.filter((id) => {
+		const one = world.get(id)
+		return !!one?.alive && near(door.pos, one) <= GATE.mouth ** 2
+	})
+	for (const one of here) {
+		if (state.inside.includes(one.id) || world.time - (one.get(cameOut)?.at ?? -GATE.again) < GATE.again) continue
+		one.set(cameOut, { at: world.time })
+		out.get(leadsTo)!.inside.push(one.id)
+		// (a minion goes on down its lane; anybody else has arrived, and does not turn round to where they were going)
+		if (!one.has(laneMinion)) portal(world, one, out.pos)
+		else {
+			world.place(one, { ...out.pos })
+			one.prevPos.x = one.pos.x
+			one.prevPos.z = one.pos.z
+		}
+	}
+}
+
 const near = (at: { x: number; z: number }, his: Entity) => (at.x - his.pos.x) ** 2 + (at.z - his.pos.z) ** 2
 
 /** Those who can still get up near him: the heroes first, then the nearest */
@@ -259,9 +334,26 @@ export const skarneth: HeroPart = {
 	build: 'magic',
 	abilities,
 	buffs,
-	components: [fallen, print],
-	units: [up(RISEN), up(HUSK), up(FAR_HUSK, { attacks: [{ damagePoint: 0.4, acquisitionRange: 8, projectileSpeed: 18 }] })],
-	looksAs: { [RISEN]: 'rendling', [HUSK]: 'rendling', [FAR_HUSK]: 'rendling' },
+	components: [fallen, print, stoodAt, leadsTo, cameOut],
+	units: [
+		{
+			id: DOOR,
+			name: 'Open Gate',
+			kind: 'unit',
+			radius: 0.3,
+			tags: ['thing'],
+			stats: { health: 1 },
+			sight: 4,
+			invulnerable: true,
+			ignored: true,
+			supply: 0,
+			corpse: false
+		},
+		up(RISEN),
+		up(HUSK),
+		up(FAR_HUSK, { attacks: [{ damagePoint: 0.4, acquisitionRange: 8, projectileSpeed: 18 }] })
+	],
+	looksAs: { [DOOR]: DOOR, [RISEN]: 'rendling', [HUSK]: 'rendling', [FAR_HUSK]: 'rendling' },
 	hooks: [
 		defineHook({
 			hook: 'afterDamage',
@@ -288,8 +380,24 @@ export const skarneth: HeroPart = {
 			id: 'rc.skarneth.raises',
 			run(world, { caster, ability, level }) {
 				if (ability.id === 'nobodyleft') raise(world, caster, level)
+				if (ability.id === 'opengate' && caster.def.id === unit.id) opens(world, caster)
+			}
+		}),
+		defineHook({
+			hook: 'beforeCast',
+			id: 'rc.skarneth.stood',
+			run(_world, { caster, ability }) {
+				if (ability.id === 'opengate') caster.set(stoodAt, { x: caster.pos.x, z: caster.pos.z })
 			}
 		})
+	],
+	systems: [
+		{
+			name: 'rc.skarneth.gate',
+			update(world) {
+				for (const door of [...world.index.with(leadsTo)]) if (door.alive) walksThrough(world, door)
+			}
+		}
 	],
 	listeners: [
 		defineListener({

@@ -30,6 +30,8 @@ export interface Options {
 	flies?: string
 	flat?: number
 	offBody?: boolean
+	/** The same by what is sent later, by the game and not by the ability itself: a wave on its way back */
+	flies2?: string
 	/** Between the caster's hand and what it sent, as long as that flies */
 	line?: string
 	/** Between the caster's hand and whoever it is cast on, or hits; `anchored`: the near end stays; `holds`: as long as they are on the caster's side */
@@ -46,14 +48,22 @@ export interface Options {
 	/** On the ground it leaves for a while (a zone), turned its way, as long as it lasts; and as it ends */
 	zone?: string
 	over?: string
+	/** Of ground that goes with somebody: the bits that fly off it the way they face, let go anew as they turn */
+	turns?: string
 	/** On the ground of a blast that is still to come, told how long that is (`p.time`) */
 	waits?: string
+	/** Where that blast then goes off, turned its way: for one that is no circle */
+	falls?: string
 	/** Of a state: on whoever has it, as long as they do; as it goes; and between them and whoever put it there, as long as it lasts */
 	worn?: string
 	gone?: string
 	bond?: string
+	/** With a `bond`: on each of those two, turned to the other all the while */
+	faces?: string
 	/** Nobody has to step out of it: its ground is not marked */
 	quiet?: boolean
+	/** Its own effect draws the ground it lies on: no mark is laid over that, but for a thin line round it for whoever has to step out of it */
+	ownGround?: boolean
 }
 export const optionsOf = (look: AbilityLook | undefined) => (look?.options ?? {}) as Options
 
@@ -116,6 +126,10 @@ export const sizeOf = (kit: Pick<LiteRenderKit, 'state' | 'visualOf'>, id: numbe
 }
 /** So far somebody has gone before the way they go is known */
 const MOVED = 0.05
+/** A blast that was this near to going off as it was last heard of has gone off */
+const SOON = 0.15
+/** So near to the way bits were let go (its cosine) they still look it */
+const TURNED = 0.985
 /** What ties two hangs between their breasts */
 const BREAST = 1.2
 
@@ -125,12 +139,14 @@ export const centuriesSpell =
 		const base = wildsSpell(context)
 		const kit: LiteRenderKit = context.kit
 		const rushes = new Map<number, Rush>()
-		const zones = new Map<number, { played?: FxHandle; over?: string; at: Spot; rotation: number }>()
-		const waits = new Map<string, { played: FxHandle; told: boolean }>()
-		const bonds = new Map<string, { played: FxHandle; told: boolean }>()
+		const zones = new Map<number, { played?: FxHandle; over?: string; at: Spot; rotation: number; bits?: FxHandle; thrown?: number }>()
+		const waits = new Map<string, { played?: FxHandle; told: boolean; left: number; falls?: string; at: Spot; rotation: number }>()
+		const bonds = new Map<string, { played: FxHandle; told: boolean; two?: readonly { on: number; to: number; played: FxHandle }[] }>()
 		/** When each secret one (`secret`) was last cast for all to see, by caster and ability; and the seconds gone by */
 		const openly = new Map<string, number>()
 		let now = 0
+		/** The looks of what is sent later (`flies2`), by the ability's */
+		const later = new WeakMap<AbilityLook, AbilityLook>()
 		const ground = (x: number, z: number): Spot => ({ x, y: kit.terrain.heightAt(x, z), z })
 		/** The looks that say anything of a state's bond: few do, and the rest need not be gone through */
 		let bonding: Set<string> | undefined
@@ -177,7 +193,17 @@ export const centuriesSpell =
 				if (area.kind === 'zone' && area.id !== undefined) {
 					if (!options.zone && !options.over) continue
 					over.delete(area.id)
-					if (zones.has(area.id)) continue
+					const lies = zones.get(area.id)
+					if (lies) {
+						// (one that goes with somebody turns as they do)
+						if (area.follows !== undefined && lies.rotation !== area.heading) lies.played?.move({ rotation: (lies.rotation = area.heading) })
+						if (options.turns && area.follows !== undefined && Math.cos(area.heading - (lies.thrown ?? area.heading + 1)) < TURNED) {
+							lies.bits?.stop()
+							lies.thrown = area.heading
+							lies.bits = context.fx.play(options.turns, { on: area.follows, rotation: area.heading })
+						}
+						continue
+					}
 					const at = ground(area.x, area.z)
 					const played =
 						options.zone === undefined
@@ -188,28 +214,43 @@ export const centuriesSpell =
 									params: { time: area.left }
 								})
 					zones.set(area.id, { played, over: options.over, at, rotation: area.heading })
-				} else if (area.kind === 'delayed' && options.waits) {
+				} else if (area.kind === 'delayed' && (options.waits || options.falls)) {
 					const key = `${area.ability} ${area.x} ${area.z}`
 					const one = waits.get(key)
-					if (one) one.told = true
-					else
+					if (one) Object.assign(one, { told: true, left: area.left })
+					else {
+						const at = ground(area.x, area.z)
+						const params = { time: area.left }
 						waits.set(key, {
 							told: true,
-							played: context.fx.play(options.waits, { at: ground(area.x, area.z), rotation: area.heading, params: { time: area.left } })
+							left: area.left,
+							falls: options.falls,
+							at,
+							rotation: area.heading,
+							played: options.waits === undefined ? undefined : context.fx.play(options.waits, { at, rotation: area.heading, params })
 						})
+					}
 				}
 			}
 			for (const id of over) {
-				const { played, over: ends, at, rotation } = zones.get(id)!
+				const { played, bits, over: ends, at, rotation } = zones.get(id)!
 				played?.stop()
+				bits?.stop()
 				if (ends) context.fx.play(ends, { at, rotation })
 				zones.delete(id)
 			}
-			for (const [key, { played, told }] of waits)
+			for (const [key, { played, told, left, falls, at, rotation }] of waits)
 				if (!told) {
-					played.stop()
+					played?.stop()
+					// (not one that has only gone out of sight)
+					if (falls && left < SOON) context.fx.play(falls, { at, rotation })
 					waits.delete(key)
 				}
+		}
+		/** The way from one to another, as they are drawn */
+		const turned = (on: number, to: number) => {
+			const [a, b] = [on, to].map((id) => kit.drawn(id) ?? kit.state.get(id)?.pos)
+			return a && b ? Math.atan2(b.x - a.x, b.z - a.z) : 0
 		}
 		/** From whoever put a state on somebody to who has it */
 		const bound = () => {
@@ -226,14 +267,20 @@ export const centuriesSpell =
 							const from = putBy.get(key)
 							if (from === undefined || !kit.state.get(from)) continue
 							const offset = [0, BREAST, 0] as const
-							bonds.set(key, { told: true, played: context.fx.play(optionsOf(looks()[buff]).bond!, { on: from, toward: entity.id, offset }) })
+							const { bond, faces } = optionsOf(looks()[buff])
+							const two = (faces ? [from, entity.id] : []).map((on, at) => {
+								const to = at ? from : entity.id
+								return { on, to, played: context.fx.play(faces!, { on, rotation: turned(on, to), scale: sizeOf(kit, on) }) }
+							})
+							bonds.set(key, { told: true, played: context.fx.play(bond!, { on: from, toward: entity.id, offset }), two })
 						}
 					}
-			for (const [key, { played, told }] of bonds)
+			for (const [key, { played, told, two }] of bonds)
 				if (!told) {
 					played.stop()
+					for (const one of two ?? []) one.played.stop()
 					bonds.delete(key)
-				}
+				} else for (const one of two ?? []) one.played.move({ rotation: turned(one.on, one.to) })
 		}
 		return {
 			...base,
@@ -278,6 +325,16 @@ export const centuriesSpell =
 					base.strike?.(event, { ...look, options: { ...look.options, strike: undefined } })
 				} else base.strike?.(event, look)
 			},
+			missiles(all) {
+				for (const one of all) {
+					const { flies2 } = optionsOf(one.visual)
+					if (flies2 === undefined || one.effect !== undefined) continue
+					let look = later.get(one.visual)
+					if (!look) later.set(one.visual, (look = { ...one.visual, options: { ...one.visual.options, flies: flies2, flies2: undefined } }))
+					one.visual = look
+				}
+				base.missiles?.(all)
+			},
 			update(dt) {
 				now += dt
 				base.update?.(dt)
@@ -288,9 +345,9 @@ export const centuriesSpell =
 			dispose() {
 				base.dispose?.()
 				for (const { played } of rushes.values()) played?.stop({ mode: 'at-once' })
-				for (const { played } of zones.values()) played?.stop({ mode: 'at-once' })
-				for (const { played } of waits.values()) played.stop({ mode: 'at-once' })
-				for (const { played } of bonds.values()) played.stop({ mode: 'at-once' })
+				for (const { played, bits } of zones.values()) for (const one of [played, bits]) one?.stop({ mode: 'at-once' })
+				for (const { played } of waits.values()) played?.stop({ mode: 'at-once' })
+				for (const { played, two } of bonds.values()) for (const one of [played, ...(two ?? []).map((of) => of.played)]) one.stop({ mode: 'at-once' })
 			}
 		}
 	}

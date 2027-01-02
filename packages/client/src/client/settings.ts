@@ -1,3 +1,7 @@
+import type { JSX } from 'solid-js'
+import type { HudClient } from './hudClient'
+import { choosePadKind, type PadKind } from './pad/device'
+import { pads } from './pad/reader'
 import { type Accessor, createSignal } from 'solid-js'
 import type { KeptBindings } from './actions'
 import type { KeepPointer } from './locks'
@@ -448,6 +452,31 @@ export const CLIENT_SETTINGS: readonly SettingDef[] = [
 		apply: (client, value) => client.ui.setHudSize(value)
 	},
 	{
+		id: 'padSigns',
+		label: 'Controller buttons',
+		hint: 'Whose names the buttons of a controller are shown with',
+		section: 'game',
+		kind: 'choice',
+		options: [
+			{ value: 'auto', label: 'As the controller' },
+			{ value: 'xbox', label: 'Xbox' },
+			{ value: 'playstation', label: 'PlayStation' },
+			{ value: 'generic', label: 'Plain letters' }
+		],
+		default: 'auto',
+		shown: () => pads.connected(),
+		apply: (_client, value) => choosePadKind(value as PadKind | 'auto')
+	},
+	{
+		id: 'padShakes',
+		label: 'Controller vibration',
+		section: 'game',
+		kind: 'toggle',
+		default: true,
+		shown: () => pads.connected(),
+		apply: (_client, on) => (pads.shakes = on)
+	},
+	{
 		// the player's own keys, by action (`client.keys`): they have a screen of their own
 		id: 'keys',
 		label: 'Keys',
@@ -807,6 +836,8 @@ export interface SettingsPage {
 	label?: string
 	/** The ids of its settings, in order. One the game has not, or that is not shown now, is left out */
 	settings: readonly string[]
+	/** Something of the game's own under them: how it is played, who made it. Given the client while a game runs */
+	below?: (client?: HudClient) => JSX.Element
 }
 
 /**
