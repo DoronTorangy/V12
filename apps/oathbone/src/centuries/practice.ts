@@ -7,6 +7,7 @@ import {
 	applyBuff,
 	bool,
 	type BuffDef,
+	changePool,
 	createItem,
 	damaged,
 	defineComponent,
@@ -128,6 +129,7 @@ function whole(world: World, hero: Entity): void {
 	if (!hero.alive) reviveHero(world, hero, homeOf(world, hero.owner) ?? hero.pos)
 	hero.health = hero.maxHealth
 	hero.mana = hero.maxMana
+	for (const [pool, { max, regen }] of Object.entries(hero.def.pools ?? {})) if (regen) changePool(world, hero, pool, max)
 	for (const state of hero.abilities) {
 		state.cooldown = 0
 		restoreCharges(world, hero, state.id)

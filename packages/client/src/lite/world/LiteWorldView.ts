@@ -55,7 +55,7 @@ import { LiteSceneShadows } from './shadows'
 import { sceneryLightsOf } from './sceneryLights'
 import type { GameView } from '#client/client/view'
 import type { SceneWind, WindNow } from '#client/client/wind'
-import { CameraMaths, farthestGround, type RtsCamera, ShadowFit, viewCornersTo } from '../camera'
+import { CameraMaths, farthestGround, groundCornerTo, type RtsCamera, ShadowFit, viewCornersTo } from '../camera'
 import { groundLooks, type GroundPaintSurface, GroundView, withMapCliff } from '../ground'
 import { PickIndex, ScreenPick } from '../picking'
 import { FallingScenery } from '../scenery/falls'
@@ -717,6 +717,20 @@ export class LiteWorldView {
 	/** Whether a point is seen now, or was seen once, as the fog of war says */
 	fogAt(x: number, z: number, what: 'visible' | 'explored'): boolean {
 		return this.fog.at(x, z, what)
+	}
+
+	/** The ground under a point of the view, or where there is none (past the edge of the land) the nearest to it at the edge */
+	groundToward(x: number, y: number): Vec2 {
+		const ground = this.screen.groundAt(x, y)
+		if (ground) return ground
+		const { maths, terrain } = this
+		const { focus } = this.camera
+		const ray = maths.rayTo(x, y, { origin: { x: 0, y: 0, z: 0 }, direction: { x: 0, y: 0, z: 1 } })
+		const reach = Math.hypot(terrain.width, terrain.depth)
+		const at = groundCornerTo(ray.origin, ray.direction, terrain.heightAt(focus.x, focus.z), focus, reach, { x: 0, z: 0 })
+		at.x = Math.min(Math.max(at.x, 0), terrain.width)
+		at.z = Math.min(Math.max(at.z, 0), terrain.depth)
+		return at
 	}
 
 	/** Where the corners of the view meet the ground, clockwise from the top left */

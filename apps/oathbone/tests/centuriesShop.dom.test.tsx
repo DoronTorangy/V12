@@ -1,12 +1,12 @@
 /** The shop of The Red Centuries: what is shown and said in it, and what its buttons ask of the game */
 import type { HeroPanelInfo } from '@v12-engine/client'
-import { testHudClient } from '@v12-engine/client/testing'
+import { testHudClient, type TestHudClient } from '@v12-engine/client/testing'
 import { render } from 'solid-js/web'
 import { afterEach, describe, expect, it } from 'vitest'
 import { waysOf } from '../src/centuries/brain'
 import { items } from '../src/centuries/items'
-import { doesOf, givesOf, itemOf, priceFor, whyFor } from '../src/centuries/look/item'
-import { Shop, shopIsOpen, toggleShop } from '../src/centuries/look/shop'
+import { doesOf, givesOf, itemOf, madeOf, priceFor, whyFor } from '../src/centuries/look/item'
+import { openShop, Shop, shopIsOpen, toggleShop } from '../src/centuries/look/shop'
 import { game } from './centuriesMatch'
 
 let gone: (() => void) | undefined
@@ -17,15 +17,15 @@ afterEach(() => {
 
 const ME = 'p1'
 /** The shop, open, of Ilka with so much gold, carrying these, at home or not */
-function shop(gold: number, carried: string[] = [], { home = true, alive = true, hero = 'skyquiver' } = {}) {
+function shop(gold: number, carried: string[] = [], { home = true, alive = true, hero = 'skyquiver', waits = false } = {}) {
 	const registry = { items: { find: (id: string) => items.find((item) => item.id === id) }, settings: { items: { groups: {} } } }
-	const client = testHudClient({ session: { playerId: ME, registry } as never })
+	const client: TestHudClient = testHudClient({ session: { playerId: ME, registry, send: (command: object) => client.done.push({ what: 'send', args: [command] }) } as never })
 	const bag = Array.from({ length: 6 }, (_, i) =>
 		carried[i] ? { id: i + 1, item: carried[i], name: itemOf(carried[i]).name, description: '', charges: 1, sells: 70, usable: false } : null
 	)
 	client.hud.scale = () => 1
 	client.ui.setResources({ amounts: [{ id: 'gold', name: 'Gold', amount: gold }] } as never)
-	client.ui.setSlot('match', { heroes: [{ player: ME, hero }] } as never)
+	client.ui.setSlot('match', { heroes: [{ player: ME, hero, id: 7 }], ...(waits && { down: { shop: 3, bag } }) } as never)
 	if (alive) client.ui.setSlot('hero', { id: 7, items: bag, shop: home } as unknown as HeroPanelInfo)
 	if (home && alive) client.ui.setSlot('shop', { shop: 1, hero: 7 } as never)
 	const target = document.createElement('div')
@@ -105,6 +105,69 @@ describe('the shop', () => {
 		shop(9000, [], { alive: false })
 		ware('rc.rustblade').click()
 		expect([why(), closed()]).toEqual(['You can buy once you are back', true])
+	})
+	it('buys and sells for who is down, at home', () => {
+		const client = shop(9000, ['rc.rustblade'], { alive: false, waits: true })
+		ware('rc.oxheart').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+		one('[data-slot="0"]').click()
+		one('[data-rc-sell]').click()
+		expect(client.done).toEqual([
+			{ what: 'send', args: [{ type: 'buy', shop: 3, item: 'rc.oxheart', hero: 7 }] },
+			{ what: 'send', args: [{ type: 'sell', entity: 7, item: 1 }] }
+		])
+	})
+	it('buys by the other button wherever a thing is shown: in the row, among what is found, in the recipe', () => {
+		const client = shop(9000)
+		const other = (selector: string) => one(selector).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+		const [first] = waysOf.get('skyquiver')![0]
+		other(`.rc-shop-way [data-item="${first}"]`)
+		ware('rc.kingsplitter').click()
+		const [part] = itemOf('rc.kingsplitter').from!
+		other('.rc-item-tree button')
+		expect(one('.rc-item').dataset.rcItem).toBe('rc.kingsplitter')
+		other('.rc-item header')
+		ware('rc.rustblade').click()
+		other('.rc-item-into button')
+		const input = one<HTMLInputElement>('input[type=search]')
+		input.value = 'splitter'
+		input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+		other('[data-rc-found] [data-item]')
+		expect(client.done.map(({ args }) => args[0])).toEqual([first, part, 'rc.kingsplitter', madeOf('rc.rustblade')[0].id, 'rc.kingsplitter'])
+	})
+	it('opens from the map at home’s wares or a trader’s, and stays open where it was', () => {
+		const client = shop(500)
+		openShop(client, true)
+		expect([shopIsOpen(), !!document.querySelector('[data-rc-wares]')]).toEqual([true, true])
+		// (the click let go of the engine's window: it is asked for again)
+		expect(client.done.map(({ what }) => what)).toEqual(['toggleShop'])
+		openShop(client, false)
+		expect(document.querySelector('[data-rc-wares]')).toBeNull()
+	})
+	it('is dragged by its head and not by what is pressed in it, stays on the screen, and is there again', () => {
+		const client = shop(500)
+		const sized = (width: number, height: number) => () => ({ width, height }) as DOMRect
+		document.documentElement.getBoundingClientRect = sized(1600, 900)
+		one('.rc-shop').getBoundingClientRect = sized(800, 600)
+		const drag = (from: Element, x: number, y: number) => {
+			const head = one('.rc-shop-head')
+			head.setPointerCapture = () => {}
+			from.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, clientX: 500, clientY: 200 }))
+			head.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 500 + x, clientY: 200 + y }))
+			head.dispatchEvent(new PointerEvent('lostpointercapture', { pointerId: 1 }))
+		}
+		const at = () => one('.rc-shop').style.transform
+		drag(one('input[type=search]'), 50, 20)
+		drag(one('.rc-shop-close'), 50, 20)
+		expect(at()).toBe('translate(0px, 0px)')
+		drag(one('h2'), 50, 20)
+		expect(at()).toBe('translate(50px, 20px)')
+		toggleShop(client)
+		toggleShop(client)
+		expect(at()).toBe('translate(50px, 20px)')
+		one('.rc-shop').getBoundingClientRect = sized(800, 600)
+		drag(one('h2'), -5000, 5000)
+		expect(at()).toBe('translate(-400px, 150px)')
+		Reflect.deleteProperty(document.documentElement, 'getBoundingClientRect')
 	})
 	it('sells what lies in a slot', () => {
 		const client = shop(0, ['rc.rustblade', 'rc.oxheart'])

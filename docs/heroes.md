@@ -196,7 +196,7 @@ A unit type's `xp` is what killing it is worth; otherwise the rules' `killXp` wo
 | `beforeBuy`                  | `cost`, or cancel with a `reason`       |
 | `beforePickUp`, `beforeDrop` | `cancelled` with a `reason`             |
 
-Events: `heroLevelUp`, `heroRevived`, `inventoryChanged`, `heroAssisted`, `killStreak`, `heroShutdown`, `boughtBack`, `itemUndone`. The pack's commands: `buy`, `sell`, `undoBuy`, `hire`, `learn`, `revive`, `buyback`; `withoutCommands: ['sell']` drops one.
+Events: `heroLevelUp`, `heroRevived`, `inventoryChanged`, `heroAssisted`, `killStreak`, `heroShutdown`, `boughtBack`, `itemUndone`. The pack's commands: `buy`, `sell`, `moveItem`, `undoBuy`, `hire`, `learn`, `revive`, `buyback`; `withoutCommands: ['sell']` drops one.
 
 ### In the example and the starters
 

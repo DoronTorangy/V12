@@ -72,8 +72,6 @@ const unit: UnitTypeDef = {
 	stats: {
 		health: 650,
 		healthRegen: 1.7,
-		mana: 290,
-		manaRegen: 1.5,
 		attackDamage: 66,
 		attackSpeed: 0.58,
 		attackRange: 1.4,
@@ -85,7 +83,7 @@ const unit: UnitTypeDef = {
 	attacks: [{ damagePoint: 0.5, acquisitionRange: 6 }],
 	hero: {
 		growth: {
-			stats: { health: 102, mana: 40, attackDamage: 4, armor: 4.2, magicResist: 1.5, healthRegen: 0.16, manaRegen: 0.1 },
+			stats: { health: 102, attackDamage: 4, armor: 4.2, magicResist: 1.5, healthRegen: 0.16 },
 			percent: { attackSpeed: 0.015 }
 		},
 		learns: ['keelcut', 'drownedlung', 'kingsword', 'knee'],
@@ -109,7 +107,6 @@ const abilities = [
 		values: { inner, edge },
 		hotkey: 'Q',
 		range: SWEEP.length,
-		manaCost: [45, 50, 55, 60],
 		cooldown: [9, 8, 7, 6],
 		castTime: 0.7,
 		aim: { shape: 'cone', length: SWEEP.length, angle: SWEEP.angle },
@@ -150,7 +147,6 @@ const abilities = [
 		values: { damage: { amount: [88, 140, 192, 244], scaling: { abilityPower: 0.8, attackDamage: 0.4 } } },
 		hotkey: 'W',
 		range: 5.5,
-		manaCost: [60, 65, 70, 75],
 		cooldown: [13, 12, 11, 10],
 		castTime: 0.4,
 		ai: atNearest(6.5),
@@ -161,7 +157,6 @@ const abilities = [
 		name: 'King’s Word',
 		description: 'Two drowned guards get up beside him and fight for 10 seconds, and all three walk a quarter faster',
 		hotkey: 'E',
-		manaCost: [70, 75, 80, 85],
 		cooldown: [24, 22, 20, 18],
 		castTime: 0.3,
 		effects: [
@@ -191,6 +186,7 @@ const abilities = [
 				'His drowned hall stands up ahead of him for 3 seconds. Whoever attacks or casts in it is forced to kneel for 1.25 seconds, once, and takes {damage}. Whoever keeps still is only slower by 30%',
 			values: { damage: bows },
 			hotkey: 'R',
+			manaCost: 0,
 			range: HALL.length,
 			castTime: 0.6,
 			aim: { shape: 'line', length: HALL.length, width: HALL.half },

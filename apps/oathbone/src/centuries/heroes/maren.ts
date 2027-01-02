@@ -26,6 +26,8 @@ import {
 } from '@v12-engine/engine'
 import { along, great, innate, self, spot } from '../kit'
 import { atNearest, withNear } from './aldrec'
+import { builtPool } from '../resources'
+import { builds } from './built'
 import type { HeroPart } from './part'
 
 /** Pikewall: from where on it is the point that strikes, and how near is too near */
@@ -95,8 +97,6 @@ const unit: UnitTypeDef = {
 	stats: {
 		health: 610,
 		healthRegen: 1.5,
-		mana: 290,
-		manaRegen: 1.5,
 		attackDamage: 60,
 		attackSpeed: 0.66,
 		attackRange: 2.1,
@@ -106,15 +106,19 @@ const unit: UnitTypeDef = {
 	},
 	sight: 13,
 	attacks: [{ damagePoint: 0.4, acquisitionRange: 6 }],
+	pools: builtPool('grit', 'Grit', '#d8433a', 'rc.gritted'),
 	hero: {
 		growth: {
-			stats: { health: 97, mana: 38, attackDamage: 3.5, armor: 4.1, magicResist: 1.4, healthRegen: 0.14, manaRegen: 0.09 },
+			stats: { health: 97, attackDamage: 3.5, armor: 4.1, magicResist: 1.4, healthRegen: 0.14 },
 			percent: { attackSpeed: 0.025 }
 		},
 		learns: ['longthrust', 'deadreef', 'vault', 'saltmarsh'],
 		innate: 'pikewall'
 	}
 }
+
+/** She stands, and every blow given and taken there is so much more (`built.ts`) */
+const grit = builds({ hero: unit.id, pool: 'grit', buff: { id: 'rc.gritted', name: 'Gritted Teeth' }, spend: ['longthrust', 'deadreef'] })
 
 const abilities = [
 	innate({
@@ -129,7 +133,6 @@ const abilities = [
 		description: 'A stab far ahead, through everybody: {damage} physical damage. She holds two of them',
 		hotkey: 'Q',
 		range: 5.5,
-		manaCost: [30, 35, 40, 45],
 		cooldown: 0.8,
 		charges: { count: 2, refill: [9, 8, 7, 6] },
 		castTime: 0.3,
@@ -154,7 +157,6 @@ const abilities = [
 			'Coral closes over her and takes {shield} damage, for 4 seconds, and grows up in a low wall behind her that nobody walks through. Broken before that, its splinters hurt all around for {splinters}, and the wall falls',
 		values: { splinters, shield: { amount: [90, 145, 200, 255], scaling: { health: 0.05 } } },
 		hotkey: 'W',
-		manaCost: [55, 60, 65, 70],
 		cooldown: [15, 14, 13, 12],
 		castTime: 0.1,
 		ai: withNear(4),
@@ -166,7 +168,6 @@ const abilities = [
 		description: 'Plants the pike and swings {distance} cells over whoever or whatever is in the way, thin walls too',
 		hotkey: 'E',
 		range: 4.5,
-		manaCost: 50,
 		cooldown: [17, 15, 13, 11],
 		castTime: 0.1,
 		// into a fight, not out of one
@@ -181,6 +182,7 @@ const abilities = [
 				'Draws a line and holds it for 5 seconds. Enemies who cross it take {damage} physical damage and are thrown back; allies behind it are hurt a quarter less',
 			values: { damage: crossing },
 			hotkey: 'R',
+			manaCost: 0,
 			range: 4,
 			castTime: 0.4,
 			aim: { shape: 'rect', length: 0.8, width: GAP.half },
@@ -270,8 +272,8 @@ export const maren: HeroPart = {
 	unit,
 	build: 'attack',
 	abilities,
-	buffs,
-	components: [gap, grown],
+	buffs: [...buffs, ...grit.buffs],
+	components: [gap, grown, ...grit.components],
 	units: [
 		{
 			id: CORAL.unit,
@@ -290,6 +292,7 @@ export const maren: HeroPart = {
 	],
 	looksAs: { [CORAL.unit]: CORAL.unit },
 	hooks: [
+		...grit.hooks,
 		defineHook({
 			hook: 'beforeAttack',
 			id: 'rc.maren.pike',

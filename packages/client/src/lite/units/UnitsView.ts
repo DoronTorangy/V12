@@ -53,7 +53,7 @@ import type {
 } from '#client/client/looks'
 import { withMaterials } from '#client/client/materialDefs'
 import type { DetailLevel, DetailTarget, DetailThing } from '#client/client/WorldDetail'
-import { act, type Acting, attack, attackCancelled, casting, castLookOver } from './actions'
+import { act, type Acting, attack, attackCancelled, casting, castLookOver, staysToStrike } from './actions'
 import { Hanging } from './hanging'
 import type { WindNow } from '#client/client/wind'
 import { aimAt, aimAtRest, type Aiming, aimOf, type AimResolved, isAiming, stepAim, turnJoint } from './aiming'
@@ -2221,7 +2221,10 @@ export class UnitsView {
 			record.speed += (moved - record.speed) * Math.min(dt * 12, 1)
 			// while it swings, walking is what the simulation says (it moved in its last tick)
 			const { pos, prevPos } = entity
-			const walking = record.speed > WALKING && (!animator.swinging || Math.abs(pos.x - prevPos.x) + Math.abs(pos.z - prevPos.z) > STEPPED)
+			const walking =
+				record.speed > WALKING &&
+				!staysToStrike(record, animator.winding) &&
+				(!animator.swinging || Math.abs(pos.x - prevPos.x) + Math.abs(pos.z - prevPos.z) > STEPPED)
 			const clip = visual.loop?.(entity, { speed: record.speed, walking })
 			// a prop keeps the stance it is told, its walk at the pace it was moved this frame (the client's `placeProp`)
 			if (record.stance) animator.keep(record.stance, record.stance === 'walk' ? moved : 0)

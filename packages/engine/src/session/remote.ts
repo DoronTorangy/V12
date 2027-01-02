@@ -1280,7 +1280,8 @@ export class RemoteSession implements GameSession {
 					playerId: this.playerId,
 					registry,
 					tickRate: this.tickRate,
-					findPath: (from, to) => map.nav.findPath(from, to)
+					findPath: (from, to) => map.nav.findPath(from, to),
+					closestPoint: (point, reach) => map.nav.closestPoint(point, reach)
 				},
 				predict,
 				(units) => this.closed || this.transport.send(JSON.stringify({ type: 'predict', units } satisfies GameCommandMessage))

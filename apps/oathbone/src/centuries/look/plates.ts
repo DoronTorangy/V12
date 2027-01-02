@@ -7,11 +7,12 @@ import { snapshotOf } from '@v12-engine/engine'
 import { mirrored } from '../heroes/malcor'
 import { LAST_HIT } from '../numbers'
 import { inGrass } from './grass'
+import { heldBy } from './resource'
+import { MANA_COLOR } from '../resources'
 
 /** The player's own, their side's, who is against them, and what is nobody's */
 export const SIDE_COLORS = { self: '#74c24a', ally: '#4f9be0', enemy: '#d8402f', neutral: '#d9a441' } as const
 const BACK = 'rgb(10 8 7 / 0.82)'
-const MANA = '#3f8fd0'
 const NOW = '#ffd75a'
 
 /** What the player's hero deals with one plain blow, by who is looking (`hand.ts` says it each frame) */
@@ -50,7 +51,15 @@ const SHUT = `data:image/svg+xml,${encodeURIComponent(
 	"<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24' fill='none' stroke-linecap='round'><g stroke='#0c1414' stroke-width='5.5'><path d='M3 9.5c3 4 6 5.5 9 5.5s6-1.5 9-5.5M6 13.5L4 16m8-.5V19m6-5.5l2 2.5'/></g><path stroke='#a4f2e4' stroke-width='2.6' d='M3 9.5c3 4 6 5.5 9 5.5s6-1.5 9-5.5M6 13.5L4 16m8-.5V19m6-5.5l2 2.5'/></svg>"
 )}`
 
-const heroPlate = (color: string, hidden = false): UnitHudPlate => ({
+/** And its colour */
+const paysIn = (entity: EntityView): string => (imageOf(entity) ? MANA_COLOR : heldBy(entity).resource.color)
+/** How full the thin bar under a hero's health is, by what they pay with */
+const paysOf = (entity: EntityView): number => {
+	const { value, max } = heldBy(entity)
+	return imageOf(entity)?.mana ?? (max ? value / max : 0)
+}
+
+const heroPlate = (color: string, hidden = false, pays = true): UnitHudPlate => ({
 	show: true,
 	gap: 2,
 	lift: 8,
@@ -77,13 +86,8 @@ const heroPlate = (color: string, hidden = false): UnitHudPlate => ({
 				{
 					column: [
 						health(112, 12, color, { ticks: 100, ghost: { color: '#f4e3c0', seconds: 0.6 } }),
-						{
-							bar: (entity) => imageOf(entity)?.mana ?? (entity.maxMana ? (entity.state.mana ?? 0) / entity.maxMana : 0),
-							width: 112,
-							height: 5,
-							color: MANA,
-							background: BACK
-						}
+						// (none for who pays with nothing)
+						...(pays ? [{ bar: paysOf, width: 112, height: 5, color: paysIn, background: BACK }] : [])
 					],
 					gap: 1
 				} satisfies Widget
@@ -113,7 +117,8 @@ export const plates: UnitHudSource = (entity: EntityView, { relation, state, ...
 	const color = SIDE_COLORS[relation]
 	if (entity.def.hero || imageOf(entity)) {
 		const hidden = inGrass(entity)
-		return kept(`hero ${relation}${hidden ? ' hidden' : ''}`, () => heroPlate(color, hidden))
+		const pays = !!imageOf(entity) || heldBy(entity).resource.scheme !== 'none'
+		return kept(`hero ${relation}${hidden ? ' hidden' : ''}${pays ? '' : ' bare'}`, () => heroPlate(color, hidden, pays))
 	}
 	if (tags.includes('structure')) return entity.def.ignored || context.remembered ? null : kept(`stood ${relation}`, () => stoodPlate(color))
 	if (['guardian', 'gaol', 'host', 'giant'].some((tag) => tags.includes(tag))) return kept(`big ${relation}`, () => bigPlate(color))

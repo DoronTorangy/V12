@@ -170,7 +170,7 @@ const sellLumber: EffectDef = { type: 'exchange', sell: 'lumber', buy: 'gold', a
 
 ### In code
 
-`poolOf(entity, pool)`, `changePool(world, entity, pool, amount)` (keeps within bounds, applies thresholds), `poolCosts(caster, ability, level)`. A unit's pools are the `pools` component, saved and sent to everyone who sees it in whole numbers.
+`poolOf(entity, pool)`, `changePool(world, entity, pool, amount)` (keeps within bounds, applies thresholds), `poolCosts(caster, ability, level)`. A unit's pools are the `pools` component, saved and sent to everyone who sees it in whole numbers. A hero who comes back to life has `start` of each again, as a new one has.
 
 ### Notes
 

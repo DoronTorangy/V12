@@ -207,6 +207,40 @@ describe('undoing a purchase', () => {
 		expect(other && snapshotOf(other, purchases)).toBeUndefined()
 	})
 
+	it('lets a fallen hero buy, undo and sell where the game says so, from no shop else, and leaves them fallen', async () => {
+		const rules = (fallen?: boolean): Rules => ({ ...game, settings: { ...game.settings, shop: { undo: 10, ...(fallen !== undefined && { fallen: () => fallen }) } } })
+		for (const no of [undefined, false]) {
+			const shut = await setup(rules(no))
+			shut.world.kill(shut.hero, undefined)
+			run(shut.world, 0.2)
+			shut.world.issue({ type: 'buy', player: PLAYER, shop: shut.shop.id, item: 'paddedCoat', hero: shut.hero.id })
+			run(shut.world, 0.1)
+			expect(carried(shut.hero)).toEqual([])
+			expect(shut.messages).toContain('heroAtShop')
+			expect(shut.gold()).toBe(20000)
+		}
+		const { world, shop, hero, undo, gold } = await setup(rules(true))
+		world.place(hero, { x: 50, z: 50 })
+		world.kill(hero, undefined)
+		run(world, 0.2)
+		const buy = (item: string, player = PLAYER) => {
+			world.issue({ type: 'buy', player, shop: shop.id, item, hero: hero.id })
+			run(world, 0.1)
+		}
+		// (nobody buys for another's)
+		buy('paddedCoat', 2)
+		expect(carried(hero)).toEqual([])
+		buy('paddedCoat')
+		expect([carried(hero), hero.alive, hero.health <= 0]).toEqual([['paddedCoat'], false, true])
+		undo()
+		expect([carried(hero), gold()]).toEqual([[], 20000])
+		buy('ironSword')
+		world.issue({ type: 'sell', player: PLAYER, entity: hero.id, item: slotsOf(hero)![0]!.id })
+		run(world, 0.1)
+		expect(carried(hero)).toEqual([])
+		expect(gold()).toBeGreaterThan(20000 - 350)
+	})
+
 	it('is off at 0 seconds, and takes the game’s seconds', async () => {
 		const off = await setup({ ...game, settings: { ...game.settings, shop: { undo: 0 } } })
 		off.buy('ironSword')

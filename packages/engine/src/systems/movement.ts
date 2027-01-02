@@ -157,6 +157,7 @@ function beginMove(world: World, entity: Entity, navGoal: Vec2): void {
 	const team = sideOf(world, entity)
 	if (team === undefined) m.route = undefined
 	else planRoute(world, entity, team)
+	world.nav.setNimble?.(entity.id, world.settings.movement.nimble(world, entity))
 	m.status = walk(world, entity) ? 'moving' : 'failed'
 }
 

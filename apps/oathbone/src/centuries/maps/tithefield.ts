@@ -77,7 +77,7 @@ const SALT_STANDS = { gate: { x: 10.2, z: 35 }, base: { x: 16.4, z: 45 }, inner:
 type Stands = Record<'gate' | 'base' | 'inner' | 'outer', Vec2>
 const STANDS: Record<keyof typeof LANES, Stands> = {
 	salt: SALT_STANDS,
-	gallows: { gate: { x: 30, z: 34.6 }, base: { x: 38.6, z: 34 }, inner: { x: 51.6, z: 46.8 }, outer: { x: 56, z: 60.8 } },
+	gallows: { gate: { x: 28.5, z: 35.5 }, base: { x: 38.6, z: 34 }, inner: { x: 51.6, z: 46.8 }, outer: { x: 56, z: 60.8 } },
 	ash: Object.fromEntries(Object.entries(SALT_STANDS).map(([place, at]) => [place, flipped(at)])) as Stands
 }
 

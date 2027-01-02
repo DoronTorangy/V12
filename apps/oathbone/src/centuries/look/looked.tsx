@@ -37,8 +37,15 @@ export function LookedAt({ client }: Part): JSX.Element {
 							name='Health'
 							label={`${one().health} / ${one().maxHealth}`}
 						/>
-						<Show when={one().maxMana}>
-							<Bar value={one().mana} max={one().maxMana} tone='mana' size='md' name='Mana' label={`${one().mana} / ${one().maxMana}`} />
+						<Show when={one().held.max}>
+							<Bar
+								value={one().held.value}
+								max={one().held.max}
+								tone={one().held.resource.color}
+								size='md'
+								name={one().held.resource.name}
+								label={`${one().held.value} / ${one().held.max}`}
+							/>
 						</Show>
 					</div>
 					<button type='button' aria-label='Close' onClick={() => closeLooked(client)}>

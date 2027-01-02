@@ -224,6 +224,8 @@ export function engagedLike(world: World, target: Entity, attacker: Entity): num
  * @beta
  */
 export function isCrowded(world: World, target: Entity, attacker: Entity): boolean {
+	// (one that goes straight in asks nobody for room)
+	if (world.settings.combat.straightIn(world, attacker)) return false
 	return engagedLike(world, target, attacker) >= roomFor(world, target, attacker)
 }
 
@@ -255,8 +257,9 @@ export function engageWith(world: World, attacker: Entity, target: Entity): void
 	combat.engaged = target.id
 	combat.slot = null
 	// what flies goes over, what hits a building goes to its nearest side: no spot to keep. None either when the ring is
-	// full: it waits (`holdOff`) rather than take a place that is held
-	if (!attacker.flying && !target.def.footprint) combat.slot = chooseSlot(world, attacker, target)
+	// full: it waits (`holdOff`) rather than take a place that is held. Nor for one that goes straight in
+	if (!attacker.flying && !target.def.footprint && !world.settings.combat.straightIn(world, attacker))
+		combat.slot = chooseSlot(world, attacker, target)
 	if (combat.slot !== had) moved(world, target.id)
 }
 

@@ -1,15 +1,20 @@
 /**
- * The heroes pack's commands: buying and selling at a shop, taking a purchase back, hiring, putting a point into an ability, bringing a hero
+ * The heroes pack's commands: buying and selling at a shop, moving what is carried between slots, taking a purchase back, hiring, putting a point into an ability, bringing a hero
  * back at an altar. Taken by a world whose game has the pack on (`heroesPack`); a game without it refuses them as it
  * does any command it does not know. Their type is among `Command`s, as the pack adds it (`Commands`)
  */
 import { defineCommand, known, leastBusy, owned, producers } from '#engine/commands'
 import { id, index, optional, string } from '#engine/fields'
 import { learn } from '#engine/hero'
-import { buy, sell, undoBuy } from '#engine/items'
+import type { Entity } from '#engine/entity'
+import { buy, fallenTrader, moveItem, sell, undoBuy } from '#engine/items'
 import { enqueueRevive } from '#engine/systems/production'
+import type { World } from '#engine/world'
 import { hire } from './hire'
 import { buyBack } from './loop'
+
+/** Who of the player's trades: one who stands, or a fallen hero where the game lets those (`ShopSettings.fallen`) */
+const trader = (world: World, player: number, hero: number): Entity | undefined => fallenTrader(world, player, hero) ?? owned(world, player, [hero])[0]
 
 /**
  * Buys from a shop, for the hero that is named, or else the one of the player that stands closest to it
@@ -19,7 +24,7 @@ import { buyBack } from './loop'
 export const buyCommand = defineCommand('buy', { shop: id, item: string, hero: optional(id) }, (world, player, command) => {
 	// shops sell to whoever comes by, not only to their owner
 	const shop = known(world, player, command.shop)
-	const [buyer] = command.hero === undefined ? [] : owned(world, player, [command.hero])
+	const buyer = command.hero === undefined ? undefined : trader(world, player, command.hero)
 	if (shop && !world.areEnemies(shop.owner, player)) buy(world, shop, command.item, player, buyer)
 })
 
@@ -39,8 +44,18 @@ export const hireCommand = defineCommand('hire', { shop: id, unit: string }, (wo
  * @internal
  */
 export const sellCommand = defineCommand('sell', { entity: id, item: index }, (world, player, command) => {
-	const [seller] = owned(world, player, [command.entity])
+	const seller = trader(world, player, command.entity)
 	if (seller) sell(world, seller, command.item)
+})
+
+/**
+ * Puts something a hero carries into another of its slots, and what was there where it came from
+ *
+ * @internal
+ */
+export const moveItemCommand = defineCommand('moveItem', { entity: id, item: index, slot: index }, (world, player, command) => {
+	const carrier = trader(world, player, command.entity)
+	if (carrier) moveItem(world, carrier, command.item, command.slot)
 })
 
 /**
@@ -49,7 +64,7 @@ export const sellCommand = defineCommand('sell', { entity: id, item: index }, (w
  * @internal
  */
 export const undoBuyCommand = defineCommand('undoBuy', { hero: id, purchase: optional(id) }, (world, player, command) => {
-	const [hero] = owned(world, player, [command.hero])
+	const hero = trader(world, player, command.hero)
 	if (hero) undoBuy(world, hero, command.purchase)
 })
 
@@ -89,7 +104,7 @@ export const buybackCommand = defineCommand('buyback', { hero: id }, (world, pla
  *
  * @internal
  */
-export const heroCommands = [buyCommand, hireCommand, sellCommand, undoBuyCommand, learnCommand, reviveCommand, buybackCommand] as const
+export const heroCommands = [buyCommand, hireCommand, sellCommand, moveItemCommand, undoBuyCommand, learnCommand, reviveCommand, buybackCommand] as const
 
 declare module '#engine/commands' {
 	interface Commands {

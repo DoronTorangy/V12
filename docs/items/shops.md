@@ -97,6 +97,7 @@ What the window is told is `ShopInfo`: the hero's callings, the filters, each it
 | Setting | Default | What it does                                                     |
 | ------- | ------- | ---------------------------------------------------------------- |
 | `undo`  | 10      | Seconds within which a purchase is undone whole; 0 for no undoing |
+| `fallen` | none   | `(world, hero, shop)`: whether a fallen hero waiting to come back trades at that shop, as in a MOBA |
 
 ### Buildings
 
@@ -107,6 +108,6 @@ What the window is told is `ShopInfo`: the hero's callings, the filters, each it
 
 ### Commands, functions, events
 
-Commands of the heroes pack: `buy`, `sell`, `undoBuy`, `hire` (`withoutCommands` drops one). Functions: `buy`, `sell`, `undoBuy`, `undoRefusal`, `undoable`, `shopNear`, `shopper`, `priceOf`, `atShop`. The `shopStock` component holds a shop's stock; `purchases` a buyer's undoable purchases. Events: `itemUndone`, `inventoryChanged`. Hooks: `beforeBuy`.
+Commands of the heroes pack: `buy`, `sell`, `moveItem` (into another slot), `undoBuy`, `hire` (`withoutCommands` drops one). Functions: `buy`, `sell`, `undoBuy`, `undoRefusal`, `undoable`, `shopNear`, `shopper`, `priceOf`, `atShop`. The `shopStock` component holds a shop's stock; `purchases` a buyer's undoable purchases. Events: `itemUndone`, `inventoryChanged`. Hooks: `beforeBuy`.
 
 Tests: `packages/engine/tests/items.test.ts`, `packages/engine/tests/shopUndo.test.ts`, `packages/client/tests/shopWindow.dom.test.tsx`, `packages/client/tests/shopDescribe.test.ts`.

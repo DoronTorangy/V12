@@ -100,8 +100,8 @@ const abilities = [
 	innate({
 		id: 'longroad',
 		name: 'Long Road',
-		description:
-			'Walking without a stop makes him faster, by up to a quarter. His next blow spends the run: up to 50 more damage, 4 for each of his levels, and it slows',
+		description: 'Walking without a stop makes him faster, by up to a quarter. His next blow spends the run: up to {most} more damage, and it slows',
+		values: { most: { amount: 50, scaling: { level: 4 } } },
 		effects: [
 			{
 				type: 'onHit',

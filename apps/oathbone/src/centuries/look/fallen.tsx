@@ -4,8 +4,9 @@
  */
 import type { HudClient } from '@v12-engine/client'
 import { createMemo, For, type JSX, Show } from 'solid-js'
-import { fallenFor } from '../numbers'
+import { comingBack } from './back'
 import { Face } from './faces'
+import { statsShown } from './stats'
 import { mine, nameIn, type Part, told } from './told'
 import './fallen.css'
 
@@ -18,13 +19,13 @@ export function Fallen({ client }: Part): JSX.Element {
 	const me = () => mine(client)
 	const down = () => !!me()?.back
 	const fell = createMemo(() => match()?.fell)
-	const whole = () => fallenFor(me()?.level ?? 1)
+	const { to } = comingBack(client)
 	const most = () => Math.max(...(fell()?.blows.map(({ amount }) => amount) ?? [1]))
 	const gold = () => client.ui.resources().amounts.find(({ id }) => id === 'gold')?.amount ?? 0
 	return (
 		<Show when={down()}>
 			<div class='rc-down-veil' aria-hidden='true' />
-			<section class='rc-fallen' data-rc-fallen aria-live='polite'>
+			<section class='rc-fallen' classList={{ 'rc-over-stats': statsShown() }} data-rc-fallen aria-live='polite'>
 				<h2>
 					<Show when={fell()?.killer} fallback='You have fallen'>
 						{(killer) => (
@@ -59,7 +60,7 @@ export function Fallen({ client }: Part): JSX.Element {
 						</For>
 					</ol>
 				</Show>
-				<p class='rc-back' style={{ '--rc-left': Math.min(1, (me()?.back ?? 0) / whole()) }}>
+				<p class='rc-back' style={{ '--to': to() }}>
 					You stand again in <b>{me()?.back}</b>
 				</p>
 				<Show when={match()?.buyback}>

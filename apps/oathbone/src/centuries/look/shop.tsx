@@ -1,12 +1,12 @@
 /**
- * The shop of a match, on the left of the screen: what one's hero is best off with, everything there is on one board, what one thing is and is made of, and
- * what the hero carries. It opens anywhere; only at home does it sell, and what the traders in the jungle have only they do (`traders.ts`). The engine's own window (the slot `shop`) is open behind it for as long as the hero
+ * The shop of a match, in the middle of the screen until it is dragged elsewhere by its head: what one's hero is best off with, everything there is on one board, what one thing is and is made of, and
+ * what the hero carries. It opens anywhere; only at home does it sell, or to who is down and waits to be back, and what the traders in the jungle have only they do (`traders.ts`). The engine's own window (the slot `shop`) is open behind it for as long as the hero
  * stands there
  */
 import type { HeroPanelInfo, HudClient } from '@v12-engine/client'
 import { tip, useUiSound } from '@v12-engine/client/kit'
 import { TipCard } from '@v12-engine/client/hud'
-import { groupRefusal } from '@v12-engine/engine'
+import { type GameSession, groupRefusal, type PlayerCommand } from '@v12-engine/engine'
 import { createEffect, createMemo, createSignal, For, type JSX, on, onCleanup, Show } from 'solid-js'
 import { waysOf } from '../brain'
 import { items, wordsOf } from '../items'
@@ -14,7 +14,7 @@ import { TRADER_WARES } from '../traders'
 import { itemIcon } from './icons'
 import { Gold, goldOf, type Item, ItemDetails, itemOf, priceFor } from './item'
 import { ShopHelp } from './padHelp'
-import { mine, nameOf, type Part } from './told'
+import { mine, nameOf, type Part, told } from './told'
 import './shop.css'
 
 const [open, setOpen] = createSignal(false)
@@ -27,6 +27,19 @@ export function toggleShop(client: Pick<HudClient, 'ui' | 'controller'>): true {
 	setOpen(opens)
 	return true
 }
+/** Whose wares are looked at: home's, or what the traders in the jungle have */
+const [road, setRoad] = createSignal(false)
+/** Opens it at home's wares or the traders': what a click on one of them on the map does */
+export function openShop(client: Pick<HudClient, 'ui' | 'controller'>, trader: boolean): void {
+	const was = open()
+	setRoad(trader)
+	setOpen(true)
+	// (the click let go of the engine's window, which is not told yet: open again before it is, or this one would close with it)
+	if (was && client.ui.slot('shop') && client.ui.slot('hero')?.shop) client.controller.toggleShop()
+}
+
+/** How far from the middle of the screen it was dragged, in the screen's pixels: kept until the page goes */
+const [moved, setMoved] = createSignal({ x: 0, y: 0 })
 
 /** The boards, as they hang: two beside each other where both are short */
 const BOARDS = [
@@ -63,8 +76,12 @@ interface Deal {
 export function Shop({ client }: Part): JSX.Element {
 	const sound = useUiSound()
 	const hero = () => client.ui.slot('hero')
-	/** What the hero has on them. (Nobody is told while the hero is down: then it is what it was) */
-	const slots = createMemo<HeroPanelInfo['items']>((before) => hero()?.items ?? before, [])
+	/** What one trades with while down (`report.ts`): the hero is in nobody's hand then */
+	const down = () => (hero() ? undefined : told(client)?.down)
+	const downBag = (): HeroPanelInfo['items'] | undefined =>
+		down()?.bag.map((one) => one && { ...one, name: itemOf(one.item).name, description: '', cooldown: 0, seconds: 0, usable: false })
+	/** What the hero has on them. (Between the two it is what it was) */
+	const slots = createMemo<HeroPanelInfo['items']>((before) => hero()?.items ?? downBag() ?? before, [])
 	const words = createMemo(() =>
 		slots()!
 			.flatMap((slot) => (slot ? [slot.item] : []))
@@ -74,11 +91,9 @@ export function Shop({ client }: Part): JSX.Element {
 	const gold = createMemo(() => Math.floor(client.ui.resources().amounts.find(({ id }) => id === 'gold')?.amount ?? 0))
 	const trades = () => client.ui.slot('shop')
 	const near = createMemo(() => !!hero()?.shop)
-	/** Whose wares are looked at: home's, or what the traders in the jungle have */
-	const [road, setRoad] = createSignal(false)
-	/** Where the hero stands: at home, at a trader whose guards are down, or at neither */
+	/** Where the hero trades: at home (and so does who is down), at a trader whose guards are down, or at neither */
 	const at = createMemo<'home' | 'road' | undefined>(() =>
-		!near() ? undefined : trades()?.items && !trades()!.items.some(({ id }) => id === HOMES) ? 'road' : 'home'
+		down() ? 'home' : !near() ? undefined : trades()?.items && !trades()!.items.some(({ id }) => id === HOMES) ? 'road' : 'home'
 	)
 	createEffect(
 		on(at, (where) => {
@@ -141,7 +156,7 @@ export function Shop({ client }: Part): JSX.Element {
 	}
 	function deal(id: string): Deal {
 		const { price, uses } = priceFor(id, carried())
-		if (!hero()) return { price, why: 'You can buy once you are back' }
+		if (!hero() && !down()) return { price, why: 'You can buy once you are back' }
 		if (at() !== 'road' && onRoad(id)) return { price, why: 'Only the traders in the jungle have this' }
 		if (at() === 'road' && !TRADER_WARES.includes(id)) return { price, why: 'Only home has this' }
 		if (!at()) return { price, why: TRADER_WARES.includes(id) && road() ? 'You can only buy at home or from a trader' : 'You can only buy at home' }
@@ -157,20 +172,73 @@ export function Shop({ client }: Part): JSX.Element {
 		}
 		return { price, why: short }
 	}
-	function buy(id: string) {
+	/** An order of who is down. The engine's window is only for who stands (and the HUD's session is the client's own, told as less) */
+	const order = (command: PlayerCommand) => (client.session as unknown as GameSession).send(command)
+	/** Buys it, or the part of it that can be had. Whether anything was */
+	function buy(id: string): boolean {
 		const { buys } = deal(id)
-		if (!buys) return
-		client.controller.buy(buys)
+		if (!buys) return false
+		const fallen = down()
+		const own = mine(client)?.id
+		if (fallen && own === undefined) return false
+		if (fallen) order({ type: 'buy', shop: fallen.shop, item: buys, hero: own })
+		else client.controller.buy(buys)
 		client.sounds?.play('gold', undefined, 0.7)
+		return true
 	}
 	const label = () => {
 		const { buys } = deal(shown())
 		return buys && buys !== shown() ? `Buy ${itemOf(buys).name}` : 'Buy'
 	}
 	const sell = (at: number) => {
-		client.controller.sell(at)
+		const own = mine(client)?.id
+		if (!down()) client.controller.sell(at)
+		else if (own !== undefined) order({ type: 'sell', entity: own, item: at })
 		client.sounds?.play('gold', undefined, 0.5)
 		pickSlot(undefined)
+	}
+
+	const sells = () => !!trades() || !!down()
+	const undo = () => {
+		const last = down()?.undo
+		return last ? { name: itemOf(last.item).name, seconds: last.seconds } : trades()?.undo
+	}
+	const takeBack = () => {
+		const own = mine(client)?.id
+		if (!down()) client.controller.undoBuy()
+		else if (own !== undefined) order({ type: 'undoBuy', hero: own })
+	}
+
+	// ---- where it stands
+	let board: HTMLElement | undefined
+	/** As far that way as it stays whole on the screen */
+	const within = ({ x, y }: { x: number; y: number }) => {
+		if (!board) return { x, y }
+		const all = (board.offsetParent ?? document.documentElement).getBoundingClientRect()
+		const own = board.getBoundingClientRect()
+		const most = { x: Math.max(0, (all.width - own.width) / 2), y: Math.max(0, (all.height - own.height) / 2) }
+		return { x: Math.min(most.x, Math.max(-most.x, x)), y: Math.min(most.y, Math.max(-most.y, y)) }
+	}
+	const stay = () => setMoved(within(moved()))
+	window.addEventListener('resize', stay)
+	onCleanup(() => window.removeEventListener('resize', stay))
+	/** (the window may be another size than when it was dragged there) */
+	createEffect(on(open, (is) => is && requestAnimationFrame(stay)))
+	const drag = (event: PointerEvent & { currentTarget: HTMLElement }) => {
+		if (event.button !== 0 || (event.target as Element).closest('input, button')) return
+		const head = event.currentTarget
+		const from = { x: event.clientX - moved().x, y: event.clientY - moved().y }
+		const move = (to: PointerEvent) => {
+			if (to.pointerId === event.pointerId) setMoved(within({ x: to.clientX - from.x, y: to.clientY - from.y }))
+		}
+		const drop = (end: PointerEvent) => {
+			if (end.pointerId !== event.pointerId) return
+			head.removeEventListener('pointermove', move)
+			head.removeEventListener('lostpointercapture', drop)
+		}
+		head.setPointerCapture(event.pointerId)
+		head.addEventListener('pointermove', move)
+		head.addEventListener('lostpointercapture', drop)
 	}
 
 	/** One thing on a board: a click looks at it, two or the other button buy it */
@@ -250,10 +318,14 @@ export function Shop({ client }: Part): JSX.Element {
 				data-rc-shop
 				data-pad-scope
 				aria-label='Shop'
-				style={{ '--rc-enlarged': client.hud.scale() }}
+				ref={(element) => (board = element)}
+				style={{
+					'--rc-enlarged': client.hud.scale(),
+					transform: `translate(${moved().x / client.hud.scale()}px, ${moved().y / client.hud.scale()}px)`
+				}}
 				onContextMenu={(event) => event.preventDefault()}
 			>
-				<header class='rc-shop-head'>
+				<header class='rc-shop-head' onPointerDown={drag}>
 					<h2>{road() ? 'Trader' : 'Shop'}</h2>
 					<nav class='rc-shop-whose' aria-label='Whose wares' data-pad-tabs>
 						<button type='button' aria-pressed={!road()} onClick={() => (setRoad(false), pick(undefined))}>
@@ -340,8 +412,15 @@ export function Shop({ client }: Part): JSX.Element {
 					</Show>
 				</div>
 
-				<aside class='rc-shop-told'>
-					<ItemDetails item={inHand()?.item ?? shown()} carried={inHand() ? [] : carried()} hero={whose()} onPick={(id) => look(id)}>
+				<aside class='rc-shop-told' onContextMenu={() => !inHand() && buy(shown())}>
+					{/* (a part that cannot be had is looked at: there it says why) */}
+					<ItemDetails
+						item={inHand()?.item ?? shown()}
+						carried={inHand() ? [] : carried()}
+						hero={whose()}
+						onPick={(id) => look(id)}
+						onBuy={(id) => void (buy(id) || look(id))}
+					>
 						<footer class='rc-shop-deal'>
 							<Show
 								when={inHand()}
@@ -357,10 +436,10 @@ export function Shop({ client }: Part): JSX.Element {
 							>
 								{(one) => (
 									<>
-										<Show when={!trades()}>
+										<Show when={!sells()}>
 											<p data-rc-why>You can only sell at home or to a trader</p>
 										</Show>
-										<button type='button' class='rc-plate' data-rc-sell disabled={!trades()} onClick={() => sell(one().id)}>
+										<button type='button' class='rc-plate' data-rc-sell disabled={!sells()} onClick={() => sell(one().id)}>
 											Sell <Gold much={one().sells} />
 										</button>
 									</>
@@ -398,9 +477,9 @@ export function Shop({ client }: Part): JSX.Element {
 							)}
 						</For>
 					</div>
-					<Show when={trades()?.undo} fallback={<ShopHelp />}>
+					<Show when={undo()} fallback={<ShopHelp />}>
 						{(undo) => (
-							<button type='button' class='rc-plate' data-rc-undo onClick={() => client.controller.undoBuy()}>
+							<button type='button' class='rc-plate' data-rc-undo onClick={takeBack}>
 								Take back {undo().name} <small>{undo().seconds}</small>
 							</button>
 						)}

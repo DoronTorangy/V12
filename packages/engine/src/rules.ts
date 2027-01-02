@@ -4,7 +4,7 @@ import type { Registry } from './registry'
 import { orderSays } from './orders/facts'
 import { clamp } from './math'
 import { damageScale, healingScale, mitigation } from './stats'
-import { cleaveOf, type CleaveNow, shootsUphill, UPHILL_MISS } from './systems/combat'
+import { cleaveOf, type CleaveNow, shootsUphill, SWING_SLACK, UPHILL_MISS } from './systems/combat'
 import { defaultPickAttack, farthestAcquisition } from './attacks'
 import type { Entity, PlayerId } from './entity'
 import { type Upkeep, upkeepOf } from './upkeep'
@@ -255,7 +255,7 @@ export interface ItemSettings {
 }
 
 /**
- * Shops (`RuleSettings.shop`): taking a purchase back
+ * Shops (`RuleSettings.shop`): taking a purchase back, and whether the fallen trade
  *
  * @beta
  */
@@ -266,6 +266,11 @@ export interface ShopSettings {
 	 * parts it used up come back, the shop has it back in stock. 10 when left out; 0 for no undoing
 	 */
 	undo: number
+	/**
+	 * Whether a fallen hero waiting to come back may buy, sell and undo at a shop, as in a MOBA: asked of each shop in
+	 * place of how near the hero stands (it stands nowhere). What it buys is on it as it comes back. None may when left out
+	 */
+	fallen?: (world: World, hero: Entity, shop: Entity) => boolean
 }
 
 /**
@@ -383,6 +388,31 @@ export interface CombatSettings {
 	 * next order, as a hero of an arena game does. Never, when left out: it fights what comes near again at once
 	 */
 	stopStands(world: World, entity: Entity): boolean
+	/**
+	 * Whether an attacker goes straight at what it attacks and strikes from the first place it reaches it from, as a hero
+	 * of an arena game does, rather than take a place of its own in the ring round it, or wait its turn there. Never, when
+	 * left out: a crowd spreads round what it fights
+	 *
+	 * @beta
+	 */
+	straightIn(world: World, attacker: Entity): boolean
+	/**
+	 * Seconds before its blow from which a swing is not called off any more: an order given then waits for the blow to
+	 * land and is carried out in the same tick, and the target stepping away or out of sight does not save it. Stop,
+	 * hold, a cast, a stun and whatever else takes its orders still call it off. `windup` is how long the whole swing
+	 * takes until the blow, as fast as it attacks now. 0 when left out: a swing is called off up to its last moment. Not
+	 * for an attack on the ground, nor one that fires on the move
+	 *
+	 * @beta
+	 */
+	swingCommit(world: World, attacker: Entity, windup: number): number
+	/**
+	 * How far past its reach a target gets away from a swing under way, in cells, before the swing is called off: 0.75
+	 * when left out
+	 *
+	 * @beta
+	 */
+	swingSlack(world: World, attacker: Entity): number
 }
 
 /**
@@ -431,6 +461,31 @@ export interface MovementSettings {
 	 * in a quarter of a second); 2 or 3 for units that visibly come round, as a classic RTS's do, less for ships
 	 */
 	turnRate: number
+	/**
+	 * Whether a unit sent to where nobody can stand (off the map, into rock) goes to the nearest place one can, however
+	 * far that is, and is there once it is there. Never, when left out: it goes as near as it gets where the place is
+	 * within a few cells of walkable ground, and nowhere where it is not
+	 *
+	 * @beta
+	 */
+	toNearest(world: World, mover: Entity): boolean
+	/**
+	 * Whether a unit goes round others at its full speed, as a hero of an arena game does: it turns aside early for who
+	 * will be in its way, where they are going and not where they stand, slows down for nobody who will not, and slides
+	 * along who it touches. It walks through nobody: boxed in, it stops. Never, when left out: units of a crowd slow
+	 * down for each other. Asked as it sets out
+	 *
+	 * @beta
+	 */
+	nimble(world: World, mover: Entity): boolean
+	/**
+	 * Whether a unit that fights its way along a path (`attackPath`) marches, as the minions of a lane do: it walks past
+	 * each bend without stopping there, as far to the side of the path as it started, so that a wave keeps its rows and
+	 * its pace. Never, when left out: it goes to each bend in turn, and gathers there
+	 *
+	 * @beta
+	 */
+	marches(world: World, mover: Entity): boolean
 }
 
 /**
@@ -486,7 +541,7 @@ export const defaultSettings: Readonly<RuleSettings> = Object.freeze({
 	// one pair of boots a hero, a unique passive once
 	items: { groups: { boots: 1 }, unique: true, mayCarry: undefined },
 	// a purchase is taken back within ten seconds
-	shop: { undo: 10 },
+	shop: { undo: 10, fallen: undefined },
 	combat: {
 		critical: () => undefined,
 		mitigation,
@@ -514,7 +569,10 @@ export const defaultSettings: Readonly<RuleSettings> = Object.freeze({
 		queueDistance: defaultQueueDistance,
 		recoveryCancels: () => false,
 		helpRange: (world: World, helper: Entity) => world.settings.combat.acquisitionRange(world, helper) + 4,
-		stopStands: () => false
+		stopStands: () => false,
+		straightIn: () => false,
+		swingCommit: () => 0,
+		swingSlack: () => SWING_SLACK
 	},
 	movement: {
 		makesWay: (world: World, _mover: Entity, other: Entity) =>
@@ -525,7 +583,10 @@ export const defaultSettings: Readonly<RuleSettings> = Object.freeze({
 		// slowed by the ground it stands on (a tile's or a layer of cells' `speed`), unless it flies or sails
 		moveSpeed: (world: World, entity: Entity, speed: number) => speed * groundSpeedAt(world, entity),
 		turnRate: 12,
-		together: false
+		together: false,
+		toNearest: () => false,
+		marches: () => false,
+		nimble: () => false
 	},
 	fog: {
 		nightSight: 0.6,

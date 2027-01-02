@@ -40,6 +40,10 @@
 	pointer-events: auto;
 	animation: rc-goes-dark 500ms 250ms ease-out backwards;
 }
+/* (the hero's numbers stand beside the bar, where its end would lie) */
+.rc-fallen.rc-over-stats {
+	inset-block-end: 156px;
+}
 .rc-fallen h2 {
 	margin: 0;
 	font: 700 21px/1.1 var(--vg-typeface-display, Alegreya, serif);
@@ -84,7 +88,15 @@
 	margin: 0;
 	padding-block-start: 7px;
 	font-size: 15px;
-	background: linear-gradient(90deg, #d5cbb6 calc(var(--rc-left) * 100%), rgb(0 0 0 / 0.45) 0) top / 100% 3px no-repeat;
+	background: linear-gradient(90deg, #d5cbb6 calc(var(--gone) * 100%), rgb(0 0 0 / 0.45) 0) top / 100% 3px no-repeat;
+	/* (as the ring around the hero's face in the bar) */
+	--gone: var(--to);
+	transition: --gone 1s linear;
+}
+@starting-style {
+	.rc-back {
+		--gone: 1;
+	}
 }
 .rc-back b {
 	font-size: 18px;

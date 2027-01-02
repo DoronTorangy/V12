@@ -14,9 +14,12 @@ import {
 	effectFields,
 	type Entity,
 	hasBuff,
+	heroesPack,
 	poolOf,
 	pools,
 	resourcesPack,
+	respawnPack,
+	reviveHero,
 	type Rules,
 	type UnitTypeDef,
 	type World
@@ -61,10 +64,20 @@ const units: UnitTypeDef[] = [
 			}
 		}
 	}),
-	unit('virtuoso', { stats: { health: 2000, attackDamage: 10, attackSpeed: 4, attackRange: 6, moveSpeed: 4 }, pools: { ammo: { max: 4, reload: 2.5 } }, attackCost: { ammo: 1 } }),
+	unit('virtuoso', {
+		stats: { health: 2000, attackDamage: 10, attackSpeed: 4, attackRange: 6, moveSpeed: 4 },
+		pools: { ammo: { max: 4, reload: 2.5 } },
+		attackCost: { ammo: 1 }
+	}),
 	unit('windblade', { pools: { flow: { max: 100, start: 0, moving: 2 } } }),
-	unit('voidwalker', { stats: { health: 2000, mana: 400, attackDamage: 10, attackSpeed: 1, attackRange: 0.6, moveSpeed: 4 }, abilities: ['riftwalk'] }),
-	unit('demonHunter', { stats: { health: 2000, mana: 30, attackDamage: 10, attackSpeed: 1, attackRange: 0.6, moveSpeed: 4 }, abilities: ['immolation'] }),
+	unit('voidwalker', {
+		stats: { health: 2000, mana: 400, attackDamage: 10, attackSpeed: 1, attackRange: 0.6, moveSpeed: 4 },
+		abilities: ['riftwalk']
+	}),
+	unit('demonHunter', {
+		stats: { health: 2000, mana: 30, attackDamage: 10, attackSpeed: 1, attackRange: 0.6, moveSpeed: 4 },
+		abilities: ['immolation']
+	}),
 	unit('dummy', { stats: { health: 100000, attackDamage: 0, attackSpeed: 1, attackRange: 0.6, moveSpeed: 0 } })
 ]
 
@@ -72,7 +85,12 @@ const abilities: AbilityDef[] = [
 	// Shadowblade's Star Toss: 60 energy
 	{ id: 'fiveStrike', name: 'Star Toss', target: 'none', cost: { energy: 60 }, effects: [{ ...hit(50), radius: 3 }] },
 	// Barbarian's Battle Fury: 5 fury an attack that lands
-	{ id: 'battleFury', name: 'Battle Fury', target: 'passive', effects: [{ type: 'onHit', effects: [{ type: 'gain', pool: 'fury', amount: 5, on: 'caster' }] }] },
+	{
+		id: 'battleFury',
+		name: 'Battle Fury',
+		target: 'passive',
+		effects: [{ type: 'onHit', effects: [{ type: 'gain', pool: 'fury', amount: 5, on: 'caster' }] }]
+	},
 	// Bloodlust: heals by the fury he has, and spends all of it
 	{
 		id: 'bloodlust',
@@ -314,12 +332,48 @@ describe('determinism, saves, the screen, the checks and the Data panel', () => 
 	})
 
 	it("the Data panel offers a unit's pools, an ability's cost and gain, and the gain effect's pool", () => {
-		const tinkerer = editableFields({ editable: 'all' }, 'units', units.find((def) => def.id === 'tinkerer')!)
+		const tinkerer = editableFields(
+			{ editable: 'all' },
+			'units',
+			units.find((def) => def.id === 'tinkerer')!
+		)
 		expect(tinkerer.map((field) => field.path)).toEqual(expect.arrayContaining(['pools.heat.max', 'pools.heat.decay', 'pools.heat.idle']))
 		const shadowblade = editableFields({ editable: 'all' }, 'abilities', abilities[0])
 		expect(shadowblade.find((field) => field.path === 'cost.energy')).toMatchObject({ kind: 'number' })
-		const voidwalker = editableFields({ editable: 'all' }, 'abilities', abilities.find((def) => def.id === 'riftwalk')!)
+		const voidwalker = editableFields(
+			{ editable: 'all' },
+			'abilities',
+			abilities.find((def) => def.id === 'riftwalk')!
+		)
 		expect(voidwalker.find((field) => field.path === 'costGrowth.buff')).toMatchObject({ kind: 'id', of: 'buffs' })
 		expect(effectFields(game, 'gain').map((field) => field.path)).toEqual(expect.arrayContaining(['pool', 'amount']))
+	})
+
+	it('a hero who comes back to life has of each what a new one has, and none of the buffs it had for it', async () => {
+		const world = await testWorld({
+			...game,
+			units: [
+				...game.units,
+				unit('knight', {
+					hero: { growth: {}, learns: [] },
+					pools: {
+						energy: { max: 200, regen: 1 },
+						heat: { max: 100, start: 0, thresholds: [{ at: 50, buff: 'dangerZone', kept: true }] }
+					}
+				})
+			],
+			packs: [...game.packs!, heroesPack(), respawnPack({ time: () => 60 })]
+		})
+		const knight = world.spawn('knight', PLAYER, { x: 20, z: 20 })
+		world.step()
+		changePool(world, knight, 'energy', -150)
+		changePool(world, knight, 'heat', 80)
+		expect(hasBuff(knight, 'dangerZone')).toBe(true)
+		world.kill(knight)
+		run(world, 1)
+		reviveHero(world, knight, { x: 20, z: 20 })
+		expect([poolOf(knight, 'energy'), poolOf(knight, 'heat')]).toEqual([200, 0])
+		run(world, 1)
+		expect(hasBuff(knight, 'dangerZone')).toBe(false)
 	})
 })

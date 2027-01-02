@@ -5,7 +5,7 @@
 import { priceOf, type Registry } from '@v12-engine/engine'
 import { For, type JSX, Show } from 'solid-js'
 import { itemAbilities, items, wordsOf } from '../items'
-import { HELPER, shareOfStat, type Trade, tradeOf } from '../trades'
+import { HELPER, isManaless, shareOfStat, type Trade, tradeOf } from '../trades'
 import { itemIcon } from './icons'
 import { nameOf } from './told'
 import './item.css'
@@ -76,6 +76,7 @@ export function whyFor(item: Item, hero?: string): string | undefined {
 		const { healShieldPower = 0, abilityHaste = 0 } = HELPER.stats!
 		return `${who}: with this, heals and shields ${percent(healShieldPower)} stronger and abilities ${Math.round(abilityHaste)}% sooner`
 	}
+	if (isManaless(hero) && item.bonus?.stats?.mana) return `${nameOf(hero)} has no mana, and no use for what it gives of it`
 	if (!givesOf(item, hero).some(([, , whole]) => whole)) return undefined
 	return {
 		support: `${who}, and makes half of what an item gives to attack`,
@@ -116,6 +117,8 @@ export interface ItemDetailsProps {
 	hero?: string
 	/** A click on a part or on what is made of it */
 	onPick?: (item: string) => void
+	/** The other button on one of those buys it */
+	onBuy?: (item: string) => void
 	/** What stands at its foot: a button to buy it */
 	children?: JSX.Element
 }
@@ -143,6 +146,13 @@ export function ItemDetails(props: ItemDetailsProps): JSX.Element {
 			classList={{ 'rc-have': small.have }}
 			title={itemOf(small.id).name}
 			onClick={() => props.onPick?.(small.id)}
+			onContextMenu={(event) => {
+				if (!props.onBuy) return
+				event.preventDefault()
+				// (what it lies in is of another item, and buys that)
+				event.stopPropagation()
+				props.onBuy(small.id)
+			}}
 		>
 			<img src={itemIcon(small.id)} alt={itemOf(small.id).name} />
 		</button>

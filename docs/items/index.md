@@ -114,7 +114,7 @@ import { createItem, giveItem, carryRefusal, hasRoomFor } from '@v12-engine/engi
 if (hasRoomFor(world, hero, 'ironSword') && !carryRefusal(world, hero, 'ironSword')) giveItem(world, hero, createItem(world, 'ironSword'))
 ```
 
-`createItem(world, id, charges?)` makes an instance; `giveItem` puts it in a free slot or a stack of it; `takeItem` takes one out; `pickUp` and `dropOnGround` move it between the ground and a carrier; `sell` sells it at a shop near. `carryRefusal` is the engine's rule of what may be carried (a group's limit, then the game's own `mayCarry`), with the reason as a message.
+`createItem(world, id, charges?)` makes an instance; `giveItem` puts it in a free slot or a stack of it; `takeItem` takes one out; `moveItem` puts one into another slot, swapped with what was there; `pickUp` and `dropOnGround` move it between the ground and a carrier; `sell` sells it at a shop near. `carryRefusal` is the engine's rule of what may be carried (a group's limit, then the game's own `mayCarry`), with the reason as a message.
 
 ### Make items fit every kind of game
 

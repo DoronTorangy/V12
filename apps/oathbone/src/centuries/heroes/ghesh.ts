@@ -78,7 +78,8 @@ const abilities = [
 	innate({
 		id: 'thornvenom',
 		name: 'Thornvenom',
-		description: 'Its cuts bleed for 4 seconds, up to four at once: 3 a second for each, more with its levels, and twice as much in beasts',
+		description: 'Its cuts bleed for 4 seconds, up to four at once: {bleeds} a second for each, and twice as much in beasts',
+		values: { bleeds: { amount: 2.5, scaling: { level: 0.5 } } },
 		effects: [{ type: 'onHit', effects: [{ type: 'buff', buff: 'rc.venom', stack: true }] }]
 	}),
 	along({

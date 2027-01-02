@@ -7,6 +7,7 @@ import { dashing } from '#engine/dashing'
 import { type Entity, fighting, moving } from '#engine/entity'
 import type { AgentState } from '#engine/navigation/navigation'
 import { isCommitted } from '#engine/orders/queue'
+import { attackTiming } from '#engine/stats'
 import type { World } from '#engine/world'
 
 /**
@@ -41,6 +42,13 @@ export interface UnitMotion {
 	deaf?: 1
 	/** Something else moves it: it is on a rush, thrown or pulled */
 	carried?: 1
+	/** What it is swinging at: told to attack it, it stands and goes on */
+	swings?: number
+	/**
+	 * Its swing is past calling off (`RuleSettings.combat.swingCommit`) from so many ticks on until so many: an order
+	 * carried out in between waits for the later
+	 */
+	lands?: [from: number, until: number]
 }
 
 /**
@@ -84,5 +92,16 @@ export function motionOf(world: World, entity: Entity): UnitMotion | undefined {
 	const recovering = entity.get(fighting)?.recovery !== undefined && !world.settings.combat.recoveryCancels(world, entity)
 	if (entity.has(dashing)) motion.carried = 1
 	if (motion.carried || recovering || isStunned(world, entity) || isCommitted(world, entity) || isControlled(world, entity)) motion.deaf = 1
+	const combat = entity.get(fighting)
+	if (combat && combat.swing > 0 && combat.swingTarget > 0) {
+		motion.swings = combat.swingTarget
+		const windup = attackTiming(world, entity, combat.weapon ?? 0).swing
+		const commit = entity.def.attacks?.[combat.weapon ?? 0]?.onTheMove ? 0 : world.settings.combat.swingCommit(world, entity, windup)
+		if (commit > 0) {
+			const ticks = (seconds: number) => Math.ceil(seconds * world.tickRate - 1e-4)
+			const until = ticks(combat.swing) - 1
+			if (until > 0) motion.lands = [Math.max(ticks(combat.swing - commit), 0), until]
+		}
+	}
 	return motion
 }

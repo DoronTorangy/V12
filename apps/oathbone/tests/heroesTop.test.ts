@@ -612,6 +612,8 @@ describe('Liss', () => {
 			run(world, 0.4)
 			expect(world.missiles.filter(({ ability }) => ability === 'moontails')).toHaveLength(2)
 			if (walks) world.place(us, { x: us.pos.x - walks, z: 22 })
+			// (and she stays there, rather than go for who is near)
+			still(world, us)
 			run(world, 2)
 			expect(world.missiles.filter(({ ability }) => ability === 'moontails')).toHaveLength(0)
 			for (const one of [aside, behind]) world.kill(one, undefined, false, 'removed')

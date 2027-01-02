@@ -29,6 +29,8 @@ export interface ClipMarkHost {
 		blowOf(entity: EntityView): string | undefined
 		soundsOf(entity: EntityView): { foot?: string }
 		sounds: { play(name: string | undefined, at?: { x: number; z: number }, volume?: number): unknown }
+		/** A blow as the game mixes it (`SoundSet.mixFor`) */
+		playFrom?(kind: 'hit', sound: string, source: EntityView, at: { x: number; z: number }, volume: number): unknown
 	}
 	/** The world's effects: one played on the unit */
 	fx?: { play(name: string, options: { on: number }): unknown }
@@ -43,7 +45,8 @@ export function playClipMark(host: ClipMarkHost, id: number, name: string, clip:
 	if (name === 'hit') {
 		if (!audio?.takeBlow(id)) return
 		const blow = audio.blowOf(entity)
-		if (blow) audio.sounds.play(blow, entity.pos, BLOW_VOLUME)
+		if (blow && audio.playFrom) audio.playFrom('hit', blow, entity, entity.pos, BLOW_VOLUME)
+		else if (blow) audio.sounds.play(blow, entity.pos, BLOW_VOLUME)
 	} else if (name === 'foot') {
 		const foot = audio?.soundsOf(entity).foot
 		if (foot) audio!.sounds.play(foot, entity.pos, FOOT_VOLUME)

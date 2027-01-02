@@ -34,6 +34,7 @@ import {
 	type NavigationSpeeds,
 	navigationData
 } from './builds'
+import { cos, hypot, sin } from '#engine/exactMath'
 import { dist, distToSegment, type Rect, type Vec2 } from '#engine/math'
 import { type Terrain, walkedCell, WATER_DEEP } from '#engine/terrain'
 import type { AgentMirrors, AgentMotion, AgentParams, AgentSave, AgentState, CellArea, NavDebugGeometry, Navigation } from './navigation'
@@ -235,7 +236,23 @@ interface AgentEntry {
 	flags: number
 	/** The way planned to a target too far for the crowd to find at once, which it is led along (`lead`) */
 	way?: Way
+	/** It goes round others at its full speed (`setNimble`) */
+	nimble?: boolean
+	/** Nimble, and turned aside for somebody just now: the next two corners of its own way, which the crowd does not know meanwhile */
+	veers?: [cx: number, cz: number, nx: number, nz: number]
 }
+
+/** How many seconds ahead a nimble agent looks for who will be in its way, and how much room it leaves them, in cells */
+const VEER_AHEAD = 1.1
+const VEER_ROOM = 0.04
+/**
+ * The ways aside it weighs, in radians off its own: straight on first, then further and further to either hand, up to 70
+ * degrees. Turning further it would pace along a row that leaves no gap: a way back and round is `movement.goesAround`'s
+ */
+const VEERS: readonly number[] = [0, ...Array.from({ length: 7 }, (_, i) => ((i + 1) * Math.PI) / 18).flatMap((turn) => [turn, -turn])]
+/** What touching somebody at once weighs against half a turn, and what changing its mind weighs against the same */
+const VEER_TOUCH = 3
+const VEER_KEEP = 0.45
 
 /** A planned way: its corners, the first where it was planned from */
 interface Way {
@@ -246,6 +263,33 @@ interface Way {
 	stretch: Vec2
 	/** What the walkable space was when it was planned (`version`) */
 	version: number
+}
+
+/**
+ * How soon one that goes so fast, so way, touches any of those round it (`round`), as a part of `within` seconds: 1 where
+ * it touches nobody by then. Against somebody already, it is how far off them it goes that says
+ */
+function touches(round: readonly number[], vx: number, vz: number, within: number): number {
+	let soonest = 1
+	for (let i = 0; i < round.length; i += 5) {
+		const ox = round[i]
+		const oz = round[i + 1]
+		const room = round[i + 4]
+		const rx = vx - round[i + 2]
+		const rz = vz - round[i + 3]
+		const closing = ox * rx + oz * rz
+		if (closing <= 0) continue
+		const far = ox * ox + oz * oz
+		const pace = rx * rx + rz * rz
+		if (far <= room * room) {
+			soonest = Math.min(soonest, 1 - closing / Math.sqrt(far * pace || 1))
+			continue
+		}
+		const under = closing * closing - pace * (far - room * room)
+		if (under <= 0) continue
+		soonest = Math.min(soonest, (closing - Math.sqrt(under)) / pace / within)
+	}
+	return soonest
 }
 
 /** How long a way is, along its corners */
@@ -622,6 +666,11 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 	private nearZ = new Float64Array(0)
 	private nearNext = new Int32Array(0)
 	private readonly nearHeads = new Map<number, number>()
+	private readonly nearIds: number[] = []
+	/** Whether anyone was ever nimble here (`setNimble`): without one there is nobody to steer but where walls are soft */
+	private nimbles = false
+	/** Who a nimble agent goes round this tick (`veer`): where each is from it, how it goes and how near it may come, five numbers each */
+	private readonly round: number[] = []
 	/** The tiles made again alone since the ground was last cut whole (`groundChanged`, `reshape` of a part) */
 	private overridden: Overridden | undefined
 	/**
@@ -1395,6 +1444,7 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 		if (!entry.target && !entry.ghost && !entry.phasing) this.setFlags(entry, DEFAULT_FLAGS)
 		entry.target = snapped
 		delete entry.way
+		delete entry.veers
 		this.led.add(id)
 		return entry.agent.requestMoveTarget(this.toVec3(snapped))
 	}
@@ -1490,6 +1540,7 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 		if (entry.target && !entry.ghost && !entry.phasing) this.setFlags(entry, RESTING_FLAGS)
 		entry.target = null
 		delete entry.way
+		delete entry.veers
 		entry.agent.resetMoveTarget()
 	}
 
@@ -1523,6 +1574,7 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 		if (entry.target && !entry.ghost && !entry.phasing) this.setFlags(entry, RESTING_FLAGS)
 		entry.target = null
 		delete entry.way
+		delete entry.veers
 		agent.resetMoveTarget()
 		// it stops dead: the velocity others steer around, and the one read back, are both nothing
 		for (let i = 0; i < 3; i++) raw.set_vel(i, 0)
@@ -1551,6 +1603,27 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 		})
 	}
 
+	setNimble(id: number, nimble: boolean): void {
+		if (this.asked) this.settleGround()
+		const entry = this.agents.get(id)
+		if (!entry || !!entry.nimble === nimble) return
+		if (nimble) entry.nimble = this.nimbles = true
+		else {
+			delete entry.nimble
+			this.straighten(id, entry)
+			if (!entry.ghost && !entry.phasing) this.setFlags(entry, entry.target ? DEFAULT_FLAGS : RESTING_FLAGS)
+		}
+	}
+
+	/** Back on its own way after turning aside for somebody: sent to its target again */
+	private straighten(id: number, entry: AgentEntry): void {
+		if (!entry.veers) return
+		delete entry.veers
+		if (!entry.target) return
+		this.led.add(id)
+		entry.agent.requestMoveTarget(this.toVec3(entry.target))
+	}
+
 	setSpeed(id: number, speed: number): void {
 		if (this.asked) this.settleGround()
 		// what is held in place has to be able to brake: with nothing to change its pace by, it would glide on as it was
@@ -1576,7 +1649,8 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 			anchored,
 			anchor: anchored ? { x: entry.anchorX, z: entry.anchorZ } : undefined,
 			ghost,
-			...(entry.phasing && { phasing: true })
+			...(entry.phasing && { phasing: true }),
+			...(entry.nimble && { nimble: true })
 		}
 	}
 
@@ -1612,6 +1686,7 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 		entry.anchorZ = at.z
 		if (save.acceleration !== undefined) agent.updateParameters({ maxAcceleration: save.acceleration })
 		this.setGhost(id, save.ghost)
+		if (save.nimble) entry.nimble = this.nimbles = true
 		if (save.target) this.setDestination(id, save.target)
 		if (save.anchored) {
 			this.setAnchored(id, true)
@@ -1658,6 +1733,10 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 		out.z = raw.get_npos(2)
 		out.vx = raw.get_vel(0)
 		out.vz = raw.get_vel(2)
+		if (entry.veers) {
+			;[out.cx, out.cz, out.nx, out.nz] = entry.veers
+			return true
+		}
 		// the corridor has no corners once the agent is nearly there
 		const corners = raw.ncorners
 		if (corners > 0) {
@@ -1689,7 +1768,7 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 			this.changes++
 		}
 
-		if (this.walls === 'soft') this.steer()
+		if (this.walls === 'soft' || this.nimbles) this.steer()
 		// anchored agents are asleep (INVALID), so Detour, which resolves overlaps symmetrically, does not move them: an
 		// agent that walks into one is pushed off by half the overlap each pass, as ever, and the one that stands its
 		// ground is not moved at all
@@ -1712,16 +1791,21 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 	 * radii); otherwise it follows its path, pushed apart from those near it (separation) but never slowed by a wall it
 	 * touches. Read from where every agent is as the tick starts, in a grid of cells as large as the longest reach, so
 	 * that a game loaded from a save steers as the game it was saved from (Detour's own lists of neighbours are of the
-	 * tick before, and a crowd made anew has none)
+	 * tick before, and a crowd made anew has none). Whatever the walls, those that are nimble go their own way (`veer`)
 	 */
 	private steer(): void {
 		// written over and cut to length, not emptied and pushed onto: emptied, an array gives up its room
 		const near = this.near
+		const ids = this.nearIds
 		let count = 0
 		let walking = 0
 		let cell = 0
-		for (const entry of this.agents.values()) {
-			if (entry.ghost || entry.phasing) continue
+		for (const [id, entry] of this.agents) {
+			if (entry.ghost || entry.phasing) {
+				if (entry.veers) this.straighten(id, entry)
+				continue
+			}
+			ids[count] = id
 			near[count++] = entry
 			if (entry.target && !entry.anchored) {
 				walking++
@@ -1758,6 +1842,11 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 		for (let i = 0; i < count; i++) {
 			const entry = near[i]
 			if (!entry.target || entry.anchored) continue
+			if (entry.nimble) {
+				this.veer(ids[i], entry, i, cell)
+				continue
+			}
+			if (this.walls !== 'soft') continue
 			const reach = entry.radius * 8
 			const cx = Math.floor(xs[i] / cell)
 			const cz = Math.floor(zs[i] / cell)
@@ -1777,6 +1866,83 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 			}
 			this.setFlags(entry, steers ? DEFAULT_FLAGS : RESTING_FLAGS)
 		}
+	}
+
+	/**
+	 * A nimble agent's way for this tick (`setNimble`), which is not the crowd's to choose: on along its own path while
+	 * nobody will be in it within `VEER_AHEAD`; otherwise at its full speed the way that turns least off it, and least
+	 * off how it goes now, of those nobody is in, or is in latest. Worked out from where everyone is and how they go, so
+	 * that a game loaded from a save goes as the one it was saved from
+	 */
+	private veer(id: number, entry: AgentEntry, i: number, cell: number): void {
+		this.setFlags(entry, GHOST_FLAGS)
+		const { near, nearX: xs, nearZ: zs, nearNext: next, nearHeads: heads, round } = this
+		const { raw } = entry.agent
+		const x = xs[i]
+		const z = zs[i]
+		const target = entry.target!
+		const speed = entry.agent.maxSpeed
+		const reach = Math.min(entry.radius * 8, cell)
+		const left = hypot(target.x - x, target.z - z)
+		round.length = 0
+		const cx = Math.floor(x / cell)
+		const cz = Math.floor(z / cell)
+		if (speed > 0)
+			for (let dx = -1; dx <= 1; dx++)
+				for (let dz = -1; dz <= 1; dz++)
+					for (let j = heads.get((cx + dx) * 65536 + cz + dz) ?? -1; j >= 0; j = next[j]) {
+						if (j === i) continue
+						const other = near[j]
+						const ox = xs[j] - x
+						const oz = zs[j] - z
+						const room = entry.radius + other.radius + VEER_ROOM
+						const far = hypot(ox, oz)
+						// (who stands where it is going is who it goes to)
+						if (far - room > reach || far - room > left || hypot(xs[j] - target.x, zs[j] - target.z) < room) continue
+						const mirror = other as unknown as Mirror
+						const walks = !('vx' in other)
+						const vx = walks ? (other.anchored ? 0 : other.agent.raw.get_vel(0)) : mirror.vx
+						const vz = walks ? (other.anchored ? 0 : other.agent.raw.get_vel(2)) : mirror.vz
+						round.push(ox, oz, vx, vz, room)
+					}
+		if (!round.length) return this.straighten(id, entry)
+		// its own way from here: the crowd knows none while it is turned aside
+		const path = this.findPath({ x, z }, target)
+		let at = 1
+		while (path && at < path.length - 1 && hypot(path[at].x - x, path[at].z - z) < 0.3) at++
+		const corner = path?.[at] ?? target
+		const length = hypot(corner.x - x, corner.z - z)
+		if (length < 0.05) return this.straighten(id, entry)
+		const ax = (corner.x - x) / length
+		const az = (corner.z - z) / length
+		const within = Math.min(VEER_AHEAD, left / speed)
+		if (touches(round, ax * speed, az * speed, within) >= 1) return this.straighten(id, entry)
+		const vx = raw.get_vel(0)
+		const vz = raw.get_vel(2)
+		const going = hypot(vx, vz)
+		const ways = VEERS.map((turn) => {
+			const s = sin(turn)
+			const c = cos(turn)
+			const hx = ax * c - az * s
+			const hz = az * c + ax * s
+			const soon = touches(round, hx * speed, hz * speed, within)
+			const same = going > speed * 0.2 ? (hx * vx + hz * vz) / going : 1
+			return { hx, hz, soon, cost: Math.abs(turn) / Math.PI + (1 - soon) * VEER_TOUCH + ((1 - same) / 2) * VEER_KEEP }
+		}).sort((a, b) => a.cost - b.cost)
+		const open = (ahead: number) => (way: { hx: number; hz: number }) => {
+			const point = { x: x + way.hx * ahead, z: z + way.hz * ahead }
+			const ground = this.closestPoint(point, 0.5)
+			return !!ground && dist(ground, point) < 0.05
+		}
+		const way = ways.find(open(Math.min(0.9, length)))
+		// (walls to every hand: along its own way, which the crowd finds between them)
+		if (!way) return this.straighten(id, entry)
+		// boxed in, it does not push its way through: it stops against them, as near as it gets
+		const pace = speed * Math.min(Math.max((way.soon * within) / 0.12, 0.08), 1)
+		const on = path?.[at + 1] ?? corner
+		entry.veers = [corner.x, corner.z, on.x, on.z]
+		delete entry.way
+		entry.agent.requestMoveVelocity({ x: way.hx * pace, y: 0, z: way.hz * pace })
 	}
 
 	addObstacle(key: number, rect: Rect): boolean {
@@ -1903,6 +2069,8 @@ export class RecastNavigation implements Navigation, AgentMirrors {
 		const query = this.closestQuery
 		query.halfExtents.x = searchRadius
 		query.halfExtents.z = searchRadius
+		// (looked for far off, it may lie far below as well: from the top of the mountains round a map)
+		query.halfExtents.y = Math.max(8, searchRadius)
 		const result = this.query.findClosestPoint(this.toVec3(point), query)
 		if (!result.success || result.polyRef === 0) return null
 		return { x: result.point.x, z: result.point.z }

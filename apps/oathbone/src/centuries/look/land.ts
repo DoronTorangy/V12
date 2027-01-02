@@ -1,5 +1,5 @@
 /** How the Tithefield's land looks: its grass, its sky and what moves on it, for the mode's view (`view.ts`) to spread */
-import { foliage, type GameFramePhase, type GameView, type TileLook } from '@v12-engine/client'
+import { foliage, type GameFramePhase, type GameView, type LiteSkyFactory, type TileLook } from '@v12-engine/client'
 import { GRASS } from '../../game/plants'
 import { landEffects } from '../../look/effects'
 import { grass } from '../../look/grass'
@@ -10,6 +10,7 @@ import { DARK, DAYLIGHT, lightAt, unseenAt } from '../maps/weather'
 import { DAY } from '../numbers'
 import { GRASS as TALL, TALL_OF } from '../tiles'
 import { river } from './river'
+import { WallsView } from './walls'
 
 type Rgb = [number, number, number]
 
@@ -94,11 +95,24 @@ const ground: NonNullable<GameView['ground']> = {
 	tint: { amount: 0.5, size: 34, low: [0.9, 0.9, 0.92], high: [1.06, 1.05, 1] }
 }
 
+/** What is drawn on the land itself: its river and its yards (`river.ts`), and where it ends for whoever walks (`walls.ts`) */
+const laid: LiteSkyFactory = (context) => {
+	const [water, walls] = [river(context), new WallsView(context.renderer, context.terrain)]
+	return {
+		...water,
+		groundChanged: () => walls.groundChanged(),
+		dispose() {
+			water.dispose()
+			walls.dispose()
+		}
+	}
+}
+
 export const land = {
 	ground,
 	world: {
-		// (nobody sees the sky over the Tithefield: what stands in its place is the river, and nothing else is drawn)
-		sky: river,
+		// (nobody sees the sky over the Tithefield: what stands in its place is what lies on the land, and nothing else is drawn)
+		sky: laid,
 		lighting: lightAt,
 		// (a lit window does not shine through the roof before it)
 		glow: { hidden: true },

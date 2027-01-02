@@ -15,6 +15,7 @@ import {
 	mobaStatsPack,
 	movesPack,
 	recallAbility,
+	resourcesPack,
 	respawnPack,
 	type UnitTypeDef,
 	visionPack,
@@ -51,9 +52,9 @@ import { scoreComponents, scoreListeners, scoreSystems } from './score'
 import { broken, standingHooks } from './standing'
 import { GRASS, layers, tiles } from './tiles'
 import { traderSystems, traderUnits } from './traders'
-import { CORE, units, WAVES } from './units'
+import { CORE, sellsToFallen, units, WAVES } from './units'
 import { vowBuffs, vows } from './vows'
-import { heroWays, stands, wayBuffs, waySystems } from './way'
+import { heroBlows, heroWays, wayBuffs, waySystems } from './way'
 
 /** Who walks out, by the wave's number: three in front, three who shoot, and a siege engine every third time; one more in front late */
 export function waveOf(world: World, wave: LaneWave): string[] {
@@ -144,7 +145,15 @@ export const rules = createGame({
 	report,
 	// (the land is known to everybody from the start; who walks on it is seen only where one's side looks)
 	// (and no look goes through a bank: what is behind it is behind it)
-	settings: { movement: heroWays, combat: { stopStands: stands }, fog: { startExplored: true, nightSight: 0.7, sightStops: 'blocked', sightGap: 1 } },
+	// (who is down buys at home as they wait)
+	// (how long what is on a hero still lasts is told to their own side: the keys and the row of buffs count it down. The others have to guess)
+	settings: {
+		hud: { shareBuffTimes: (_, { def }) => (def.hero ? 'allies' : false) },
+		shop: { fallen: sellsToFallen },
+		movement: heroWays,
+		combat: heroBlows,
+		fog: { startExplored: true, nightSight: 0.7, sightStops: 'blocked', sightGap: 1 }
+	},
 	brains: [brain],
 	components: [
 		...components,
@@ -210,6 +219,8 @@ export const rules = createGame({
 		movesPack(),
 		// what is kept up and aimed as one walks (Ashka's fire)
 		holdsPack(),
+		// energy, and what fighting builds up (`resources.ts`)
+		resourcesPack(),
 		// walls that stop missiles, and what lies on the ground
 		groundObjectsPack(),
 		lanesPack({

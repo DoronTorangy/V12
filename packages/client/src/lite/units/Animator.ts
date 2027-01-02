@@ -296,7 +296,17 @@ export interface PlayState {
 	/** Still in the first frame of its loop (`stand`) */
 	stood?: boolean
 	/** What it plays once, as far as it has got (the clip that shows now) */
-	action?: { left: number; time: number; toHit?: number; after?: number; attack?: boolean; walks?: boolean; struck?: boolean; flinch?: boolean; fire?: PlannedMark[] }
+	action?: {
+		left: number
+		time: number
+		toHit?: number
+		after?: number
+		attack?: boolean
+		walks?: boolean
+		struck?: boolean
+		flinch?: boolean
+		fire?: PlannedMark[]
+	}
 	dead?: boolean
 	lying?: boolean
 }
@@ -614,7 +624,7 @@ export class Animator {
 	 * the frame it is at, so the part of the body the clip had melts back into the loop while the rest walks on
 	 */
 	private reblend(group: AnimationGroup): void {
-		const frame = (group.isStarted ? group.masterFrame : undefined)
+		const frame = group.isStarted ? group.masterFrame : undefined
 		const ratio = group.speedRatio
 		group.stop()
 		this.start(group, true, ratio)
@@ -643,6 +653,11 @@ export class Animator {
 	/** Whether it is playing an attack now: walking cuts it short */
 	get swinging(): boolean {
 		return !!this.action?.attack && !this.dead && !this.lying
+	}
+
+	/** Whether the blow of the attack it plays is still to come */
+	get winding(): boolean {
+		return this.swinging && !this.action!.struck && this.action!.toHit !== undefined
 	}
 
 	/** Its swing was called off (`attackCancelled`): the attack cut at once, back to what it keeps doing, blended */
@@ -1101,7 +1116,8 @@ export class Animator {
 			this.stopped -= dt
 			if (this.stopped > 0) return
 			this.stopped = 0
-			if (!this.paused) for (const group of [this.loop?.group, this.action?.group, this.going]) if (group?.isStarted && !group.isPlaying) group.restart()
+			if (!this.paused)
+				for (const group of [this.loop?.group, this.action?.group, this.going]) if (group?.isStarted && !group.isPlaying) group.restart()
 			return
 		}
 		const action = this.action

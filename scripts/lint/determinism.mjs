@@ -113,6 +113,7 @@ export const MODULE_STATE = {
 			'the builds under way for a cache, by what they are built from: the same data a build kept in the cache gives, asked again before it is in',
 		turn: "the last of the process's Recast works on this thread, for the next to wait on: the same navigations, built one after another"
 	},
+	'orders/basic.ts': { mates: 'scratch of who marches near one that keeps its rows with them' },
 	'orders/build.ts': { near: 'scratch of who stands at a site', inside: 'scratch of who stands inside a site' },
 	'orders/harvest.ts': { nearby: 'scratch of resources near a worker' },
 	'orders/idle.ts': {

@@ -19,6 +19,7 @@ import {
 	type Rules,
 	shopStock,
 	slotsOf,
+	statsOf,
 	useDefaults
 } from '@v12-engine/engine'
 import { fixtureGame, order, run, testWorld } from '@v12-engine/engine/testing'
@@ -236,6 +237,40 @@ describe('prices and sales', () => {
 		const registry = createRegistry(game)
 		expect(registry.item('oldEpic').tier).toBe('intermediate')
 		expect(registry.item('chainVest').tier).toBe('intermediate')
+	})
+})
+
+describe('moving between slots', () => {
+	const ids = (hero: Entity) => slotsOf(hero)!.map((slot) => slot?.item ?? null)
+	const swap = (world: Awaited<ReturnType<typeof setup>>['world'], hero: Entity, item: number, slot: number, player = PLAYER) => {
+		world.issue({ type: 'moveItem', player, entity: hero.id, item, slot })
+		run(world, 0.1)
+	}
+
+	it('swaps two items, or puts one into an empty slot, each staying what it is', async () => {
+		const { world, hero } = await setup()
+		giveItem(world, hero, createItem(world, 'healingDraught', 3))
+		giveItem(world, hero, createItem(world, 'ironSword'))
+		const [draught, sword] = slotsOf(hero)!
+		const damage = statsOf(world, hero).attackDamage
+		swap(world, hero, draught!.id, 1)
+		expect(ids(hero)).toEqual(['ironSword', 'healingDraught', null, null, null, null])
+		expect(slotsOf(hero)![1]).toBe(draught)
+		expect(draught!.charges).toBe(3)
+		swap(world, hero, sword!.id, 5)
+		expect(ids(hero)).toEqual([null, 'healingDraught', null, null, null, 'ironSword'])
+		expect(statsOf(world, hero).attackDamage).toBe(damage)
+	})
+
+	it('is refused into a slot there is not, of an item not carried, and for another player’s hero', async () => {
+		const { world, hero } = await setup()
+		giveItem(world, hero, createItem(world, 'ironSword'))
+		const sword = slotsOf(hero)![0]!
+		swap(world, hero, sword.id, 6)
+		swap(world, hero, sword.id + 1000, 2)
+		swap(world, hero, sword.id, 2, 2)
+		expect(ids(hero)).toEqual(['ironSword', null, null, null, null, null])
+		expect(slotsOf(hero)).toHaveLength(6)
 	})
 })
 

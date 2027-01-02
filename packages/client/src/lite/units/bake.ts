@@ -264,7 +264,12 @@ export class BakedAnimator {
 				after: fit.after,
 				time: 0,
 				clip: played,
-				fire: planMarks(this.model, played, clip.length, { hitAt: hitAtOf(this.model, played), before: fit.before, after: fit.after, toHit: fit.toHit })
+				fire: planMarks(this.model, played, clip.length, {
+					hitAt: hitAtOf(this.model, played),
+					before: fit.before,
+					after: fit.after,
+					toHit: fit.toHit
+				})
 			}
 		} else {
 			let ratio = 1
@@ -341,6 +346,11 @@ export class BakedAnimator {
 	/** Whether it is playing an attack now */
 	get swinging(): boolean {
 		return !!this.action?.attack && !this.dead && !this.lying
+	}
+
+	/** Whether the blow of the attack it plays is still to come */
+	get winding(): boolean {
+		return this.swinging && !this.action!.struck && this.action!.toHit !== undefined
 	}
 
 	/** Its swing was called off: back to its loop at once */

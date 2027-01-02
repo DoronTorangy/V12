@@ -15,7 +15,6 @@
 		0 0 0 1px rgb(0 0 0 / 0.75),
 		0 5px 18px rgb(0 0 0 / 0.4);
 	pointer-events: auto;
-	z-index: 1;
 	font-variant-numeric: tabular-nums;
 }
 .rc-of-enemy {

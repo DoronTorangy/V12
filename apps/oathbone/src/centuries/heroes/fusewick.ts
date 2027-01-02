@@ -23,6 +23,7 @@ import type { HeroPart } from './part'
 
 const KEG = 'rc.keg'
 const CHARGE = 'rc.charge'
+const CHARGED = { amount: 25, scaling: { level: 7, abilityPower: 0.25 } }
 /** Of attacks and abilities, each of these drops a charge */
 const FOURTH = 4
 /** The rocket: how fast, for how long, how quickly it turns; and the fireworks in it, one after another on along its way */
@@ -94,8 +95,8 @@ const abilities = [
 	innate({
 		id: 'shortfuse',
 		name: 'Short Fuse',
-		description:
-			'Every fourth attack or ability drops a small charge by its target. A second later: 25 damage and 7 for each of his levels, and a quarter of his magic power',
+		description: 'Every fourth attack or ability drops a small charge by its target. A second later it hurts all near for {damage}',
+		values: { damage: CHARGED },
 		effects: []
 	}),
 	along({
@@ -203,7 +204,7 @@ const abilities = [
 		name: 'Short Fuse',
 		description: 'Goes off',
 		target: 'none',
-		effects: [{ type: 'damage', amount: 25, scaling: { level: 7, abilityPower: 0.25 }, radius: 1.7, affects: 'enemies', kinds: ['unit'] }]
+		effects: [{ type: 'damage', ...CHARGED, radius: 1.7, affects: 'enemies', kinds: ['unit'] }]
 	})
 ]
 

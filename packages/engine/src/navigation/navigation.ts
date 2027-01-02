@@ -56,6 +56,8 @@ export interface AgentSave {
 	ghost: boolean
 	/** Whether it walks through every other agent and they through it (`Navigation.setPhasing`) */
 	phasing?: boolean
+	/** Whether it goes round others at its full speed (`Navigation.setNimble`) */
+	nimble?: boolean
 }
 
 /**
@@ -119,6 +121,12 @@ export interface Navigation {
 	 * without it has the agent a ghost instead (`setGhost`), which others may still push aside
 	 */
 	setPhasing?(id: number, phasing: boolean): void
+	/**
+	 * A nimble agent goes round the others at its full speed: it turns aside early for who will be in its way, as they go
+	 * and not as they stand, does not slow down for who will not, and slides along who it touches. Only boxed in does it
+	 * stop. It walks through nobody. A navigation without it steers the agent as any other
+	 */
+	setNimble?(id: number, nimble: boolean): void
 	/** Changes how fast the agent goes, in cells per second */
 	setSpeed(id: number, speed: number): void
 	/** Writes the agent's position, velocity and next corners into `out`; returns false when there is no such agent */

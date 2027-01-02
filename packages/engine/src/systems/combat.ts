@@ -55,7 +55,15 @@ let asked = 0
  */
 export function canAttack(world: World, attacker: Entity, target: Entity, ordered = false): boolean {
 	// what nothing can change: no attack, nothing there to hit
-	if (!attacker.def.attacks?.length || !target.alive || target.hidden || target === attacker || target.def.invulnerable || target.def.targetableBy || target.isResource)
+	if (
+		!attacker.def.attacks?.length ||
+		!target.alive ||
+		target.hidden ||
+		target === attacker ||
+		target.def.invulnerable ||
+		target.def.targetableBy ||
+		target.isResource
+	)
 		return false
 	// what a buff puts out of harm's or out of reach (AB9): Divine Shield, a hop out of reach
 	if (target.buffs.length && (isInvulnerable(world, target) || isUntargetable(world, target))) return false
@@ -466,7 +474,11 @@ function cleaveAround(world: World, attacker: Entity, target: Entity, attack: At
 		if (other.buffs.length && isUntargetable(world, other)) continue
 		if (!reaches(attack.targets, other, other.flying ? layerOf(world, other) : 'ground')) continue
 		if (edgeDistance(target, other) > cleave.radius) continue
-		if (cleave.angle !== undefined && Math.abs(angleDiff(atan2(other.pos.x - attacker.pos.x, other.pos.z - attacker.pos.z), facing)) > cleave.angle / 2) continue
+		if (
+			cleave.angle !== undefined &&
+			Math.abs(angleDiff(atan2(other.pos.x - attacker.pos.x, other.pos.z - attacker.pos.z), facing)) > cleave.angle / 2
+		)
+			continue
 		world.damage(other, hit.damage * cleave.part, attacker, { damageType: hit.type, crit: hit.crit, attack: false, tags, how: hit.how })
 	}
 }
@@ -569,7 +581,7 @@ export function engage(world: World, entity: Entity, target: Entity | undefined,
 		if (m.status !== 'moving' || m.goalEntity || dist(m.goal, step) > 0.5) moveTo(world, entity, step)
 		return 'chasing'
 	}
-	if (distance > range + (swinging ? SWING_SLACK : 0)) {
+	if (distance > range + (swinging ? world.settings.combat.swingSlack(world, entity) : 0)) {
 		cancelSwing(world, entity)
 		if (!chase || !entity.get(moving)) {
 			release(entity, world)
@@ -599,6 +611,42 @@ export function engage(world: World, entity: Entity, target: Entity | undefined,
 		world.events.emit(attackStarted, { attacker: entity, target, weapon })
 	}
 	return 'attacking'
+}
+
+/**
+ * Whether the swing under way is past the moment it can be called off (`RuleSettings.combat.swingCommit`): what the unit
+ * is told waits for the blow
+ */
+export function isSwingCommitted(world: World, entity: Entity): boolean {
+	const combat = entity.get(fighting)
+	if (!combat || !(combat.swing > 0) || combat.swingTarget <= 0) return false
+	const weapon = combat.weapon ?? 0
+	const attack = entity.def.attacks?.[weapon]
+	if (!attack || attack.onTheMove) return false
+	// (a hair over, or the last bit of a sum of ticks says whether a tick more is given)
+	return combat.swing <= world.settings.combat.swingCommit(world, entity, attackTiming(world, entity, weapon).swing) + 1e-6
+}
+
+/**
+ * One tick of a swing past the moment it can be called off: it stands and strikes, wherever its target has got to, before
+ * its orders go on. True while the blow is still to come; false once it landed, or there is nobody left to strike: what
+ * it was told meanwhile is carried out at once
+ */
+export function landSwing(world: World, entity: Entity, dt: number): boolean {
+	if (!isSwingCommitted(world, entity)) return false
+	const combat = entity.get(fighting)!
+	const target = world.get(combat.swingTarget)
+	if (!target?.alive || target.hidden || !canAttack(world, entity, target, true)) {
+		cancelSwing(world, entity)
+		return false
+	}
+	setAnchored(world, entity, true)
+	faceTowards(world, entity, target.pos, dt)
+	combat.swing -= dt
+	if (combat.swing > 0) return true
+	landHit(world, entity, endSwing(world, entity, combat), target)
+	setAnchored(world, entity, false)
+	return false
 }
 
 /**

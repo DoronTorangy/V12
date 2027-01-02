@@ -4,7 +4,7 @@
  * it is nearer to, so that two sides sent along one lane from its two ends go towards each other
  */
 import { describe, expect, it } from 'vitest'
-import { createMap, createWorldFromMap, dist, loadWorld, saveWorld, type Vec2, type World } from '@v12-engine/engine'
+import { createMap, createWorldFromMap, dist, loadWorld, saveWorld, statsOf, type Vec2, type World } from '@v12-engine/engine'
 import { fixtureGame, run } from '@v12-engine/engine/testing'
 
 const game = fixtureGame()
@@ -93,5 +93,76 @@ describe('going along a path', () => {
 		world.issue({ type: 'order', player: ONE, entities: [unit.id], order: { type: 'followPath', path: 'nowhere' } })
 		world.step()
 		expect(unit.orders).toEqual([])
+	})
+})
+
+describe('going on along a path after a fight', () => {
+	/** A soldier led off the lane by its fight, and where it goes once that is over */
+	async function strayed(leg: number, to: Vec2) {
+		const world = await laneWorld()
+		const unit = world.spawn('soldier', ONE, { x: 10, z: 12 })
+		send(world, ONE, [unit.id], 'attackPath')
+		run(world, 1)
+		const state = unit.orders[0].state as { leg: number; resume?: boolean }
+		expect(state.leg).toBe(1)
+		// (as it is when the fight is over: somewhere else, and to go on)
+		world.place(unit, to)
+		state.resume = true
+		world.step()
+		expect(state.leg).toBe(leg)
+		return { world, unit }
+	}
+
+	it('goes on from where it is beside the path, past a bend it has gone by', async () => {
+		const { world, unit } = await strayed(2, { x: 24, z: 46 })
+		let back = unit.pos.x
+		let least = 0
+		run(world, 3, () => {
+			least = Math.min(least, unit.pos.x - back)
+			back = unit.pos.x
+			return false
+		})
+		// on towards the end, never back towards the bend
+		expect(least).toBeGreaterThan(-0.05)
+		expect(unit.pos.x).toBeGreaterThan(30)
+	})
+
+	it('keeps the bend it was going to where it is still before it', async () => {
+		const { world, unit } = await strayed(1, { x: 14, z: 26 })
+		run(world, 2)
+		expect(unit.pos.z).toBeGreaterThan(30)
+	})
+})
+
+describe('marching along a path', () => {
+	it('keeps its rows and its pace past a bend, at the pace of the slowest', async () => {
+		const map = createMap({ width: 64, depth: 64 })
+		map.paths.push({ id: 1, name: 'lane', points: LANE, width: 3 })
+		const marches = fixtureGame()
+		marches.settings = { ...marches.settings, movement: { ...marches.settings?.movement, marches: () => true, nimble: () => true } }
+		const world = await createWorldFromMap({ map, rules: marches, seed: 3 })
+		const units = [0, 1, 2, 3, 4, 5].map((i) => world.spawn(i === 3 ? 'creep' : 'soldier', ONE, { x: 9 + (i % 3), z: 12 - Math.floor(i / 3) * 1.2 }))
+		const slowest = Math.min(...units.map((unit) => statsOf(world, unit).moveSpeed))
+		// (or there is nothing to wait for)
+		expect(statsOf(world, units[0]).moveSpeed).toBeGreaterThan(slowest * 1.15)
+		send(
+			world,
+			ONE,
+			units.map((unit) => unit.id),
+			'attackPath'
+		)
+		run(world, 2)
+		const lead = { ...units[0].pos }
+		let gone = 0
+		let apart = 0
+		run(world, 15, () => {
+			gone += dist(units[0].pos, lead)
+			Object.assign(lead, units[0].pos)
+			for (const one of units) for (const other of units) apart = Math.max(apart, dist(one.pos, other.pos))
+			return false
+		})
+		expect(gone / 15).toBeGreaterThan(slowest * 0.85)
+		expect(gone / 15).toBeLessThan(slowest * 1.1)
+		expect(apart).toBeLessThan(5)
 	})
 })

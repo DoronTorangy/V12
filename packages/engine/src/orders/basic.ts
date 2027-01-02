@@ -1,10 +1,10 @@
 import { edgeDistance, type Entity, type EntityId, type Order } from '#engine/entity'
-import type { Vec2 } from '#engine/math'
-import type { OrderBehavior, OrderInits } from '#engine/registry'
+import { dist, type Vec2 } from '#engine/math'
+import type { OrderBehavior, OrderInits, OrderParams } from '#engine/registry'
 import { statsOf } from '#engine/stats'
 import { acquireInRange, bombard, canAttack, canSee, cancelSwing, disengage, engage, fireOnTheMove, searchTarget } from '#engine/systems/combat'
 import { attackStat, groundAttack } from '#engine/attacks'
-import { halt, isMovingTo, moveTo, moveToEntity, setAnchored } from '#engine/systems/movement'
+import { ARRIVE_RANGE, halt, isMovingTo, moveTo, moveToEntity, setAnchored } from '#engine/systems/movement'
 import type { World } from '#engine/world'
 import { engageWith, isBlocked, shun } from '#engine/engagement'
 import { engineMessage } from '#engine/messages'
@@ -59,6 +59,14 @@ export interface AlongPath {
 	leg: number
 	/** Which way along the path: towards its last point (1) or its first (-1) */
 	step: 1 | -1
+	/** Marching (`RuleSettings.movement.marches`): how far to the left of the path it walks, and the point ahead it walks to now */
+	side?: number
+	to?: Vec2
+	/** Marching: whether that point is the end of the path */
+	last?: boolean
+	/** Marching: how far from the path's end it set out, and how far it has come since, in cells: what it keeps its rows by */
+	from?: number
+	gone?: number
 }
 
 /**
@@ -103,6 +111,24 @@ export interface MoveState {
 	shooting?: number
 }
 
+/**
+ * Takes a point nobody can stand on for the nearest one can, for those the rules say it of
+ * (`RuleSettings.movement.toNearest`): looked for further and further out, so that what is near is found at once
+ */
+function toStandable(world: World, entity: Entity, order: Order<object, OrderParams>): void {
+	const { point } = order.init
+	if (!point || !world.settings.movement.toNearest(world, entity)) return
+	const nav = world.navFor(entity)
+	const far = Math.max(world.terrain.width, world.terrain.depth)
+	for (let reach = 1; reach < far * 4; reach *= 2) {
+		const found = nav.closestPoint(point, reach)
+		// (the nearest in a square: one further off than its side may have a nearer one just outside it)
+		if (!found || (dist(found, point) > reach && reach < far * 2)) continue
+		if (dist(found, point) > ARRIVE_RANGE / 2) order.init.point = { x: found.x, z: found.z }
+		return
+	}
+}
+
 export const moveOrder: OrderBehavior<MoveState, OrderInits['move']> = {
 	type: 'move',
 	formation: true,
@@ -115,6 +141,7 @@ export const moveOrder: OrderBehavior<MoveState, OrderInits['move']> = {
 			m.cap = order.init.speedCap
 			m.faces = order.init.faces
 		}
+		if (!target) toStandable(world, entity, order)
 		if (target) moveToEntity(world, entity, target, FOLLOW_RANGE)
 		else if (order.init.point) moveTo(world, entity, order.init.point, { groupId: order.groupId, facing: order.init.facing })
 	},
@@ -236,9 +263,10 @@ function letGo(world: World, entity: Entity): Entity | undefined {
 
 /**
  * One tick of walking to a point and fighting everything met on the way.
- * What it needs to remember is kept in the state of the order.
+ * What it needs to remember is kept in the state of the order. `rejoin`: where it goes on to after a fight, where that
+ * is not the point it was on its way to
  */
-function advance(world: World, entity: Entity, order: Order<AdvanceState>, point: Vec2, dt: number): Advance {
+function advance(world: World, entity: Entity, order: Order<AdvanceState>, point: Vec2, dt: number, rejoin?: () => Vec2): Advance {
 	const { state } = order
 	if (entity.def.attacks?.length) {
 		const target = world.get(state.target)
@@ -277,6 +305,7 @@ function advance(world: World, entity: Entity, order: Order<AdvanceState>, point
 	}
 
 	const m = entity.get(moving)!
+	if (state.resume && rejoin) point = rejoin()
 	if (state.resume || !isMovingTo(entity, point)) {
 		// on the way again after a fight, or on the way to somewhere else
 		// compared by where it is, not by being the same object: order state has to come back the same from a save
@@ -303,6 +332,7 @@ export const attackMoveOrder: OrderBehavior<AdvanceState, OrderInits['attackMove
 	formation: true,
 	waiting: (order) => order.state.waiting === true,
 	accepts: (_world, entity, init) => !!entity.get(moving) && !!init.point,
+	start: toStandable,
 	update(world, entity, order, dt) {
 		const result = advance(world, entity, order, order.init.point!, dt)
 		return result === 'arrived' ? 'done' : result === 'failed' ? 'failed' : 'running'
@@ -340,6 +370,137 @@ function setOut(points: readonly Vec2[], at: Vec2, towards?: 'first' | 'last'): 
 	}
 	// the bend ahead, the way it goes: the end of its stretch going forwards, the start of it going back
 	return { leg: step === 1 ? nearest : nearest - 1, step }
+}
+
+/** How far along a path, past the bend it was on its way to, a fight may have taken a unit: cells of the path looked over */
+const STRAYED = 24
+
+/**
+ * The bend a unit goes on to along a path after a fight: never one before that it was on its way to (`leg`), and on from
+ * where it is now beside the path, which may be well past it. A bend less far ahead than the unit is off the path is
+ * passed over, so that it comes back onto the path as it goes forward and not straight across
+ */
+function rejoinAt(points: readonly Vec2[], at: Vec2, { leg, step }: AlongPath): number {
+	let best = Infinity
+	let found = leg
+	let left = 0
+	let gone = 0
+	for (let i = leg; points[i] && gone <= STRAYED; i += step) {
+		const a = points[i - step]
+		const b = points[i]
+		if (!a) continue
+		const dx = b.x - a.x
+		const dz = b.z - a.z
+		const length = hypot(dx, dz)
+		const t = length > 0 ? Math.min(Math.max(((at.x - a.x) * dx + (at.z - a.z) * dz) / (length * length), 0), 1) : 1
+		const off = hypot(at.x - (a.x + dx * t), at.z - (a.z + dz * t))
+		if (off < best) {
+			best = off
+			found = i
+			left = length * (1 - t)
+		}
+		// (of the leg it is on, only what lies ahead)
+		gone += i === leg ? length * (1 - t) : length
+	}
+	while (left < best && points[found + step]) {
+		left += hypot(points[found + step].x - points[found].x, points[found + step].z - points[found].z)
+		found += step
+	}
+	return found
+}
+
+/** How far ahead along the path one that marches walks to, and how near that is before it walks on to a point further: it never slows to arrive */
+const MARCH_AHEAD = 7
+const MARCH_ON = 4
+/** The most one that marches keeps to a side of its path, in cells */
+const MARCH_SIDE = 2.5
+
+/** How often, in ticks, one that marches looks to those it marches with, and how near those are, in cells */
+const PACE_EVERY = 6
+const PACE_NEAR = 12
+const mates: Entity[] = []
+
+/**
+ * Has one that marches keep its rows with those sent along the path with it: no faster than the slowest of them, and a
+ * little slower while it has come further than another of them, who had a longer way round a bend or somebody to go round
+ */
+function keepPace(world: World, entity: Entity, order: Order<AlongPath & AdvanceState>, points: readonly Vec2[]): void {
+	const { state } = order
+	const { leg, step } = state
+	// along the path, not straight to its bend: how far to its side it walks is no way to go (and by the first leg, for
+	// one that has yet to come to the first point)
+	const [a, b] = points[leg - step] ? [points[leg - step], points[leg]] : [points[leg], points[leg + step] ?? points[leg]]
+	const length = hypot(b.x - a.x, b.z - a.z) || 1
+	let left = ((points[leg].x - entity.pos.x) * (b.x - a.x) + (points[leg].z - entity.pos.z) * (b.z - a.z)) / length
+	for (let i = leg + step; points[i]; i += step) left += hypot(points[i].x - points[i - step].x, points[i].z - points[i - step].z)
+	state.from ??= left
+	state.gone = state.from - left
+	const own = entity.def.stats.moveSpeed ?? 0
+	let pace = own
+	let behind = 0
+	if (order.groupId)
+		for (const mate of world.spatial.query(entity.pos.x, entity.pos.z, PACE_NEAR, mates)) {
+			const theirs = mate.orders[0]
+			if (mate === entity || !mate.alive || theirs?.type !== 'attackPath' || theirs.groupId !== order.groupId) continue
+			const { gone, target } = theirs.state as AlongPath & AdvanceState
+			if (gone === undefined || target) continue
+			const speed = mate.def.stats.moveSpeed ?? 0
+			pace = Math.min(pace, speed)
+			// (one that somebody slowed is left behind: nobody holds up a whole wave by one of it)
+			if (statsOf(world, mate).moveSpeed < speed * 0.9) continue
+			behind = Math.max(behind, state.gone - gone)
+		}
+	// (a part of what it goes at now, so that what hastens it still does)
+	const part = own > 0 ? pace / own : 1
+	entity.get(moving)!.cap = statsOf(world, entity).moveSpeed * part * (behind > 2.5 ? 0.8 : behind > 1.2 ? 0.92 : 1)
+}
+
+/** Where one that marches walks to next: well ahead along its path from where it is beside it, as far to its side as it started out */
+function marchOn(points: readonly Vec2[], at: Vec2, state: AlongPath): Vec2 {
+	const { step } = state
+	let best = Infinity
+	let left = 0
+	let side = 0
+	let gone = 0
+	for (let i = state.leg, from = state.leg; points[i] && gone <= STRAYED; i += step) {
+		const a = points[i - step]
+		const b = points[i]
+		if (!a) continue
+		const dx = b.x - a.x
+		const dz = b.z - a.z
+		const length = hypot(dx, dz)
+		if (length === 0) continue
+		// (beside the start of the path, where waves come out in rows, it is still before it)
+		const t = Math.min(((at.x - a.x) * dx + (at.z - a.z) * dz) / (length * length), 1)
+		const on = i === from && !points[i - 2 * step] ? t : Math.max(t, 0)
+		const off = hypot(at.x - (a.x + dx * on), at.z - (a.z + dz * on))
+		if (off < best) {
+			best = off
+			state.leg = i
+			left = length * (1 - on)
+			side = ((at.x - a.x) * dz - (at.z - a.z) * dx) / length
+		}
+		// (of the leg it is on, only what lies ahead)
+		gone += i === from ? length * (1 - on) : length
+	}
+	// (never a negative zero, which a save does not keep)
+	state.side ??= Math.min(Math.max(side, -MARCH_SIDE), MARCH_SIDE) || 0
+	// further than it is off the path, so that it comes back onto it as it goes forward
+	let ahead = Math.max(MARCH_AHEAD, best * 1.5) - left
+	let leg = state.leg
+	while (ahead > 0 && points[leg + step]) {
+		leg += step
+		ahead -= hypot(points[leg].x - points[leg - step].x, points[leg].z - points[leg - step].z)
+	}
+	const b = points[leg]
+	const a = points[leg - step] ?? points[leg]
+	const length = hypot(b.x - a.x, b.z - a.z) || 1
+	const dx = (b.x - a.x) / length
+	const dz = (b.z - a.z) / length
+	state.last = ahead >= 0 && !points[leg + step]
+	const short = Math.min(ahead, 0)
+	state.to = { x: b.x + dx * short + dz * state.side, z: b.z + dz * short - dx * state.side }
+	return state.to
 }
 
 /**
@@ -391,7 +552,19 @@ export const attackPathOrder: OrderBehavior<AlongPath & AdvanceState, OrderInits
 		const points = pathPoints(world, order.init.path)
 		if (!points) return 'failed'
 		const { state } = order
-		const result = advance(world, entity, order, points[state.leg], dt)
+		if (world.settings.movement.marches(world, entity)) {
+			const near = !state.to || (!state.last && hypot(state.to.x - entity.pos.x, state.to.z - entity.pos.z) < MARCH_ON)
+			if (near) marchOn(points, entity.pos, state)
+			if ((world.tick + entity.id) % PACE_EVERY === 0) keepPace(world, entity, order, points)
+			// (after a fight too: on from where it is beside the path)
+			const result = advance(world, entity, order, state.to!, dt, () => marchOn(points, entity.pos, state))
+			if (result === 'arrived' && !state.last) marchOn(points, entity.pos, state)
+			// (in a fight it goes as fast as it can)
+			if (result === 'fighting') entity.get(moving)!.cap = undefined
+			return result === 'failed' ? 'failed' : result === 'arrived' && state.last ? 'done' : 'running'
+		}
+		// (after a fight: on from where it is beside the path, not back to the bend it was going to)
+		const result = advance(world, entity, order, points[state.leg], dt, () => points[(state.leg = rejoinAt(points, entity.pos, state))])
 		if (result === 'failed') return 'failed'
 		if (result !== 'arrived') return 'running'
 		state.leg += state.step
@@ -401,6 +574,8 @@ export const attackPathOrder: OrderBehavior<AlongPath & AdvanceState, OrderInits
 		return 'running'
 	},
 	end(world, entity) {
+		const m = entity.get(moving)
+		if (m) m.cap = undefined
 		disengage(world, entity)
 	}
 }

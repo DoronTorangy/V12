@@ -1,36 +1,52 @@
 /** The low bar in the middle: the hero's face with their level, what they can do over their health and mana, what they carry and their gold */
 import type { HeroPanelInfo } from '@v12-engine/client'
-import { Bar, BuffRow, Slot, TipCard } from '@v12-engine/client/hud'
+import { Bar, BuffRow } from '@v12-engine/client/hud'
 import { KeyText } from '@v12-engine/client/kit'
 import { createMemo, Index, type JSX, Show } from 'solid-js'
-import { wordsOf } from '../items'
-import { fallenFor } from '../numbers'
+import { partOf } from '../client/kit'
+import { resourceOf } from '../resources'
 import { VOW_IDS } from '../vows'
+import { comingBack } from './back'
 import { Sign } from './faces'
 import { goTo } from './hand'
+import { itemIcon } from './icons'
+import { itemOf } from './item'
+import { Pack } from './pack'
 import { keyOr } from './pad'
+import { ON_KEYS, Passive } from './passive'
+import { ResourceBar } from './resource'
 import { toggleShop } from './shop'
 import { Spell } from './spell'
-import { face, mine, type Part } from './told'
+import { Stats } from './stats'
+import { face, mine, type Part, told } from './told'
 import './bar.css'
 
 /** Under so much of their health a hero is in danger */
 export const LOW = 0.3
 
+/** What the hero carries while down, as they trade and move it then too (`report.ts`) */
+const bagOf = (bag: NonNullable<NonNullable<ReturnType<typeof told>>['down']>['bag']): HeroPanelInfo['items'] =>
+	bag.map((one) => one && { ...one, name: itemOf(one.item).name, icon: itemIcon(one.item), cooldown: 0, seconds: 0, usable: false })
 /** The hero as last told: nobody is in hand while they are down, and the bar stands all the same */
 const heroOf = ({ client }: Part) =>
-	createMemo<HeroPanelInfo | undefined>((before) => client.ui.slot('hero') ?? (before && { ...before, health: 0, shield: 0, buffs: [], shop: false }))
+	createMemo<HeroPanelInfo | undefined>((before) => {
+		const hero = client.ui.slot('hero')
+		if (hero || !before) return hero ?? undefined
+		const bag = told(client)?.down?.bag
+		// (a point waits until they stand)
+		const abilities = before.abilities.map((slot) => ({ ...slot, learnable: false }))
+		return { ...before, health: 0, shield: 0, buffs: [], shop: false, abilities, ...(bag && { items: bagOf(bag) }) }
+	})
 
 function Portrait(props: Part & { hero: HeroPanelInfo }): JSX.Element {
-	const back = () => mine(props.client)?.back ?? 0
+	const { back, to } = comingBack(props.client)
 	const grass = () => mine(props.client)?.grass
-	const left = () => back() / Math.max(fallenFor(props.hero.level), back(), 1)
 	return (
 		<button
 			type='button'
 			class='rc-portrait'
 			classList={{ 'rc-down': back() > 0, 'rc-in-danger': !back() && props.hero.health < props.hero.maxHealth * LOW }}
-			style={{ '--part': back() ? left() : props.hero.xp }}
+			style={{ '--part': props.hero.xp, '--to': to() }}
 			aria-label={back() ? `${props.hero.name}, back in ${back()} seconds` : `${props.hero.name}, level ${props.hero.level}`}
 			onClick={() => goTo(props.client, mine(props.client)?.id)}
 			data-rc-portrait
@@ -62,13 +78,15 @@ export function HeroBar({ client }: Part): JSX.Element {
 			{(now) => (
 				<section class='rc-bar' classList={{ 'rc-bar-down': !!mine(client)?.back }} data-rc-bar aria-label={now().name}>
 					<div class='rc-buffs'>
-						<BuffRow buffs={now().buffs} />
+						{/* (slipping through a wave is how a hero walks, and nothing to be told of) */}
+						<BuffRow buffs={now().buffs.filter(({ id }) => id !== 'rc.slips' && !ON_KEYS.has(id))} />
 					</div>
+					<Stats client={client} hero={now()} />
 					<Portrait client={client} hero={now()} />
 					<div class='rc-middle'>
 						{/* by place and not by what stands there: a key made anew under the pointer would take its tooltip with it */}
 						<div class='rc-keys'>
-							<Index each={innate()}>{(slot) => <Spell client={client} slot={slot()} size='sm' />}</Index>
+							<Index each={innate()}>{(slot) => <Passive client={client} hero={now()} slot={slot()} />}</Index>
 							<Index each={now().abilities}>{(slot) => <Spell client={client} slot={slot()} size='md' />}</Index>
 							<span class='rc-between' />
 							<Index each={vow()}>
@@ -91,12 +109,10 @@ export function HeroBar({ client }: Part): JSX.Element {
 							/>
 							<Show when={now().regen.healthRegen}>{(line) => <small>+{line().value}</small>}</Show>
 						</div>
-						<div class='rc-health'>
-							<Bar value={now().mana} max={now().maxMana} tone='#3b82c4' size='md' name='Mana' label={`${now().mana} / ${now().maxMana}`} />
-							<Show when={now().regen.manaRegen}>{(line) => <small>+{line().value}</small>}</Show>
-						</div>
+						<ResourceBar hero={now()} />
 					</div>
-					<Show when={now().meter}>
+					{/* (shells are under his health) */}
+					<Show when={resourceOf(partOf(now().typeId).unit).scheme !== 'shells' && now().meter}>
 						{(meter) => (
 							<div class='rc-meter' data-tip={`${meter().name}: ${meter().value} of ${meter().max}`} data-rc-meter>
 								<Index each={Array.from({ length: meter().max })}>{(_, i) => <i classList={{ 'rc-full': i < meter().value }} />}</Index>
@@ -104,36 +120,7 @@ export function HeroBar({ client }: Part): JSX.Element {
 						)}
 					</Show>
 					<div class='rc-pack'>
-						<div class='rc-items'>
-							<Index each={now().items}>
-								{(item, i) => (
-									<Show when={item()} fallback={<span class='rc-empty'>{i + 1}</span>}>
-										{(item) => (
-											<Slot
-												name={item().name}
-												icon={item().icon}
-												glyph={item().item}
-												label={item().icon ? undefined : item().name.slice(0, 2)}
-												hotkey={item().usable ? keyOr(client, `hero.slot.${i + 1}`, String(i + 1)) : undefined}
-												cooldown={item().cooldown}
-												seconds={item().seconds}
-												size='sm'
-												tip={() => (
-													<TipCard
-														name={item().name}
-														icon={item().icon}
-														hotkey={item().usable ? keyOr(client, `hero.slot.${i + 1}`, String(i + 1)) : undefined}
-													>
-														{wordsOf(item().item, mine(client)?.hero) || item().description}
-													</TipCard>
-												)}
-												onPress={() => item().usable && client.controller.useItem(item().id)}
-											/>
-										)}
-									</Show>
-								)}
-							</Index>
-						</div>
+						<Pack client={client} hero={now()} />
 						<button
 							type='button'
 							class='rc-gold'

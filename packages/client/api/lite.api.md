@@ -6752,6 +6752,7 @@ export class LiteGameClient {
     }): Promise<void>;
     get glow(): LiteWorldView['glow'];
     groundAt(x: number, y: number): Vec2 | null;
+    groundToward(x: number, y: number): Vec2;
     readonly guard: ViewGuard;
     gust(at: Vec2, gust: WindGust): void;
     get hidden(): boolean;
@@ -8887,6 +8888,7 @@ export interface PlayerActions {
     readonly hovered: string | undefined;
     learn(ability: string | number): boolean;
     moveGroup(from: number, to: number): void;
+    moveItem(hero: number, item: number, slot: number): void;
     ping(point: Vec2, kind?: PlayerPingKind, to?: 'allies' | 'all'): void;
     press(id: string, queue?: boolean): boolean;
     readonly quickCast: boolean;

@@ -1,5 +1,5 @@
 /** What is on the map besides the heroes: the waves of both sides, which have the same numbers, and what stands in their way */
-import type { UnitTypeDef } from '@v12-engine/engine'
+import type { Entity, UnitTypeDef, World } from '@v12-engine/engine'
 import { items } from './items'
 import type { Side } from './numbers'
 
@@ -60,6 +60,8 @@ export const GATEHOUSE = 'rc.gatehouse'
 export const CORE = 'rc.core'
 export const CORE_TOWER = 'rc.coretower'
 export const SHOP = 'rc.shop'
+/** Who is down and waits to be back buys at home all the same. The traders in the jungle sell only to who comes to them */
+export const sellsToFallen = (world: World, hero: Entity, shop: Entity): boolean => shop.def.id === SHOP && world.areAllies(shop.owner, hero.owner)
 
 /** A tower's shot cannot be missed, and is a third of an early hero's health every 1.2 seconds or so */
 const shoots = { attackSpeed: 0.83, attackRange: 7.5 }

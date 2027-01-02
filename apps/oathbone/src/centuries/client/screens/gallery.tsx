@@ -2,6 +2,7 @@
 import type { Scene, SceneOpenContext } from '@v12-engine/client/app'
 import { createEffect, createSignal, For, type JSX, on, onCleanup, onMount, Show } from 'solid-js'
 import { LAST_LEVEL } from '../../numbers'
+import { resourceOf } from '../../resources'
 import { AbilityPicture, createFaces, FaceStrip } from '../faces'
 import { face, keep, kept, kitOf, madeFor, nameOf, numbersOf, partOf, statAt, TITLES } from '../kit'
 import { LORE } from '../lore'
@@ -115,6 +116,8 @@ export function Gallery(props: { context: Pick<SceneOpenContext, 'goTo'>; sound:
 											<dd>{TITLES[madeFor(hero())]}</dd>
 											<dt>To play</dt>
 											<dd>{lore().hard}</dd>
+											<dt>Pays with</dt>
+											<dd data-pays>{resourceOf(part().unit).says}</dd>
 											<For each={BARS}>
 												{(bar, i) => (
 													<>
@@ -148,7 +151,7 @@ export function Gallery(props: { context: Pick<SceneOpenContext, 'goTo'>; sound:
 													<AbilityPicture id={id} letter={key} />
 													<span>
 														<b>{name}</b>
-														<small>{key || 'Always'}</small>
+														<small>{key || 'Passive'}</small>
 														<em>{says}</em>
 													</span>
 												</button>

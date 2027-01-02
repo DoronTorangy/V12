@@ -178,6 +178,14 @@ const abilities = [
 ]
 
 const buffs: BuffDef[] = [
+	{
+		id: 'rc.lurerests',
+		name: 'Lure Light',
+		description: 'Until the light swings out again',
+		duration: SWINGS.every,
+		stacking: 'refresh',
+		dispellable: false
+	},
 	{ id: 'rc.lured', name: 'Lure Light', harmful: true, duration: SWINGS.seen, stacking: 'refresh', percent: { moveSpeed: -0.3 } },
 	{ id: 'rc.swung', name: 'Lure Light', description: 'The light swings out', duration: 0.8, stacking: 'refresh' },
 	{
@@ -264,6 +272,8 @@ export const ondrel: HeroPart = {
 					if (one.def.id !== unit.id || !one.alive || one.hidden) continue
 					const next = one.get(lure)?.at ?? world.time + SWINGS.every
 					if (world.time >= next) swing(world, one)
+					// (for the key of it: how long until the light swings again)
+					if (world.time >= next || !one.has(lure)) applyBuff(world, one, 'rc.lurerests', undefined, one)
 					one.set(lure, { at: world.time >= next ? world.time + SWINGS.every : next })
 				}
 			}

@@ -27,6 +27,7 @@ import { liesLayer } from './lines'
 import { DUMMY } from '../practice'
 import { rules } from '../rules'
 import { describeLooked, inHand, lookAway, routeLayer, selfLayer } from './hand'
+import { channels } from './channel'
 import { densLayer, strongOnes } from './gifts'
 import { grassPhase, inGrass } from './grass'
 import { widgets } from './hud'
@@ -34,13 +35,16 @@ import { centuriesIcons } from './icons'
 import { land } from './land'
 import { plates, SIDE_COLORS } from './plates'
 import { withMoves } from './moves'
+import { shines } from './shine'
 import { shopIsOpen, toggleShop } from './shop'
 import { padActions, padPhase, padPlay } from './pad'
 import { describePacks } from './scores'
 import { withMatchSounds } from './sound'
 import { sized } from './sizes'
+import { HERO_STATS } from './stats'
 import { advance, steerEffects, steerPhase } from './steer'
 import { structures } from './structures'
+import { wallsLayer } from './walls'
 import { floats, shieldPhase } from './words'
 
 /** What there is in this mode, and how each of it looks (`fx/`) */
@@ -204,9 +208,10 @@ const look: GameView = presetView({
 		theme: hudTheme,
 		icons: pictures,
 		widgets,
+		heroStats: HERO_STATS,
 		minimap: {
 			size: 232,
-			layers: [densLayer, liesLayer, routeLayer, selfLayer],
+			layers: [wallsLayer, densLayer, liesLayer, routeLayer, selfLayer],
 			allyColors: { own: '#7ddc4c', ally: SIDE_COLORS.ally, enemy: SIDE_COLORS.enemy }
 		},
 		describe: { match: ({ state }) => state.report.match as never, looked: describeLooked(pictures), packs: describePacks },
@@ -221,6 +226,6 @@ const look: GameView = presetView({
 
 export const view: GameView = liteView(withMatchSounds(look), {
 	visuals: look.units?.looks as Record<string, UnitVisual>,
-	renderers: [fx.renderer],
+	renderers: [fx.renderer, channels, shines],
 	layers: land.layers
 })

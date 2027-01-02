@@ -5,6 +5,7 @@ import type { Cost, ItemDef, ItemTier } from './defs'
 import type { Entity, ItemInstance, Placed, StockState } from './entity'
 import type { PurchaseInfo, StockInfo } from './session/protocol'
 import { sellValue } from './shared'
+import { heroState } from './hero'
 import { refreshVitals } from './stats'
 import { dist, type Vec2 } from './math'
 import { currencyOf, earn, giveBack, shortOf, spend } from './player'
@@ -61,7 +62,10 @@ export function createItem(world: World, item: string, charges?: number): ItemIn
 
 /** Call after the inventory changed: what is carried changes what the carrier can do, and the game is told */
 function inventoryChanged(world: World, entity: Entity): void {
+	const { health } = entity
 	refreshVitals(world, entity)
+	// (more health at most is more health now, but not for a fallen hero who trades: they have none until they are back)
+	if (!entity.alive) entity.health = health
 	world.events.emit(inventoryChangedEvent, { entity })
 }
 
@@ -200,6 +204,21 @@ export function takeItem(world: World, entity: Entity, instanceId: number): Item
 }
 
 /**
+ * Puts an item the entity carries into another of its slots (from 0): what was there goes where it came from. False when it
+ * does not carry it, or has no such slot, or the item is in it already
+ *
+ * @beta
+ */
+export function moveItem(world: World, entity: Entity, instanceId: number, slot: number): boolean {
+	const slots = slotsOf(entity)
+	const from = slots?.findIndex((instance) => instance?.id === instanceId) ?? -1
+	if (!slots || from < 0 || from === slot || !(slot in slots)) return false
+	;[slots[from], slots[slot]] = [slots[slot]!, slots[from]!]
+	inventoryChanged(world, entity)
+	return true
+}
+
+/**
  * Finds the item instance with this id in the entity's inventory; undefined when it is not there or no id is given
  *
  * @beta
@@ -304,6 +323,28 @@ export function refillItems(world: World, entity: Entity, dt: number): void {
 export const atShop = (entity: Placed, shop: Placed) => dist(entity.pos, shop.pos) <= SHOP_RANGE + shop.def.radius
 
 /**
+ * Whether someone may trade with a shop from where they are: they stand at it, or are a hero who has fallen and the
+ * game lets those trade there (`ShopSettings.fallen`)
+ */
+const mayTrade = (world: World, entity: Entity, shop: Entity): boolean =>
+	entity.alive ? atShop(entity, shop) : entity.has(heroState) && !!world.settings.shop.fallen?.(world, entity, shop)
+
+/** Whether someone is inside something, where nobody trades. A fallen hero is out of the world, which is another thing */
+const isInside = (entity: Entity): boolean => entity.alive && entity.hidden
+
+/**
+ * The player's fallen hero of this id, where the game lets the fallen trade (`ShopSettings.fallen`): `World.get` knows
+ * the living alone
+ *
+ * @internal
+ */
+export function fallenTrader(world: World, player: number, id: number): Entity | undefined {
+	if (!world.settings.shop.fallen) return undefined
+	for (const hero of world.index.with(heroState, player)) if (hero.id === id && !hero.alive) return hero
+	return undefined
+}
+
+/**
  * What buying an item comes to for someone who carries these things: the items it is made of that are there are
  * used up and taken off the price, and so are the parts of the ones that are not
  *
@@ -391,11 +432,11 @@ export function buy(world: World, shop: Entity, item: string, player: number, bu
 		world.message(player, engineMessage('outOfStock'))
 		return false
 	}
-	const named = buyer?.alive && !buyer.hidden && buyer.has(inventorySlots) && atShop(buyer, shop) && fits(world, buyer, item) ? buyer : undefined
+	const named = buyer && !isInside(buyer) && buyer.has(inventorySlots) && mayTrade(world, buyer, shop) && fits(world, buyer, item) ? buyer : undefined
 	const hero = named ?? shopper(world, shop, player, item)
 	if (!hero) {
 		// a hero there that has room and may not carry it is told why: one pair of boots
-		const there = buyer?.alive && buyer.has(inventorySlots) && atShop(buyer, shop) ? buyer : shopper(world, shop, player)
+		const there = buyer?.has(inventorySlots) && mayTrade(world, buyer, shop) ? buyer : shopper(world, shop, player)
 		const refused = there && carryRefusal(world, there, item, priceOf(world.registry, item, carriedBy(there)).uses)
 		world.message(player, refused || engineMessage('heroAtShop'))
 		return false
@@ -511,9 +552,9 @@ export function undoable(world: World, entity: Entity, purchase: Purchase): bool
 /** Whether a purchase is within its seconds, with the buyer alive and at the shop still, and the shop standing */
 function inTime(world: World, entity: Entity, purchase: Purchase): boolean {
 	const undo = world.settings.shop.undo
-	if (undo <= 0 || world.time - purchase.at > undo || !entity.alive || entity.hidden) return false
+	if (undo <= 0 || world.time - purchase.at > undo || isInside(entity)) return false
 	const shop = world.entities.get(purchase.shop)
-	return !!shop?.alive && shop.operational && atShop(entity, shop)
+	return !!shop?.alive && shop.operational && mayTrade(world, entity, shop)
 }
 
 /** Whether a later purchase of the list used the purchase's item up as a part: undoing the later brings it back */
@@ -591,13 +632,13 @@ export function undoBuy(world: World, entity: Entity, purchaseId?: number): bool
 }
 
 /**
- * Whether a shop the player can trade with is close enough to the entity
+ * A shop the player can trade with that is close enough to the entity, or trades with the fallen (`ShopSettings.fallen`) where it is a fallen hero
  *
  * @beta
  */
 export function shopNear(world: World, entity: Entity): Entity | undefined {
 	for (const shop of world.index.with(shopStock)) {
-		if (shop.alive && shop.operational && !world.areEnemies(shop.owner, entity.owner) && atShop(entity, shop)) return shop
+		if (shop.alive && shop.operational && !world.areEnemies(shop.owner, entity.owner) && mayTrade(world, entity, shop)) return shop
 	}
 	return undefined
 }
@@ -609,7 +650,7 @@ export function shopNear(world: World, entity: Entity): Entity | undefined {
  */
 export function sell(world: World, entity: Entity, instanceId: number): boolean {
 	const instance = findItem(entity, instanceId)
-	if (!instance || !entity.alive || entity.hidden) return false
+	if (!instance || isInside(entity)) return false
 	if (!shopNear(world, entity)) {
 		world.message(entity.owner, engineMessage('noShopNear'))
 		return false

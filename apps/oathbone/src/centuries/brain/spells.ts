@@ -2,7 +2,19 @@
  * When a computer uses what it has: every ability of every hero, the vows, and what items do. One line for each ability: how it is aimed, in which
  * moments it is for, and what else has to be so. What is not in the table is not used
  */
-import { type AbilityDef, castRange, type Entity, hasBuff, inventorySlots, notReady, statsOf, type Vec2, walkingChannel } from '@v12-engine/engine'
+import {
+	type AbilityDef,
+	at,
+	castRange,
+	type Entity,
+	hasBuff,
+	inventorySlots,
+	notReady,
+	poolOf,
+	statsOf,
+	type Vec2,
+	walkingChannel
+} from '@v12-engine/engine'
 import { steered } from '../heroes/fusewick'
 import { beside, hedgeOf } from '../heroes/ghesh'
 import { harmOf, herOwn } from '../heroes/oma'
@@ -14,6 +26,7 @@ import { shadowOf, WHISPERS } from '../heroes/whist'
 import { stormOf } from '../heroes/torrun'
 import { risenArm } from '../heroes/vaela'
 import { sticks } from '../heroes/vesh'
+import { resourceOf } from '../resources'
 import { far, towards, within } from './lanes'
 import type { Mind } from './mind'
 import { shareOf } from './sight'
@@ -730,6 +743,9 @@ export function useSomething(mind: Mind, moment: Moment, target?: Entity): boole
 		const def = world.registry.ability(state.id)
 		const cost = Array.isArray(def.manaCost) ? (def.manaCost[state.level - 1] ?? 0) : (def.manaCost ?? 0)
 		if (hero.mana - cost < (cost > 0 ? spare : 0)) continue
+		// (energy is soon back: half as much of it is kept)
+		const { pool } = resourceOf(hero.def)
+		if (pool && def.cost && poolOf(hero, pool) - at(def.cost[pool], state.level) < (hero.def.pools![pool].max * KEEPS[moment]) / 2) continue
 		const full = { ...now, def, level: state.level, reach: castRange(world, hero, def, state.level) }
 		if (use.if && !use.if(full)) continue
 		const aim = use.how(full)

@@ -1,7 +1,7 @@
 import type { Entity, Order } from '#engine/entity'
 import { orderSays } from './facts'
 import type { OrderInit, OrderParams } from '#engine/registry'
-import { disengage } from '#engine/systems/combat'
+import { disengage, isSwingCommitted } from '#engine/systems/combat'
 import { halt, joinFormation } from '#engine/systems/movement'
 import type { World } from '#engine/world'
 import { fighting } from '../entity'
@@ -92,7 +92,10 @@ export function giveOrder(world: World, entity: Entity, order: Order, queue = fa
 	// told to attack what it was already swinging at, of its own accord or on the way somewhere: the swing goes on, and
 	// is not called off on the way (nothing is said of it)
 	const combat = entity.get(fighting)
-	const swing = combat && order.type === 'attack' && order.init.target !== undefined && combat.swingTarget === order.init.target ? combat.swing : 0
+	const same = combat && order.type === 'attack' && order.init.target !== undefined && combat.swingTarget === order.init.target
+	// and so does one past calling off, whatever it is told but to hold or to cast: the order waits for the blow (`landSwing`)
+	const swing = combat && (same || (order.type !== 'hold' && order.type !== 'cast' && isSwingCommitted(world, entity))) ? combat.swing : 0
+	const swingTarget = combat?.swingTarget ?? 0
 	if (combat && swing > 0) combat.swing = 0
 	// in the recovery after a blow (`AttackDef.recovery`): the order waits it out, unless the rules let it cut it short
 	if (combat?.recovery !== undefined && world.settings.combat.recoveryCancels(world, entity)) delete combat.recovery
@@ -102,7 +105,7 @@ export function giveOrder(world: World, entity: Entity, order: Order, queue = fa
 	entity.addOrder(order)
 	if (combat && swing > 0) {
 		combat.swing = swing
-		combat.swingTarget = order.init.target!
+		combat.swingTarget = swingTarget
 	}
 }
 

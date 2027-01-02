@@ -2637,6 +2637,16 @@ export class LiteGameClient {
 		return this.world.screen.groundAt(x, y)
 	}
 
+	/**
+	 * The point of the ground under a screen pixel, or, where there is no ground under it (past the edge of the land), the
+	 * nearest to it at the land's edge: where an order given out there sends to
+	 *
+	 * @beta
+	 */
+	groundToward(x: number, y: number): Vec2 {
+		return this.world.groundToward(x, y)
+	}
+
 	/** The four corners of the view on the ground as map points */
 	viewCorners(): Vec2[] {
 		return this.world.viewCorners()

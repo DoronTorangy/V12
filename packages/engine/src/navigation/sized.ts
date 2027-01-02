@@ -148,6 +148,11 @@ export class SizedNavigation implements Navigation {
 		})
 	}
 
+	/** Has the agent go round others at its full speed, or as any other, on its own size's navigation */
+	setNimble(id: number, nimble: boolean): void {
+		this.of(id).setNimble?.(id, nimble)
+	}
+
 	/** Sets the agent's top speed on its own size's navigation */
 	setSpeed(id: number, speed: number): void {
 		this.of(id).setSpeed(id, speed)

@@ -125,6 +125,8 @@ export function holdOff(world: World, entity: Entity, order: Order<WaitState>, t
 	const m = entity.get(moving)
 	// what does not walk does not wait: it fights from where it is or not at all
 	if (!m) return false
+	// nor one that goes straight in (`RuleSettings.combat.straightIn`): it takes no turns
+	if (world.settings.combat.straightIn(world, entity)) return false
 	const { state } = order
 	if (state.spot) {
 		// on its way in to a free place by a building: there, in reach, or stopped, it fights as ever

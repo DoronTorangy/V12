@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { tithefield } from '../src/centuries/maps/tithefield'
 import { begin, heroOfPlayer } from '../src/centuries/match'
 import { CLOCK } from '../src/centuries/numbers'
+import { report } from '../src/centuries/report'
 import { isToll, stallOf, TRADER_WARES } from '../src/centuries/traders'
 import { game } from './centuriesMatch'
 
@@ -20,6 +21,33 @@ const buys = (world: World, hero: Entity, stall: Entity, item: string) => {
 	run(world, 0.2)
 	return carried(hero).includes(item)
 }
+
+describe('the shop at home', () => {
+	it('sells to who is down, and what was bought is theirs as they are back; the traders do not', async () => {
+		const world = await field()
+		run(world, 1)
+		const hero = heroOfPlayer(world, 1)!
+		const shop = [...world.entities.values()].find(({ def, owner }) => def.id === 'rc.shop' && world.areAllies(owner, 1))!
+		const theirs = [...world.entities.values()].find(({ def, owner }) => def.id === 'rc.shop' && !world.areAllies(owner, 1))!
+		const camp = campsOf(world).filter(isToll)[0]
+		const stall = stallOf(world, camp)!
+		world.place(hero, { x: stall.pos.x + 3, z: stall.pos.z - 1 })
+		world.kill(hero, heroOfPlayer(world, 6)!)
+		run(world, 0.2)
+		stall.set(shopStock, [{ item: 'rc.redphial', count: 1, restock: 0 }])
+		expect(buys(world, hero, stall, 'rc.redphial')).toBe(false)
+		expect(buys(world, hero, theirs, 'rc.oxheart')).toBe(false)
+		expect(buys(world, hero, shop, 'rc.oxheart')).toBe(true)
+		const told = () => report(world, 1).match.down
+		expect(told()).toMatchObject({ shop: shop.id, undo: { item: 'rc.oxheart' } })
+		expect(told()!.bag[0]).toMatchObject({ item: 'rc.oxheart' })
+		expect(report(world, 2).match.down).toBeUndefined()
+		run(world, 60, () => hero.alive)
+		expect([hero.alive, hero.health, carried(hero)]).toEqual([true, hero.maxHealth, ['rc.oxheart']])
+		expect(told()).toBeUndefined()
+		world.dispose()
+	})
+})
 
 describe('the traders', () => {
 	it('sell to nobody until their guards are down, then to both sides, and not once those are back', async () => {

@@ -50,7 +50,8 @@ const abilities = [
 	innate({
 		id: 'stillair',
 		name: 'Still Air',
-		description: 'Standing still for a second, her next arrow flies farther and hits for a third more, and 15 on top',
+		description: 'Standing still for a second, her next arrow flies farther and hurts for {more} more',
+		values: { more: { amount: 15, scaling: { attackDamage: 0.33 } } },
 		effects: [
 			{
 				type: 'onHit',

@@ -66,7 +66,19 @@ export class AirNavigation implements Navigation {
 	// up here nothing is worked out ahead, so a flyer comes back exactly as it was
 	restoreAgent(id: number, save: AgentSave): void {
 		const { x, z, vx, vz, radius, speed, target, anchored, ghost, phasing } = save
-		this.flyers.set(id, { id, x, z, vx, vz, radius, speed, target: target && { x: target.x, z: target.z }, anchored, ghost, ...(phasing && { phasing }) })
+		this.flyers.set(id, {
+			id,
+			x,
+			z,
+			vx,
+			vz,
+			radius,
+			speed,
+			target: target && { x: target.x, z: target.z },
+			anchored,
+			ghost,
+			...(phasing && { phasing })
+		})
 	}
 
 	settle(): void {}
@@ -318,6 +330,10 @@ export class LayeredNavigation implements Navigation {
 		const layer = this.of(id)
 		if (layer.setPhasing) layer.setPhasing(id, phasing)
 		else layer.setGhost(id, phasing)
+	}
+
+	setNimble(id: number, nimble: boolean): void {
+		this.of(id).setNimble?.(id, nimble)
 	}
 
 	setSpeed(id: number, speed: number): void {

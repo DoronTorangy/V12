@@ -54,6 +54,8 @@ const unit: UnitTypeDef = {
 	}
 }
 
+/** What the moth that leaves a healed hero does */
+const MOTH = { amount: 15, scaling: { level: 5, abilityPower: 0.2 } }
 /** What the moths do to whoever they come to, one of hers or one of theirs */
 const TOUCH: EffectDef[] = [
 	{
@@ -98,8 +100,8 @@ const abilities = [
 	innate({
 		id: 'totheflame',
 		name: 'To the Flame',
-		description:
-			'Whenever she heals a hero, a moth leaves them for the nearest enemy hero: 15 damage and 5 for each of her levels, and a fifth of her magic power',
+		description: 'Whenever she heals a hero, a moth leaves them for the nearest enemy hero, and hurts them for {damage}',
+		values: { damage: MOTH },
 		effects: []
 	}),
 	along({
@@ -272,7 +274,7 @@ export const sylie: HeroPart = {
 				entity.set(moth, { at: world.time })
 				launchMissile(
 					{ world, caster: source, ability: world.registry.ability('totheflame'), level: 1, target: enemy, point: { ...enemy.pos }, origin: entity },
-					{ type: 'missile', homing: true, speed: 9, effects: [{ type: 'damage', amount: 15, scaling: { level: 5, abilityPower: 0.2 } }] }
+					{ type: 'missile', homing: true, speed: 9, effects: [{ type: 'damage', ...MOTH }] }
 				)
 			}
 		})

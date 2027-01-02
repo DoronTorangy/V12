@@ -39,8 +39,6 @@ export interface Post {
 	/** Over the ground, in cells */
 	lift?: number
 	watches?: Point | (() => Point)
-	/** They stand as their people's soldiers do, and not turned as their pose has it */
-	square?: boolean
 }
 
 /** One of them on the place */
@@ -127,7 +125,7 @@ export class Stood {
 		prop.alpha = this.alpha
 		// (who is not seen is out of the picture, far to the side and under the ground: what glows on them would still be seen)
 		const at = this.alpha > 0 ? post.at : { x: post.at.x + 80, z: post.at.z }
-		prop.place(at, this.facing + (post.square ? 0 : (posed(this.hero).pose.turn ?? 0)))
+		prop.place(at, this.facing + (posed(this.hero).pose.turn ?? 0))
 		prop.root.position.y = this.alpha > 0 ? this.ground - SHAPES[this.hero].drop * this.scale : -60
 		if (gesture && (gesture.at += dt) >= gesture.long) this.gesture = undefined
 		// (kept once it is over: what it left burning out is still its own to take away)

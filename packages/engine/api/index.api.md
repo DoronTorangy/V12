@@ -5336,6 +5336,10 @@ unit: Check<string>;
 }>, DefinedCommand<"sell", {
 entity: Check<number>;
 item: Check<number>;
+}>, DefinedCommand<"moveItem", {
+entity: Check<number>;
+item: Check<number>;
+slot: Check<number>;
 }>, DefinedCommand<"undoBuy", {
 hero: Check<number>;
 purchase: Check<number | undefined>;
@@ -7645,6 +7649,16 @@ export interface Moved {
 
 // @beta
 export const movedBy: Component<Moved, Moved>;
+
+// @beta
+export function moveItem(world: World, entity: Entity, instanceId: number, slot: number): boolean;
+
+// @internal
+export const moveItemCommand: DefinedCommand<"moveItem", {
+entity: Check<number>;
+item: Check<number>;
+slot: Check<number>;
+}>;
 
 // @beta
 export interface MovementState {
@@ -10806,6 +10820,7 @@ export function shopNear(world: World, entity: Entity): Entity | undefined;
 
 // @beta
 export interface ShopSettings {
+    fallen?: (world: World, hero: Entity, shop: Entity) => boolean;
     undo: number;
 }
 

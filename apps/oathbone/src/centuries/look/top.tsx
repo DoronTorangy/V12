@@ -1,6 +1,8 @@
 /** What everybody is told at the top: the score of both sides, the clock with the hour of the day, and what comes next. One's own side's faces at the left */
 import { createMemo, For, Index, type JSX, Show } from 'solid-js'
+import { partOf } from '../client/kit'
 import type { Side } from '../numbers'
+import { resourceOf } from '../resources'
 import { MIDDLE } from '../maps/tithefield'
 import { Sign } from './faces'
 import { goTo } from './hand'
@@ -108,7 +110,9 @@ export function Friends({ client }: Part): JSX.Element {
 								<Show when={friend().back}>{(back) => <strong>{back()}</strong>}</Show>
 								<b>{friend().level}</b>
 								<i style={{ '--part': friend().health ?? 0 }} />
-								<i class='rc-mana' style={{ '--part': friend().mana ?? 0 }} />
+								<Show when={friend().mana !== undefined}>
+									<i class='rc-mana' style={{ '--part': friend().mana, '--pays': resourceOf(partOf(friend().hero).unit).color }} />
+								</Show>
 							</button>
 						)}
 					</Show>

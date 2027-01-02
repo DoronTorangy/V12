@@ -64,6 +64,8 @@ export interface PlayerActions {
 	cancelTraining(building: number, index: number): void
 	/** Uses an item of the hero's by its slot, and picks one up to drop or hand over */
 	useItem(item: number, queue?: boolean): void
+	/** Puts an item a hero of the player's carries into another of its slots, from 0: what was there goes where it came from @beta */
+	moveItem(hero: number, item: number, slot: number): void
 	/** Picks up the item in this slot to drop or hand over */
 	startDrop(item: number): void
 	/** Quick cast: a key casts at the pointer at once, without a click to say where */

@@ -2,6 +2,8 @@
 import type { AbilityDef, BuffDef, EffectDef, Entity, UnitTypeDef, World } from '@v12-engine/engine'
 import { applyBuff, defineComponent, endZone, exactMath, hasBuff, removeBuff, runEffects, walkingChannel } from '@v12-engine/engine'
 import { along, great, innate, self, spot } from '../kit'
+import { builtPool } from '../resources'
+import { builds } from './built'
 import type { HeroPart } from './part'
 
 /** The fire she pours: how far and how wide, and for how long */
@@ -31,8 +33,6 @@ const unit: UnitTypeDef = {
 	stats: {
 		health: 610,
 		healthRegen: 1.5,
-		mana: 310,
-		manaRegen: 1.7,
 		attackDamage: 60,
 		attackSpeed: 0.68,
 		attackRange: 1.4,
@@ -42,15 +42,24 @@ const unit: UnitTypeDef = {
 	},
 	sight: 13,
 	attacks: [{ damagePoint: 0.4, acquisitionRange: 6 }],
+	pools: builtPool('heat', 'Heat', '#e8622c', 'rc.whitehot'),
 	hero: {
 		growth: {
-			stats: { health: 98, mana: 40, attackDamage: 3.4, armor: 4.2, magicResist: 1.4, healthRegen: 0.14, manaRegen: 0.1 },
+			stats: { health: 98, attackDamage: 3.4, armor: 4.2, magicResist: 1.4, healthRegen: 0.14 },
 			percent: { attackSpeed: 0.022 }
 		},
 		learns: ['heartfire', 'burntquills', 'cinderleap', 'phoenixfire'],
 		innate: 'bankedcoals'
 	}
 }
+
+/** Blows given and taken heat her up (`built.ts`) */
+const heat = builds({
+	hero: unit.id,
+	pool: 'heat',
+	buff: { id: 'rc.whitehot', name: 'White Hot' },
+	spend: ['heartfire', 'burntquills', 'cinderleap']
+})
 
 /** The ember is closed before its time: somebody stunned her */
 function closes(world: World, one: Entity): void {
@@ -63,7 +72,11 @@ const abilities: AbilityDef[] = [
 		id: 'bankedcoals',
 		name: 'Banked Coals',
 		description:
-			'Out of fights for 4 seconds she begins to store heat, up to four coals. Each of her next blows spends one: it hurts more, sets alight, and warms her back',
+			'Out of fights for 4 seconds she begins to store heat, up to four coals. Each of her next blows spends one: {damage} more, it sets alight, and gives her back {back} health',
+		values: {
+			damage: { amount: 12, scaling: { level: 3, abilityPower: 0.1 } },
+			back: { amount: 16, scaling: { level: 4, abilityPower: 0.1 } }
+		},
 		effects: [{ type: 'outOfFights', buff: 'rc.banking', after: 4 }]
 	}),
 	along({
@@ -73,7 +86,6 @@ const abilities: AbilityDef[] = [
 			'Opens the ember at her heart: for a second and a half fire pours out of it to where you point, and turns as you turn it. {damage} every quarter of a second to all in it, who are set alight. She walks slowly meanwhile and does not strike',
 		hotkey: 'Q',
 		range: POURS.length,
-		manaCost: [50, 55, 60, 65],
 		cooldown: [8, 7.5, 7, 6.5],
 		aim: { shape: 'cone', length: POURS.length, angle: POURS.angle },
 		effects: [
@@ -100,7 +112,6 @@ const abilities: AbilityDef[] = [
 		description: 'A fan of burning feathers through everybody before her: {damage}. Whoever burns already is slowed, and the rest are set alight',
 		hotkey: 'W',
 		range: 7,
-		manaCost: 50,
 		cooldown: [10, 9, 8, 7],
 		// (all seven of them, and not the one in the middle)
 		aim: { shape: 'cone', length: 7, angle: 0.93 },
@@ -132,7 +143,6 @@ const abilities: AbilityDef[] = [
 		hotkey: 'E',
 		target: 'direction',
 		range: 5.5,
-		manaCost: 60,
 		cooldown: [16, 14.5, 13, 11.5],
 		castTime: 0.1,
 		effects: [
@@ -161,6 +171,7 @@ const abilities: AbilityDef[] = [
 			description:
 				'She is a fire for 8 seconds: all near her burn, and her blows are faster. The ground burns where she has walked: it sets enemies alight, and back on it she is faster and heals. If she falls, she gets up again with a third of her health',
 			hotkey: 'R',
+			manaCost: 0,
 			cooldown: [110, 95, 80],
 			castTime: 0.4,
 			effects: [{ type: 'buff', buff: 'rc.aflame', on: 'caster' }]
@@ -269,8 +280,9 @@ export const ashka: HeroPart = {
 	unit,
 	build: 'attack',
 	abilities,
-	buffs,
-	components: [trail],
+	buffs: [...buffs, ...heat.buffs],
+	components: [trail, ...heat.components],
+	hooks: heat.hooks,
 	systems: [
 		{
 			name: 'rc.ashka.pours',

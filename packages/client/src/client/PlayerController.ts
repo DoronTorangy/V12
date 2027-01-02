@@ -45,6 +45,7 @@ export type PlayerController = Pick<
 	| 'mode'
 	| 'movers'
 	| 'moveGroup'
+	| 'moveItem'
 	| 'noManaCosts'
 	| 'onAnswered'
 	| 'onFocus'

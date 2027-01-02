@@ -4,6 +4,8 @@
  */
 import type { Entity, StatChange, StatField, StatKey } from '@v12-engine/engine'
 import { inventorySlots } from '@v12-engine/engine'
+import { HEROES } from './heroes/index'
+import { resourceOf } from './resources'
 
 export type Trade = 'fighter' | 'marksman' | 'assassin' | 'mage' | 'tank' | 'support'
 /** What of an item is worth more to one than to another: what it gives to hit with, and what it gives to magic */
@@ -63,8 +65,13 @@ export const shareFor = (hero: string | undefined, of: Share): number => {
 	const trade = tradeOf(hero)
 	return trade ? SHARES[trade][of] : 1
 }
+let without: ReadonlySet<string> | undefined
+/** Whether a hero pays with something else than mana, or with nothing: there is no mana to give them */
+export const isManaless = (hero: string | undefined): boolean =>
+	hero !== undefined && (without ??= new Set(HEROES.flatMap(({ unit }) => (resourceOf(unit).scheme === 'mana' ? [] : [unit.id])))).has(hero)
 /** The same of a stat an item gives */
 export const shareOfStat = (hero: string | undefined, stat: string): number => {
+	if (stat === 'mana' || stat === 'manaRegen') return isManaless(hero) ? 0 : 1
 	const of = OF[stat as StatKey]
 	return of ? shareFor(hero, of) : 1
 }

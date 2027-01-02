@@ -6,6 +6,7 @@ import {
 	defineComponent,
 	defineHook,
 	type EffectOf,
+	engineMessage,
 	type Entity,
 	exactMath,
 	fighting,
@@ -48,8 +49,6 @@ const unit: UnitTypeDef = {
 	stats: {
 		health: 630,
 		healthRegen: 1.2,
-		mana: 290,
-		manaRegen: 1.5,
 		attackDamage: 64,
 		attackSpeed: 0.95,
 		attackRange: 5,
@@ -61,7 +60,7 @@ const unit: UnitTypeDef = {
 	attacks: [{ damagePoint: 0.22, acquisitionRange: 7, projectileSpeed: 26 }],
 	hero: {
 		growth: {
-			stats: { health: 100, mana: 36, attackDamage: 3.6, armor: 4.3, magicResist: 1.4, healthRegen: 0.12, manaRegen: 0.08 },
+			stats: { health: 100, attackDamage: 3.6, armor: 4.3, magicResist: 1.4, healthRegen: 0.12 },
 			percent: { attackSpeed: 0.02 }
 		},
 		learns: ['bothatonce', 'slagladle', 'loadontherun', 'wholekeg'],
@@ -82,10 +81,9 @@ const abilities = [
 		id: 'bothatonce',
 		name: 'Both At Once',
 		description:
-			'Fires both ahead: {damage} physical damage, half as much again up close. Enemies are pushed back, and so is he. It takes two shells',
+			'Fires both ahead: {damage} physical damage, half as much again up close. Enemies are pushed back, and so is he. It takes two shells, or the one he has left, and cannot be done while he loads',
 		hotkey: 'Q',
 		range: 4.5,
-		manaCost: [55, 60, 65, 70],
 		cooldown: [11, 10, 9, 8],
 		castTime: 0.2,
 		aim: { shape: 'cone', length: 4.5, angle: 1 },
@@ -123,7 +121,6 @@ const abilities = [
 		description: 'Pours burning slag on the ground for 4 seconds: {damage} every quarter of a second to who stands in it, and it slows',
 		hotkey: 'W',
 		range: 6,
-		manaCost: [60, 65, 70, 75],
 		cooldown: [15, 14, 13, 12],
 		effects: [
 			{
@@ -144,7 +141,6 @@ const abilities = [
 		description:
 			'For 3 seconds he runs a quarter, 30%, 35% or 40% faster. One shell goes in at once, and another every 0.6 seconds as long as he keeps moving, up to four',
 		hotkey: 'E',
-		manaCost: 40,
 		cooldown: [14, 12, 10, 8],
 		castTime: 0,
 		// when there is something to load
@@ -158,6 +154,7 @@ const abilities = [
 			description:
 				'Ties the keg to his barrels. For 7 seconds he never loads, every shot goes through everybody, and he has 15, 30 or 45 attack more',
 			hotkey: 'R',
+			manaCost: 0,
 			castTime: 0.3,
 			effects: [{ type: 'buff', buff: 'rc.keg', on: 'caster' }, { type: 'removeBuff', buff: 'rc.loading', on: 'caster' }, { type: 'resetAttack' }]
 		})
@@ -232,6 +229,15 @@ export const cobb: HeroPart = {
 	buffs,
 	components: [shot, running],
 	hooks: [
+		defineHook({
+			hook: 'canCast',
+			id: 'rc.cobb.empty',
+			// (he has no mana: what he shoots with is all he pays with)
+			run(world, event) {
+				if (event.ability.id !== 'bothatonce' || world.cheats.noManaCosts || !hasBuff(event.caster, 'rc.loading')) return
+				event.cancel(engineMessage('notEnough', { resource: 'shells' }))
+			}
+		}),
 		defineHook({
 			hook: 'beforeAttack',
 			id: 'rc.cobb.spray',

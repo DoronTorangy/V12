@@ -185,6 +185,14 @@ const inside: Omit<BuffDef, 'id' | 'description'> = {
 }
 
 const buffs: BuffDef[] = [
+	{
+		id: 'rc.chipped',
+		name: 'Stapled',
+		description: 'Until the next shard may come off him',
+		duration: STAPLED.rest,
+		stacking: 'refresh',
+		dispellable: false
+	},
 	{ id: 'rc.glazed', name: 'Glazeguard', duration: 5, stacking: 'refresh', shield: [110, 180, 250, 320], shieldScaling: { health: 0.07 } },
 	{
 		// (nothing in it that counts as a hold, or the stun at the wall would be a second one, and half as long)
@@ -318,6 +326,7 @@ export const corm: HeroPart = {
 				if (target.def.id !== unit.id || !target.alive || dealt < target.maxHealth * STAPLED.hard) return
 				if (world.time < (target.get(stapled)?.next ?? 0)) return
 				target.set(stapled, { next: world.time + STAPLED.rest })
+				applyBuff(world, target, 'rc.chipped', undefined, target)
 				const way = world.rng.next() * Math.PI * 2
 				const at = { x: target.pos.x + exactMath.sin(way) * 2.4, z: target.pos.z + exactMath.cos(way) * 2.4 }
 				world.spawn(SHARD, target.owner, at, { lifetime: STAPLED.lies }).set(shard, { of: target.id })

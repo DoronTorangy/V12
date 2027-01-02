@@ -5,6 +5,8 @@ import { scaled } from './abilities/scaled'
 import { defineComponent } from './components'
 import { type AbilityDef, at, type PoolDef } from './defs'
 import type { Entity } from './entity'
+import { heroRevived } from './engineEvents'
+import { defineListener } from './events'
 import { hypot } from './exactMath'
 import { defineHook } from './hooks'
 import type { Vec2 } from './math'
@@ -156,7 +158,15 @@ const gainEffect = /* @__PURE__ */ defineEffect({
 			changePool(world, entity, effect.pool, amount)
 		}
 	},
-	fields: [{ path: 'pool', kind: 'text', hint: 'Which of the pools of what it reaches it fills (energy, fury, heat…): it empties it with an amount under 0' }, 'amount', 'scaling']
+	fields: [
+		{
+			path: 'pool',
+			kind: 'text',
+			hint: 'Which of the pools of what it reaches it fills (energy, fury, heat…): it empties it with an amount under 0'
+		},
+		'amount',
+		'scaling'
+	]
 })
 
 /** Pools filling and emptying by themselves: back each second, decaying, filled by walking, reloaded */
@@ -217,6 +227,20 @@ function drainBuffs(world: World, dt: number): void {
 		}
 	}
 }
+
+/** A hero back in the world has what a new one has of each pool, as its health and mana are whole again */
+const backAnew = defineListener({
+	id: 'core.resources.revived',
+	event: heroRevived,
+	run(world, hero) {
+		const state = hero.get(pools)
+		const defs = hero.def.pools
+		if (!state || !defs) return
+		delete state.quiet
+		delete state.empty
+		for (const pool in defs) setPool(world, hero, state, pool, defs[pool], defs[pool].start ?? defs[pool].max)
+	}
+})
 
 /** Pools by themselves, and what buffs drain: after the abilities have gone off this tick */
 const poolsSystem: System = {
@@ -291,6 +315,7 @@ export function resourcesPack(): GamePack {
 		components: [pools],
 		effects: [gainEffect],
 		systems: [poolsSystem],
+		listeners: [backAnew],
 		hooks: [ready, grown, paid, shot]
 	}
 }

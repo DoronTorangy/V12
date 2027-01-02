@@ -5,9 +5,11 @@
 .rc-shop {
 	--oak: url('/images/ui/oak/face.webp');
 	position: absolute;
-	inset-block-start: max(62px, 1.1em);
-	inset-inline-start: 1.1em;
+	/* (in the middle; what it is dragged by is its `transform`, and its edge of iron stands out a little) */
+	inset: 0;
+	margin: auto;
 	width: 56.4em;
+	height: fit-content;
 	max-width: calc(100% - 2.2em);
 	display: grid;
 	grid-template: 'head head' auto 'left told' 1fr 'bag told' auto / 1fr 15.6em;
@@ -41,7 +43,7 @@
 @keyframes rc-shop-in {
 	from {
 		opacity: 0;
-		translate: -1.2em 0;
+		translate: 0 0.8em;
 	}
 }
 @media (prefers-reduced-motion: reduce) {
@@ -62,6 +64,11 @@
 	display: flex;
 	align-items: center;
 	gap: 1.2em;
+	cursor: grab;
+	touch-action: none;
+}
+.rc-shop-head:active:not(:has(:is(input, button):active)) {
+	cursor: grabbing;
 }
 .rc-shop-head h2 {
 	font-family: 'Alegreya', Georgia, serif;

@@ -2,7 +2,7 @@ import type { SessionEvent, Vec2 } from '@v12-engine/engine'
 import type { EntityView, GameState } from './GameState'
 import type { PingMode } from './PlayerController'
 import type { MixerOptions } from './AppMixer'
-import type { Hearing } from './SoundPlayer'
+import type { Hearing, SoundTweak } from './SoundPlayer'
 import type { SoundDef } from './soundDefs'
 
 /**
@@ -97,6 +97,17 @@ export interface SoundContext {
 }
 
 /**
+ * How loud one play of a blow or a spell is, by who it comes from (`SoundSet.mixFor`): `volume` times what would be, and
+ * the rest of `SoundTweak`. Nothing leaves it as it is
+ *
+ * @beta
+ */
+export type SoundMixer = (
+	heard: { sound: string; kind: 'attack' | 'hit' | 'cast' | 'strike'; source: EntityView },
+	state: GameState
+) => (SoundTweak & { volume?: number }) | undefined
+
+/**
  * The sounds of a game: what each unit, building and ability sounds like, and the music and the ambience
  *
  * @beta
@@ -111,6 +122,8 @@ export interface SoundSet {
 	defs?: Record<string, SoundDef>
 	/** What an event sounds like, decided in code, over what the set declares: see `SoundChooser` */
 	soundFor?: SoundChooser
+	/** The mix of swings, shots, blows and spells by who they come from (the player's own over the rest): see `SoundMixer` */
+	mixFor?: SoundMixer
 	/** A footstep, for every unit whose type names none (`EntitySounds.foot`): sounded at each `foot` mark of the clip it walks with */
 	footstep?: string
 	/** For every unit */

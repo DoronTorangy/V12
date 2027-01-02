@@ -7,7 +7,7 @@ import { completeOrder } from '#engine/orders/queue'
 import type { Entity, Order } from '#engine/entity'
 import type { System } from '#engine/registry'
 import type { World } from '#engine/world'
-import { cancelSwing } from './combat'
+import { cancelSwing, landSwing } from './combat'
 import { fighting } from '#engine/entity'
 import { halt } from './movement'
 import { dashing } from '../dashing'
@@ -33,6 +33,8 @@ export const orderSystem: System = {
 			// in the air, on a leap or thrown, or dragged by a pull: what it was doing goes on when it is let go
 			const dash = entity.get(dashing)
 			if (dash && (dash.height || dash.pulled)) continue
+			// a swing past calling off strikes first (`RuleSettings.combat.swingCommit`), and what it was told goes on in the same tick
+			if (!dash && (landSwing(world, entity, dt) || !entity.alive)) continue
 			// in the recovery after a blow (`AttackDef.recovery`): held, what it was told waits until it is over
 			if (entity.get(fighting)?.recovery !== undefined) continue
 			const order = entity.orders[0]

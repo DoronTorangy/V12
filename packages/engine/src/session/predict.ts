@@ -56,6 +56,8 @@ export interface PredictorHost {
 	readonly registry: Registry
 	readonly tickRate: number
 	findPath(from: Vec2, to: Vec2, flying?: boolean): Vec2[] | null
+	/** The nearest ground one can walk, within so many cells of a point */
+	closestPoint?(point: Vec2, reach: number): Vec2 | null
 }
 
 /** Further off than this, what was shown was no walk: it is put where it is, at once (the screen's own judge of a jump) */
@@ -73,6 +75,8 @@ const SLOW = 0.6
 const HELD = 2
 /** Seconds without a report past what the line takes for which a unit walks on alone: then it stands until one comes */
 const ALONE = 0.3
+/** How far from a point sent to ground to walk on is looked for, in cells: as far as any map goes */
+const FAR_OFF = 1000
 /** Commands not answered that are kept, at most */
 const KEPT = 64
 
@@ -101,6 +105,8 @@ interface Intent {
 	dead?: boolean
 	/** What it turns to where it stands */
 	face?: Vec2
+	/** It calls a swing off whenever it comes: to stop, to hold, to cast */
+	cuts?: boolean
 }
 
 /** A command on its way, or there and not answered */
@@ -353,7 +359,15 @@ export class Predictor {
 	/** A way from a point to another, along the ground the player knows; straight where none is found */
 	private way(walker: Walker, fromX: number, fromZ: number, x: number, z: number, range: number, target?: EntityId, holds?: boolean): Walk {
 		const from = { x: fromX, z: fromZ }
-		const corners = walker.def.flying ? undefined : this.host.findPath(from, { x, z })
+		let corners = walker.def.flying ? undefined : this.host.findPath(from, { x, z })
+		if (!corners?.length && !walker.def.flying && target === undefined) {
+			// sent to where nobody stands (off the map, into rock): up to the nearest place one can, as the host has it
+			const near = this.host.closestPoint?.({ x, z }, FAR_OFF)
+			if (near) {
+				;({ x, z } = near)
+				corners = this.host.findPath(from, near)
+			}
+		}
 		const walk: Walk = { x, z, range, target, holds, corners: corners?.length ? corners : [{ x, z }], from }
 		this.aim(walk)
 		return walk
@@ -429,9 +443,9 @@ export class Predictor {
 				return target && this.foe(target) ? this.strike(walker, target) : this.advance(walker, command.point)
 			}
 			case 'stop':
-				return {}
+				return { cuts: true }
 			case 'cast':
-				return this.cast(walker, command.ability, command.target, command.point)
+				return this.cutting(this.cast(walker, command.ability, command.target, command.point))
 			case 'order':
 				break
 			default:
@@ -448,12 +462,16 @@ export class Predictor {
 			case 'follow':
 				return target && this.upTo(walker, target, FOLLOW_DISTANCE)
 			case 'hold':
-				return { dead: true }
+				return { dead: true, cuts: true }
 			case 'cast':
-				return this.cast(walker, order.ability, order.target, order.point)
+				return this.cutting(this.cast(walker, order.ability, order.target, order.point))
 			default:
 				return undefined
 		}
+	}
+
+	private cutting(intent: Intent | undefined): Intent | undefined {
+		return intent && { ...intent, cuts: true }
 	}
 
 	/** Whether a unit has something to do already, so that what is queued waits */
@@ -484,6 +502,8 @@ export class Predictor {
 	private strike(walker: Walker, target: EntityState): Intent | undefined {
 		const attack = walker.def.attacks?.[0]
 		if (!attack) return this.to(walker, target)
+		// (it is swinging at it: it goes on as it was, though the target has stepped back a little)
+		if (walker.motion?.swings === target.id) return { dead: true, face: target }
 		const def = this.host.registry.unit(target.type)
 		const range = attackStat(this.statsOf(walker), attack, 'range') + (def.kind === 'unit' ? 0 : STRUCTURE_REACH)
 		// (in range already it stands where it is: the margin is for one that has to walk)
@@ -637,9 +657,23 @@ export class Predictor {
 		const to = this.now!
 		let at = walker.tick
 		let next = 0
+		// what waits for a blow past calling off, and until when
+		const { lands } = motion
+		let landed = lands ? walker.tick + lands[1] : 0
+		let waits: Intent | undefined
 		for (;;) {
-			while (!deaf && next < sent.length && sent[next].at <= at + 1e-6) {
-				const intent = sent[next++].intents?.get(walker.id)
+			while (!deaf && ((waits && at >= landed - 1e-6) || (next < sent.length && sent[next].at <= at + 1e-6))) {
+				let intent = waits
+				if (waits && at >= landed - 1e-6) waits = undefined
+				else {
+					intent = sent[next++].intents?.get(walker.id)
+					if (!intent) continue
+					const held = !!lands && !intent.cuts && at >= walker.tick + lands[0] - 1e-6 && at < landed - 1e-6
+					waits = held ? intent : undefined
+					if (held) continue
+					// (called off, there is no blow to wait for)
+					landed = 0
+				}
 				if (!intent) continue
 				this.walk = intent.walk
 				this.leg = 0
@@ -649,6 +683,7 @@ export class Predictor {
 			if (at >= to - 1e-6) break
 			let end = Math.min(at + 1, to)
 			if (!deaf && next < sent.length) end = Math.min(end, sent[next].at)
+			if (waits) end = Math.min(end, landed)
 			// (a whole tick's step, gone as much of as has passed: the host's own steps are whole, and a walk starts with one)
 			const { x, z, f } = this
 			this.step(walker, motion, 1 / tickRate)

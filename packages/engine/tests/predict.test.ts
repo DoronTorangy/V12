@@ -8,10 +8,13 @@ import {
 	loopback,
 	type PlayerCommand,
 	type RemoteSession,
+	fighting,
 	type Rules,
+	type RuleSettingsInit,
 	SessionHost,
 	type Transport,
-	type Vec2
+	type Vec2,
+	type World
 } from '@v12-engine/engine'
 import { fixtureGame, testWorld } from '@v12-engine/engine/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -43,8 +46,9 @@ function numbers(seed = 11): () => number {
 	return () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
 }
 
-async function online(line: Line = {}, options: { predict?: boolean; old?: 'host' } = {}) {
-	const world = await testWorld(game(), { size: 64 })
+async function online(line: Line = {}, options: { predict?: boolean; old?: 'host'; settings?: RuleSettingsInit } = {}) {
+	const played = (): Rules => ({ ...game(), ...(options.settings && { settings: options.settings }) })
+	const world = await testWorld(played(), { size: 64 })
 	const hero = world.spawn('hero', PLAYER, { x: 20, z: 20 })
 	const host = new SessionHost(world, { sendRate: 30 })
 	const ends = () => loopback({ ...line, random: numbers() })
@@ -56,7 +60,7 @@ async function online(line: Line = {}, options: { predict?: boolean; old?: 'host
 		host.connect(PLAYER, server)
 	}
 	const [page, server] = ends()
-	const joining = connect(page, { rules: game(), limits: { buffer: 1 }, ...(options.predict !== false && { predict: (_unit, def) => !!def.hero }) })
+	const joining = connect(page, { rules: played(), limits: { buffer: 1 }, ...(options.predict !== false && { predict: (_unit, def) => !!def.hero }) })
 	join(server)
 	let session!: RemoteSession
 	void joining.then((made) => (session = made))
@@ -132,6 +136,12 @@ beforeEach(() => {
 afterEach(() => {
 	vi.useRealTimers()
 })
+
+/** One who stands there, whatever comes */
+const stands = (world: World, x: number, z: number) => {
+	const one = world.spawn('soldier', PLAYER, { x, z })
+	world.issue({ type: 'order', player: PLAYER, entities: [one.id], order: { type: 'hold' } })
+}
 
 const LINES: [string, Line][] = [
 	['80 ms there and back', { latency: 40 }],
@@ -346,4 +356,65 @@ it('tells how units move only to who may command them', async () => {
 	host.update(0.1)
 	expect(said.at(-1)?.motion?.units.map(({ id }) => id)).toEqual([mine.id])
 	host.dispose()
+})
+
+describe('a swing its player predicts', () => {
+	/** The hero swinging at somebody beside it, so long before the blow */
+	async function swinging(left: number) {
+		const made = await online({ latency: 40 }, { settings: { combat: { swingCommit: () => 0.3, swingSlack: () => 3 } } })
+		const { world, hero, frame, order } = made
+		const target = world.spawn('worker', 2, { x: hero.pos.x + 1.4, z: hero.pos.z })
+		target.health = target.maxHealth = 1e5
+		made.pass(300)
+		order('attack', undefined, { order: { type: 'attack', target: target.id } })
+		const swing = () => hero.get(fighting)!.swing
+		for (let i = 0; i < 1000 && !(swing() > 0 && swing() <= left); i++) frame()
+		expect(swing()).toBeGreaterThan(0)
+		return { ...made, target }
+	}
+
+	it.each(LINES)('goes round those in its way at its full speed as the host has it, over %s', async (_name, line) => {
+		const { world, hero, order, pass, off, jump } = await online(line, { settings: { movement: { nimble: () => true, makesWay: () => false } } })
+		for (const [x, z] of [
+			[25, 19.6],
+			[25, 20.6],
+			[28, 21.4],
+			[31, 20]
+		])
+			stands(world, x, z)
+		// and one who comes the other way
+		const walker = world.spawn('soldier', PLAYER, { x: 41, z: 20.3 })
+		world.issue({ type: 'order', player: PLAYER, entities: [walker.id], order: { type: 'move', point: { x: 22, z: 20.3 } } })
+		order('move', { x: 40, z: 20 })
+		pass(7000)
+		expect(Math.hypot(hero.pos.x - 40, hero.pos.z - 20)).toBeLessThan(0.3)
+		expect(off().most).toBeLessThan(0.9)
+		expect(jump()).toBeLessThan(STEP * 2.5)
+	})
+
+	it('stays where it is when told again to attack whom it swings at, who has stepped back a little', async () => {
+		const { world, target, hero, order, pass, frame, shown } = await swinging(0.3)
+		world.place(target, { x: hero.pos.x + 4, z: hero.pos.z })
+		pass(60)
+		const at = { ...shown()! }
+		order('attack', undefined, { order: { type: 'attack', target: target.id } })
+		// (until the blow is over the hero is not seen to move at all: a hair of a step cuts the swing on the screen)
+		let most = 0
+		for (let i = 0; i < 9; i++) {
+			frame()
+			most = Math.max(most, Math.hypot(shown()!.x - at.x, shown()!.z - at.z))
+		}
+		expect(most).toBeLessThan(0.005)
+	})
+
+	it('waits for a blow past calling off, and then goes, where the host has it', async () => {
+		const { target, order, pass, off, jump, apart } = await swinging(0.3)
+		const before = target.health
+		order('move', { x: 12, z: 20 })
+		pass(2500)
+		expect(target.health).toBeLessThan(before)
+		expect(off().most).toBeLessThan(0.25)
+		expect(jump()).toBeLessThan(STEP * 3)
+		expect(apart()).toBeLessThan(0.05)
+	})
 })

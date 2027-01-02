@@ -20,6 +20,7 @@ import {
 	type World
 } from '@v12-engine/engine'
 import { along, foe, great, heroesNear, innate, spot } from '../kit'
+import { energyPool } from '../resources'
 import type { HeroPart } from './part'
 
 /** How far off she knows of the hurt, and how hurt they have to be */
@@ -54,8 +55,6 @@ const unit: UnitTypeDef = {
 	stats: {
 		health: 590,
 		healthRegen: 1.5,
-		mana: 300,
-		manaRegen: 1.7,
 		attackDamage: 62,
 		attackSpeed: 0.7,
 		attackRange: 1.3,
@@ -65,9 +64,10 @@ const unit: UnitTypeDef = {
 	},
 	sight: 13,
 	attacks: [{ damagePoint: 0.35, acquisitionRange: 6 }],
+	pools: energyPool,
 	hero: {
 		growth: {
-			stats: { health: 92, mana: 38, attackDamage: 3.5, armor: 4, magicResist: 1.3, healthRegen: 0.12, manaRegen: 0.1 },
+			stats: { health: 92, attackDamage: 3.5, armor: 4, magicResist: 1.3, healthRegen: 0.12 },
 			percent: { attackSpeed: 0.025 }
 		},
 		learns: ['drawnblades', 'cocoon', 'webline', 'redthread'],
@@ -123,7 +123,7 @@ const abilities = [
 			'Two quick cuts ahead: {damage} physical damage, then as much again. On somebody with nobody of their own near, the second does {alone} more. Beasts are cut deeper by both',
 		hotkey: 'Q',
 		range: 3.2,
-		manaCost: [35, 40, 45, 50],
+		cost: { energy: 50 },
 		cooldown: [7, 6.5, 6, 5.5],
 		castTime: 0.15,
 		values: { alone: { amount: [50, 80, 110, 140], scaling: { attackDamage: 0.5 } } },
@@ -152,7 +152,7 @@ const abilities = [
 		description: 'Spins one enemy up from head to foot: out of the fight for 1.25 seconds, and hurt as it tears',
 		hotkey: 'W',
 		range: 5.5,
-		manaCost: [60, 65, 70, 75],
+		cost: { energy: 60 },
 		cooldown: [15, 14, 13, 12],
 		effects: [{ type: 'missile', homing: true, speed: 20, effects: [{ type: 'buff', buff: 'rc.cocooned' }] }]
 	}),
@@ -164,7 +164,7 @@ const abilities = [
 			'On a thread to an enemy, past everybody else: {damage} physical damage as she lands on them. It sticks to walls and cliffs too, and swings her there: to the far side, if she points beyond the middle',
 		hotkey: 'E',
 		range: 6.5,
-		manaCost: 50,
+		cost: { energy: 50 },
 		cooldown: [14, 12.5, 11, 9.5],
 		castTime: 0.1,
 		values: { damage: LANDS },
@@ -184,6 +184,7 @@ const abilities = [
 			description:
 				'Cuts a hero she picks for {cut} physical damage and leaves a red thread in them. Press again within 4 seconds, twice at most, to cut another, or the same one: nobody can touch her during a cut. Then the thread is pulled tight: {tight} to all on it, and more the farther apart they are',
 			hotkey: 'R',
+			manaCost: 0,
 			targets: { enemies: true, heroes: true, kinds: ['unit'] },
 			range: THREAD.reach,
 			cooldown: [100, 85, 70],

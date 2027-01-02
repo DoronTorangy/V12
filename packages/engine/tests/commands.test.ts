@@ -110,6 +110,7 @@ describe('commands', () => {
 			'autocast',
 			'buy',
 			'sell',
+			'moveItem',
 			'learn',
 			'revive',
 			'stop',

@@ -2,8 +2,9 @@
  * What The Red Centuries sounds like: the campaign's folk, spells, land and music (`src/look/sounds.ts`), the abilities, items and structures that are
  * only here, and what is told to everybody at once: night, the bone, the door, a tower down
  */
-import type { GameClientApi, GameFramePhase, GameView, SoundChooser } from '@v12-engine/client'
+import type { GameClientApi, GameFramePhase, GameView, SoundChooser, SoundDef, SoundMixer } from '@v12-engine/client'
 import { withSounds } from '../../look/sounds'
+import { isHeroId } from '../heroes/index'
 import type { MatchTold } from '../report'
 
 /** The mode's own abilities, vows and items, each with a sound that is there already. What lands by itself is in `LANDS` */
@@ -13,54 +14,54 @@ const SPELLS: Record<string, string> = {
 	keelcut: 'swing-heavy',
 	longthrust: 'runthrough',
 	deadreef: 'krakenrise',
-	vault: 'rockethop',
-	saltmarsh: 'standfast',
+	vault: 'dash',
+	saltmarsh: 'shield-up',
 	lid: 'swing-heavy',
 	roll: 'stampede',
-	takenin: 'shell-closes',
-	through: 'runthrough',
+	takenin: 'shield-up',
+	through: 'dash',
 	ribstride: 'cinderleap',
 	scythesnap: 'swing-claw',
 	shedhusk: 'secondskin',
-	thicket: 'rouse',
-	onallfours: 'gorge',
+	thicket: 'thorns-cast',
+	onallfours: 'rally',
 	everylasttooth: 'outcry',
 	bile: 'spore-shot',
 	gravemoss: 'nightfall',
 	deadbranch: 'tree-falls',
 	// the middle
-	drawnveil: 'fades',
+	drawnveil: 'blink',
 	moontails: 'moonrise',
 	onlydance: 'mirrorcourt',
 	headwind: 'updraft',
-	blackwater: 'water-shot',
+	blackwater: 'undertow',
 	divingbell: 'bell',
 	openthesluice: 'highwater',
-	hush: 'whisper',
-	borrowedface: 'whisper',
+	hush: 'shadow-cast',
+	borrowedface: 'arcane-cast',
 	whatyoureallyare: 'terrified',
 	// the bottom
 	burntquills: 'fanquill',
 	sealegs: 'water-shot',
-	burningteeth: 'lamp-lit',
-	drawnblades: 'swing-blade',
-	squib: 'rocket',
+	burningteeth: 'fire-cast',
+	drawnblades: 'duel-scrape',
+	squib: 'bomb-drop',
 	splinter: 'hurler-shot',
-	slagladle: 'fire-shot',
-	loadontherun: 'press-iron',
+	slagladle: 'fire-cast',
+	loadontherun: 'rally',
 	wholekeg: 'kegtoss',
-	longshot: 'rifle',
+	longshot: 'hurler-shot',
 	blanket: 'fades',
 	burrtrap: 'placed',
-	onebreath: 'rifle',
-	falconstep: 'wing',
-	bothatonce: 'shotgun',
+	onebreath: 'wain-bolt',
+	falconstep: 'dash',
+	bothatonce: 'rocket-hit',
 	// the support
-	coldclause: 'cold-shot',
+	coldclause: 'ice-cast',
 	potsherd: 'throw',
 	boneneedle: 'harpoon',
 	longline: 'harpoon',
-	thunderskin: 'storm-shot',
+	thunderskin: 'lightning-cast',
 	namesspoken: 'due-asked',
 	therest: 'eclipse',
 	// what goes off by itself
@@ -69,7 +70,7 @@ const SPELLS: Record<string, string> = {
 	'rc.chargeburst': 'kegburst',
 	// the vows
 	'rc.slip': 'fades',
-	'rc.mend': 'pearlmend',
+	'rc.mend': 'heal-chime',
 	'rc.claim': 'hard-blow',
 	'rc.fetch': 'reelin',
 	'rc.hobble': 'slowed-down',
@@ -102,13 +103,13 @@ const LANDS: Record<string, string> = {
 	deadreef: 'glass-breaks',
 	longline: 'iron-hit',
 	boneneedle: 'thread-hit',
-	squib: 'rocket-hit',
+	squib: 'cinderlob-hit',
 	splinter: 'shot-hit',
-	longshot: 'shot-hit',
-	onebreath: 'shot-hit',
+	longshot: 'iron-hit',
+	onebreath: 'bolt-lands',
 	potsherd: 'glass-breaks',
-	coldclause: 'cold-hit',
-	blackwater: 'water-hit',
+	coldclause: 'ice-lands',
+	blackwater: 'highwater-hit',
 	burntquills: 'arrow-hit',
 	slagladle: 'slag-lands',
 	bile: 'spores-land',
@@ -132,6 +133,59 @@ const TYPES = {
 	'rc.kilnwall': { death: 'dies-coldforge' }
 } satisfies NonNullable<NonNullable<GameView['sounds']>['types']>
 
+/**
+ * What a hero's own blows sound like, told apart by the weapon. Who is not here has the folk's, which nobody else of their lane has.
+ * (the new files are out of the packs of `art/sounds/packs.py`)
+ */
+const BLOWS: Record<string, { attack: string; hit: string }> = {
+	// the top
+	tidesworn: { attack: 'swing-maul', hit: 'maul-crush' },
+	aldrec: { attack: 'swing-greatsword', hit: 'greatsword-hit' },
+	reefpiker: { attack: 'swing-spear', hit: 'spear-hit' },
+	glazewarden: { attack: 'swing-lid', hit: 'clay-hit' },
+	veildancer: { attack: 'swing-saber', hit: 'saber-hit' },
+	// the jungle
+	herdfather: { attack: 'swing-antler', hit: 'antler-hit' },
+	cinderhart: { attack: 'swing-flame', hit: 'flame-hit' },
+	silkreaver: { attack: 'swing-legs', hit: 'stab-hit' },
+	thornmantle: { attack: 'swing-branch', hit: 'branch-hit' },
+	motherrend: { attack: 'swing-talons', hit: 'talon-hit' },
+	// the support
+	glazemother: { attack: 'swing-paddle', hit: 'paddle-hit' },
+	palewing: { attack: 'swing-wing', hit: 'wing-hit' },
+	hawkflint: { attack: 'rifle', hit: 'ball-hit' },
+	deepcaller: { attack: 'deep-bubble', hit: 'deep-burst' },
+	drumcaller: { attack: 'drum-beat', hit: 'drum-lands' },
+	liarmouth: { attack: 'whisper-dart', hit: 'dart-hit' }
+}
+/** A swing of a hero's own is heard as far as the folk's are, and a little farther */
+const SWUNG: SoundDef = { reach: 24, cutoff: 19.2, volume: 0.8 }
+/** An ability made better: heard wherever the view is, by whose it is. (played by the HUD) */
+const UPGRADED: SoundDef = { bus: 'interface', reach: 4000, volume: 0.9, pitch: [1, 1] }
+
+/**
+ * The mix of a fight, times what a sound would be: one's own hero over everything, the other heroes next, and soldiers,
+ * towers and beasts under them
+ */
+const MIX = {
+	own: { attack: 2.4, hit: 2, cast: 1.8, strike: 1.8 },
+	hero: { attack: 1.3, hit: 1.1, cast: 1.1, strike: 1.1 },
+	other: { attack: 0.55, hit: 0.5, cast: 0.8, strike: 0.8 }
+}
+/** One's own hero is heard this much at least, wherever the view is */
+const OWN_FLOOR = 0.75
+/** What is left of the music and the air in a match, of the player's volume for them: never kept with their settings */
+const UNDER = { music: 0.7, ambience: 0.65 }
+
+const mixFor: SoundMixer = ({ kind, source }, state) => {
+	const hero = isHeroId(source.def.id)
+	const own = hero && source.owner === state.playerId
+	return {
+		volume: MIX[own ? 'own' : hero ? 'hero' : 'other'][kind],
+		...(own && { floor: OWN_FLOOR, first: true })
+	}
+}
+
 type State = GameClientApi['state']
 const told = new WeakMap<State, MatchTold>()
 /** Heard by everybody wherever they look, each on a bus of the interface */
@@ -148,7 +202,12 @@ const tellings: GameFramePhase = {
 		const before = told.get(state)
 		if (!match || match === before) return
 		told.set(state, match)
-		if (!before) return
+		if (!before) {
+			// (goes with the match: `AppMixer.leave`)
+			client.sounds.mixer.snapshot('rc.match', { buses: UNDER })
+			client.sounds.mixer.recall('rc.match', 1, client.sounds)
+			return
+		}
 		const mine = match.heroes.find(({ player }) => player === state.playerId)
 		if (!mine) return
 		// the clock: what it waited for has come
@@ -172,15 +231,32 @@ export function withMatchSounds(look: GameView): GameView {
 		if (event.type === 'revived' && context.entity?.owner !== context.state.playerId) return null
 		// (edge on edge, made for a film: small here)
 		if (event.type === 'cast' && event.ability === 'rc.oilblade') return { sound: 'duel-scrape', volume: 0.35 }
-		return chosen?.(event, context)
+		// (a hero's blows and spells are never thinned out with the crowd's: the chooser still hears of them, for an ultimate's hush)
+		const hero = isHeroId(context.entity?.def.id)
+		if (hero && event.type === 'attack') return undefined
+		const said = chosen?.(event, context)
+		return hero && (event.type === 'cast' || event.type === 'strike') ? undefined : said
 	}
+	const types: NonNullable<typeof sounds.types> = { ...sounds.types, ...TYPES }
+	for (const [id, own] of Object.entries(BLOWS)) types[id] = { ...types[id], ...own }
+	// (what the mode alone plays is there from the first blow, as the folk's is: one late is not heard)
+	const blows = Object.values(BLOWS).flatMap((of) => Object.values(of))
+	const mine = new Set([...blows, ...Object.values(SPELLS), ...Object.values(LANDS), 'ability-upgrade'])
+	const preload = sounds.preload
 	return {
 		...campaign,
 		framePhases: [...(campaign.framePhases ?? []), tellings],
 		sounds: {
 			...sounds,
+			defs: {
+				...sounds.defs,
+				...Object.fromEntries(Object.values(BLOWS).map(({ attack }) => [attack, SWUNG])),
+				'ability-upgrade': UPGRADED
+			},
 			soundFor,
-			types: { ...sounds.types, ...TYPES },
+			mixFor,
+			types,
+			...(typeof preload === 'function' && { preload: (name: string) => mine.has(name) || preload(name) }),
 			abilities: { ...sounds.abilities, ...SPELLS },
 			strikes: { ...(sounds.strikes as Record<string, string>), ...LANDS }
 		}

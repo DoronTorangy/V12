@@ -1,5 +1,6 @@
 """
-What was recorded: the files in `raw/`, fetched from https://freesound.org, and how a recipe takes stretches out of them.
+What was recorded: the files in `raw/`, fetched from https://freesound.org or taken out of packs from https://itch.io, and how a recipe takes
+stretches out of them.
 
 `raw/recordings.json` says of each whose it is, what it is called and under which licence. A recipe names a recording by its number there;
 which recordings went into which sound, and which seconds of them, is kept in `raw/used.json` as the sounds are built, and the table in
@@ -16,6 +17,7 @@ import os
 import subprocess
 import sys
 import time
+import zipfile
 from functools import lru_cache
 
 import numpy as np
@@ -130,9 +132,11 @@ def quieted(sound, under=-45, less=0.12):
 
 
 def fetch(name, folder=FOLDER):
-	"""A recording from Freesound, of which only what is used is kept"""
+	"""A recording from Freesound, of which only what is used is kept, or one out of a pack that was downloaded by hand"""
 	from cut import frames
 	known = recordings()[name]
+	if 'member' in known:
+		return unpacked(known, os.path.join(folder, f'{name}.mp3'))
 	# (of a very long one its beginning was enough: so many bytes, `first`)
 	part = ['-r', f'0-{known["first"] - 1}'] if 'first' in known else []
 	data = subprocess.run(['curl', '-sSf', '--max-time', '120', *part, known['file']], capture_output=True, check=True).stdout
@@ -144,6 +148,16 @@ def fetch(name, folder=FOLDER):
 		data = b''.join(data[start:end] for first, count in cut['frames'] for start, end in found[first:first + count])
 	with open(os.path.join(folder, f'{name}.mp3'), 'wb') as file:
 		file.write(data)
+
+
+def unpacked(known, path):
+	"""A file of an itch.io pack: the zip is downloaded from its page (`link`) into the folder the variable `PACKS` names"""
+	packs = os.environ.get('PACKS')
+	assert packs, f'set PACKS to the folder with {known["pack"]}, from {known["link"]}'
+	with zipfile.ZipFile(os.path.join(packs, known['pack'])) as pack:
+		wav = pack.read(known['member'])
+	command = [FFMPEG, '-hide_banner', '-loglevel', 'error', '-y', '-i', '-', '-map_metadata', '-1', '-c:a', 'libmp3lame', '-q:a', '2', path]
+	subprocess.run(command, input=wav, check=True)
 
 
 def main(asked):

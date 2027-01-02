@@ -39,6 +39,8 @@ export interface Acting {
 	cast?: { ability: string; until: number }
 	/** The swing under way has its blow told by its clip's `hit` mark, once it is reached */
 	blow?: boolean
+	/** Where one shown where it is predicted to be was as the swing it is at began (`staysToStrike`) */
+	swungAt?: { x: number; z: number }
 }
 
 type Plays = Animator | BakedAnimator
@@ -72,6 +74,23 @@ export function attack(record: Acting, animator: Plays | undefined, target: Enti
 	// the blow told where the clip's mark puts it, except a shot's: that is heard when it arrives
 	record.blow = !def?.projectileSpeed && animator.marking('hit')
 	return clip
+}
+
+/** How far one goes off from where it swings before that is a walk, in cells: more than what is predicted is evened out by */
+const SWUNG_OFF = 0.3
+
+/**
+ * Whether one shown where it is predicted to be still stands to strike: until its blow, evened out by a little where the
+ * host had it a little elsewhere, it is not walking, and that cuts no swing. Gone off a step from where it swings, it is
+ */
+export function staysToStrike(record: Acting, winding: boolean): boolean {
+	const { pos, predicted } = record.entity
+	if (!winding || !predicted) {
+		record.swungAt = undefined
+		return false
+	}
+	const at = (record.swungAt ??= { x: pos.x, z: pos.z })
+	return Math.hypot(pos.x - at.x, pos.z - at.z) < SWUNG_OFF
 }
 
 /** Its swing called off before the blow: the attack cut at once, back to what it keeps doing */

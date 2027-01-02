@@ -1,0 +1,28 @@
+/* a passive is no key to press: round edged, with its word under it */
+.rc-passive {
+	position: relative;
+	margin-inline-end: 3px;
+}
+.rc-passive .vg-tile {
+	border-radius: 9px;
+	overflow: hidden;
+}
+.rc-passive-tag {
+	position: absolute;
+	inset-block-start: calc(100% + 1px);
+	inset-inline: -8px;
+	font-size: 10px;
+	line-height: 1;
+	font-weight: 600;
+	text-align: center;
+	color: #cbbb99;
+	pointer-events: none;
+}
+.rc-passive.rc-lit .vg-tile {
+	box-shadow:
+		0 0 0 2px #ffd778,
+		0 0 11px rgb(255 205 100 / 0.8);
+}
+.rc-passive.rc-lit .rc-passive-tag {
+	color: #ffe2a0;
+}

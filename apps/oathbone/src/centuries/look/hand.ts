@@ -1,6 +1,6 @@
 /**
  * What the player holds and what they look at. The hero is always in hand: nothing is ever selected away. A click on anybody else is a look at them, whose
- * numbers then stand at the top left; a click on the ground or Escape ends it
+ * numbers then stand at the top left; a click on the ground or Escape ends it. A click on a shop that sells to them opens it
  */
 import {
 	type EntityView,
@@ -13,7 +13,12 @@ import {
 } from '@v12-engine/client'
 import { attackStat, inventorySlots, snapshotOf, type Vec2 } from '@v12-engine/engine'
 import { HERO_IDS } from '../heroes/index'
+import { TRADER } from '../traders'
+import { SHOP } from '../units'
+import { justLanded } from './channel'
 import { setBlow } from './plates'
+import { type Held, heldBy } from './resource'
+import { openShop } from './shop'
 import { pictureOf } from './structures'
 
 type GameState = GameClientApi['state']
@@ -42,8 +47,8 @@ export interface Looked {
 	health: number
 	maxHealth: number
 	shield: number
-	mana: number
-	maxMana: number
+	/** What they pay their abilities with: nothing of it where `max` is 0 */
+	held: Held
 	stats: { attack: number; speed: number; power: number; armor: number; resist: number; move: number; range: number }
 	picture?: string
 	/** What it carries, where it can carry anything */
@@ -77,8 +82,7 @@ export const describeLooked =
 			health: Math.ceil(entity.health),
 			maxHealth: Math.round(entity.maxHealth),
 			shield: Math.ceil(entity.state.shield ?? 0),
-			mana: Math.floor(entity.state.mana ?? 0),
-			maxMana: Math.round(entity.maxMana),
+			held: heldBy(entity),
 			stats: {
 				attack: Math.round(stats.attackDamage ?? 0),
 				speed: Math.round((stats.attackSpeed ?? 0) * 100) / 100,
@@ -112,15 +116,22 @@ export const inHand: GameFramePhase = {
 		const stands = !!hero && hero.health > 0
 		// at the start and each time they are back, the view is where they are
 		if (stands && !stood.get(state)) client.camera.lookAt(hero.pos, stood.has(state) ? { seconds: COMES, ease: 'outCubic' } : {})
+		// and at once where a way home has put them: only that once, the view is the player's again after it
+		if (justLanded(state) && stands) client.camera.lookAt(hero.pos)
 		if (stands || stood.has(state)) stood.set(state, stands)
 		const { selection } = controller
 		const other = selection.find((id) => id !== hero?.id)
-		if (other !== undefined) lookedAt.set(state, other)
+		const clicked = other === undefined ? undefined : state.entities.get(other)
+		const stall = clicked && !state.isEnemy(clicked) && (clicked.def.id === SHOP || clicked.def.id === TRADER) ? clicked : undefined
+		if (other !== undefined && !stall) lookedAt.set(state, other)
 		if (!stands) {
 			if (selection.length) controller.select([])
+			if (stall) openShop(client, stall.def.id === TRADER)
 			return
 		}
 		if (selection.length !== 1 || selection[0] !== hero.id) controller.select([hero.id])
+		// (after the hero is in hand again: the engine's window is open for who is)
+		if (stall) openShop(client, stall.def.id === TRADER)
 		const attack = hero.def.attacks?.[0]
 		if (attack) setBlow(state, attackStat(hero.stats, attack, 'damage'))
 	}

@@ -23,6 +23,7 @@ import type { HeroPart } from './part'
 /** An arm that fights, and one that only comes up to strike */
 const ARM = 'rc.krakenarm'
 const STRIKES = 'rc.strikingarm'
+const STRUCK = { amount: 40, scaling: { level: 9, abilityPower: 0.33 } }
 /** The part of their attacks that goes wide in the ink */
 const MISSES = 0.6
 
@@ -84,8 +85,8 @@ const abilities = [
 	innate({
 		id: 'wedbelow',
 		name: 'Wed Below',
-		description:
-			'Her abilities leave a wet mark for 6 seconds. At the third an arm comes up and strikes that enemy: 40 damage and 9 for each of her levels, and a third of her magic power',
+		description: 'Her abilities leave a wet mark for 6 seconds. At the third an arm comes up and strikes that enemy for {damage}',
+		values: { damage: STRUCK },
 		effects: []
 	}),
 	along({
@@ -186,7 +187,7 @@ const buffs: BuffDef[] = [
 		onMaxStacks: [
 			{ type: 'removeBuff', buff: 'rc.wet' },
 			{ type: 'spawn', unit: STRIKES, duration: 1.2 },
-			{ type: 'damage', amount: 40, scaling: { level: 9, abilityPower: 0.33 } }
+			{ type: 'damage', ...STRUCK }
 		]
 	},
 	{

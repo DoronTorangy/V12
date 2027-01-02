@@ -206,5 +206,5 @@
 .rc-friends i.rc-mana {
 	height: 3px;
 	margin-block-start: 2px;
-	background: linear-gradient(90deg, #4a9ade calc(var(--part) * 100%), rgb(20 15 12 / 0.85) 0);
+	background: linear-gradient(90deg, var(--pays, #4a9ade) calc(var(--part) * 100%), rgb(20 15 12 / 0.85) 0);
 }

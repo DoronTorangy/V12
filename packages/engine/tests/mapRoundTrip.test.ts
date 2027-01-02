@@ -30,7 +30,7 @@ describe('the repository’s map files', () => {
 	})
 
 	for (const path of files) {
-		it(`read and write back as they are: ${relative(ROOT, path)}`, () => {
+		it(`read and write back as they are: ${relative(ROOT, path).replaceAll('\\', '/')}`, () => {
 			const file = JSON.parse(readFileSync(path, 'utf8'))
 			const map = parseMap(file)
 			const written = JSON.parse(JSON.stringify(serializeMap(map)))

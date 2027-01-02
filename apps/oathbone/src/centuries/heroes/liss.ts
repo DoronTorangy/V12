@@ -24,6 +24,7 @@ import {
 } from '@v12-engine/engine'
 import { along, foe, great, innate, pile, self } from '../kit'
 import { atNearest, withNear } from './aldrec'
+import { energyPool } from '../resources'
 import type { HeroPart } from './part'
 
 /** How far she slips aside, round whoever she strikes */
@@ -63,8 +64,6 @@ const unit: UnitTypeDef = {
 	stats: {
 		health: 590,
 		healthRegen: 1.4,
-		mana: 280,
-		manaRegen: 1.5,
 		attackDamage: 60,
 		attackSpeed: 0.7,
 		attackRange: 1.3,
@@ -74,9 +73,10 @@ const unit: UnitTypeDef = {
 	},
 	sight: 13,
 	attacks: [{ damagePoint: 0.35, acquisitionRange: 6 }],
+	pools: energyPool,
 	hero: {
 		growth: {
-			stats: { health: 94, mana: 36, attackDamage: 3.4, armor: 4, magicResist: 1.4, healthRegen: 0.13, manaRegen: 0.09 },
+			stats: { health: 94, attackDamage: 3.4, armor: 4, magicResist: 1.4, healthRegen: 0.13 },
 			percent: { attackSpeed: 0.03 }
 		},
 		learns: ['through', 'drawnveil', 'moontails', 'onlydance'],
@@ -97,7 +97,7 @@ const abilities = [
 		description: 'Dashes through an enemy for {damage} physical damage. Ready again at once if that one was not cut so in the last 6 seconds',
 		hotkey: 'Q',
 		range: 4.5,
-		manaCost: 25,
+		cost: { energy: 30 },
 		cooldown: [10, 9, 8, 7],
 		castTime: 0,
 		ai: atNearest(5.5),
@@ -114,7 +114,7 @@ const abilities = [
 		description: 'For 1.2 seconds no attack touches her. The first ability that would is gone, and gives her {back} health',
 		values: { back },
 		hotkey: 'W',
-		manaCost: 50,
+		cost: { energy: 50 },
 		cooldown: [20, 18, 16, 14],
 		castTime: 0,
 		ai: withNear(3),
@@ -128,7 +128,7 @@ const abilities = [
 		values: { slice },
 		hotkey: 'E',
 		range: 4.8,
-		manaCost: [40, 45, 50, 55],
+		cost: { energy: 60 },
 		cooldown: [8, 7.5, 7, 6.5],
 		castTime: 0.25,
 		aim: { shape: 'cone', length: 4.8, angle: 2.4 },
@@ -143,6 +143,7 @@ const abilities = [
 			description:
 				'{damage} physical damage to an enemy hero, and for 6 seconds there is nobody but the two of them: they hurt each other a fifth more, and everybody else hurts them 65% less',
 			hotkey: 'R',
+			manaCost: 0,
 			range: 4.5,
 			targets: { enemies: true, heroes: true, kinds: ['unit'] },
 			castTime: 0.2,

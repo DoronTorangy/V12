@@ -68,13 +68,14 @@ export const steerPhase: GameFramePhase = {
 		press.since += dt
 		if (!press.dragging) {
 			const moved = Math.hypot(pointer.x - press.from.x, pointer.y - press.from.y) > DRAGGED
-			if (!moved && (press.on || press.held < HELD.after)) return
+			// (pressed on somebody, a quick click that slid a little is an attack still: led away only once the button is held and the pointer off them)
+			if (press.on ? !moved || press.held < HELD.after || !!client.entityAt(pointer.x, pointer.y) : !moved && press.held < HELD.after) return
 			press.dragging = true
 		}
 		if (press.since < HELD.every || client.inputLocked) return
 		const hero = ownHero(client)
-		const point = client.groundAt(pointer.x, pointer.y)
-		if (!hero || hero.health <= 0 || !point) return
+		const point = client.groundToward(pointer.x, pointer.y)
+		if (!hero || hero.health <= 0) return
 		if (press.sent && apart(point, press.sent) < HELD.far) return
 		press.since = 0
 		press.sent = { x: point.x, z: point.z }
@@ -126,8 +127,8 @@ export const advance: ActionDef<GameClientApi> = {
 		const { controller } = client
 		const where = at(client, event)
 		const target = client.entityAt(where.x, where.y)
-		const ground = client.groundAt(where.x, where.y) ?? target?.pos
-		if (!ground || !ownHero(client)) return false
+		const ground = client.groundAt(where.x, where.y) ?? target?.pos ?? client.groundToward(where.x, where.y)
+		if (!ownHero(client)) return false
 		controller.cancel()
 		// (as A and a click: the same order, the same mark)
 		controller.press('attack')

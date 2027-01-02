@@ -554,6 +554,11 @@ export class Hands {
 		return this.commands.useSlot(slot, queue)
 	}
 
+	/** Puts an item a hero carries into another of its slots, from 0: what was there goes where it came from @beta */
+	moveItem(hero: number, item: number, slot: number): void {
+		this.send({ type: 'moveItem', entity: hero, item, slot })
+	}
+
 	startDrop(item: number): void {
 		this.commands.startDrop(item)
 	}

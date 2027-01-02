@@ -82,6 +82,23 @@ interface Emitting {
 }
 
 /**
+ * How one play of a sound differs from the others of its name (`SoundSet.mixFor`, `SoundPlayer.play`)
+ *
+ * @beta
+ */
+export interface SoundTweak {
+	/** The least share of its loudness distance leaves it, 0 to 1. With any, it is heard however far the view is */
+	floor?: number
+	/** How much faster, and so higher, over what its definition says (1) */
+	rate?: number
+	/** Not crowded out: others of its name begun just before do not silence it, nor does a full set of voices */
+	first?: boolean
+}
+
+/** Voices there are above the limit for what is not to be crowded out */
+const SPARE = 8
+
+/**
  * Plays sounds of the game for a listener: the mix, the buses, the music and where each sound is on the map
  *
  * @beta
@@ -304,24 +321,26 @@ export class SoundPlayer {
 	 * Plays one of the files of a sound. `at` is where it comes from on the map, left out for what is not in the
 	 * world, like a click. `delay` is in seconds from now. Effects unless another bus is said
 	 */
-	play(name: string | undefined, at?: Vec2, volume = 1, delay = 0, bus: Bus = 'effects'): void {
-		this.schedule(name, at, volume, delay, bus)
+	play(name: string | undefined, at?: Vec2, volume = 1, delay = 0, bus: Bus = 'effects', tweak?: SoundTweak): void {
+		this.schedule(name, at, volume, delay, bus, tweak)
 	}
 
 	/**
 	 * `play`, giving back a function that calls the sound off, before it starts or while it plays (a blow's sound whose
 	 * swing was cut short), or nothing when there was nothing to play
 	 */
-	schedule(name: string | undefined, at?: Vec2, volume = 1, delay = 0, bus: Bus = 'effects'): (() => void) | undefined {
+	schedule(name: string | undefined, at?: Vec2, volume = 1, delay = 0, bus: Bus = 'effects', tweak: SoundTweak = {}): (() => void) | undefined {
 		const count = this.countOf(name)
 		const def = name ? this.defOf(name) : {}
-		const heard = count ? this.heardAt(at, volume * (def.volume ?? 1), def) : undefined
+		const heard = count ? this.heardAt(at, volume * (def.volume ?? 1), def, tweak.floor) : undefined
 		if (!name || !heard) return undefined
 		const when = this.context.currentTime + delay
-		if (when - (this.started.get(name) ?? -Infinity) < REPEAT || this.voices >= this.limits.voices) return undefined
-		this.started.set(name, when)
+		// (what is not to be crowded out is counted apart from the others of its name)
+		const key = tweak.first ? `first:${name}` : name
+		if (when - (this.started.get(key) ?? -Infinity) < REPEAT || this.voices >= this.limits.voices + (tweak.first ? SPARE : 0)) return undefined
+		this.started.set(key, when)
 		// a little higher or lower each time, as its definition says
-		return this.start(this.pick(name, count), heard, when, rateOf(def, PITCH), def.bus ?? bus)
+		return this.start(this.pick(name, count), heard, when, rateOf(def, PITCH) * (tweak.rate ?? 1), def.bus ?? bus)
 	}
 
 	/**
@@ -459,18 +478,18 @@ export class SoundPlayer {
 	 * How loud something is where the player listens from, and how far to one side: as far as its definition says it
 	 * carries (the game's hearing where it does not). Nothing when it is too far to hear, or past its cutoff
 	 */
-	private heardAt(at: Vec2 | undefined, volume: number, def: SoundDef = {}): Heard | undefined {
+	private heardAt(at: Vec2 | undefined, volume: number, def: SoundDef = {}, floor = 0): Heard | undefined {
 		if (!at) return { gain: volume, pan: 0, right: 0, behind: 0 }
 		const { x, z, yaw } = this.listener()
 		const dx = at.x - x
 		const dz = at.z - z
 		const distance = Math.hypot(dx, dz)
 		const range = def.reach ?? this.range
-		if (distance >= Math.min(def.cutoff ?? range, range)) return undefined
+		if (!floor && distance >= Math.min(def.cutoff ?? range, range)) return undefined
 		// how far to the right of the middle of the view
 		const side = dx * Math.cos(yaw) - dz * Math.sin(yaw)
 		const behind = dx * Math.sin(yaw) + dz * Math.cos(yaw)
-		return { gain: volume * (1 - distance / range) ** 2, pan: Math.max(-1, Math.min(1, side / this.side)) * 0.8, right: side, behind }
+		return { gain: volume * Math.max(floor, Math.max(0, 1 - distance / range) ** 2), pan: Math.max(-1, Math.min(1, side / this.side)) * 0.8, right: side, behind }
 	}
 
 	/** The file of one of the takes of a sound, and not the one it was the last time */

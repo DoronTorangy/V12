@@ -420,7 +420,7 @@ export {
 	type ResolvedScore
 } from './score'
 export type { Command, CommandDef, Commands, DefinedCommand, IssuedCommand, ModCommand } from './commands'
-export { buyCommand, heroCommands, hireCommand, learnCommand, reviveCommand, sellCommand } from './packs/heroes/commands'
+export { buyCommand, heroCommands, hireCommand, learnCommand, moveItemCommand, reviveCommand, sellCommand } from './packs/heroes/commands'
 export {
 	attackCommand,
 	autocastCommand,
@@ -805,6 +805,7 @@ export {
 	dropOnGround,
 	findItem,
 	giveItem,
+	moveItem,
 	pickUp,
 	priceOf,
 	REACH,

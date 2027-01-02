@@ -19,8 +19,9 @@ LICENCES = {
 	'BY 3.0': '[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)',
 }
 SAID = """
-Cut, layered and levelled by `art/sounds` from the recordings below of [Freesound](https://freesound.org); this table is made by
-`art/sounds/credits.py` from the recipes. Here and there a low thump under a blow was made by code.
+Cut, layered and levelled by `art/sounds` from the recordings below of [Freesound](https://freesound.org) and of two CC0 packs from
+[itch.io](https://itch.io); this table is made by `art/sounds/credits.py` from the recipes. Here and there a low thump under a blow was
+made by code.
 """
 
 

@@ -1,0 +1,52 @@
+/* What the hero keeps up, over the bar and what lies on it */
+.rc-channel {
+	position: absolute;
+	inset-block-end: 196px;
+	inset-inline: 0;
+	margin-inline: auto;
+	width: 380px;
+	box-sizing: border-box;
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: baseline;
+	gap: 4px 12px;
+	padding: 6px 11px 9px;
+	border-radius: 8px;
+	color: #f2e8d2;
+	background: linear-gradient(180deg, rgb(58 48 39 / 0.95), rgb(33 27 23 / 0.96));
+	box-shadow:
+		inset 0 0 0 1px rgb(150 200 236 / 0.45),
+		0 0 0 1px rgb(0 0 0 / 0.75),
+		0 5px 18px rgb(0 0 0 / 0.45);
+	animation: rc-channel-in 140ms ease-out;
+}
+@keyframes rc-channel-in {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+}
+.rc-channel span {
+	font-size: 16px;
+	font-weight: 700;
+}
+.rc-channel b {
+	font-size: 19px;
+	line-height: 1;
+	color: #cfeaff;
+	font-variant-numeric: tabular-nums;
+}
+.rc-channel > i {
+	grid-column: 1 / -1;
+	height: 11px;
+	overflow: hidden;
+	border-radius: 3px;
+	background: rgb(0 0 0 / 0.55);
+	box-shadow: 0 0 0 1px rgb(0 0 0 / 0.8);
+}
+.rc-channel i i {
+	display: block;
+	height: 100%;
+	transform-origin: left;
+	background: linear-gradient(180deg, #b6e2ff, #4f9fd8);
+}

@@ -1,6 +1,6 @@
 /** What the days and nights of a match bring: the Dead March, the Oathbones, the Gaol and the Last Door */
 import { applyBuff, createWorldFromMap, type Entity, hasBuff, laneMinion, shieldOf, type World } from '@v12-engine/engine'
-import { run } from '@v12-engine/engine/testing'
+import { order, run } from '@v12-engine/engine/testing'
 import { describe, expect, it } from 'vitest'
 import { BONE_KINDS, BONE_PROPS, boneComponents, bonesOf, boneTold } from '../src/centuries/bones'
 import { doorTold, HOST } from '../src/centuries/door'
@@ -140,8 +140,10 @@ describe('the nights of the Tithefield', () => {
 		run(world, 60, () => ours.alive)
 		applyBuff(world, ours, 'rc.moonlit', 60, ours)
 		// standing in an arch as it opens is not walking in
+		// (told to hold: one who goes for a minion that passes and is put back has walked in)
 		for (let i = 0; i < DOOR.stand * 2 + 2; i++) {
 			world.place(ours, arch)
+			order(world, [ours], { type: 'hold' })
 			run(world, 0.5)
 		}
 		expect(doorTold(world)).toMatchObject({ phase: 'open', side: 'sworn' })

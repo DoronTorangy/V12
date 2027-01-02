@@ -6,6 +6,7 @@ import {
 	type Entity,
 	hasBuff,
 	learn,
+	notReady,
 	MAP_CREEPS,
 	setHeroLevel,
 	spawnCamp,
@@ -699,7 +700,7 @@ describe('A camp alone at level 2', () => {
 				if (world.tick % 10 === 0) {
 					const state = us.abilities.find((one) => FIRST[id].includes(one.id) && one.id !== 'deadbranch' && one.level > 0 && one.cooldown <= 0)
 					const near = Math.abs(next.pos.x - us.pos.x) + Math.abs(next.pos.z - us.pos.z) < 3
-					if (state && near && us.mana > 70) cast(world, us, state.id, next)
+					if (state && near && !notReady(world, us, world.registry.ability(state.id))) cast(world, us, state.id, next)
 					else if (us.orders.length === 0) order(world, [us], { type: 'attack', target: next.id })
 				}
 				return false

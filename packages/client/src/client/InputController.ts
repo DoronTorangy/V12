@@ -17,7 +17,8 @@ const MIN_TURN = 0.6
 
 /** What the pointer and the keys use of the client: what the game's `onKey` and `clickEmpty` take, and where the pointer is and what is under it */
 export type InputHost = GameClientApi &
-	Pick<GameClient, 'pointer' | 'inputLocked' | 'cutInput' | 'groundAt' | 'entityAt' | 'itemAt' | 'selectionBox' | 'boxCandidates'> & {
+	Pick<GameClient, 'pointer' | 'inputLocked' | 'cutInput' | 'groundAt' | 'entityAt' | 'itemAt' | 'selectionBox' | 'boxCandidates'> &
+	Partial<Pick<GameClient, 'groundToward'>> & {
 		readonly asleep?: boolean
 	}
 
@@ -171,8 +172,9 @@ export class InputController {
 		const { client } = this
 		const { controller } = client
 		if (controller.cancel()) return
-		const ground = client.groundAt(at.x, at.y)
 		const target = client.entityAt(at.x, at.y)
+		// (past the edge of the land: to the edge, rather than nowhere)
+		const ground = client.groundAt(at.x, at.y) ?? (target ? null : (client.groundToward?.(at.x, at.y) ?? null))
 		const item = target ? undefined : client.itemAt(at.x, at.y)
 		if (item !== undefined && controller.pickUp(item, queue)) return
 		// bare ground with something to move on it: the order waits for the button to be let go, so that a drag can turn

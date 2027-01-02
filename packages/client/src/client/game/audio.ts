@@ -4,7 +4,7 @@ import type { Assets } from '#client/client/assets'
 import type { GameSession, Outcome, SessionEvent, Vec2 } from '@v12-engine/engine'
 import type { EntityView, GameState } from '#client/client/GameState'
 import type { PingMode } from '#client/client/PlayerController'
-import type { EntitySounds, SoundSet } from '#client/client/sounds'
+import type { EntitySounds, SoundMixer, SoundSet } from '#client/client/sounds'
 import { SoundPlayer } from '#client/client/SoundPlayer'
 import type { Limits } from '#client/client/limits'
 import type { AppMixer } from '#client/client/AppMixer'
@@ -90,6 +90,25 @@ export class AudioDirector {
 		return this.marked.delete(id)
 	}
 
+	/**
+	 * A blow or a spell of somebody's, as the game mixes it (`SoundSet.mixFor`). With a `delay`, gives back what calls it off
+	 */
+	playFrom(
+		kind: Parameters<SoundMixer>[0]['kind'],
+		sound: string | undefined,
+		source: EntityView | undefined,
+		at: Vec2 | undefined,
+		volume: number,
+		delay?: number
+	): (() => void) | undefined {
+		const mix = sound && source ? this.set?.mixFor?.({ sound, kind, source }, this.state) : undefined
+		const loud = volume * (mix?.volume ?? 1)
+		if (delay !== undefined) return this.sounds.schedule(sound, at, loud, delay, 'effects', mix)
+		if (mix) this.sounds.play(sound, at, loud, 0, 'effects', mix)
+		else this.sounds.play(sound, at, loud)
+		return undefined
+	}
+
 	/** The click of an order given */
 	click(): void {
 		this.sounds.play(this.set?.click, undefined, 0.4, 0, 'interface')
@@ -123,7 +142,7 @@ export class AudioDirector {
 	/** A shot arrived: what shot it is heard hitting */
 	landed(shot: ProjectileView): void {
 		const shooter = this.state.get(shot.source ?? -1)
-		if (shooter) this.sounds.play(this.blowOf(shooter), shot, 0.6)
+		if (shooter) this.playFrom('hit', this.blowOf(shooter), shooter, shot, 0.6)
 	}
 
 	/** The game was won or lost */
@@ -143,7 +162,10 @@ export class AudioDirector {
 			if (decided === null) return
 			if (decided !== undefined) {
 				const sound = typeof decided === 'string' ? { sound: decided } : decided
-				this.sounds.play(sound.sound, sound.at ?? entity?.pos ?? pointOf(event), sound.volume ?? 0.8)
+				const kind = event.type === 'attack' || event.type === 'cast' || event.type === 'strike' ? event.type : undefined
+				const where = sound.at ?? entity?.pos ?? pointOf(event)
+				if (kind) this.playFrom(kind, sound.sound, entity, where, sound.volume ?? 0.8)
+				else this.sounds.play(sound.sound, where, sound.volume ?? 0.8)
 				return
 			}
 		}
@@ -157,13 +179,13 @@ export class AudioDirector {
 				// the attack's own, where its look gives them, over the type's
 				const own = this.weaponSounds?.(entity, weapon)
 				const sounds = { ...this.soundsOf(entity), ...(own?.attack && { attack: own.attack }), ...(own?.hit && { hit: own.hit }) }
-				this.sounds.play(sounds.attack, at, 0.5)
+				this.playFrom('attack', sounds.attack, entity, at, 0.5)
 				// the blow is heard when it lands. What is shot is heard when it arrives
 				// claimed: the mark sounds it (`takeBlow`)
 				const marked = this.marked.has(entity.id)
 				if (marked) this.blows.delete(entity.id)
 				else if (sounds.hit && !entity.def.attacks?.[weapon]?.projectileSpeed) {
-					const call = this.sounds.schedule(sounds.hit, at, 0.6, entity.attackTiming(weapon)?.swing ?? 0)
+					const call = this.playFrom('hit', sounds.hit, entity, at, 0.6, entity.attackTiming(weapon)?.swing ?? 0)
 					if (call) this.blows.set(entity.id, call)
 					else this.blows.delete(entity.id)
 				}
@@ -193,15 +215,18 @@ export class AudioDirector {
 			case 'cast': {
 				// charged, it sounds the way its charged sound does, where it has one
 				const sound = (event.charged && set.charged?.[event.ability]) || set.abilities?.[event.ability]
-				this.sounds.play(sound ?? set.cast, { x: event.x, z: event.z }, 0.8)
 				const caster = event.id === undefined ? undefined : this.state.get(event.id)
+				this.playFrom('cast', sound ?? set.cast, caster, { x: event.x, z: event.z }, 0.8)
 				const line = caster && this.soundsOf(caster).voice?.abilities?.[event.ability]
 				// the player's own are heard wherever the view is
 				if (line) this.sounds.say(line, caster.id, { at: caster.owner === this.session.playerId ? undefined : caster.pos, volume: VOICE_VOLUME })
 				return
 			}
-			case 'strike':
-				return this.sounds.play(set.strikes?.[event.impact ?? event.ability], { x: event.x, z: event.z }, 0.8)
+			case 'strike': {
+				const caster = event.id === undefined ? undefined : this.state.get(event.id)
+				this.playFrom('strike', set.strikes?.[event.impact ?? event.ability], caster, { x: event.x, z: event.z }, 0.8)
+				return
+			}
 			case 'impact':
 				return this.sounds.play(set.impact, event, 0.9)
 			case 'crit':

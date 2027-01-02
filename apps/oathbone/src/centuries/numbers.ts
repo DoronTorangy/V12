@@ -131,6 +131,12 @@ export const xpForLevel = (level: number): number => 70 * (level - 1) * (level +
 /** Seconds until a fallen hero is back: 6 at the first level, 40 at the last */
 export const fallenFor = (level: number): number => Math.round(6 + ((level - 1) * 34) / (LAST_LEVEL - 1))
 
+/**
+ * A hero's blow under way: for the last `part` of its windup, and `most` seconds at the most, a move no longer calls it off: it lands, and the hero moves
+ * in the same moment. A target getting away calls it off only past so many cells more than it reaches (`reach`)
+ */
+export const SWING = { part: 0.35, most: 0.1, reach: 3 } as const
+
 /** How near its own core a hero is mended, the part of its health and mana a second */
 export const HOME = { reach: 9, part: 0.09 } as const
 

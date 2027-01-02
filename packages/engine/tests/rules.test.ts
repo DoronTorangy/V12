@@ -88,7 +88,10 @@ const changed: Omit<RuleSettings, 'heroes'> = {
 		recoveryCancels: () => true,
 		// nobody comes to the help of an ally
 		helpRange: () => 0,
-		stopStands: () => true
+		stopStands: () => true,
+		straightIn: () => true,
+		swingCommit: (_world, _attacker, windup) => windup / 2,
+		swingSlack: () => 2
 	},
 	movement: {
 		makesWay: () => false,
@@ -96,7 +99,10 @@ const changed: Omit<RuleSettings, 'heroes'> = {
 		goesAround: () => true,
 		formation: () => 'rows',
 		moveSpeed: (_world, _entity, speed) => speed,
-		turnRate: 12
+		turnRate: 12,
+		toNearest: () => true,
+		marches: () => true,
+		nimble: () => true
 	},
 	fog: { nightSight: 0.5, explored: 'nothing', startExplored: true, mask: 'dim' },
 	talk: {
