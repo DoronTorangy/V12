@@ -719,11 +719,12 @@
 	font: 700 1.24em / 1.1 var(--display);
 	text-align: left;
 }
-.rcc-results .rcc-sworn th:first-child {
-	color: var(--warm);
+/* (our side is blue and the other red, as in the match) */
+.rcc-results .rcc-ours th:first-child {
+	color: #7db8ee;
 }
-.rcc-results .rcc-forsworn th:first-child {
-	color: var(--cold);
+.rcc-results .rcc-theirs th:first-child {
+	color: #ee7a62;
 }
 .rcc-results td {
 	height: 2.25em;

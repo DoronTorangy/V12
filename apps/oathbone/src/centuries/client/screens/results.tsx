@@ -88,7 +88,7 @@ export function Results(props: {
 			<table>
 				<For each={ours === 'sworn' ? SIDE_IDS : [...SIDE_IDS].reverse()}>
 					{(side) => (
-						<tbody class={`rcc-${side}`}>
+						<tbody class={side === ours ? 'rcc-ours' : 'rcc-theirs'}>
 							<tr>
 								<th scope='colgroup'>{SIDE_NAMES[side]}</th>
 								<th>Level</th>
