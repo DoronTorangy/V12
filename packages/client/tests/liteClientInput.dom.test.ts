@@ -24,7 +24,7 @@ import type { PlayerController } from '#client/client/PlayerController'
 import { pageRuntime } from '#client/client/runtime'
 import { createPauseMenu } from '#client/client/screens/menu'
 import { createUi } from '#client/client/ui'
-import type { GameView } from '#client/client/view'
+import type { AimShown, GameView } from '#client/client/view'
 import { CameraMaths, RtsCamera } from '#client/lite/camera/index'
 import { LiteClientInput, type LiteInputHost } from '#client/lite/client/index'
 import type { KitDraw, KitPlace } from '#client/lite/kit/index'
@@ -409,5 +409,23 @@ describe('the hands on the lite screen', () => {
 		input.pointer = at(soldiers[1].id)
 		expect(input.pick()?.id).toBe(soldiers[1].id)
 		expect(asked).toBe(2)
+	})
+
+	it('leaves the aim of an ability to the game that draws its own, and tells it once there is none', async () => {
+		const told: (AimShown | undefined)[] = []
+		const own = await setup({ fx: { marks: { aim: (aim) => told.push(aim) } } })
+		const from = { x: 20, z: 20 }
+		Object.assign(own.controller, { indicator: () => ({ from, range: 6, at: 'pointer' }), indicated: () => 'bolt' })
+		own.frame()
+		expect(told.at(-1)).toMatchObject({ ability: 'bolt', from, range: 6 })
+		expect(own.shapes.of('aim-range')).toHaveLength(0)
+		Object.assign(own.controller, { indicator: () => undefined })
+		own.frame()
+		expect(told.at(-1)).toBeUndefined()
+		// (and the client's, where the game says a colour or nothing)
+		const usual = await setup()
+		Object.assign(usual.controller, { indicator: () => ({ from, range: 6, at: 'pointer' }) })
+		usual.frame()
+		expect(usual.shapes.of('aim-range')).toHaveLength(1)
 	})
 })

@@ -34,7 +34,7 @@ exports[`the repository’s map files > read and write back as they are: apps/ga
 
 exports[`the repository’s map files > read and write back as they are: apps/gallery/src/maps/new-map.vgmap.json 1`] = `"1f4aec3749c11dbce9288e902699475ec32621913dd585f330830ae92961a8d0"`;
 
-exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/centuries/maps/tithefield.vgmap.json 1`] = `"0d7d651c549b0ad268d7bddbde34cc885445405ba37da927d40c873c9267185d"`;
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/centuries/maps/tithefield.vgmap.json 1`] = `"b009322c443d2dd4ef94b87300168fc1f50bc5944f0ac94212f9c8c0d1a0e529"`;
 
 exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/blight.vgmap.json 1`] = `"b3df8685da576b106346f2ca9df77f4784e0e1494e98790ea5056362edf8885d"`;
 
@@ -56,7 +56,7 @@ exports[`the repository’s map files > read and write back as they are: apps/oa
 
 exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/menu-campaign-lost.vgmap.json 1`] = `"65cfba665fb4b49af80e35b77697afaddb43a56a63fc19c74610d135aadf2634"`;
 
-exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/menu-centuries-chapel.vgmap.json 1`] = `"9bb8e33dcc703ec5e66deb5556f59bae6abdc3107e704c2018b99ca895c463b6"`;
+exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/menu-centuries-arena.vgmap.json 1`] = `"122da6eabcc8f26fc217d7a01475d270a1b58376ea0117dd83035c5de20f6106"`;
 
 exports[`the repository’s map files > read and write back as they are: apps/oathbone/src/maps/menu-centuries-dark.vgmap.json 1`] = `"80243adf335b205cc3dd5a70c6f774973221a6c421c43f3ffeba4f369fe41947"`;
 

@@ -71,7 +71,8 @@ export function start(target: string) {
 		game,
 		scenes,
 		start: opens,
-		patience: 60,
+		// (a match is put up behind the pick, and the pick takes its time: what comes before its turn would cover it)
+		patience: 300,
 		fullscreenButton: false,
 		groundWorker,
 		navigationWorker,

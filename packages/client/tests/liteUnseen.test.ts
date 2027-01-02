@@ -8,6 +8,7 @@ import { fixtureGame, testWorld as engineWorld } from '@v12-engine/engine/testin
 import { createTestRenderer, type TestRenderer } from '@v12-engine/render/testing'
 import { describe, expect, it } from 'vitest'
 import { GameState } from '#client/client/GameState'
+import type { UnseenLook } from '#client/client/looks'
 import type { UnitVisual } from '#client/lite/units/looks'
 import { UnitsView } from '#client/lite/units/UnitsView'
 import { fadeAt, stepUnseen, unseenBarShare, unseenLookOf, unseenShare } from '#client/lite/units/unseen'
@@ -95,7 +96,7 @@ function drawn(renderer: TestRenderer) {
 }
 
 /** A soldier of `owner`, watched by the player */
-async function stage(owner: number) {
+async function stage(owner: number, unseen?: UnseenLook) {
 	const game = fixtureGame()
 	const world: World = await engineWorld({ ...game, buffs: [...(game.buffs ?? []), VEIL] }, { terrain: flatTerrain(32) })
 	world.fog.setRevealed(PLAYER, true)
@@ -108,6 +109,7 @@ async function stage(owner: number) {
 		ground: session.terrain,
 		state,
 		visualOf: () => BOX,
+		unseen,
 		feelHost: { fx: (effect, options) => void played.push({ effect, scale: options.scale, on: options.on }) }
 	})
 	const soldier = world.spawn('soldier', owner, { x: 12, z: 10 })
@@ -144,6 +146,18 @@ describe('the units’ view of one its enemies cannot see', () => {
 			{ effect: 'dust', scale: 2, on: soldier.id },
 			{ effect: 'dust', scale: 2, on: soldier.id }
 		])
+	})
+
+	it('fades who the game says stands hidden too, for as long as it says so', async () => {
+		const grass = new Set<number>()
+		const { renderer, soldier, frames } = await stage(PLAYER, { also: ({ id }) => grass.has(id) })
+		expect(drawn(renderer)).toEqual([{ share: 1, flags: '', over: 0 }])
+		grass.add(soldier.id)
+		frames(1)
+		expect(drawn(renderer)[0].share).toBeCloseTo(0.58, 5)
+		grass.clear()
+		frames(1)
+		expect(drawn(renderer)).toEqual([{ share: 1, flags: '', over: 0 }])
 	})
 
 	it('fades an enemy’s to nothing though the screen’s game has it no more, and in again as it comes back', async () => {

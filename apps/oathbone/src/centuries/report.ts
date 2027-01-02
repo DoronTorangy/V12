@@ -1,13 +1,15 @@
 /** What each player's screen is told of the match, beside what it sees: who is who, the score, who is down and for how long */
-import { type Entity, heroOf, heroState, heroTally, inventorySlots, lastHitsOf, respawnIn, type World } from '@v12-engine/engine'
+import { type Entity, heroOf, heroState, heroTally, inventorySlots, lastHitsOf, patchAt, respawnIn, type World } from '@v12-engine/engine'
 import { type BoneKind, bonesOf, boneTold } from './bones'
-import { deathOf, type News, newsOf } from './deaths'
+import { deathOf, type News, newsOf, towersOf } from './deaths'
 import { doorTold, goneFor } from './door'
 import { gaolTold } from './gaol'
 import { liesOnMinimap } from './heroes/whist'
 import { gathering } from './march'
 import { CLOCK, DAY, LONG_NIGHT, MARCH, SIDE_IDS, SIDES } from './numbers'
 import { type Course, courseOf, type Scored, scoredBy } from './score'
+import { GRASS } from './tiles'
+import { VOW_IDS } from './vows'
 
 export interface HeroTold {
 	player: number
@@ -20,13 +22,18 @@ export interface HeroTold {
 	deaths: number
 	assists: number
 	minions: number
+	/** The vow they took */
+	vow?: string
 	/** Seconds until it is back, while it is down */
 	back: number
 	/** Of one's own side only */
 	id?: number
 	health?: number
 	mana?: number
-	items?: string[]
+	/** All the gold they have made */
+	gold?: number
+	/** They stand in tall grass: seen there by the other side, or not */
+	grass?: 'hidden' | 'seen'
 }
 
 export interface MatchTold {
@@ -34,6 +41,8 @@ export interface MatchTold {
 	time: number
 	/** Kills of heroes, by side */
 	kills: { sworn: number; forsworn: number }
+	/** Towers and gatehouses each side has brought down */
+	towers: { sworn: number; forsworn: number }
 	heroes: HeroTold[]
 	/** What comes next, and in how many seconds */
 	next: { what: 'night' | 'dawn' | 'wave'; in: number }
@@ -58,14 +67,25 @@ export interface MatchTold {
 	over?: { heroes: Record<number, Scored & { items: string[] }>; course: Course }
 }
 
+/** Gold made is told by steps of so much: nobody reads the single pieces, and each change is sent */
+const GOLD_TOLD = 50
 /** Seconds somebody's fall is news */
 const NEWS = 8
 
 const share = (now: number, most: number) => (most > 0 ? Math.round((now / most) * 100) / 100 : 0)
 
+/** Whether one of a side stands in tall grass, and whether that hides them: nobody of the other side sees them there */
+function inGrass(world: World, hero: Entity): HeroTold['grass'] {
+	if (!hero.alive || hero.hidden || !patchAt(world, GRASS, hero.pos.x, hero.pos.z)) return undefined
+	const theirs = world.player(hero.owner).team === SIDES.sworn.team ? SIDES.forsworn : SIDES.sworn
+	return world.isVisibleTo(hero, theirs.team) ? 'seen' : 'hidden'
+}
+
 function told(world: World, hero: Entity, ours: boolean): HeroTold {
 	const tally = hero.get(heroTally)
 	const player = world.player(hero.owner)
+	const grass = ours ? inGrass(world, hero) : undefined
+	const vow = hero.abilities.find(({ id }) => VOW_IDS.includes(id))?.id
 	return {
 		player: hero.owner,
 		name: player.name,
@@ -76,8 +96,15 @@ function told(world: World, hero: Entity, ours: boolean): HeroTold {
 		deaths: tally?.deaths ?? 0,
 		assists: tally?.assists ?? 0,
 		minions: lastHitsOf(world, hero.owner).lastHits,
+		...(vow && { vow }),
 		back: hero.alive ? Math.ceil(goneFor(world, hero)) : Math.ceil(respawnIn(world, hero) ?? 0),
-		...(ours && { id: hero.id, health: hero.alive ? share(hero.health, hero.maxHealth) : 0, mana: hero.alive ? share(hero.mana, hero.maxMana) : 0 })
+		...(ours && {
+			id: hero.id,
+			health: hero.alive ? share(hero.health, hero.maxHealth) : 0,
+			mana: hero.alive ? share(hero.mana, hero.maxMana) : 0,
+			gold: Math.floor(scoredBy(world, hero.owner).earned / GOLD_TOLD) * GOLD_TOLD
+		}),
+		...(grass && { grass })
 	}
 }
 
@@ -121,6 +148,7 @@ export function report(world: World, player: number): { match: MatchTold } {
 		match: {
 			time: Math.floor(world.time),
 			kills,
+			towers: { ...towersOf(world) },
 			heroes,
 			next,
 			news: newsOf(world).filter(({ at }) => world.time - at < NEWS),

@@ -77,6 +77,7 @@ import type { PatternDef } from './groundTextures'
 import type { TileLook } from './groundColors'
 import type { RingLook, Rgb } from './render/kit'
 import type { RtsCameraOptions } from './RtsCamera'
+import type { Indicator } from './AimIndicator'
 import type { GameClientApi } from './clientApi'
 import type { HudClient } from './hudClient'
 import type { HudWordsChange } from './hudWords'
@@ -143,9 +144,10 @@ export interface MarksLook {
 	reveal?: false | ((reveals: readonly RevealState[], dt: number, kit: LiteRenderKit) => void)
 	/**
 	 * The colour of the indicator of where an ability will go, while aiming it: its circle and its line too. `'ability'`
-	 * draws each in the colour of its own look (`AbilityLook.color`)
+	 * draws each in the colour of its own look (`AbilityLook.color`). The game's own drawing of it in code, told every
+	 * frame what is aimed and where the pointer is, and nothing once nothing is: the client draws none then
 	 */
-	aim?: [number, number, number] | 'ability'
+	aim?: [number, number, number] | 'ability' | ((aim: AimShown | undefined, client: GameClientApi) => void)
 	/** The colour of the circle a brush covers (the editor's, a game's own tool): white when left out */
 	brush?: [number, number, number]
 	/** The colour of the ring under what a selection box being dragged is over: a pale green when left out */
@@ -156,6 +158,18 @@ export interface MarksLook {
 	 * gold when left out; `false` none
 	 */
 	waypoints?: false | WaypointsLook
+}
+
+/**
+ * An ability being aimed, or looked at in the panel, for a game that draws its aim itself (`MarksLook.aim`)
+ *
+ * @beta
+ */
+export interface AimShown extends Pick<Indicator, 'from' | 'range' | 'area' | 'pieces' | 'at' | 'clamp'> {
+	/** The ability */
+	ability?: string
+	/** Where on the ground the player points: straight ahead of the caster for one that is only looked at, nothing where that is no ground */
+	pointer: Vec2 | null
 }
 
 /**

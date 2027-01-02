@@ -146,6 +146,7 @@ export type {
 	RaceLook,
 	CoreRenderer,
 	GameFramePhase,
+	AimShown,
 	MarksLook,
 	WaypointsLook,
 	ItemLook,

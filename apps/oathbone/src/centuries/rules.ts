@@ -116,7 +116,8 @@ export const rules = createGame({
 	items,
 	report,
 	// (the land is known to everybody from the start; who walks on it is seen only where one's side looks)
-	settings: { fog: { startExplored: true, nightSight: 0.7 } },
+	// (and no look goes through a bank: what is behind it is behind it)
+	settings: { fog: { startExplored: true, nightSight: 0.7, sightStops: 'blocked', sightGap: 1 } },
 	brains: [brain],
 	components: [
 		...components,

@@ -24,7 +24,12 @@ describe('the Tithefield', () => {
 	it('is the same for both sides, changed about', () => {
 		const map = tithefield()
 		for (let z = 0; z < map.depth; z++)
-			for (let x = 0; x < map.width; x++) expect(map.levels[z * map.width + x]).toBe(map.levels[(map.width - 1 - x) * map.width + map.width - 1 - z])
+			for (let x = 0; x < map.width; x++)
+				expect(map.pathing![z * map.width + x]).toBe(map.pathing![(map.width - 1 - x) * map.width + map.width - 1 - z])
+		// (the woods between are no small part of it, and no large one)
+		const open = map.pathing!.filter((cell) => !cell).length
+		expect(open).toBeGreaterThan(9500)
+		expect(open).toBeLessThan(11000)
 		const places = (keeper: number) => map.objects.filter(({ owner }) => owner === keeper)
 		const ours = places(SIDES.sworn.keeper)
 		for (const { type, x, z } of places(SIDES.forsworn.keeper))
@@ -97,6 +102,7 @@ describe('the Tithefield', () => {
 		const again = '(run `npm run maps -w oathbone -- tithefield`)'
 		expect(dressed.bounds, again).toEqual(bare.bounds)
 		expect(Array.from(dressed.levels), again).toEqual(Array.from(bare.levels))
+		expect(Array.from(dressed.pathing!), again).toEqual(Array.from(bare.pathing!))
 		expect(Array.from(dressed.cells![GRASS]), again).toEqual(Array.from(bare.cells![GRASS]))
 		for (const part of ['objects', 'camps', 'points', 'paths'] as const)
 			expect(listed(dressed[part]), `${part} ${again}`).toMatchObject(listed(bare[part]))
@@ -104,8 +110,8 @@ describe('the Tithefield', () => {
 		const speedAt = (map: typeof bare, cell: number) =>
 			(tiles as { id: string; speed?: number }[]).find(({ id }) => id === map.tileset[map.tiles[cell] - 1])?.speed ?? 1
 		const faster: number[] = []
-		for (let cell = 0; cell < bare.levels.length; cell++) {
-			if (bare.levels[cell]) continue
+		for (let cell = 0; cell < bare.pathing!.length; cell++) {
+			if (bare.pathing![cell]) continue
 			if (dressed.water[cell] > 1 || speedAt(bare, cell) !== speedAt(dressed, cell)) faster.push(cell)
 		}
 		expect(faster).toEqual([])
@@ -113,8 +119,9 @@ describe('the Tithefield', () => {
 		let furthest = 0
 		for (let z = MARGIN + 0.25; z < MARGIN + SIZE; z += 0.5)
 			for (let x = MARGIN + 0.25; x < MARGIN + SIZE; x += 0.5) {
-				const [a, b] = [laid, played].map((world) => world.nav.closestPoint({ x, z })!)
-				const [there, here] = [Math.hypot(a.x - x, a.z - z), Math.hypot(b.x - x, b.z - z)]
+				const [a, b] = [laid, played].map((world) => world.nav.closestPoint({ x, z }))
+				// (deep in the woods there is nowhere near to stand)
+				const [there, here] = [a, b].map((at) => (at ? Math.hypot(at.x - x, at.z - z) : 99))
 				// (where one may stand on the one: how far it is there on the other)
 				if (Math.min(there, here) < 0.05) furthest = Math.max(furthest, there, here)
 			}

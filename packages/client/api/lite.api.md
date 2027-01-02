@@ -361,6 +361,12 @@ export interface AimLook {
 }
 
 // @beta
+export interface AimShown extends Pick<Indicator, 'from' | 'range' | 'area' | 'pieces' | 'at' | 'clamp'> {
+    ability?: string;
+    pointer: Vec2 | null;
+}
+
+// @beta
 export interface Alert {
     at: number;
     entity: EntityView;
@@ -7612,7 +7618,7 @@ export interface MarksApi {
 
 // @beta
 export interface MarksLook {
-    aim?: [number, number, number] | 'ability';
+    aim?: [number, number, number] | 'ability' | ((aim: AimShown | undefined, client: GameClientApi) => void);
     brush?: [number, number, number];
     impact?: false | [number, number, number] | ((event: {
         x: number;
@@ -12242,6 +12248,7 @@ export function unregisterGame(id: string): boolean;
 
 // @beta
 export interface UnseenLook {
+    also?: (entity: EntityView) => boolean;
     fx?: string | {
         out?: string;
         in?: string;

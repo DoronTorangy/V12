@@ -36,7 +36,7 @@ export const vows: AbilityDef[] = [
 	vow({
 		id: 'rc.claim',
 		name: 'Claim',
-		description: 'Heavy damage to a monster or a minion',
+		description: 'Heavy damage to a monster or a minion. While you have it, jungle monsters hurt you less, fall faster and heal you as they die',
 		target: 'unit',
 		targets: { enemies: true, heroes: false, kinds: ['unit'] },
 		range: 5,

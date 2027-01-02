@@ -1,6 +1,6 @@
 /**
  * The places of The Red Centuries' client (`src/centuries/client/places`): the Tithefield before the Last Door;
- * the chapel where a side swears in before a match; and bare stone in the dark, for one hero at a time. All small: each is there in a moment
+ * the ring before the Last Door where the two sides meet; and bare stone in the dark, for one hero at a time. All small: each is there in a moment
  */
 import type { GameMap } from '@v12-engine/engine'
 import { clientSkies } from '../../src/centuries/client/skies'
@@ -152,59 +152,100 @@ function field(): GameMap {
 }
 export const night = () => field()
 
-/** Where the five braziers of a side are beside who swears at them, and how far apart the five stand */
-export const BRAZIERS = { apart: 2.75, aside: 1.25, before: 1.1 }
-export const CHAPEL = { side: { x: 0, z: 2 }, other: { x: 0, z: -17 }, camera: { x: 0, z: -8 } }
+/**
+ * The ring where the two sides meet before a match: five pairs face each other across the way to the Last Door, each pair a little higher and a little closer
+ * together than the one before it, so that from the near end all ten are seen. A pair's place, from the nearest to the furthest
+ */
+export const PAIRS = [
+	{ aside: 5.1, along: -4.4 },
+	{ aside: 4.6, along: -1 },
+	{ aside: 4.1, along: 2.7 },
+	{ aside: 3.65, along: 6.7 },
+	{ aside: 3.25, along: 11 }
+] as const
+/** How far behind and before each of them their fire stands */
+export const FIRES = { behind: 1.75, before: 0.5 }
+const ARENA = { middle: { x: 0, z: 0 }, door: { x: 0, z: 19 } }
+/** How much higher the ground is so far along the way, in cells: level where the first pair stands, and again before the Door */
+const climbs = (z: number) => 4.6 * ease(-5, 13.5, z)
 
-export function chapel(): GameMap {
+export function arena(): GameMap {
 	const map = fresh({
-		id: 'menu-centuries-chapel',
-		name: 'The chapel of the Vigil',
-		description: 'Five swear in here before a match',
-		played: { width: 44, depth: 56 },
-		margin: 20,
-		tile: 'cinder',
+		id: 'menu-centuries-arena',
+		name: 'Where the sides meet',
+		description: 'Five against five, before the Last Door',
+		played: { width: 52, depth: 60 },
+		margin: 26,
+		tile: 'tidalMud',
 		height: 7,
-		environment: clientSkies.chapel,
+		environment: clientSkies.arena,
 		seats: lands
 	})
 	const middle = middleOf(map)
 	const at = (x: number, z: number) => ({ x: middle.x + x, z: middle.z + z })
-	paint(map, () => 1, 'cinder', ['nightSoil', 0.45, 5], ['ash', 0.2, 3])
-	keep(map, box(middle.x - 13, middle.z - 24, middle.x + 13, middle.z + 9, 1.5), 'bare')
-	const stone: Tint = [0.36, 0.35, 0.39]
-	for (const z of [1.2, -6, -16.2]) for (const x of [-6, 0, 6]) doodad(map, 'harrowfell/ruin_floor', at(x, z), { scale: 1.7, yaw: 0, tint: stone })
-	for (const x of [-10.4, -5.2, 0, 5.2, 10.4]) doodad(map, 'harrowfell/ruin_wall', at(x, 6.6), { scale: 2, yaw: 0, tint: stone, blocks: 0.5 })
-	for (const x of [-7.8, -2.6, 2.6, 7.8]) doodad(map, 'harrowfell/ruin_column', at(x, 5.2), { scale: 1.9, yaw: x, tint: stone, blocks: 0.5 })
-	for (const [x, z] of [
-		[-11.4, 0.6],
-		[11.4, 0.6],
-		[-11.8, -5],
-		[11.8, -5]
-	])
-		doodad(map, 'harrowfell/ruin_column', at(x, z), { scale: 1.8, yaw: z, tint: stone, blocks: 0.5 })
-	for (const x of [-10, -5, 0, 5, 10])
-		doodad(map, x % 10 ? 'harrowfell/ruin_arch' : 'harrowfell/ruin_column_broken', at(x, -22.4), {
-			scale: 1.8,
-			yaw: Math.PI,
-			tint: stone,
-			blocks: 0.5
-		})
-	for (const [x, z, yaw] of [
-		[-5.2, 4.8, 0.3],
-		[0.2, 4.9, 1.7],
-		[5, 4.8, 2.9]
-	]) {
-		doodad(map, 'harrowfell/candles', at(x, z), { yaw, scale: 1 })
-		light(map, at(x, z), { color: [1, 0.6, 0.3], range: 4, intensity: 0.8, flicker: 0.2, when: 'always', height: 0.9 })
-	}
-	for (const each of [-2, -1, 0, 1, 2])
-		doodad(map, 'harrowfell/brazier', at(CHAPEL.side.x + each * BRAZIERS.apart + BRAZIERS.aside, CHAPEL.side.z - BRAZIERS.before), {
-			scale: 0.8,
-			yaw: each
-		})
-	for (const [name, place] of Object.entries(CHAPEL)) point(map, name, at(place.x, place.z))
-	return finish(nobodyStarts(map), { names: Object.keys(CHAPEL) })
+	const from = (x: number, z: number) => Math.hypot(x - middle.x, z - middle.z)
+	const ridges = rough(11, 30, 4)
+	raise(
+		map,
+		() => 1,
+		(_x, z) => climbs(z - middle.z)
+	)
+	raise(
+		map,
+		(x, z) => ease(20, 44, from(x, z)),
+		(x, z) => ridges(x, z) * 8
+	)
+	const way = box(middle.x - 8, middle.z - 26, middle.x + 8, middle.z + 21, 1.5)
+	paint(map, () => 1, 'tidalMud', ['forestFloor', 0.5, 6], ['cinder', 0.25, 4])
+	paint(map, box(middle.x - 6.8, middle.z - 26, middle.x + 6.8, middle.z + 21, 2), 'path', ['tidalMud', 0.4, 3], ['cinder', 0.2, 2])
+	keep(map, way, 'bare')
+	mow(map, box(middle.x - 7, middle.z - 26, middle.x + 7, middle.z + 21, 2))
+	sow(map, both(not(way), patches(5, 7, 0.6)), STYLE.dryGrass)
+	wood(
+		map,
+		both((x, z) => ease(22, 30, from(x, z)), patches(12, 13, 0.5, 0.35)),
+		'burnt',
+		{ density: 1.1 }
+	)
+	scatter(map, both(not(way), not(disc(middle.x, middle.z + 21, 9, 2))), 'darkBoulders', { density: 0.012 })
+	const stone: Tint = [0.72, 0.68, 0.68]
+	for (const { along } of PAIRS) doodad(map, 'harrowfell/ruin_floor', at(0, along), { scale: 1.1, yaw: along, tint: stone })
+	// the Door, and the old kings on both sides of it
+	doodad(map, 'harrowfell/dusk_gate', at(ARENA.door.x, ARENA.door.z), { scale: 2.1, yaw: 0, tint: [0.55, 0.52, 0.55], blocks: 2 })
+	for (const [model, x, z, yaw, scale] of [
+		['old_king_1', -8.8, 17.8, Math.PI - 0.45, 1.5],
+		['old_king_2', 8.8, 17.8, Math.PI + 0.45, 1.5]
+	] as const)
+		doodad(map, `harrowfell/${model}`, at(x, z), { scale, yaw, tint: stone, blocks: 1 })
+	// what the ring was: columns on both sides, standing and not
+	for (const side of [-1, 1])
+		for (const [i, model] of ['ruin_column', 'ruin_column_broken', 'ruin_column', 'ruin_column', 'ruin_column_broken'].entries())
+			doodad(map, `harrowfell/${model}`, at(side * (9.6 - i * 0.35), -7 + i * 5.6), { scale: 1.75, yaw: i * 1.3 + side, tint: stone, blocks: 0.5 })
+	// whose side is which
+	for (const [model, x, z, yaw] of [
+		['banner_salt', -7.9, -2.4, 0.5],
+		['banner_wind', -7.2, 4.6, 0.4],
+		['banner_salt', -6.6, 11.6, 0.3],
+		['banner_kiln', 7.9, -2.4, -0.5],
+		['banner_moth', 7.2, 4.6, -0.4],
+		['banner_kiln', 6.6, 11.6, -0.3]
+	] as const)
+		doodad(map, `harrowfell/${model}`, at(x, z), { yaw: yaw + Math.PI, scale: 1.15 })
+	for (const [model, x, z, yaw] of [
+		['fallen_arms_2', -8.3, -5.6, 0.7],
+		['fallen_arms_3', 8.2, 0.8, 1.3],
+		['arrows_1', 1.9, -7.6, 0.4],
+		['arrows_2', -1.7, 11.8, 2.2],
+		['bones_1', 8.3, -6.2, 1.1]
+	] as const)
+		doodad(map, `harrowfell/${model}`, at(x, z), { yaw, tint: ROTTED })
+	for (const side of [-1, 1])
+		for (const { aside, along } of PAIRS)
+			doodad(map, 'harrowfell/brazier', at(side * (aside + FIRES.behind), along - FIRES.before), { scale: 0.95, yaw: along * 2 + side })
+	light(map, at(0, 21.5), { color: [1, 0.24, 0.1], range: 17, intensity: 3.2, flicker: 0.1, height: 3.4, when: 'always' })
+	effect(map, 'embers', at(0, 18.5), { height: 0.6, params: { size: 1, rate: 8, radius: 3 } })
+	for (const [name, place] of Object.entries(ARENA)) point(map, name, at(place.x, place.z))
+	return finish(nobodyStarts(map), { names: Object.keys(ARENA) })
 }
 
 /** Bare stone with nothing on it: who stands there brings the rest (`places/gallery.ts`) */

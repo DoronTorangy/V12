@@ -18,6 +18,7 @@
  */
 import { siteOf, type Vec2, wallLine } from '@v12-engine/engine'
 import type { EntityView } from '#client/client/GameState'
+import type { GameClientApi } from '#client/client/clientApi'
 import type { ClientHud } from '#client/client/game/hud'
 import type { AudioDirector } from '#client/client/game/audio'
 import type { CameraFollow } from '#client/client/game/input'
@@ -193,7 +194,7 @@ export class LiteClientInput {
 			draw
 		)
 		if (draw) {
-			const colour = aim === 'ability' ? undefined : aim
+			const colour = Array.isArray(aim) ? aim : undefined
 			this.formation = new LiteFormationRings(draw, terrain, colour)
 			this.indicator = new LiteAimIndicator(draw, terrain, colour)
 			const placement = view.input?.placement
@@ -374,7 +375,11 @@ export class LiteClientInput {
 		rings.set('aim', circle ? { x: circle.at.x, z: circle.at.z, radius: circle.radius, width: 0.1, color: PING_COLORS.ability, alpha: 0.85 } : null)
 		// what a selected unit aims as it goes (a hold, a channel aimed) follows the pointer, and is drawn at it
 		const aiming = controller.mode.kind === 'normal' && controller.aiming()
-		this.indicator?.show(indicator, controller.mode.kind === 'ability' || aiming ? pointed : this.ahead(indicator), this.aimColour())
+		const at = controller.mode.kind === 'ability' || aiming ? pointed : this.ahead(indicator)
+		const own = client.view.fx?.marks?.aim
+		if (typeof own === 'function')
+			own(indicator && { ...indicator, ability: controller.indicated(), pointer: at }, client as unknown as GameClientApi)
+		else this.indicator?.show(indicator, at, this.aimColour())
 		if (this.pointer && aiming) controller.aimHeld(pointed ?? client.groundAt(this.pointer.x, this.pointer.y))
 		if (this.pointer && controller.steering()) controller.steer(pointed ?? client.groundAt(this.pointer.x, this.pointer.y))
 	}

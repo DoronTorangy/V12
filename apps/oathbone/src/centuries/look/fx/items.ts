@@ -1,0 +1,393 @@
+/** How vows and what is carried look (`vows.ts`, `items.ts`). Names of effects begin with `item:` */
+import type { FxDef, FxPart } from '@v12-engine/client'
+import { gold, mending, plain } from './colors'
+import {
+	after,
+	amber,
+	arrows,
+	before,
+	breaks,
+	BREAST,
+	closes,
+	cloud,
+	cold,
+	cooling,
+	dome,
+	edge,
+	fade,
+	flare,
+	halo,
+	hot,
+	impact,
+	lit,
+	mends,
+	mine,
+	motes,
+	moting,
+	over,
+	own,
+	type Palette,
+	raised,
+	ribbon,
+	rising,
+	shaft,
+	shards,
+	shock,
+	slag,
+	slashed,
+	sparks,
+	stamp,
+	tied
+} from './parts'
+import { type Effects, spell, type Spells, wears } from './style'
+import { disc, hoop, hoopOnce, kept, lasts, moths, once, shakes, shown, washed } from './supportParts'
+
+const rope: Palette = { deep: '#3a2814', body: '#a87c44', light: '#e8c890', heart: '#fff4dc' }
+const night: Palette = { deep: '#10142c', body: '#4a5aa8', light: '#a8b8f8', heart: '#eef2ff' }
+const sand: Palette = { deep: '#4a3610', body: '#d8a840', light: '#ffe49a', heart: '#fffbe6' }
+const iron: Palette = { deep: '#22262c', body: '#8a94a4', light: '#d8e0ec', heart: '#ffffff' }
+const lamp: Palette = { deep: '#0c3a3a', body: '#3cb8a8', light: '#a8fff0', heart: '#f0fffc' }
+const wine: Palette = { deep: '#3a0a1c', body: '#b0304c', light: '#ff9aa8', heart: '#fff0e8' }
+const moth: Palette = { deep: '#33304a', body: '#9a8cc8', light: '#e4dcfa', heart: '#ffffff' }
+const thorn: Palette = { deep: '#1c2c10', body: '#6a8a3a', light: '#c8e088', heart: '#f8ffe0' }
+const DUST = '#d8ccb0'
+
+/** So far: the horn is heard, the dust blown, the lantern seen into the water, the string cuts */
+const HEARD = 8
+const BLOWN = 9
+const LIT = { wide: 7, time: 5 }
+const NINE = 3.5
+
+/** Something said with a picture over whoever it is, once */
+const told = (name: string, of: Palette, size = 1.3, high = 2.6): FxPart => shown(mine(name), cooling(of), size, 0.7, high)
+/** A chain or a rope between two, for as long as it holds */
+const tie = (of: Palette, picture: 'rope' | 'chain', wide: number): FxDef =>
+	lasts(
+		tied('rope', fade(of.body, 0.35), wide * 2.6, { ...own('glow'), texture: 'soft', lit: false }),
+		tied(picture, hot(of.light, 1.35), wide, { lit: false })
+	)
+
+export const effects: Effects = {
+	// ---- the vows
+	// (left behind: a shape of where they were, drawn out thin; `rc:blink` is where they are)
+	'item:slipped': once(
+		hoopOnce(own('veilwall'), cold, [0.8, 0.15], 0, 2.6, 0.4, { spin: 7, alpha: [1, 0] }),
+		cloud('#cfe0f4', 8, 1.3, 1.2, 0.7),
+		shock(cold, 1.6, 0.35),
+		lit(cold.body, 0.8, 5, 0.3)
+	),
+	'item:mends': once(
+		shaft(mending, 1.3, 5, 0.6),
+		...mends(mending, 14),
+		told('sign_heart', mending, 1, 3),
+		shock(mending, 2.4, 0.5),
+		...raised(BREAST, flare(mending, 2.2, 0.16)),
+		lit(mending.body, 1, 6, 0.5)
+	),
+	// a great brand comes down on a beast
+	'item:claims': once(
+		{
+			for: 0.16,
+			path: (age) => [0, 1.2 + 7 * (1 - age / 0.16), 0],
+			band: { shape: 'along', facing: 'camera', ...own('shaft'), from: 0, to: 0.01, rise: 4, width: 1.1, color: hot(amber.light, 1.5) }
+		},
+		...after(
+			0.13,
+			...impact(amber, 2),
+			stamp('sign_mark', cooling(amber), 1.9, 1, { ...mine('sign_mark') }),
+			shock(amber, 2.8, 0.45, { solid: true }),
+			told('sign_mark', amber, 2, 2.4),
+			sparks(amber, { count: 30, speed: 10, size: 0.28 }),
+			lit(amber.body, 1.6, 8, 0.45),
+			shakes(0.25, 0.3)
+		)
+	),
+	// (the tower that is called on answers)
+	'item:tower-answers': once(
+		shaft(cold, 2.4, 12, 1),
+		...[0, 0.3, 0.6].flatMap((at) => after(at, shock(cold, 3.6, 0.7))),
+		stamp('sigil', cooling(cold), 3, 1.6),
+		rising(cold, 2, 24, 1.4, 0.3),
+		lit(cold.body, 1.6, 11, 1)
+	),
+	'item:hobbles': once(
+		...impact(rope, 1),
+		hoopOnce(own('rope'), rope, [2, 0.85], 0.3, 0.36, 0.35, { repeat: [7, 1], spin: 9 }),
+		lit(rope.body, 0.7, 4, 0.3)
+	),
+	'item:throws': once({ for: 0.35, ...tied('rope', hot(rope.light, 1.35), 0.26, { lit: false }) }),
+	// (a rope about their shins and a ball on it)
+	'item:hobbled': lasts(
+		hoop(own('chain'), hot(iron.light, 1.25), 0.72, 0.28, 0.24, { repeat: [7, 1], spin: 0.5 }),
+		hoop(own('chain'), hot(iron.light, 1.25), 0.78, 0.62, 0.24, { repeat: [7, 1], spin: -0.5, tip: 0.14 }),
+		...halo(wine, 1, 1),
+		over(mine('sign_slow'), hot('#ff9a8a', 1.2), 0.75),
+		arrows(false, '#ff9a8a', 4)
+	),
+	'item:unbinds': once(
+		...breaks(gold, ['#c8d0dc', '#8a94a4', '#ffe6a0'], 16),
+		hoopOnce(own('chain'), iron, [0.8, 2.3], 0.8, 0.3, 0.4, { repeat: [7, 1], spin: 3, alpha: [1, 0] }),
+		shock(gold, 2.2, 0.4, { solid: true }),
+		...raised(BREAST, flare(gold, 2.6, 0.16)),
+		rising(gold, 0.8, 18, 1, 0.24),
+		lit(gold.body, 1, 6, 0.35)
+	),
+
+	// ---- with a button of their own
+	'item:unseen-now': once(...breaks(night, ['#a8b8f8', '#4a5aa8', '#dfe6ff'], 16), cloud('#2c3460', 9, 1.5, 1, 0.8), shock(night, 1.8, 0.4)),
+	// time stands: gold glass about them, its sand, and a clock's ring that stops
+	'item:stops': once(
+		closes(sand, 0.2),
+		...raised(BREAST, flare(sand, 3, 0.18)),
+		shock(sand, 2.6, 0.45, { solid: true }),
+		sparks(sand, { count: 24, speed: 7, size: 0.24 }),
+		lit(sand.body, 1.3, 7, 0.4)
+	),
+	'item:stopped': lasts(
+		dome(sand, mine('film'), { alpha: 0.85, color: hot(sand.light, 1.2) }),
+		over(mine('sign_hourglass'), hot(sand.light, 1.4), 1.3, 3),
+		disc(own('sigil'), hot(sand.light, 1.3), 1.5, { spin: 0.05 }),
+		moting(sand, 14, 0.2, { radius: 0.9, high: 2, up: -0.5 }),
+		{ light: { color: sand.body, intensity: 0.8, range: 5, fade: 0.3 } }
+	),
+	'item:goes-on': once(...breaks(sand, [sand.light, sand.body], 18), shock(sand, 2, 0.35)),
+	// a stone over water: where it touched, rings
+	'item:skips': once(
+		...[0, 0.05, 0.1].flatMap((at, i) =>
+			after(at, {
+				...shock(cold, 1 + i * 0.55, 0.45, { picture: 'ripplering' })
+			})
+		),
+		cloud(DUST, 7, 1, 1.4, 0.6),
+		...raised(1, flare(cold, 1.8, 0.14)),
+		lit(cold.body, 0.7, 5, 0.25)
+	),
+	'item:chains': once(
+		...impact(iron, 1.2),
+		...[0.5, 1, 1.5].map((high, i) => hoopOnce(own('chain'), iron, [2.2, 0.8], high, 0.3, 0.3 + i * 0.05, { repeat: [7, 1], spin: i % 2 ? -8 : 8 })),
+		lit(iron.body, 0.8, 5, 0.3),
+		shakes(0.08, 0.14)
+	),
+	'item:chained': lasts(
+		...[0.45, 1.05, 1.6].map((high, i) =>
+			hoop(own('chain'), hot(iron.light, 1.3), 0.82 - i * 0.07, high, 0.26, { repeat: [7, 1], tip: i % 2 ? 0.2 : -0.2, spin: i % 2 ? 0.4 : -0.4 })
+		),
+		...halo(wine, 1, 1)
+	),
+	'item:chain': tie(iron, 'chain', 0.32),
+	// the lantern is let down: everything in its round is seen as long as its light is there
+	'item:lantern': {
+		range: 90,
+		parts: [
+			shaft(lamp, 2, 9, 0.7),
+			shock(lamp, LIT.wide, 0.6, { broad: 0.25 }),
+			{ for: LIT.time, ...washed(lamp.body, LIT.wide, LIT.time, 0.14) },
+			{ for: LIT.time, ...edge(hot(lamp.light, 1.2), LIT.wide, { spin: 0.06 }) },
+			{
+				for: LIT.time,
+				...disc(own('sigil'), hot(lamp.light, 1.2), 1.6, { spin: 0.4 })
+			},
+			{ for: LIT.time, offset: [0, 2.2, 0], ...kept({ texture: 'flare', fallback: 'flare' }, hot(lamp.heart, 1.4), 1.5, 2.2, { angle: [0, 6.28] }) },
+			{ for: LIT.time, ...moting(lamp, 14, 0.28, { radius: LIT.wide * 0.8, high: 1, up: 0.7 }) },
+			{ for: LIT.time, offset: [0, 2, 0], light: { color: lamp.body, intensity: 1.3, range: 9, fade: 0.4 } }
+		]
+	},
+	'item:horn': once(
+		...[0, 0.12, 0.24].flatMap((at) =>
+			after(
+				at,
+				shock(amber, HEARD, 0.6, { broad: 0.1 }),
+				hoopOnce(mine('beat'), amber, [0.6, HEARD], 0.3, 0.8, 0.6, { repeat: [7, 1], alpha: [0.9, 0] })
+			)
+		),
+		...raised(BREAST, flare(amber, 3, 0.18)),
+		cloud(DUST, 10, 1.2, 3, 0.8),
+		lit(amber.body, 1.1, 8, 0.4),
+		shakes(0.14, 0.25)
+	),
+	'item:herded': lasts(
+		...[-0.35, 0.35].map((side): FxPart => ({ offset: [side, 0.3, 0], ...ribbon(amber.light, 0.34, 0.45, 0.85) })),
+		...halo(amber, 1, 1.3),
+		arrows(true, hot(amber.light, 1.2), 5)
+	),
+	'item:ties': once(
+		hoopOnce(own('rope'), gold, [1.9, 0.85], 1, 0.34, 0.45, { repeat: [7, 1], spin: 7 }),
+		shock(gold, 1.8, 0.4),
+		...raised(1, flare(gold, 1.9, 0.16)),
+		lit(gold.body, 0.8, 5, 0.35)
+	),
+	'item:linked': lasts(hoop(own('rope'), hot(gold.light, 1.35), 0.8, 1, 0.26, { repeat: [7, 1], tip: 0.16, spin: 0.5 }), ...halo(gold, 1, 1.2)),
+	'item:link': tie(gold, 'rope', 0.26),
+	'item:stitches': once(
+		...[0.5, 1.1, 1.7].map((high, i) =>
+			hoopOnce(mine('stitches'), moth, [1.9, 0.95], high, 0.4, 0.35 + i * 0.07, { repeat: [3, 1], spin: i % 2 ? -7 : 7 })
+		),
+		closes(moth, 0.35),
+		...mends(moth, 6),
+		...moths(moth.light, 6, 0.5, 2, 1),
+		lit(moth.body, 0.9, 5, 0.4)
+	),
+	'item:stitched': lasts(
+		dome(moth, mine('film'), { alpha: 0.7 }),
+		hoop(mine('stitches'), hot(moth.light, 1.35), 1.15, 0.75, 0.42, { repeat: [4, 1], spin: 0.3 }),
+		...halo(moth, 1.15, 1)
+	),
+	'item:cloth-tears': once(...breaks(moth, [moth.light, moth.body], 12)),
+
+	// ---- used up
+	'item:eats': once(...mends(mending, 5), shards(['#a8683c', '#d89a5c', '#7a2c1c'], 8, 0.2, { high: 1.6, speed: 2.5 })[0]),
+	'item:fed': lasts(...halo(mending, 0.95, 0.8), {
+		offset: [0, 0.5, 0],
+		particles: {
+			texture: 'plus',
+			shape: { type: 'cylinder', radius: 0.5, height: 0.8 },
+			direction: [0, 1, 0],
+			rate: 2.5,
+			lifetime: [0.7, 1.1],
+			speed: [0.6, 1.1],
+			size: [
+				[0, 0],
+				[0.2, 0.2, 0.3],
+				[1, 0.08]
+			],
+			color: [mending.heart, mending.light],
+			alpha: [1, 0],
+			blend: 'alpha'
+		}
+	}),
+	'item:candle-set': once(shock(amber, 1.3, 0.4), ...raised(0.7, flare(amber, 1.4, 0.16)), motes(amber, 10, 0.2), lit(amber.body, 0.8, 5, 0.5)),
+	'item:dust': once(
+		shock(sand, BLOWN, 0.8, { broad: 0.14 }),
+		cloud(DUST, 26, 1.8, 9, 1.1),
+		...after(0.1, cloud('#efe4c8', 18, 1.3, 7, 0.9)),
+		motes(sand, 30, 0.24, { speed: 7, time: 1.3, wide: 1 }),
+		...raised(1, flare(sand, 2.2, 0.16))
+	),
+	'item:drinks': once(
+		...mends(wine, 8),
+		shock(wine, 1.9, 0.45),
+		rising(wine, 0.7, 18, 1.1, 0.24),
+		...raised(BREAST, flare(wine, 2, 0.16)),
+		lit(wine.body, 0.9, 5, 0.4)
+	),
+	// (for three minutes: hardly more than a warmth at their feet)
+	'item:wine': lasts(moting(wine, 2, 0.16, { up: 0.6 }), disc(own('softring'), fade(wine.body, 0.4), 0.8, { spin: 0 })),
+
+	// ---- by themselves
+	'item:roams': lasts(...[-0.3, 0.3].map((side): FxPart => ({ offset: [side, 0.15, 0], ...ribbon(DUST, 0.22, 0.35, 0.5) }))),
+	'item:eased': lasts(...halo(mending, 0.9, 1), arrows(true, mending.light, 4)),
+	'item:noosed': lasts(
+		dome(rope, mine('film'), { alpha: 0.7 }),
+		hoop(own('rope'), hot(rope.light, 1.3), 1.15, 0.5, 0.3, { repeat: [9, 1], tip: 0.18, spin: 0.5 }),
+		hoop(own('rope'), hot(rope.light, 1.3), 1.05, 1.3, 0.3, { repeat: [9, 1], tip: -0.18, spin: -0.5 })
+	),
+	'item:noose-gives': once(...breaks(rope, [rope.light, rope.body], 12)),
+	// (the next blow is the hard one: a blade's edge goes round them)
+	'item:honed': lasts(
+		...[0, 0.5].map((phase): FxPart => ({ orbit: { radius: 0.9, turns: 1, phase, height: 1.1 }, ...ribbon('#ffb0a0', 0.24, 0.3, 0.9) })),
+		...halo(wine, 0.95, 0.8)
+	),
+	'item:strung': once(shock(plain, NINE, 0.3, { broad: 0.16 }), ...slashed(plain, 1)),
+	'item:sawn': once(...slashed(wine, 0.8)),
+	'item:from-dark': once(...slashed(night, 1.5), ...before(1.2, flare(night, 2.4, 0.16)), lit(night.body, 0.8, 5, 0.25)),
+	// (as many nails in them as there are times: one more goes round)
+	'item:nailed': lasts(
+		...[0, 1 / 3, 2 / 3].map((phase): FxPart => ({
+			orbit: { radius: 0.72, turns: 0.25, phase, height: 1.7 },
+			...kept(mine('nail'), hot(iron.light, 1.3), 0.62, 0, { angle: 2.6 })
+		})),
+		...halo(slag, 0.95, 0.7)
+	),
+	'item:echoes': once(
+		...[0, 0.08].flatMap((at) => after(at, hoopOnce(own('shockwave'), night, [0.3, 1.8], 1, 0.6, 0.35, { repeat: [3, 1], alpha: [1, 0] }))),
+		...impact(night, 1.2)
+	),
+	// (a bell over them, and its ring that goes out slowly, over and over)
+	'item:tolled': lasts(over(mine('sign_bell'), hot(sand.light, 1.2), 0.7), {
+		offset: [0, 0.07, 0],
+		particles: {
+			...own('ripplering'),
+			rate: 0.8,
+			lifetime: 1.1,
+			speed: 0,
+			billboard: 'flat',
+			size: [
+				[0, 0.8],
+				[1, 2.8]
+			],
+			color: hot(sand.body, 1.2),
+			alpha: [
+				[0, 0.8],
+				[1, 0]
+			],
+			blend: 'alpha',
+			local: true
+		}
+	}),
+	'item:pricked': once(...slashed(thorn, 0.8), shards([thorn.light, thorn.body], 6, 0.24, { high: 1.2, speed: 4 })[0]),
+	'item:shroud': lasts(
+		dome(moth, mine('veil'), { alpha: 0.5, spin: 0.25 }),
+		...[0, 0.5].map((phase): FxPart => ({ orbit: { radius: 1.05, turns: 0.35, phase, height: 1.5 }, ...ribbon(moth.light, 0.2, 0.4, 0.7) }))
+	),
+	'item:shroud-stops': once(
+		...breaks(moth, [moth.light, moth.body], 14),
+		...moths(moth.light, 10, 0.6, 4, 1),
+		shock(moth, 2, 0.35),
+		lit(moth.body, 0.9, 5, 0.3)
+	)
+}
+
+const quiet = { quiet: true }
+export const spells: Spells = {
+	'rc.slip': spell(cold.light, undefined, { leaves: 'item:slipped', cast: 'rc:blink', on: 'caster' }, quiet),
+	'rc.mend': spell(mending.light, undefined, { cast: 'item:mends', on: 'caster', strike: 'item:mends' }, quiet),
+	'rc.claim': spell(amber.light, undefined, { cast: 'item:claims', on: 'target' }, quiet),
+	'rc.fetch': spell(cold.light, undefined, { cast: 'item:tower-answers', on: 'target' }, quiet),
+	'rc.hobble': spell(rope.light, undefined, { tie: 'item:throws', cast: 'item:hobbles', on: 'target' }, quiet),
+	'rc.unbind': spell(gold.light, undefined, { cast: 'item:unbinds', on: 'caster' }, quiet),
+	'rc.hobbled': wears(rope.light, 'item:hobbled'),
+
+	'rc.unseen': {
+		...spell(night.light, undefined, { cast: 'item:unseen-now', on: 'caster', worn: 'st:unseen' }, quiet),
+		aura: 'centuries',
+		marker: false
+	},
+	'rc.stop': spell(sand.light, undefined, { cast: 'item:stops', on: 'caster' }, quiet),
+	'rc.skip': spell(iron.light, undefined, { leaves: 'item:skips', cast: 'rc:blink', on: 'caster' }, quiet),
+	'rc.chain': spell(iron.light, undefined, { cast: 'item:chains', on: 'target' }, quiet),
+	'rc.light': spell(lamp.light, undefined, { cast: 'item:lantern' }, quiet),
+	'rc.horn': spell(amber.light, undefined, { cast: 'item:horn', on: 'caster' }, quiet),
+	'rc.tie': spell(gold.light, undefined, { cast: 'item:ties', on: 'target' }, quiet),
+	'rc.stitch': spell(moth.light, undefined, { cast: 'item:stitches', on: 'target' }, quiet),
+	'rc.eat': spell(mending.light, undefined, { cast: 'item:eats', on: 'caster' }, quiet),
+	'rc.candle': spell(amber.light, undefined, { cast: 'item:candle-set' }, quiet),
+	'rc.dust': spell(sand.light, undefined, { cast: 'item:dust', on: 'caster' }, quiet),
+	'rc.drink': spell(wine.light, undefined, { cast: 'item:drinks', on: 'caster' }, quiet),
+
+	// by themselves: on each one they hurt
+	'rc.ninefold': spell(plain.light, undefined, { hits: 'item:strung' }, quiet),
+	'rc.sawing': spell(wine.light, undefined, { hits: 'item:sawn' }, quiet),
+	'rc.cutting': spell(wine.light, undefined, { hits: 'item:sawn' }, quiet),
+	'rc.fromdark': spell(night.light, undefined, { hits: 'item:from-dark' }, quiet),
+	'rc.echo': spell(night.light, undefined, { hits: 'item:echoes' }, quiet),
+	'rc.thorns': spell(thorn.light, undefined, { hits: 'item:pricked' }, quiet),
+
+	'rc.roaming': wears(DUST, 'item:roams'),
+	'rc.noosed': wears(rope.light, 'item:noosed', 'item:noose-gives'),
+	'rc.honed': wears(wine.light, 'item:honed'),
+	'rc.wounded': wears(wine.light, 'st:wounded'),
+	'rc.nailed': wears(iron.light, 'item:nailed'),
+	'rc.pyre.burn': wears(slag.light, 'st:burning'),
+	'rc.stopped': wears(sand.light, 'item:stopped', 'item:goes-on'),
+	'rc.tolled': wears(sand.light, 'item:tolled'),
+	'rc.shroud': wears(moth.light, 'item:shroud', 'item:shroud-stops'),
+	'rc.shroud.spent': wears(moth.light),
+	'rc.chained': wears(iron.light, 'item:chained', undefined, { bond: 'item:chain' }),
+	'rc.lanternlit': wears(lamp.light),
+	'rc.eased': wears(mending.light, 'item:eased'),
+	'rc.herded': wears(amber.light, 'item:herded'),
+	'rc.linked': wears(gold.light, 'item:linked', undefined, { bond: 'item:link' }),
+	'rc.stitched': wears(moth.light, 'item:stitched', 'item:cloth-tears'),
+	'rc.fed': wears(mending.light, 'item:fed'),
+	'rc.oathwine': wears(wine.light, 'item:wine')
+}

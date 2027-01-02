@@ -1,0 +1,210 @@
+.rc-top {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline: 0;
+	margin-inline: auto;
+	width: max-content;
+	display: grid;
+	justify-items: center;
+	gap: 5px;
+	font-variant-numeric: tabular-nums;
+}
+.rc-top-row {
+	display: flex;
+	align-items: stretch;
+	height: 46px;
+	border-radius: 0 0 10px 10px;
+	background: linear-gradient(180deg, rgb(33 27 23 / 0.95), rgb(58 48 39 / 0.93));
+	box-shadow:
+		inset 0 -1px 0 rgb(255 236 196 / 0.2),
+		0 0 0 1px rgb(0 0 0 / 0.75),
+		0 4px 14px rgb(0 0 0 / 0.35);
+	pointer-events: auto;
+}
+.rc-score {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	width: 122px;
+	padding: 0 14px;
+}
+.rc-score b {
+	flex: 1;
+	font-size: 29px;
+	line-height: 1;
+	text-align: end;
+	text-shadow: 0 1px 2px #000;
+}
+.rc-score span {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	font-size: 17px;
+	font-weight: 700;
+	color: #e5d9be;
+}
+.rc-score-sworn {
+	flex-direction: row-reverse;
+	border-radius: 0 0 0 10px;
+	color: #a5d5ff;
+	background: linear-gradient(90deg, rgb(44 104 166 / 0.75), transparent);
+}
+.rc-score-sworn b {
+	order: -1;
+}
+.rc-score-forsworn {
+	flex-direction: row-reverse;
+	border-radius: 0 0 10px 0;
+	color: #ffb39b;
+	background: linear-gradient(270deg, rgb(164 52 32 / 0.75), transparent);
+}
+.rc-score-forsworn b {
+	text-align: start;
+	order: 1;
+}
+.rc-score-sworn span {
+	order: 1;
+}
+.rc-hour {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 9px;
+	min-width: 122px;
+	padding: 0 8px;
+	border-inline: 1px solid rgb(214 186 134 / 0.28);
+}
+.rc-hour strong {
+	font-size: 22px;
+	color: #fff3d8;
+}
+/* the sun or the moon, in a ring of how much is left of its day */
+.rc-hour i {
+	width: 32px;
+	height: 32px;
+	display: grid;
+	place-items: center;
+	border-radius: 50%;
+	color: #ffd05e;
+	background: radial-gradient(closest-side, #2a2119 79%, transparent 82%), conic-gradient(#ffc94d calc(var(--left) * 360deg), rgb(0 0 0 / 0.45) 0);
+}
+.rc-hour.rc-night i {
+	color: #cfdcff;
+	background: radial-gradient(closest-side, #1a2138 79%, transparent 82%), conic-gradient(#8ea8f0 calc(var(--left) * 360deg), rgb(0 0 0 / 0.45) 0);
+}
+.rc-hour .rc-sign {
+	width: 19px;
+	height: 19px;
+}
+.rc-chips {
+	display: flex;
+	gap: 6px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.rc-chip {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	height: 27px;
+	padding: 0 10px 0 2px;
+	border-radius: 14px;
+	font-size: 14px;
+	color: #e9dec6;
+	background: rgb(38 31 26 / 0.84);
+	box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6);
+	pointer-events: auto;
+}
+.rc-chip img {
+	width: 23px;
+	height: 23px;
+	border-radius: 50%;
+	object-fit: cover;
+	background: #16110d;
+}
+.rc-chip > .rc-sign {
+	margin-inline-start: 7px;
+}
+.rc-chip-later img {
+	filter: saturate(0.55) brightness(0.85);
+}
+.rc-chip-soon {
+	color: #ffe3a0;
+	box-shadow: 0 0 0 1.5px #c99c46;
+}
+.rc-chip-now {
+	color: #fff6e2;
+	background: #7d5a1c;
+	box-shadow:
+		0 0 0 1.5px #f3c968,
+		0 0 12px rgb(243 190 84 / 0.5);
+}
+.rc-chip-now.rc-chip-sworn {
+	background: #24568a;
+	box-shadow: 0 0 0 1.5px #8cc6ff;
+}
+.rc-chip-now.rc-chip-forsworn {
+	background: #8c3322;
+	box-shadow: 0 0 0 1.5px #ffa389;
+}
+
+.rc-friends {
+	position: absolute;
+	inset: 96px auto auto 14px;
+	display: grid;
+	gap: 11px;
+}
+.rc-friends button {
+	pointer-events: auto;
+	position: relative;
+	width: 48px;
+	cursor: pointer;
+}
+.rc-friends img {
+	width: 48px;
+	height: 48px;
+	object-fit: cover;
+	border-radius: 50%;
+	box-shadow:
+		0 0 0 2px #4f9be0,
+		0 0 0 3px rgb(0 0 0 / 0.7);
+}
+.rc-friends .rc-down img {
+	filter: grayscale(1) brightness(0.5);
+}
+.rc-friends strong {
+	position: absolute;
+	inset: 0 0 auto;
+	line-height: 48px;
+	text-align: center;
+	font-size: 22px;
+	color: #fff;
+	text-shadow: 0 1px 3px #000;
+}
+.rc-friends b {
+	position: absolute;
+	inset-block-start: 31px;
+	inset-inline-end: -6px;
+	min-width: 20px;
+	text-align: center;
+	font-size: 12px;
+	line-height: 17px;
+	border-radius: 9px;
+	color: #fff2d2;
+	background: #2a2018;
+	box-shadow: 0 0 0 1px #8d7a58;
+}
+.rc-friends i {
+	display: block;
+	height: 5px;
+	margin-block-start: 4px;
+	border-radius: 1px;
+	background: linear-gradient(90deg, #6fbf4b calc(var(--part) * 100%), rgb(20 15 12 / 0.85) 0);
+	box-shadow: 0 0 0 1px rgb(0 0 0 / 0.75);
+}
+.rc-friends i.rc-mana {
+	height: 3px;
+	margin-block-start: 2px;
+	background: linear-gradient(90deg, #4a9ade calc(var(--part) * 100%), rgb(20 15 12 / 0.85) 0);
+}

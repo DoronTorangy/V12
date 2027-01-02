@@ -62,6 +62,8 @@ function Home(props: { context: SceneOpenContext; results?: Result }): JSX.Eleme
 	onMount(() =>
 		onCleanup(
 			keys((event) => {
+				// (another screen is on its way in over this one: the keys are its own)
+				if (list?.closest('[data-scene-layer]')?.hasAttribute('inert')) return false
 				if (event.key === 'Escape' && panel() !== 'main') return (back(), true)
 				return panel() === 'main' || panel() === 'play' ? walks(list, event) : false
 			})

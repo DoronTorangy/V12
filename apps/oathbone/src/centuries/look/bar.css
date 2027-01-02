@@ -1,0 +1,263 @@
+/* One's own hero: a light plate of oak in an iron edge, as low as it can be */
+.rc-bar {
+	--plate: linear-gradient(180deg, rgb(58 48 39 / 0.93), rgb(33 27 23 / 0.95));
+	position: absolute;
+	inset-block-end: 8px;
+	inset-inline: 0;
+	margin-inline: auto;
+	width: max-content;
+	display: flex;
+	align-items: flex-end;
+	gap: 10px;
+	padding: 7px 12px 8px 104px;
+	border-radius: 12px 8px 8px 12px;
+	background: var(--plate);
+	box-shadow:
+		inset 0 1px 0 rgb(255 236 196 / 0.22),
+		inset 0 0 0 1px rgb(196 166 112 / 0.3),
+		0 0 0 1px rgb(0 0 0 / 0.75),
+		0 5px 18px rgb(0 0 0 / 0.4);
+	pointer-events: auto;
+}
+.rc-buffs {
+	position: absolute;
+	/* over the row of plus signs */
+	inset-block-end: calc(100% + 28px);
+	inset-inline-start: 104px;
+	width: 400px;
+	pointer-events: none;
+}
+.rc-portrait {
+	position: absolute;
+	inset-block-end: 4px;
+	inset-inline-start: -8px;
+	width: 104px;
+	height: 104px;
+	padding: 7px;
+	border-radius: 50%;
+	cursor: pointer;
+	background: radial-gradient(closest-side, #17110d 86%, transparent 87%), conic-gradient(#c79bf0 calc(var(--part, 0) * 360deg), #4a3f36 0);
+	box-shadow:
+		0 0 0 2px #17110d,
+		0 0 0 4px #a58a5c,
+		0 0 0 5px #17110d,
+		0 4px 12px rgb(0 0 0 / 0.5);
+}
+.rc-portrait img {
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+	object-fit: cover;
+}
+.rc-portrait > b {
+	position: absolute;
+	inset-block-end: -5px;
+	inset-inline: 0;
+	margin-inline: auto;
+	width: 31px;
+	line-height: 25px;
+	border-radius: 13px;
+	font-size: 17px;
+	text-align: center;
+	color: #fff2d2;
+	background: #2a2018;
+	box-shadow:
+		0 0 0 1.5px #c5a468,
+		0 0 0 3px #17110d;
+}
+.rc-portrait.rc-down {
+	background: radial-gradient(closest-side, #17110d 86%, transparent 87%), conic-gradient(#d5cbb6 calc(var(--part, 0) * 360deg), #3a322b 0);
+}
+.rc-portrait.rc-down img {
+	filter: grayscale(1) brightness(0.5);
+}
+.rc-portrait strong {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	font-size: 42px;
+	color: #fff;
+	text-shadow: 0 2px 5px #000;
+	font-variant-numeric: tabular-nums;
+}
+.rc-in-danger {
+	box-shadow:
+		0 0 0 2px #17110d,
+		0 0 0 4px #e04a36,
+		0 0 0 5px #17110d,
+		0 0 18px rgb(224 60 40 / 0.7);
+}
+.rc-eye {
+	position: absolute;
+	inset-block-end: calc(100% + 9px);
+	inset-inline: 0;
+	margin-inline: auto;
+	width: max-content;
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	padding: 2px 10px 3px 7px;
+	border-radius: 12px;
+	font-size: 14px;
+	font-weight: 700;
+	color: #c9f1ea;
+	background: rgb(22 62 62 / 0.9);
+	box-shadow: 0 0 0 1px rgb(150 226 214 / 0.55);
+}
+.rc-eye-seen {
+	color: #ffdccb;
+	background: rgb(110 40 24 / 0.9);
+	box-shadow: 0 0 0 1px rgb(255 160 128 / 0.6);
+}
+.rc-eye .rc-sign {
+	width: 17px;
+	height: 17px;
+}
+.rc-middle {
+	width: 400px;
+	display: grid;
+	gap: 4px;
+}
+.rc-keys {
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	gap: 6px;
+	margin-block-end: 2px;
+}
+.rc-keys > :first-child,
+.rc-keys > :last-child {
+	margin-block-end: 7px;
+}
+.rc-between {
+	width: 1px;
+	height: 38px;
+	margin: 0 3px 10px;
+	background: rgb(214 186 134 / 0.3);
+}
+.rc-bar-down :is(.rc-keys, .rc-items) {
+	filter: grayscale(0.85) brightness(0.65);
+}
+.rc-health {
+	position: relative;
+}
+.rc-health > small {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-end: 7px;
+	display: grid;
+	align-items: center;
+	font-size: 11px;
+	font-weight: 600;
+	color: rgb(255 255 255 / 0.78);
+	text-shadow: 0 1px 2px #000;
+}
+.rc-meter {
+	display: flex;
+	flex-direction: column-reverse;
+	gap: 3px;
+}
+.rc-meter i {
+	width: 10px;
+	height: 12px;
+	border-radius: 2px;
+	background: rgb(0 0 0 / 0.42);
+	box-shadow: inset 0 0 0 1px rgb(234 223 200 / 0.2);
+}
+.rc-meter i.rc-full {
+	background: #f2c65c;
+}
+.rc-pack {
+	display: grid;
+	gap: 5px;
+}
+.rc-items {
+	display: grid;
+	grid-template-columns: repeat(3, 38px);
+	gap: 4px;
+}
+.rc-empty {
+	width: 38px;
+	height: 38px;
+	border-radius: 3px;
+	background: rgb(0 0 0 / 0.34);
+	box-shadow: inset 0 0 0 1px rgb(234 223 200 / 0.13);
+	font-size: 10px;
+	padding: 2px 4px;
+	color: #a89a80;
+}
+.rc-gold {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	height: 27px;
+	padding: 0 7px 0 5px;
+	border-radius: 3px;
+	cursor: pointer;
+	color: #ffd778;
+	background: rgb(0 0 0 / 0.34);
+	box-shadow: inset 0 0 0 1px rgb(234 196 110 / 0.3);
+}
+.rc-gold img {
+	width: 20px;
+	height: 20px;
+}
+.rc-gold b {
+	flex: 1;
+	text-align: start;
+	font-size: 18px;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+}
+.rc-gold span {
+	font-size: 12px;
+	font-weight: 700;
+	color: #d5c6a6;
+}
+.rc-gold:hover {
+	background: rgb(255 210 110 / 0.16);
+}
+.rc-gold.rc-near {
+	background: #6b4c17;
+	box-shadow: inset 0 0 0 1px #e4b95e;
+}
+.rc-gold.rc-near span {
+	color: #fff0c9;
+}
+
+/* what is told of a key */
+.rc-much {
+	color: #ffe2a0;
+}
+.rc-much-next {
+	color: #a6d98a;
+	font-weight: 600;
+}
+.rc-tip-mana {
+	color: #9fd0ff;
+}
+
+/* the edge of the screen: it comes and goes, and is drawn only while it is there */
+.rc-edge {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	visibility: hidden;
+	opacity: 0;
+	transition:
+		opacity 350ms,
+		visibility 0s 350ms;
+}
+.rc-edge.rc-on {
+	visibility: visible;
+	opacity: 1;
+	transition: opacity 350ms;
+}
+.rc-edge-danger {
+	background: radial-gradient(ellipse at center, transparent 62%, rgb(178 22 12 / 0.5) 100%);
+}
+.rc-edge-hidden {
+	background: radial-gradient(ellipse at center, transparent 56%, rgb(34 132 136 / 0.55) 100%);
+}

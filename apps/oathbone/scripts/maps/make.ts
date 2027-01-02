@@ -40,7 +40,7 @@ const SCRIPTS: Record<string, () => Promise<{ default: () => GameMap }>> = {
 	'menu-trophy-mothveil': () => import('./menu-trophy-mothveil'),
 	'menu-trophy-dreadmourn': () => import('./menu-trophy-dreadmourn'),
 	'menu-centuries-night': () => import('./menu-centuries').then(({ night }) => ({ default: night })),
-	'menu-centuries-chapel': () => import('./menu-centuries').then(({ chapel }) => ({ default: chapel })),
+	'menu-centuries-arena': () => import('./menu-centuries').then(({ arena }) => ({ default: arena })),
 	'menu-centuries-dark': () => import('./menu-centuries').then(({ dark }) => ({ default: dark }))
 }
 

@@ -4,7 +4,6 @@
  */
 import type { GameClientApi, GameFramePhase, GameView, SoundChooser } from '@v12-engine/client'
 import { withSounds } from '../../look/sounds'
-import { SIDES } from '../numbers'
 import type { MatchTold } from '../report'
 
 /** The mode's own abilities, vows and items, each with a sound that is there already. What lands by itself is in `LANDS` */
@@ -42,6 +41,8 @@ const SPELLS: Record<string, string> = {
 	whatyoureallyare: 'terrified',
 	// the bottom
 	burntquills: 'fanquill',
+	sealegs: 'water-shot',
+	burningteeth: 'lamp-lit',
 	drawnblades: 'swing-blade',
 	squib: 'rocket',
 	splinter: 'hurler-shot',
@@ -90,6 +91,7 @@ const SPELLS: Record<string, string> = {
 }
 const LANDS: Record<string, string> = {
 	hawser: 'reelin-hit',
+	deadreef: 'glass-breaks',
 	longline: 'iron-hit',
 	boneneedle: 'thread-hit',
 	squib: 'rocket-hit',
@@ -101,7 +103,8 @@ const LANDS: Record<string, string> = {
 	blackwater: 'water-hit',
 	burntquills: 'arrow-hit',
 	slagladle: 'slag-lands',
-	bile: 'spores-land'
+	bile: 'spores-land',
+	totheflame: 'arrow-hit'
 }
 
 const TOWER = { attack: 'wain-bolt', hit: 'bolt-lands', death: 'great-falls' }
@@ -140,12 +143,7 @@ const tellings: GameFramePhase = {
 		// the clock: what it waited for has come
 		if (before.next.what !== match.next.what)
 			tell(client, before.next.what === 'wave' ? 'far-horn' : before.next.what === 'night' ? 'bell' : 'gatherhorn')
-		for (const { id, victim, killer, what } of match.news) {
-			if (before.news.some((one) => one.id === id)) continue
-			if (what) {
-				tell(client, victim.player === SIDES[mine.side].keeper ? 'quest-failed' : 'quest-done')
-			} else if (killer?.player === state.playerId) tell(client, 'hard-blow', 1)
-		}
+		// (who and what fell is heard as its title comes, `callouts.tsx`)
 		for (const side of ['sworn', 'forsworn'] as const)
 			if (match.bones[side].length > before.bones[side].length) tell(client, side === mine.side ? 'quest-done' : 'quest-failed')
 		if (match.bone?.phase !== before.bone?.phase && match.bone) tell(client, 'worlds-bone', 0.8)

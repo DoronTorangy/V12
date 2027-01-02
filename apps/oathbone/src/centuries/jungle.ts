@@ -141,6 +141,11 @@ export const jungleBuffs: BuffDef[] = [
 const heroBehind = (world: World, source: Entity | undefined): Entity | undefined =>
 	source?.has(heroState) ? source : source && [...world.index.with(heroState, source.owner)][0]
 
+/** Whoever brings the vow Claim is at home in the jungle: its beasts hurt them less and fall sooner, and each that falls mends them */
+const HUNTER = { spared: 0.45, more: 0.35, mends: 0.07 }
+const hunts = (one: Entity | undefined): one is Entity => !!one?.has(heroState) && one.abilities.some(({ id }) => id === 'rc.claim')
+const isBeast = (one: Entity | undefined): boolean => !!one?.def.tags?.includes('beast') && one.def.tags.length === 1
+
 export const jungleListeners: ListenerDef[] = [
 	defineListener({
 		event: entityDied,
@@ -148,6 +153,7 @@ export const jungleListeners: ListenerDef[] = [
 		run(world, { entity, killer }) {
 			const hero = heroBehind(world, killer)
 			if (!hero?.alive) return
+			if (hunts(hero) && isBeast(entity)) world.heal(hero, hero.maxHealth * HUNTER.mends, hero)
 			const left = LEAVES[entity.def.id]
 			if (left) applyBuff(world, hero, left, LASTS, hero)
 		}
@@ -155,6 +161,15 @@ export const jungleListeners: ListenerDef[] = [
 ]
 
 export const jungleHooks: HookDef[] = [
+	defineHook({
+		hook: 'beforeDamage',
+		id: 'rc.hunter',
+		run(_world, event) {
+			if (event.cancelled) return
+			if (isBeast(event.source) && hunts(event.target)) event.amount *= 1 - HUNTER.spared
+			else if (isBeast(event.target) && hunts(event.source)) event.amount *= 1 + HUNTER.more
+		}
+	}),
 	// from a hero who falls they go to whoever felled it, whole again: asked while it still has them
 	defineHook({
 		hook: 'death',

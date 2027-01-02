@@ -4,9 +4,10 @@
  * whatever the colours of the teams are: those are on cloth alone
  */
 import type { EntityView, FxDef, ModelDef, ShotDef, UnitLook } from '@v12-engine/client'
-import { builders, effects, flames, type HallFacts, motes, steam } from 'folk/view'
+import { builders, flames, type HallFacts, motes, steam } from 'folk/view'
 import { type Side, SIDES } from '../numbers'
 import { CORE, CORE_TOWER, GATEHOUSE, SHOP, TOWER } from '../units'
+import { towers } from './fx/shared'
 
 type Rgb = [number, number, number]
 const GOLD: Rgb = [1, 0.66, 0.28]
@@ -186,7 +187,8 @@ function both(height: number, cells: number, of: Record<Side, [id: string, facts
 				...(look(entity).death as object),
 				fx: [
 					{ fx: dustfall(cells * 1.2, height, dust), offset: [0, height * 0.4, 0] },
-					{ fx: dustfall(cells * 1.6, 1, dust), delay: 0.5, offset: [0, 0.5, 0] }
+					{ fx: dustfall(cells * 1.6, 1, dust), delay: 0.5, offset: [0, 0.5, 0] },
+					{ fx: towers[sideOf(entity.owner)].falls }
 				],
 				collapse: { look: 'crumble', time: 1, pieces: 18 + cells * 8 }
 			}
@@ -195,14 +197,8 @@ function both(height: number, cells: number, of: Record<Side, [id: string, facts
 	}
 }
 
-const shot = (fx: keyof typeof effects, impact: keyof typeof effects): ShotDef => ({
-	size: 0.5,
-	arc: 0.05,
-	from: 'launch',
-	fx: { fx: effects[fx], scale: 1.9 },
-	impact: { fx: effects[impact], scale: 1.5 }
-})
-const SHOTS: Record<Side, ShotDef> = { sworn: shot('orb-amber', 'hit-amber'), forsworn: shot('orb-cold', 'hit-cold') }
+const shot = (side: Side): ShotDef => ({ size: 0.5, arc: 0.05, from: 'launch', fx: towers[side].flies, impact: towers[side].lands })
+const SHOTS: Record<Side, ShotDef> = { sworn: shot('sworn'), forsworn: shot('forsworn') }
 const shoots: Partial<UnitLook> = {
 	attacks: [{ clip: 'Attack', from: 'launch' }],
 	shotFor: ({ owner }) => SHOTS[sideOf(owner)]
@@ -267,59 +263,6 @@ function thing(
 	}
 }
 
-/** A wind one can see: pale streaks that run up, and dust in them */
-const HEADWIND: FxDef = {
-	parts: [
-		{
-			particles: {
-				texture: 'soft',
-				shape: { type: 'box', size: [0.5, 0.2, 0.9] },
-				direction: [0, 1, 0],
-				spread: 0.1,
-				rate: 26,
-				lifetime: [0.35, 0.7],
-				speed: [3, 5.2],
-				size: [
-					[0, 0.1],
-					[0.4, 0.2, 0.32],
-					[1, 0.05]
-				],
-				color: '#dff4ff',
-				alpha: [
-					[0, 0],
-					[0.25, 1],
-					[1, 0]
-				],
-				billboard: 'stretched',
-				noise: 0.5
-			}
-		},
-		{
-			particles: {
-				texture: 'puff',
-				shape: { type: 'box', size: [0.4, 0.1, 0.9] },
-				direction: [0, 1, 0],
-				rate: 12,
-				lifetime: [0.5, 0.9],
-				speed: [1.2, 2.6],
-				size: [
-					[0, 0.4, 0.6],
-					[1, 1, 1.5]
-				],
-				color: '#c9dce6',
-				alpha: [
-					[0, 0],
-					[0.3, 0.55],
-					[1, 0]
-				],
-				angle: [0, 6.28],
-				rotation: [-3, 3],
-				blend: 'alpha',
-				lit: true
-			}
-		}
-	]
-}
 /** The three arches stand in a row along the river, which runs from corner to corner */
 const ACROSS = Math.PI / 4
 /** What stands in the door once it is open: it goes in, not out */
@@ -406,7 +349,8 @@ export const structures: Record<string, UnitLook> = {
 		glow: 0.8
 	}),
 	'rc.altar': thing('altar', 1.9, { gives: motes('#ffc46a', 0.9, 7), lamp: [GOLD, 6] }),
-	'rc.windwall': { height: 2, blood: false, shapes: [], damaged: [{ id: 'wind', below: 2, fx: HEADWIND }] }
+	// (the wind itself is the ability's, `fx/middleTorrun.ts`)
+	'rc.windwall': { height: 2, blood: false, shapes: [] }
 }
 
 /** Their painted pictures, by type, for the plate of whatever the player looks at (`art/centuries/icons.py`); `<type>.forsworn` is the other side's */

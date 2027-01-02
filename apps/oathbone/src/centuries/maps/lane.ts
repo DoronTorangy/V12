@@ -52,7 +52,7 @@ export function laneMap(): GameMap {
 			const atHome = x < 24 || x >= WIDTH - 24
 			const open = off < (atHome ? 15 : 9)
 			if (!open) map.levels[cell] = BANK
-			map.tiles[cell] = paint(!open ? 'stubble' : off < 2.5 ? 'mudWay' : atHome ? 'wetFlags' : 'poorGrass')
+			map.tiles[cell] = paint(!open ? 'rc.bank' : off < 2.5 ? 'rc.road' : atHome ? 'rc.yard' : 'rc.meadow')
 		}
 	/** So far from a side's own end, and so far across */
 	const at = (side: Side, along: number, across = 0): Vec2 => ({ x: side === 'sworn' ? along : WIDTH - along, z: MIDDLE + across })

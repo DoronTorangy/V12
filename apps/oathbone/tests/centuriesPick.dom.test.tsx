@@ -2,6 +2,7 @@
 import { render } from 'solid-js/web'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { askedFor } from '../src/centuries/client/app'
+import { flight } from '../src/centuries/client/flight'
 import { everybody, seatOf } from '../src/centuries/client/draft'
 import { keep, kept, kitOf, numbersOf, partOf, placeOf } from '../src/centuries/client/kit'
 import { LORE } from '../src/centuries/client/lore'
@@ -100,47 +101,148 @@ describe('the Vigil', () => {
 		show(() => <Vigil kind={kind} goTo={((to: { id: string }) => went.push(to.id)) as never} sound={silent} />)
 		return went
 	}
-	it('keeps who was sworn in as, and plays those who stand there', () => {
+	const seats = (at: string) => document.querySelectorAll(`.rcc-side [data-at="${at}"]`).length
+	const inHand = () => one('[data-hero][aria-pressed="true"]')?.dataset.hero
+	/** Until the camera is on its way */
+	const allSworn = () => {
+		for (let i = 0; i < 90 && one('.rcc-vigil').dataset.at === 'pick'; i++) vi.advanceTimersByTime(500)
+		expect(one('.rcc-vigil').dataset.at).not.toBe('pick')
+	}
+	const typed = (words: string) => {
+		const field = one<HTMLInputElement>('[type="search"]')
+		field.value = words
+		field.dispatchEvent(new InputEvent('input', { bubbles: true }))
+	}
+
+	it('puts the match up behind the pick, and plays those who were sworn in', async () => {
+		keep({ hero: 'krakenbride', vow: 'rc.slip' })
 		const went = open()
 		expect(document.querySelectorAll('[data-hero]')).toHaveLength(25)
-		press('[data-hero="glazemother"]')
-		press('[data-vow="rc.mend"]')
-		press('[data-swear]')
+		vi.advanceTimersByTime(900)
 		expect(went).toEqual(['match'])
-		expect(kept()).toEqual({ hero: 'glazemother', vow: 'rc.mend' })
-		const { me, picks } = setupNow()
-		expect(me).toBe(seatOf('glazemother'))
-		expect(picks[me]).toEqual({ hero: 'glazemother', vow: 'rc.mend' })
-		vi.advanceTimersByTime(3000)
-		const seen = [...document.querySelectorAll('.rcc-against li')].map((each) => each.textContent)
-		expect(seen).toEqual(SIDES.forsworn.seats.map((seat) => partOf(picks[seat]!.hero!).unit.name))
+		press('[data-hero="krakenbride"]')
+		press('[data-vow="rc.hobble"]')
+		press('[data-swear]')
+		expect(kept()).toEqual({ hero: 'krakenbride', vow: 'rc.hobble' })
+		// (the others make haste once the player is done)
+		vi.advanceTimersByTime(12_000)
+		const { me, sworn } = setupNow()
+		expect(me).toBe(seatOf('krakenbride'))
+		const picks = (await sworn)!
+		expect(picks[me]).toEqual({ hero: 'krakenbride', vow: 'rc.hobble' })
+		expect(new Set(Object.values(picks).map((pick) => pick!.hero)).size).toBe(10)
+		expect(picks[SIDES.sworn.seats[1]]!.vow).toBe('rc.claim')
+		const names = [...document.querySelectorAll('.rcc-plate b')].map((each) => each.textContent)
+		expect(names.sort()).toEqual(
+			Object.values(picks)
+				.map((pick) => partOf(pick!.hero!).unit.name)
+				.sort()
+		)
+		expect(went).toEqual(['match'])
 	})
-	it('shows those of one place, and goes in by a key alone', async () => {
-		const went = open()
+	it('has everybody choose in turn, the player last, and ends with the time at the latest', () => {
+		open()
+		vi.advanceTimersByTime(1600)
+		expect(seats('picks')).toBe(1)
+		expect(one('.rcc-theirs .rcc-turn')).toBeTruthy()
+		vi.advanceTimersByTime(3300 * 9)
+		expect(seats('sworn')).toBe(9)
+		expect(one('.rcc-turn').classList).toContain('rcc-you')
+		const taken = [...document.querySelectorAll<HTMLButtonElement>('[data-hero]:disabled')]
+		expect(taken).toHaveLength(9)
+		taken[0].click()
+		expect(inHand()).not.toBe(taken[0].dataset.hero)
+		vi.advanceTimersByTime(45_000 - 1600 - 3300 * 9)
+		expect(one('.rcc-vigil').dataset.at).toBe('leaves')
+	})
+	it('finds heroes by their place and by their name', () => {
+		open()
 		press('[data-place="bottom"]')
 		expect(document.querySelectorAll('[data-hero]')).toHaveLength(5)
-		const first = one('[data-hero][aria-pressed="true"]').dataset.hero
+		press('[data-place="bottom"]')
+		typed('ve')
+		const found = [...document.querySelectorAll('[data-hero]')].map((each) => each.textContent)
+		expect(found).toContain('Vesh')
+		expect(found.length).toBeLessThan(25)
+		const was = inHand()
+		one('[type="search"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+		expect(inHand()).toBeDefined()
+		expect(inHand()).not.toBe(was)
+		// (Escape lets go of the words first)
+		key('Escape')
+		expect(document.querySelectorAll('[data-hero]')).toHaveLength(25)
+	})
+	it('is done by the keys alone, and the match may come as soon as it is there', async () => {
+		const went = open()
+		const first = inHand()
 		key('ArrowRight')
-		expect(one('[data-hero][aria-pressed="true"]').dataset.hero).not.toBe(first)
+		key('ArrowLeft')
+		key('ArrowDown')
+		expect(inHand()).not.toBe(first)
 		key('Enter')
+		allSworn()
 		expect(went).toEqual(['match'])
-		// (seen enough of the other side)
+		const { gate, tells } = setupNow()
 		let on = false
-		void setupNow().gate!.then(() => (on = true))
-		key('Enter')
+		void gate!.then(() => (on = true))
+		key(' ')
+		await Promise.resolve()
+		expect(on).toBe(false)
+		tells!(1)
+		key(' ')
 		await Promise.resolve()
 		expect(on).toBe(true)
 	})
-	it('is one against one on the one lane', () => {
+	it('lets the player have a place their hero is made for, with the vow it wants', () => {
+		keep({ hero: 'tidesworn', vow: 'rc.slip' })
+		open()
+		press('[data-place="jungle"]')
+		press('[data-hero]')
+		press('[data-better]')
+		vi.advanceTimersByTime(900)
+		expect(setupNow().me).toBe(SIDES.sworn.seats[1])
+		expect(one('[data-vow="rc.claim"]').getAttribute('aria-pressed')).toBe('true')
+		expect(one('.rcc-hint').textContent).toContain('Claim')
+	})
+	it('is one against one on the one lane', async () => {
 		open({ map: 'lane' })
 		press('[data-swear]')
+		allSworn()
 		expect(setupNow()).toMatchObject({ map: 'lane', me: SIDES.sworn.seats[0] })
-		expect(Object.keys(setupNow().picks)).toHaveLength(2)
+		expect(Object.keys((await setupNow().sworn)!)).toHaveLength(2)
 	})
-	it('goes back on Escape', () => {
+	it('asks for no match any more once the player is on the way out', () => {
 		const went = open()
+		vi.advanceTimersByTime(300)
 		key('Escape')
+		// (the screen stands until the next one has come)
+		press('[data-swear]')
+		vi.advanceTimersByTime(60_000)
 		expect(went).toEqual(['home'])
+	})
+	it('goes back on Escape, and the match put up behind is told that nobody comes', async () => {
+		const went = open()
+		vi.advanceTimersByTime(900)
+		const { sworn } = setupNow()
+		key('Escape')
+		expect(went).toEqual(['match', 'home'])
+		gone?.()
+		gone = undefined
+		expect(await sworn).toBeUndefined()
+	})
+})
+
+describe('the way into the ring', () => {
+	it('is at each shot at its moment, and never past one on the way', () => {
+		const shot = (z: number) => ({ eye: { x: 0, z, h: 2 }, look: { x: 0, z: z + 5, h: 1 }, lens: 40 })
+		const fly = flight([
+			{ at: 0, shot: shot(-10) },
+			{ at: 1, shot: shot(-8) },
+			{ at: 3, shot: shot(4) },
+			{ at: 5, shot: shot(-6) }
+		])
+		expect([0, 1, 3, 5, 9].map((at) => Math.round(fly(at).eye.z * 1000) / 1000)).toEqual([-10, -8, 4, -6, -6])
+		for (let at = 0; at < 5; at += 0.05) expect(fly(at).eye.z).toBeLessThanOrEqual(4)
 	})
 })
 

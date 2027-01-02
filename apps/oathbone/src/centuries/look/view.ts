@@ -1,6 +1,5 @@
 /** How a match looks: the folk's models and effects on plain ground, and the mode's own interface */
 import {
-	type AbilityLook,
 	type FogBrightness,
 	type GameClientApi,
 	type GameView,
@@ -10,51 +9,40 @@ import {
 	presetView,
 	type UnitVisual
 } from '@v12-engine/client'
-import { effects, icons, input, looks, PICTURES, setDownLooks, spells, wildsSpell } from 'folk/view'
+import { icons, input, looks, PICTURES, setDownLooks } from 'folk/view'
 import { hudTheme } from '../../look/hud'
 import { sight as campaignSight, through } from '../../look/sight'
 import { HEROES } from '../heroes/index'
 import type { MatchTold } from '../report'
-import { liesLayer, linesPhase } from './lines'
+import { fxOf } from './fx/index'
+import { calledLooks } from './fx/middle'
+import { liesLayer } from './lines'
 import { rules } from '../rules'
 import { describeLooked, inHand, lookAway, routeLayer, selfLayer } from './hand'
+import { densLayer, strongOnes } from './gifts'
+import { grassPhase, inGrass } from './grass'
 import { widgets } from './hud'
 import { centuriesIcons } from './icons'
 import { land } from './land'
 import { plates, SIDE_COLORS } from './plates'
 import { shopIsOpen, toggleShop } from './shop'
+import { describePacks } from './scores'
 import { withMatchSounds } from './sound'
+import { advance, steerEffects, steerPhase } from './steer'
 import { structures } from './structures'
+import { floats, shieldPhase } from './words'
 
-/** Of the folk's looks, those of what this mode has too, and its own states drawn as the folk's are */
+/** What there is in this mode, and how each of it looks (`fx/`) */
 const { abilities = [], buffs = [], units = [] } = rules.toRules()
 const types = Object.fromEntries(units.map((unit) => [unit.id, unit]))
 const there = new Set([...abilities, ...buffs].map(({ id }) => id))
-const own: Record<string, AbilityLook> = {
-	...Object.fromEntries(Object.entries(spells).filter(([id]) => there.has(id))),
-	...Object.fromEntries(
-		Object.entries({
-			'rc.steadfast': 'steadfast',
-			'rc.dared': 'dared',
-			'rc.thrown': 'updrawn',
-			'rc.moonlit': 'moonlit',
-			'rc.reskinned': 'reskinned',
-			'rc.refired': 'refired',
-			'rc.quickened': 'quickened',
-			'rc.beckoned': 'beckoned',
-			'rc.inked': 'inked',
-			'rc.enthralled': 'enthralled',
-			'rc.terrified': 'terrified',
-			'rc.benighted': 'benighted',
-			'rc.bargained': 'bargained',
-			'rc.chilled': 'chilled'
-		}).flatMap(([id, as]) => (spells[as] ? [[id, spells[as]]] : []))
-	)
-}
+const fx = fxOf(abilities, buffs)
 
 /** What heroes call that is drawn as one of the folk */
 const called = Object.fromEntries(
-	HEROES.flatMap(({ looksAs = {} }) => Object.entries(looksAs).map(([id, as]) => [id, looks[as as keyof typeof looks] ?? setDownLooks[as]]))
+	HEROES.flatMap(({ looksAs = {} }) =>
+		Object.entries(looksAs).map(([id, as]) => [id, { ...(looks[as as keyof typeof looks] ?? setDownLooks[as]), ...calledLooks[id] }])
+	)
 )
 
 const ofMine = (pictures: Record<string, string>) => Object.fromEntries(Object.entries(pictures).filter(([id]) => there.has(id)))
@@ -67,7 +55,7 @@ const pictures: IconSet = {
 }
 
 /** The whole land is known, dark and without its colours wherever nobody of one's side looks */
-const sight: FogBrightness = { ...campaignSight, explored: 0.5, shroud: { drain: 0.65 } }
+const sight: FogBrightness = { ...campaignSight, explored: 0.64, softness: 3, open: 0.35, close: 0.6, shroud: { drain: 0.6 } }
 
 const look: GameView = presetView({
 	ground: land.ground,
@@ -84,10 +72,11 @@ const look: GameView = presetView({
 		}
 	},
 	fx: {
-		pictures: PICTURES,
-		defs: { ...land.effects, ...effects },
-		abilities: { looks: own, styles: { wilds: wildsSpell } },
-		marks: { aim: 'ability' }
+		// (the folk's, and those of `fx/` beside them)
+		pictures: PICTURES + 32,
+		defs: { ...land.effects, ...fx.defs, ...steerEffects },
+		abilities: fx.abilities,
+		marks: fx.marks
 	},
 	input: {
 		...input,
@@ -104,6 +93,7 @@ const look: GameView = presetView({
 			shop: 'P',
 			actions: {
 				add: [
+					advance,
 					{ id: 'rc.scores', label: 'Scores', group: 'Match', default: ['Tab'], held: true, run: () => true },
 					{ id: 'rc.numbers', label: 'Your numbers', group: 'Match', default: ['KeyC'], held: true, run: () => true },
 					{
@@ -122,6 +112,8 @@ const look: GameView = presetView({
 				],
 				change: {
 					...input?.keys?.actions?.change,
+					// (Ctrl and a click is the attack-move)
+					'ping.wheel': { default: ['Alt+MouseRight'] },
 					// (it opens anywhere, to be read; only at home does it sell)
 					'hero.shop': { run: toggleShop },
 					// (the hero is always in hand, so the client's own would let go of them for ever and never come to the menu)
@@ -138,12 +130,20 @@ const look: GameView = presetView({
 			}
 		}
 	},
+	// (what one is told as one clicks: green for a walk, red for a fight, and gone again at once)
+	pings: {
+		orderColors: { move: [0.42, 0.95, 0.34], attack: [1, 0.2, 0.12] },
+		mark: { size: 1.15, lasts: 0.55 },
+		target: { lasts: 0.7 }
+	},
 	units: {
+		// (in tall grass one's own side is seen through: that is what hidden looks like)
+		unseen: { opacity: 0.5, out: 0.25, in: 0.2, rim: { color: [0.55, 1, 0.9], strength: 0.9 }, also: inGrass },
 		whose: { own: [0.45, 0.76, 0.29], enemy: [0.85, 0.25, 0.18], neutral: [0.85, 0.64, 0.25] },
 		// (whoever moves is lit alike everywhere, with cold light along their edges: the fight is read before the land)
 		standOut: { light: 2.1, rim: { color: [0.72, 0.84, 1], strength: 0.7, width: 0.2 } },
 		hud: { def: plates, look: { above: 0.25 } },
-		looks: { ...Object.fromEntries(Object.entries(looks).filter(([id]) => id in types)), ...called, ...structures }
+		looks: { ...Object.fromEntries(Object.entries(looks).filter(([id]) => id in types)), ...called, ...structures, ...strongOnes }
 	},
 	packs: [heroesViewPack()],
 	hud: {
@@ -152,16 +152,21 @@ const look: GameView = presetView({
 		widgets,
 		minimap: {
 			size: 232,
-			layers: [liesLayer, routeLayer, selfLayer],
+			layers: [densLayer, liesLayer, routeLayer, selfLayer],
 			allyColors: { own: '#7ddc4c', ally: SIDE_COLORS.ally, enemy: SIDE_COLORS.enemy }
 		},
-		describe: { match: ({ state }) => state.report.match as never, looked: describeLooked(pictures) },
+		describe: { match: ({ state }) => state.report.match as never, looked: describeLooked(pictures), packs: describePacks },
+		floats,
 		hide: [
 			...['console', 'topBar', 'heroPanel', 'card', 'selection', 'resources', 'clock', 'idle', 'groups', 'heroes', 'lock', 'shop', 'minimapButtons'],
 			...['layoutButton', 'legendButton', 'quickCast', 'leave', 'debugButton', 'objectives', 'allies', 'saves']
 		]
 	},
-	framePhases: [inHand, linesPhase, ...land.phases]
+	framePhases: [inHand, steerPhase, grassPhase, shieldPhase, ...land.phases]
 })
 
-export const view: GameView = liteView(withMatchSounds(look), { visuals: look.units?.looks as Record<string, UnitVisual>, layers: land.layers })
+export const view: GameView = liteView(withMatchSounds(look), {
+	visuals: look.units?.looks as Record<string, UnitVisual>,
+	renderers: [fx.renderer],
+	layers: land.layers
+})

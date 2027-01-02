@@ -6,6 +6,7 @@ import type { BarWidget, EntityView, UnitHudContext, UnitHudPlate, UnitHudSource
 import { snapshotOf } from '@v12-engine/engine'
 import { mirrored } from '../heroes/malcor'
 import { LAST_HIT } from '../numbers'
+import { inGrass } from './grass'
 
 /** The player's own, their side's, who is against them, and what is nobody's */
 export const SIDE_COLORS = { self: '#74c24a', ally: '#4f9be0', enemy: '#d8402f', neutral: '#d9a441' } as const
@@ -44,12 +45,25 @@ const kept = (key: string, make: () => UnitHudPlate): UnitHudPlate => {
 const imageOf = (entity: EntityView) => snapshotOf(entity.state, mirrored)
 const nameOf = (entity: EntityView) => (entity.likeness ? entity.game.unit(entity.likeness.type) : entity.def).name
 
-const heroPlate = (color: string): UnitHudPlate => ({
+/** An eye shut, beside the name of one of one's own side whom nobody of the other sees */
+const SHUT = `data:image/svg+xml,${encodeURIComponent(
+	"<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24' fill='none' stroke-linecap='round'><g stroke='#0c1414' stroke-width='5.5'><path d='M3 9.5c3 4 6 5.5 9 5.5s6-1.5 9-5.5M6 13.5L4 16m8-.5V19m6-5.5l2 2.5'/></g><path stroke='#a4f2e4' stroke-width='2.6' d='M3 9.5c3 4 6 5.5 9 5.5s6-1.5 9-5.5M6 13.5L4 16m8-.5V19m6-5.5l2 2.5'/></svg>"
+)}`
+
+const heroPlate = (color: string, hidden = false): UnitHudPlate => ({
 	show: true,
 	gap: 2,
 	lift: 8,
 	items: [
-		{ text: nameOf, size: 13, bold: true, color: '#f2e8d2' },
+		hidden
+			? {
+					row: [
+						{ icon: SHUT, size: 20 },
+						{ text: (entity) => `${nameOf(entity)}, hidden`, size: 13, bold: true, color: '#b4f4e8' }
+					],
+					gap: 4
+				}
+			: { text: nameOf, size: 13, bold: true, color: '#f2e8d2' },
 		{
 			row: [
 				{
@@ -97,7 +111,10 @@ const minions = new WeakMap<object, UnitHudPlate>()
 export const plates: UnitHudSource = (entity: EntityView, { relation, state, ...context }: UnitHudContext) => {
 	const { tags = [] } = entity.def
 	const color = SIDE_COLORS[relation]
-	if (entity.def.hero || imageOf(entity)) return kept(`hero ${relation}`, () => heroPlate(color))
+	if (entity.def.hero || imageOf(entity)) {
+		const hidden = inGrass(entity)
+		return kept(`hero ${relation}${hidden ? ' hidden' : ''}`, () => heroPlate(color, hidden))
+	}
 	if (tags.includes('structure')) return entity.def.ignored || context.remembered ? null : kept(`stood ${relation}`, () => stoodPlate(color))
 	if (['guardian', 'gaol', 'host', 'giant'].some((tag) => tags.includes(tag))) return kept(`big ${relation}`, () => bigPlate(color))
 	if (tags.includes('beast')) return kept('beast', () => ({ show: true, lift: 5, items: [health(84, 8, color, { ticks: 250 })] }))

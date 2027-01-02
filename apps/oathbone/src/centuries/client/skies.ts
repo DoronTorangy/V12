@@ -1,4 +1,4 @@
-/** The hour and the weather of the client's places (`scripts/maps/menu-centuries.ts`): the field at night and at dawn, the chapel, and the black round one hero */
+/** The hour and the weather of the client's places (`scripts/maps/menu-centuries.ts`): the field at night and at dawn, the ring before the Door, and the black round one hero */
 import type { MapEnvironment } from '@v12-engine/engine'
 import { environments } from '../../look/environments'
 
@@ -61,25 +61,25 @@ export const clientSkies = {
 		horizon: shut([0.2, 0.2, 0.26], [0.56, 0.44, 0.38], [1, 0.66, 0.4]),
 		picture: { ...PICTURE, exposure: 1.1 }
 	},
-	/** The chapel of the Vigil: no roof, no moon, and only what burns in it */
-	chapel: {
+	/** Where the sides meet before a match: the last of a red evening behind the Door, and enough light from before it to know everybody by */
+	arena: {
 		...base,
-		sky: [0.03, 0.035, 0.05],
+		sky: [0.34, 0.24, 0.24],
 		light: {
-			ambient: 0.3,
-			ambientColor: [0.44, 0.5, 0.66],
-			ground: [0.1, 0.09, 0.1],
-			sun: 0.5,
-			sunColor: [0.5, 0.62, 0.9],
-			sunAround: 20,
-			sunUp: 55
+			ambient: 0.85,
+			ambientColor: [0.62, 0.6, 0.74],
+			ground: [0.34, 0.28, 0.26],
+			sun: 1.35,
+			sunColor: [1, 0.8, 0.62],
+			sunAround: 215,
+			sunUp: 34
 		},
-		fog: { color: [0.02, 0.022, 0.03], start: 10, end: 44 },
-		mist: { ground: { base: 6.6, top: 8, density: 0, color: [0.1, 0.1, 0.13] } },
-		wind: { around: 80, strength: 0.2, gusts: 0.3 },
-		weather: { kind: 'snow', amount: 0.15, size: 0.4, speed: 0.35, color: [0.46, 0.42, 0.4] },
-		horizon: shut([0.015, 0.018, 0.028], [0.03, 0.034, 0.048], [0.05, 0.055, 0.07]),
-		picture: { ...PICTURE, vignette: 0.4 }
+		fog: { color: [0.42, 0.27, 0.23], start: 16, end: 78 },
+		mist: { ground: { base: 6.2, top: 8.2, density: 0.05, color: [0.46, 0.32, 0.3] } },
+		wind: { around: 105, strength: 0.5, gusts: 0.5 },
+		weather: { kind: 'snow', amount: 0.22, size: 0.45, speed: 0.5, color: [0.9, 0.5, 0.28] },
+		horizon: shut([0.2, 0.15, 0.2], [0.62, 0.34, 0.25], [1, 0.52, 0.26]),
+		picture: { ...PICTURE, exposure: 1.15, saturation: 0.98, vignette: 0.28 }
 	},
 	/** Nothing: one hard light from above, and rain falling through it */
 	dark: {

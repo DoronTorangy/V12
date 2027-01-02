@@ -12,7 +12,15 @@ export interface Laid extends Omit<MenuPage, 'controls'> {
 }
 
 export function laid(element: HTMLElement, context: SceneOpenContext, { stage, world, screen, ...page }: Laid): () => void {
-	const close = openPage(stage, world, element, context, { ...page, controls: [] })
+	const close = openPage(stage, world, element, context, {
+		...page,
+		controls: [],
+		onClient(client) {
+			// (a menu is as good at 60 frames a second, and cooler: what the player asked for, where they did)
+			if (!client.maxFps) client.maxFps = 60
+			page.onClient?.(client)
+		}
+	})
 	const over = Object.assign(document.createElement('div'), { className: 'rcc' })
 	over.dataset.theme = 'oak'
 	element.append(over)

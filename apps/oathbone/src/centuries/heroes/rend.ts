@@ -126,6 +126,8 @@ const abilities = [
 			description: 'All of them, now: six Rendlings for 15 seconds, and all her Rendlings near strike faster',
 			hotkey: 'R',
 			castTime: 0.5,
+			// (where they come up, and not how far off they hear her)
+			aim: { shape: 'circle', radius: 1.8 },
 			effects: [
 				{ type: 'summon', unit: YOUNG, count: 6, spread: 1.8, lifetime: 15 },
 				// (a moment later: who was only now born is not found around her yet)

@@ -63,6 +63,8 @@ const abilities = [
 		range: 7,
 		manaCost: 50,
 		cooldown: [10, 9, 8, 7],
+		// (all seven of them, and not the one in the middle)
+		aim: { shape: 'cone', length: 7, angle: 0.93 },
 		effects: [
 			{
 				type: 'missile',

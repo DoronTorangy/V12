@@ -1,0 +1,205 @@
+/* What is called out: bright words in the side's colour on a band that fades to nothing at both ends, clear of the middle of the field */
+.rc-titles {
+	position: absolute;
+	inset: 112px 0 auto;
+	display: grid;
+	justify-items: center;
+	pointer-events: none;
+}
+.rc-title {
+	--tone: #f2e3bd;
+	--glow: rgb(150 118 52 / 0.55);
+	position: relative;
+	display: grid;
+	justify-items: center;
+	min-width: 560px;
+	padding: 6px 90px 8px;
+	text-align: center;
+	isolation: isolate;
+	animation: rc-title-in 340ms cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.rc-title-ours {
+	--tone: #a9dcff;
+	--glow: rgb(38 104 170 / 0.6);
+}
+.rc-title-theirs {
+	--tone: #ffb59c;
+	--glow: rgb(160 42 24 / 0.6);
+}
+.rc-title::before {
+	content: '';
+	position: absolute;
+	inset: 30px 0 0;
+	z-index: -1;
+	background:
+		linear-gradient(90deg, transparent 8%, var(--tone) 50%, transparent 92%) 0 0 / 100% 1px no-repeat,
+		linear-gradient(90deg, transparent 8%, var(--tone) 50%, transparent 92%) 0 100% / 100% 1px no-repeat,
+		linear-gradient(90deg, transparent, var(--glow) 32%, var(--glow) 68%, transparent),
+		linear-gradient(90deg, transparent, rgb(9 8 9 / 0.72) 26%, rgb(9 8 9 / 0.72) 74%, transparent);
+	animation: rc-title-band 420ms ease-out;
+}
+.rc-title strong {
+	font: 800 34px/1.1 var(--vg-typeface-display, Alegreya, serif);
+	letter-spacing: 0.01em;
+	color: var(--tone);
+	text-shadow:
+		0 1px 0 #000,
+		0 2px 5px rgb(0 0 0 / 0.9);
+}
+.rc-title small {
+	font-size: 15px;
+	font-weight: 600;
+	color: #f0e6cf;
+	text-shadow: 0 1px 2px #000;
+}
+.rc-weighs-3 strong {
+	font-size: 42px;
+}
+.rc-weighs-1 {
+	min-width: 420px;
+}
+.rc-weighs-1::before {
+	inset-block-start: 0;
+}
+.rc-weighs-1 strong {
+	font-size: 25px;
+}
+.rc-title-faces {
+	display: grid;
+	grid-template-columns: 1fr auto auto auto 1fr;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+}
+.rc-title-faces > .rc-sign {
+	width: 26px;
+	height: 26px;
+	color: var(--tone);
+}
+.rc-title-with {
+	display: flex;
+	justify-content: flex-end;
+	gap: 4px;
+}
+@keyframes rc-title-in {
+	from {
+		opacity: 0;
+		transform: scale(1.35);
+	}
+}
+@keyframes rc-title-band {
+	from {
+		opacity: 0;
+		transform: scaleX(0.3);
+	}
+}
+
+/* a face: round, edged in the colour of its side */
+.rc-face {
+	--edge: #6b5a42;
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 50%;
+	overflow: hidden;
+	background: #2a2018;
+	box-shadow:
+		0 0 0 2px var(--edge),
+		0 0 0 3px rgb(0 0 0 / 0.75);
+	color: #e0d3b6;
+	font-size: 14px;
+}
+.rc-face.rc-of-sworn {
+	--edge: #4f9be0;
+}
+.rc-face.rc-of-forsworn {
+	--edge: #d8553f;
+}
+.rc-face img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.rc-face-big {
+	width: 54px;
+	height: 54px;
+	font-size: 24px;
+}
+.rc-face-small {
+	width: 20px;
+	height: 20px;
+}
+.rc-face-fallen img {
+	filter: grayscale(0.8) brightness(0.72);
+}
+.rc-sign {
+	width: 1.2em;
+	height: 1.2em;
+	flex: none;
+	fill: none;
+	stroke: currentcolor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.rc-sign .rc-filled {
+	fill: currentcolor;
+	stroke: none;
+}
+
+/* the last falls, at the right under the buttons */
+.rc-feed {
+	position: absolute;
+	inset: 54px 14px auto auto;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	display: grid;
+	justify-items: end;
+	gap: 6px;
+	pointer-events: none;
+}
+.rc-feed li {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 5px 8px;
+	border-radius: 20px;
+	background: linear-gradient(90deg, rgb(26 22 20 / 0.55), rgb(26 22 20 / 0.82));
+	animation: rc-feed-in 260ms ease-out;
+}
+.rc-feed .rc-by-sworn {
+	background: linear-gradient(90deg, rgb(30 74 120 / 0.8), rgb(26 22 20 / 0.8) 70%);
+}
+.rc-feed .rc-by-forsworn {
+	background: linear-gradient(90deg, rgb(126 40 24 / 0.8), rgb(26 22 20 / 0.8) 70%);
+}
+.rc-feed .rc-sign {
+	width: 17px;
+	height: 17px;
+	color: #e8dcc0;
+}
+.rc-feed-what {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	padding-inline-end: 4px;
+	font-size: 14px;
+	font-weight: 700;
+	color: #f0e6cf;
+}
+@keyframes rc-feed-in {
+	from {
+		opacity: 0;
+		transform: translateX(28px);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.rc-title,
+	.rc-title::before,
+	.rc-feed li {
+		animation: none;
+	}
+}

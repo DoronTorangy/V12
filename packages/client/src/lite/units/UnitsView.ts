@@ -486,7 +486,7 @@ export class UnitsView {
 					shadows,
 					velocity: options.velocity,
 					holes: options.holes,
-					unseen: goUnseen(options.state.registry)
+					unseen: !!options.unseen?.also || goUnseen(options.state.registry)
 				},
 				this.surfaces,
 				this.standOut
@@ -1889,7 +1889,8 @@ export class UnitsView {
 			if (fallen === 'fell') record.body?.animator.fall()
 			else if (fallen === 'rose') record.body?.animator.rise(record.visual.motion?.rise ?? RISE_TIME)
 			if (record.lunge > 0) record.lunge = Math.max(record.lunge - dt * 4, 0)
-			if (entity.unseen || record.unseen) this.stepUnseen(record, entity.unseen ? 'faded' : 'seen', dt)
+			const faded = entity.unseen || !!this.options.unseen?.also?.(entity)
+			if (faded || record.unseen) this.stepUnseen(record, faded ? 'faded' : 'seen', dt)
 			// (a map nobody plays: it stands as its maker turns it)
 			if (record.stands !== undefined && this.unitsStand) record.stands = entity.facing
 			motion.place(record, alpha, dt)

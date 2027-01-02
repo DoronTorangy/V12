@@ -1,37 +1,18 @@
 /**
- * What is shown while one is down: the land without its colours, who did it, what each took and by what, and how long it still is. And at the side, for
- * everybody, who fell lately and to whom
+ * What is shown while one is down: the land darker, who did it, what each took and by what, and how long it still is. At the left, as the view
+ * goes on over the land meanwhile
  */
 import type { HudClient } from '@v12-engine/client'
 import { createMemo, For, type JSX, Show } from 'solid-js'
-import { fallenFor, SIDES } from '../numbers'
-import { face, mine, nameOf, type Part, told } from './told'
+import { fallenFor } from '../numbers'
+import { Face } from './faces'
+import { mine, nameIn, type Part, told } from './told'
 import './fallen.css'
 
-type Striker = { type: string; player: number }
-const isHero = (client: HudClient, one: Striker) => !!told(client)?.heroes.some(({ hero, player }) => hero === one.type && player === one.player)
-const nameIn = (client: HudClient, type: string) => {
-	const { registry } = client.session
-	return registry.units.has(type) ? registry.unit(type).name : nameOf(type)
-}
 const spellIn = (client: HudClient, id: string) => {
 	const { registry } = client.session
 	return id === 'attack' ? 'Attacks' : registry.abilities.has(id) ? registry.ability(id).name : 'Other'
 }
-const sideOfPlayer = (player: number) =>
-	(SIDES.sworn.seats as readonly number[]).includes(player) || player === SIDES.sworn.keeper ? 'sworn' : 'forsworn'
-
-function Face(props: Part & { one: Striker; class?: string }) {
-	return (
-		<Show
-			when={isHero(props.client, props.one)}
-			fallback={<span class={`rc-noface ${props.class ?? ''}`}>{nameIn(props.client, props.one.type).slice(0, 1)}</span>}
-		>
-			<img class={props.class} src={face(props.one.type)} alt='' />
-		</Show>
-	)
-}
-
 export function Fallen({ client }: Part): JSX.Element {
 	const match = () => told(client)
 	const me = () => mine(client)
@@ -44,17 +25,15 @@ export function Fallen({ client }: Part): JSX.Element {
 		<Show when={down()}>
 			<div class='rc-down-veil' aria-hidden='true' />
 			<section class='rc-fallen' data-rc-fallen aria-live='polite'>
-				<h2>Fallen</h2>
-				<Show when={fell()?.killer}>
-					{(killer) => (
-						<p class='rc-killer'>
-							<Face client={client} one={killer()} />
-							<span>
-								to <b>{nameIn(client, killer().type)}</b>
-							</span>
-						</p>
-					)}
-				</Show>
+				<h2>
+					<Show when={fell()?.killer} fallback='You have fallen'>
+						{(killer) => (
+							<>
+								Slain by <b>{nameIn(client, killer().type)}</b>
+							</>
+						)}
+					</Show>
+				</h2>
 				<Show when={fell()?.blows.length}>
 					<ol>
 						<For each={fell()!.blows}>
@@ -80,10 +59,9 @@ export function Fallen({ client }: Part): JSX.Element {
 						</For>
 					</ol>
 				</Show>
-				<div class='rc-back' style={{ '--rc-left': Math.min(1, (me()?.back ?? 0) / whole()) }}>
-					<b>{me()?.back}</b>
-				</div>
-				<p class='rc-back-said'>seconds until you stand again</p>
+				<p class='rc-back' style={{ '--rc-left': Math.min(1, (me()?.back ?? 0) / whole()) }}>
+					You stand again in <b>{me()?.back}</b>
+				</p>
 				<Show when={match()?.buyback}>
 					{(price) => (
 						<button type='button' class='rc-buyback' data-rc-buyback disabled={gold() < price()} onClick={() => client.keys.press('rc.buyback')}>
@@ -93,32 +71,5 @@ export function Fallen({ client }: Part): JSX.Element {
 				</Show>
 			</section>
 		</Show>
-	)
-}
-
-export function News({ client }: Part): JSX.Element {
-	return (
-		<ul class='rc-news-list' data-rc-news aria-label='Who fell'>
-			<For each={told(client)?.news.map(({ id }) => id) ?? []}>
-				{(id) => {
-					const one = () => told(client)?.news.find((each) => each.id === id)
-					return (
-						<Show when={one()}>
-							{(news) => (
-								<li class={`rc-by-${news().killer ? sideOfPlayer(news().killer!.player) : 'none'}`}>
-									<Show when={news().killer}>{(killer) => <Face client={client} one={killer()} />}</Show>
-									<span class='rc-slew' aria-label='felled'>
-										⚔
-									</span>
-									<Show when={news().what} fallback={<Face client={client} one={news().victim} class='rc-victim' />}>
-										<b>{news().what === 'tower' ? 'Tower' : 'Gatehouse'}</b>
-									</Show>
-								</li>
-							)}
-						</Show>
-					)
-				}}
-			</For>
-		</ul>
 	)
 }

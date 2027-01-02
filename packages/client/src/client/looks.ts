@@ -1019,6 +1019,12 @@ export interface UnseenLook {
 	 * much bigger as the unit is taller. None when left out
 	 */
 	fx?: string | { out?: string; in?: string }
+	/**
+	 * Who is drawn faded beside those the rules say are unseen: one of the player's side hidden by where it stands (tall
+	 * grass), which its enemies cannot tell and the engine does not say. Asked of every unit every frame, so cheap. The
+	 * view's (`GameView.units.unseen`), not a type's
+	 */
+	also?: (entity: EntityView) => boolean
 }
 
 /**
