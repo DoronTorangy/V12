@@ -37,8 +37,13 @@ const KEYS = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'Arro
 type Way = keyof typeof KEYS
 const WAYS: Partial<Record<PadButton, Way>> = { Up: 'up', Down: 'down', Left: 'left', Right: 'right' }
 
-/** A game on the page that hears the controller while it is played: `takes` says whether it is now */
+/**
+ * A game on the page that hears the controller while it is played
+ *
+ * @beta
+ */
 export interface PadPlayer {
+	/** Whether it is played now, and the controller's buttons are its own */
 	takes(): boolean
 }
 

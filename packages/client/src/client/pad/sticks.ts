@@ -1,6 +1,12 @@
-/** How far a stick is pushed, to the right and down, 0 to 1 long */
+/**
+ * How far a stick is pushed, 0 to 1 long
+ *
+ * @beta
+ */
 export interface Stick {
+	/** To the right, and to the left below 0 */
 	x: number
+	/** Down, and up below 0 */
 	y: number
 }
 

@@ -1828,7 +1828,6 @@ export class ClientPad {
     held(action: string): boolean;
     get left(): Readonly<Stick>;
     get on(): boolean;
-    // (undocumented)
     get right(): Readonly<Stick>;
     rumble(how: {
         strong?: number;
@@ -8273,9 +8272,8 @@ export interface PadPlay {
     hear?: (press: PadPress, client: GameClientApi) => boolean | void;
 }
 
-// @public
+// @beta
 export interface PadPlayer {
-    // (undocumented)
     takes(): boolean;
 }
 
@@ -11471,11 +11469,9 @@ export interface StatusLine {
     title?: string;
 }
 
-// @public
+// @beta
 export interface Stick {
-    // (undocumented)
     x: number;
-    // (undocumented)
     y: number;
 }
 

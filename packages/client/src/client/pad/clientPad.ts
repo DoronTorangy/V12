@@ -71,11 +71,12 @@ export class ClientPad {
 		return this.enabled && !client.asleep && !client.menu.open() && root.isConnected && !root.closest('[inert]') && (root.checkVisibility?.() ?? true)
 	}
 
-	/** The left stick, and the right one: to the right and down, 0 to 1 long */
+	/** The left stick: how far it is pushed, 0 to 1 long */
 	get left(): Readonly<Stick> {
 		return pads.left
 	}
 
+	/** The right stick, as `left` */
 	get right(): Readonly<Stick> {
 		return pads.right
 	}
