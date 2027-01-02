@@ -97,7 +97,7 @@ export const beasts: UnitTypeDef[] = [
 	beast(
 		'gloomstitch',
 		'Gloomstitch',
-		{ radius: 0.4, stats: { health: 400, attackDamage: 18, attackSpeed: 1, attackRange: 0.6, moveSpeed: 4.2 }, attacks: claws },
+		{ radius: 0.4, stats: { health: 400, attackDamage: 16, attackSpeed: 1, attackRange: 0.6, moveSpeed: 4.2 }, attacks: claws },
 		25,
 		46,
 		1

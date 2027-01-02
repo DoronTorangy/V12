@@ -7,6 +7,7 @@ import {
 	type IconSet,
 	liteView,
 	presetView,
+	type UnitLook,
 	type UnitVisual
 } from '@v12-engine/client'
 import { icons, input, looks, PICTURES, setDownLooks } from 'folk/view'
@@ -28,6 +29,7 @@ import { plates, SIDE_COLORS } from './plates'
 import { shopIsOpen, toggleShop } from './shop'
 import { describePacks } from './scores'
 import { withMatchSounds } from './sound'
+import { sized } from './sizes'
 import { advance, steerEffects, steerPhase } from './steer'
 import { structures } from './structures'
 import { floats, shieldPhase } from './words'
@@ -42,6 +44,13 @@ const fx = fxOf(abilities, buffs)
 const called = Object.fromEntries(
 	HEROES.flatMap(({ looksAs = {} }) =>
 		Object.entries(looksAs).map(([id, as]) => [id, { ...(looks[as as keyof typeof looks] ?? setDownLooks[as]), ...calledLooks[id] }])
+	)
+)
+
+/** Everybody and everything on the map, as large as this mode draws it */
+const seen = Object.fromEntries(
+	Object.entries({ ...Object.fromEntries(Object.entries(looks).filter(([id]) => id in types)), ...called, ...structures, ...strongOnes }).map(
+		([id, look]) => [id, sized(types[id], look as UnitLook)]
 	)
 )
 
@@ -159,7 +168,7 @@ const look: GameView = presetView({
 		// (whoever moves is lit alike everywhere, with cold light along their edges: the fight is read before the land)
 		standOut: { light: 2.1, rim: { color: [0.72, 0.84, 1], strength: 0.7, width: 0.2 } },
 		hud: { def: plates, look: { above: 0.25 } },
-		looks: { ...Object.fromEntries(Object.entries(looks).filter(([id]) => id in types)), ...called, ...structures, ...strongOnes }
+		looks: seen
 	},
 	packs: [heroesViewPack()],
 	hud: {

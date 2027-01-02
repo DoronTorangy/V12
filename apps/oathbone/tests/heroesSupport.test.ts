@@ -238,7 +238,8 @@ describe('Ebbe', () => {
 
 describe('Whist', () => {
 	it('walks the wrong way on their minimap for 3 seconds once out of their sight', async () => {
-		const { world, us, them } = await three('liarmouth', 10)
+		// (the friend out of the way he goes)
+		const { world, us, them } = await three('liarmouth', 10, { x: 50, z: 26 })
 		run(world, 0.5)
 		expect(world.isVisibleTo(us, THEIRS)).toBe(true)
 		expect(liesOnMinimap(world, THEIRS)).toEqual([])

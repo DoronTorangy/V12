@@ -30,7 +30,7 @@ const IDLE = 3
 /** The part of a shot that goes straight, that of each of the rest, and how far off the middle those fly, in radians */
 const STRAIGHT = 0.5
 const PIECE = 0.2
-const SPRAY = [-0.38, -0.16, 0.16, 0.38]
+const SPRAY = [-0.44, -0.19, 0.19, 0.44]
 const FLIES = 6.4
 const RECOIL = 2
 

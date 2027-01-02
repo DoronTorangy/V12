@@ -47,7 +47,7 @@ One rule players can remember: **the dead at night, the bones at dawn.** A day l
 | Time      | What happens                                                   |
 | --------- | -------------------------------------------------------------- |
 | 0:00      | Buy, walk out                                                  |
-| 0:30      | First minions, then every 25 seconds                           |
+| 0:30      | First minions, then every 40 seconds                           |
 | 1:15      | Jungle camps wake                                              |
 | **4:00**  | First night. A small Dead March, so everybody learns it        |
 | **6:00**  | Dawn. First Oathbone                                           |
@@ -89,6 +89,7 @@ The size gets settled with plain blocks before anything is made pretty.
 - **The middle of the river:** the frame of the Last Door. It stands there broken from the first minute, so everybody wonders about it.
 - **Tall grass:** in the river, by the pits and at every way into the jungle.
 - **High ground:** the bases, and a ridge over each pit. From below you cannot see up.
+- **Through the fog:** what stands (towers, gatehouses, cores, shops) is always seen by both sides. Heroes, minions and beasts are not.
 - **Trees:** can be burnt and felled by some abilities, and grow back after 2 minutes.
 - **It changes:** the ground dies through the match. Grass and leaves at the start; bare, black and foggy by the Long Night. V12 has this already (the Withering).
 

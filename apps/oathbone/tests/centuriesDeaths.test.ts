@@ -57,7 +57,7 @@ describe('last hits', () => {
 		// with nobody there to take it, they are in earnest
 		world.place(us, { x: 20, z: 22 })
 		world.step()
-		expect(took(minion)).toBeCloseTo(20)
+		expect(took(minion)).toBeCloseTo(20 * MINION_BLOWS.alone)
 		world.dispose()
 	})
 })

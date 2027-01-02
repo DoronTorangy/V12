@@ -7,7 +7,8 @@ import type { EntityState, UnitTypeDef } from '@v12-engine/engine'
 /** When things happen, from the start of a match */
 export const CLOCK = {
 	firstWave: 30,
-	everyWave: 25,
+	/** (seldom enough that one wave is mostly gone before the next is there: `MINION_BLOWS`) */
+	everyWave: 40,
 	/** The jungle wakes, and how long a camp takes to be back */
 	camps: 75,
 	campsBack: 100,
@@ -98,15 +99,18 @@ export const DOOR = {
 	host: 5200
 } as const
 
+/** Who walks is so much wider than its type says: as they are drawn larger too (`look/sizes.ts`), what is hit is what is seen */
+export const WIDER = 1.15
+
 /** Minions grow so much stronger by the minute, both sides' alike */
 export const MINION_GROWTH = { health: 0.03, damage: 0.03 } as const
 
 /**
- * What a minion's blow is worth by what it lands on: heroes outlive a wave, and a wave alone is slow to take a tower. About each other they are slower too
- * while a hero is near enough (`reach`, in cells) to take the last hit, above all about one that is nearly down: that is the time a player has for it.
- * Where no hero is a wave fights in earnest, or the lanes would fill up
+ * What a minion's blow is worth by what it lands on: heroes outlive a wave, and a wave alone is slow to take a tower. About each other they are slower
+ * while a hero is near enough (`reach`, in cells) to take the last hit and one of them is nearly down: that is the time a player has for it.
+ * Where no hero is a wave fights in earnest (`alone`), or the lanes would fill up
  */
-export const MINION_BLOWS = { hero: 0.4, structure: 0.3, minion: 0.8, nearlyDown: 0.45, nearly: 0.3, reach: 11 } as const
+export const MINION_BLOWS = { hero: 0.4, structure: 0.4, minion: 1, nearlyDown: 0.45, nearly: 0.3, reach: 11, alone: 1.9 } as const
 
 /** What a hero's plain attack deals to a minion on top: a last hit forgives being a little early */
 export const LAST_HIT = { more: 12 } as const

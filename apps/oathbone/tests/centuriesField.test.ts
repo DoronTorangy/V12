@@ -9,7 +9,7 @@ import { CLOCK, SIDES } from '../src/centuries/numbers'
 import { rules } from '../src/centuries/rules'
 import { sheltered } from '../src/centuries/standing'
 import { GRASS, tiles } from '../src/centuries/tiles'
-import { CORE, CORE_TOWER, GATEHOUSE, TOWER } from '../src/centuries/units'
+import { CORE, CORE_TOWER, GATEHOUSE, SHOP, TOWER } from '../src/centuries/units'
 
 const game = rules.toRules()
 async function field(): Promise<World> {
@@ -36,12 +36,29 @@ describe('the Tithefield', () => {
 			expect(ours.some((one) => one.type === type && Math.abs(one.x - (map.width - x)) < 1e-6 && Math.abs(one.z - (map.depth - z)) < 1e-6)).toBe(true)
 	})
 
+	it('shows what stands through the fog, to both sides, and nobody who walks', async () => {
+		const world = await field()
+		run(world, 1)
+		const { sworn, forsworn } = SIDES
+		for (const [team, keeper] of [
+			[sworn.team, forsworn.keeper],
+			[forsworn.team, sworn.keeper]
+		] as const)
+			for (const type of [TOWER, GATEHOUSE, CORE_TOWER, CORE, SHOP])
+				for (const one of all(world, type, keeper)) expect(world.isVisibleTo(one, team), `${type} of ${keeper}`).toBe(true)
+		for (const seat of forsworn.seats) expect(world.isVisibleTo(heroOfPlayer(world, seat)!, sworn.team)).toBe(false)
+		run(world, CLOCK.camps)
+		const beasts = [...world.units.values()].filter((one) => one.def.tags?.includes('beast') && one.pos.x + one.pos.z > SIZE + 2 * MARGIN + 40)
+		expect(beasts.length).toBeGreaterThan(5)
+		for (const beast of beasts) expect(world.isVisibleTo(beast, sworn.team)).toBe(false)
+	})
+
 	it('seats ten, with three towers and a gatehouse on every lane, and every lane open from end to end', async () => {
 		const world = await field()
 		expect(SEATS.filter((seat) => heroOfPlayer(world, seat))).toHaveLength(10)
 		for (const { keeper } of Object.values(SIDES))
 			expect([TOWER, GATEHOUSE, CORE_TOWER, CORE].map((type) => all(world, type, keeper).length)).toEqual([9, 3, 2, 1])
-		run(world, CLOCK.firstWave + 30)
+		run(world, CLOCK.firstWave + CLOCK.everyWave + 5)
 		const minions = [...world.units.values()].filter((one) => one.alive && one.def.tags?.includes('minion'))
 		expect(minions.length).toBeGreaterThanOrEqual(36)
 	})

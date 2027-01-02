@@ -98,11 +98,22 @@ export const hooks = [
 			if (ofMinions && event.attack && event.source?.has(heroState)) event.amount += LAST_HIT.more
 			if (!event.source?.def.tags?.includes('minion')) return
 			if (ofMinions) {
-				if (!heroAgainst(world, event.target)) return
+				if (!heroAgainst(world, event.target)) {
+					event.amount *= MINION_BLOWS.alone
+					return
+				}
 				const nearly = event.target.health < event.target.maxHealth * MINION_BLOWS.nearly
 				event.amount *= nearly ? MINION_BLOWS.nearlyDown : MINION_BLOWS.minion
 			} else if (event.target.isStructure) event.amount *= MINION_BLOWS.structure
 			else if (event.target.has(heroState)) event.amount *= MINION_BLOWS.hero
+		}
+	}),
+	// what stands on the map for all to know (towers, gatehouses, cores, every shop) is seen through the fog, and as it is now. Who walks is not
+	defineHook({
+		hook: 'visible',
+		id: 'rc.landmarks',
+		run(_world, asked) {
+			if (asked.entity.def.tags?.includes('structure')) asked.visible = true
 		}
 	}),
 	// what a whole side comes for is not dragged off by one hero

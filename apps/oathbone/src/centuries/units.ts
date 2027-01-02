@@ -9,6 +9,9 @@ export const WAVES: Record<Side, { front: string; shooter: string; siege: string
 	forsworn: { front: 'gustcleaver', shooter: 'kitelancer', siege: 'boltwain', giant: 'thunderram' }
 }
 
+/** How fast a wave walks: slower than any hero */
+const WALK = 3
+
 const minion = (id: string, name: string, role: 'front' | 'shooter' | 'siege' | 'giant'): UnitTypeDef => ({
 	id,
 	name,
@@ -20,32 +23,32 @@ const minion = (id: string, name: string, role: 'front' | 'shooter' | 'siege' | 
 	...{
 		front: {
 			radius: 0.42,
-			stats: { health: 480, attackDamage: 12, attackSpeed: 0.8, attackRange: 0.6, moveSpeed: 3.5 },
+			stats: { health: 480, attackDamage: 12, attackSpeed: 0.8, attackRange: 0.6, moveSpeed: WALK },
 			attacks: [{ damagePoint: 0.4, acquisitionRange: 6 }],
-			bounty: [21, 21] as [number, number],
-			xp: 105
+			bounty: [29, 29] as [number, number],
+			xp: 160
 		},
 		shooter: {
 			radius: 0.38,
-			stats: { health: 300, attackDamage: 23, attackSpeed: 0.67, attackRange: 5.5, moveSpeed: 3.5 },
+			stats: { health: 300, attackDamage: 23, attackSpeed: 0.67, attackRange: 5.5, moveSpeed: WALK },
 			attacks: [{ damagePoint: 0.5, acquisitionRange: 7, projectileSpeed: 15 }],
-			bounty: [15, 15] as [number, number],
-			xp: 55
+			bounty: [21, 21] as [number, number],
+			xp: 85
 		},
 		siege: {
 			radius: 0.7,
-			stats: { health: 900, attackDamage: 40, attackSpeed: 0.5, attackRange: 7, armor: 20, moveSpeed: 3.5 },
+			stats: { health: 900, attackDamage: 40, attackSpeed: 0.5, attackRange: 7, armor: 20, moveSpeed: WALK },
 			attacks: [{ damagePoint: 0.6, acquisitionRange: 8, projectileSpeed: 13 }],
-			bounty: [60, 60] as [number, number],
-			xp: 150
+			bounty: [84, 84] as [number, number],
+			xp: 235
 		},
 		// walks with a lane's waves once their gatehouse there is broken
 		giant: {
 			radius: 1,
-			stats: { health: 2200, attackDamage: 110, attackSpeed: 0.6, attackRange: 1.4, armor: 35, magicResist: 25, moveSpeed: 3.5 },
+			stats: { health: 2200, attackDamage: 110, attackSpeed: 0.6, attackRange: 1.4, armor: 35, magicResist: 25, moveSpeed: WALK },
 			attacks: [{ damagePoint: 0.45, acquisitionRange: 7 }],
-			bounty: [90, 90] as [number, number],
-			xp: 200
+			bounty: [126, 126] as [number, number],
+			xp: 315
 		}
 	}[role]
 })

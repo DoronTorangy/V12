@@ -230,6 +230,8 @@ describe('The heroes of the middle place', () => {
 		expect(friend.health).toBeLessThan(friend.maxHealth)
 		friend.health = friend.maxHealth
 		world.place(them, { x: 90, z: 22 })
+		// (wherever they pushed him to: in reach of no tower)
+		world.place(friend, { x: 56, z: 22 })
 		ready(us)
 		cast(world, us, 'enthrall', friend)
 		run(world, 1, () => friend.owner === US)

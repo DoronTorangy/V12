@@ -32,7 +32,7 @@ import { begin, components, hooks, matchBuffs, systems } from './match'
 import { marchComponents, marchHooks, marchListeners, marchSystems, marchUnits } from './march'
 import { laneMap } from './maps/lane'
 import { tithefield } from './maps/tithefield'
-import { CLOCK, DAY, fallenFor, GOLD, LAST_LEVEL, sideOf, SIDES, xpForLevel } from './numbers'
+import { CLOCK, DAY, fallenFor, GOLD, LAST_LEVEL, sideOf, SIDES, WIDER, xpForLevel } from './numbers'
 import { report } from './report'
 import { scoreComponents, scoreListeners, scoreSystems } from './score'
 import { broken, standingHooks } from './standing'
@@ -46,7 +46,7 @@ export function waveOf(world: World, wave: LaneWave): string[] {
 	const side = sideOf(world.player(wave.player).team)
 	const { front, shooter, siege, giant } = WAVES[side]
 	const theirs = SIDES[side === 'sworn' ? 'forsworn' : 'sworn'].keeper
-	const more = wave.number >= 36 ? 1 : 0
+	const more = wave.number >= 22 ? 1 : 0
 	return [
 		...(broken(world, theirs, wave.lane.path) ? [giant] : []),
 		...Array<string>(3 + more).fill(front),
@@ -72,6 +72,11 @@ const hero = ({ unit }: (typeof HEROES)[number]): UnitTypeDef => ({
 	corpse: false,
 	bounty: [GOLD.kill, GOLD.kill]
 })
+/** Who walks and fights, a little wider than its type says (`WIDER`) */
+const wider = (units: UnitTypeDef[]): UnitTypeDef[] =>
+	units.map((unit) =>
+		unit.hero || unit.tags?.some((tag) => tag === 'minion' || tag === 'beast' || tag === 'image') ? { ...unit, radius: unit.radius * WIDER } : unit
+	)
 /** What the heroes bring, of one kind */
 const all = <T>(what: (part: HeroPart) => T[] | undefined): T[] => HEROES.flatMap((part) => what(part) ?? [])
 
@@ -86,7 +91,7 @@ export const rules = createGame({
 	day: { ...DAY },
 	tiles,
 	cellLayers: layers,
-	units: [
+	units: wider([
 		...HEROES.map(hero),
 		...units,
 		...itemUnits,
@@ -97,7 +102,7 @@ export const rules = createGame({
 		...beasts,
 		...traderUnits,
 		...all(({ units }) => units)
-	],
+	]),
 	abilities: [
 		...all(({ abilities }) => abilities),
 		...vows,
